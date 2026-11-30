@@ -1,23 +1,23 @@
 {
-  "fetched_utc": "2026-11-27T23:24:24+00:00",
+  "fetched_utc": "2026-11-30T23:31:50+00:00",
   "jobs": [
     {
       "kind": "topic",
       "label": "stock market",
       "status": "OK",
-      "items": 100
+      "items": 102
     },
     {
       "kind": "topic",
       "label": "central bank",
       "status": "OK",
-      "items": 100
+      "items": 102
     },
     {
       "kind": "topic",
       "label": "inflation data",
       "status": "OK",
-      "items": 102
+      "items": 76
     },
     {
       "kind": "topic",
@@ -35,19 +35,19 @@
       "kind": "topic",
       "label": "trade war",
       "status": "OK",
-      "items": 100
+      "items": 77
     },
     {
       "kind": "topic",
       "label": "currency crisis",
       "status": "OK",
-      "items": 34
+      "items": 48
     },
     {
       "kind": "topic",
       "label": "earnings surprise",
       "status": "OK",
-      "items": 46
+      "items": 100
     },
     {
       "kind": "topic",
@@ -59,7 +59,7 @@
       "kind": "topic",
       "label": "recession risk",
       "status": "OK",
-      "items": 77
+      "items": 100
     },
     {
       "kind": "country",
@@ -77,67 +77,67 @@
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 28
+      "items": 30
     },
     {
       "kind": "country",
       "label": "FR",
       "status": "OK",
-      "items": 32
+      "items": 77
     },
     {
       "kind": "country",
       "label": "JP",
       "status": "OK",
-      "items": 26
+      "items": 23
     },
     {
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 28
+      "items": 78
     },
     {
       "kind": "country",
       "label": "IN",
       "status": "OK",
-      "items": 100
+      "items": 80
     },
     {
       "kind": "country",
       "label": "BR",
       "status": "OK",
-      "items": 79
+      "items": 29
     },
     {
       "kind": "country",
       "label": "RU",
       "status": "OK",
-      "items": 72
+      "items": 26
     },
     {
       "kind": "country",
       "label": "TH",
       "status": "OK",
-      "items": 30
+      "items": 26
     },
     {
       "kind": "country",
       "label": "VN",
       "status": "OK",
-      "items": 77
+      "items": 33
     },
     {
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 24
+      "items": 29
     },
     {
       "kind": "country",
       "label": "TR",
       "status": "OK",
-      "items": 18
+      "items": 79
     },
     {
       "kind": "country",
@@ -149,7 +149,7 @@
       "kind": "country",
       "label": "SA",
       "status": "OK",
-      "items": 76
+      "items": 33
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 1517,
+  "unique_headlines": 1570,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }
