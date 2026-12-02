@@ -1,69 +1,69 @@
-# Brief 2026-11-30 (generated 2026-11-30T23:32:13Z)
+# Brief 2026-12-02 (generated 2026-12-02T17:45:29Z)
 
 ## State
 | key | value |
 |---|---|
-| vix | 23.81 |
-| vix_percentile_all_history | 78.8 |
-| skew | 145.9 |
+| vix | 19.26 |
+| vix_percentile_all_history | 59.2 |
+| skew | 152.58 |
 | skew_note | >145 = tail protection expensive; <115 = complacent |
-| dix | 0.4506 |
-| dix_percentile | 66.3 |
-| gex_usd_bn | 3.7 |
+| dix | 0.4662 |
+| dix_percentile | 78.7 |
+| gex_usd_bn | 4.2 |
 | gex_regime | positive (dealers dampen moves) |
-| vix_slope_3m | None |
+| vix_slope_3m | 0.9269 |
 | vix_slope_3m_note | >1 = inverted term structure = stress is NOW, not later |
-| vix_slope_9d | None |
+| vix_slope_9d | 1.0078 |
 | vix_slope_9d_note | >1 = front-end panic (VIX9D above VIX) |
-| vvix_percentile | 0.6592 |
+| vvix_percentile | 0.2531 |
 | vvix_note | vol-of-vol >0.9 means even the hedging market is unstable |
 | term_inversions_last_252d | 8 |
-| ofr_fsi | -1.13 |
-| ofr_fsi_4w_chg | 0.99 |
-| btc_funding_8h_pct | 0.00656 |
-| btc_funding_annualised_pct | 9.84 |
-| btc_long_short_ratio | 1.63 |
+| ofr_fsi | -1.66 |
+| ofr_fsi_4w_chg | -0.19 |
+| btc_funding_8h_pct | 0.01 |
+| btc_funding_annualised_pct | 9.73 |
+| btc_long_short_ratio | 1.76 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 171 |
+| news_volume_today | 189 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
-| 2026-11-30 | MONTH_END | last business day | high |
 | 2026-12-04 | NFP_approx | first Friday (rule) | med |
-| 11-30-2026 | MI Inflation Gauge m/m |  | Low |
-| 11-30-2026 | ANZ Business Confidence |  | Low |
-| 11-30-2026 | Company Operating Profits q/q |  | Low |
-| 11-30-2026 | Household Spending m/m |  | Low |
-| 11-30-2026 | Private Sector Credit m/m |  | Low |
-| 11-30-2026 | BOJ Gov Ueda Speaks |  | High |
-| 11-30-2026 | Manufacturing PMI |  | Low |
-| 11-30-2026 | Non-Manufacturing PMI |  | Low |
-| 11-30-2026 | Housing Starts y/y |  | Low |
-| 11-30-2026 | German Import Prices m/m |  | Low |
-| 11-30-2026 | German Retail Sales m/m |  | Low |
-| 11-30-2026 | German Prelim CPI m/m |  | Medium |
-| 11-30-2026 | GDP q/q |  | Low |
-| 11-30-2026 | KOF Economic Barometer |  | Low |
-| 11-30-2026 | M4 Money Supply m/m |  | Low |
-| 11-30-2026 | Mortgage Approvals |  | Low |
-| 11-30-2026 | Net Lending to Individuals m/m |  | Low |
-| 11-30-2026 | Italian Prelim CPI m/m |  | Low |
-| 11-30-2026 | GDP m/m |  | High |
-| 11-30-2026 | ECB President Lagarde Speaks |  | Medium |
-| 11-30-2026 | Chicago PMI |  | Low |
-| 11-30-2026 | ECB President Lagarde Speaks |  | Medium |
-| 11-30-2026 | Unemployment Rate |  | Low |
+| 12-02-2026 | GDP q/q |  | High |
+| 12-02-2026 | Consumer Confidence |  | Low |
+| 12-02-2026 | CPI m/m |  | High |
+| 12-02-2026 | French Gov Budget Balance |  | Low |
+| 12-02-2026 | Spanish Unemployment Change |  | Low |
+| 12-02-2026 | ECB President Lagarde Speaks |  | Medium |
+| 12-02-2026 | Italian Monthly Unemployment Rate |  | Low |
+| 12-02-2026 | Unemployment Rate |  | Low |
+| 12-02-2026 | MPC Member Mann Speaks |  | Low |
+| 12-02-2026 | ADP Non-Farm Employment Change |  | Low |
+| 12-02-2026 | Crude Oil Inventories |  | Low |
+| 12-03-2026 | ANZ Commodity Prices m/m |  | Low |
+| 12-03-2026 | Goods Trade Balance |  | Low |
+| 12-03-2026 | RatingDog Services PMI |  | Low |
+| 12-03-2026 | 10-y Bond Auction |  | Low |
+| 12-03-2026 | Spanish Services PMI |  | Low |
+| 12-03-2026 | Italian Services PMI |  | Low |
+| 12-03-2026 | French Final Services PMI |  | Low |
+| 12-03-2026 | German Final Services PMI |  | Low |
+| 12-03-2026 | ECB President Lagarde Speaks |  | Medium |
+| 12-03-2026 | Final Services PMI |  | Low |
+| 12-03-2026 | Final Services PMI |  | Low |
+| 12-03-2026 | PPI m/m |  | Low |
+| 12-03-2026 | French 10-y Bond Auction |  | Low |
 
 ## Base rates for the current state (measured, not forecast)
 
 | factor | value | bucket | horizon | median % | % positive | n_eff |
 |---|---|---|---|---|---|---|
-| VIX | 23.81 | 20-25 | 21d | +0.84 | 56 | 60 |
-| VIX | 23.81 | 20-25 | 252d | +6.26 | 56 | 4 |
-| OFR_FSI | -1.126 | <-0.5 | 21d | +1.20 | 66 | 185 |
-| OFR_FSI | -1.126 | <-0.5 | 252d | +11.44 | 84 | 14 |
+| VIX | 19.26 | 15-20 | 21d | +1.31 | 65 | 98 |
+| VIX | 19.26 | 15-20 | 252d | +10.40 | 78 | 7 |
+| OFR_FSI | -1.659 | <-0.5 | 21d | +1.20 | 66 | 185 |
+| OFR_FSI | -1.659 | <-0.5 | 252d | +11.44 | 84 | 14 |
 
 ## Levels (support/resistance, measured rules)
 
@@ -81,24 +81,24 @@
 
 ## Headlines (last 48h, entity-tagged)
 
-- [MarketWatch] These were the worst-performing stocks during a November marked by market mood swings  `EQUITY`
-- [BBC_Business] Harsh winter in Europe could drive energy prices 'even higher', agency boss warns  `WAR`
-- [BBC_Business] Three questions facing Nvidia's Jensen Huang as he appears before Congress  `nan`
-- [BBC_Business] East Midlands Railway to enter public ownership in May  `nan`
-- [BBC_Business] Are you paying too much tax? Here's how to check  `nan`
-- [BBC_Business] Graduates from poor backgrounds earn £6,000 a year less over their careers, think tank says  `nan`
-- [BBC_Business] Flights resume at Edinburgh Airport after 'scary' EasyJet plane incident  `nan`
-- [BBC_Business] Some Scots in higher council tax bands to get £100 energy payment  `nan`
-- [BBC_World] Why Spain's election is so important  `nan`
-- [BBC_Business] 'My blood was boiling' - AI photos of broken items used in refund claims against small businesses  `nan`
-- [BBC_Business] 'I don't know what I'd do without it': Why shoppers and staff fear losing Poundland  `nan`
-- [BBC_World] 'I'm not going back - I nearly lost my life': Survivors tell of deadly Canary Islands crossings  `nan`
-- [BBC_Business] Why a bottled water scare has exposed India's struggle for safe drinking water  `nan`
-- [BBC_Business] Warm hub expecting more users after energy bill rise  `nan`
-- [BBC_Business] Christmas market 'absolutely vital' for businesses  `nan`
-- [BBC_Business] Poundland closure 'big loss' for former mining town  `nan`
-- [BBC_World] Spain's right wing seeks coalition as PM resigns as party leader over election loss  `nan`
-- [BBC_World] What Spain's election means for Europe  `nan`
+- [Investing_Markets] FTSE 100 today: Stocks rally as miners, Weir lead; Berkeley slumps  `EQUITY`
+- [BangkokPost_Biz] Analyst urges firms  to rethink AI deployment  `nan`
+- [Investing_Economy] Nasdaq falls as AI recovery pauses; healthcare supports broader market  `EQUITY`
+- [Investing_Economy] ECB’s Lane backs hike as inflation peak is yet to come  `EUR|RATES`
+- [Investing_Economy] EU needs joint Treasury to issue debt, France’s Moulin says  `BONDS`
+- [Investing_Markets] Netherlands stocks higher at close of trade; AEX up 0.96%  `EQUITY`
+- [Investing_Markets] Portugal stocks higher at close of trade; PSI up 1.16%  `EQUITY`
+- [ECB_Press] Boris Vujčić: Effective macroprudential policy in an uncertain world  `nan`
+- [ECB_Press] Philip R. Lane: The euro yield curve: 2026 versus 2019  `EUR|BONDS`
+- [Investing_Markets] U.K. stocks higher at close of trade; Investing.com United Kingdom 100 up 1.31%  `EQUITY`
+- [BangkokPost_Biz] Bank of Thailand wants to shorten bad loan records  `BANK`
+- [BangkokPost_World] North Korea's Kim tells Xi ties with China are 'first strategic task'  `CNY`
+- [BangkokPost_World] Rights group urges Vietnam to free five jailed over book on Ho Chi Minh  `nan`
+- [BangkokPost_World] Malaysian king orders ex-minister to return to cabinet  `nan`
+- [BangkokPost_World] Migrant arrivals in Canary Islands set monthly record  `nan`
+- [CNBC_Top] Macy's stock drops 15% as guidance underwhelms Wall Street  `EQUITY`
+- [BangkokPost_World] Malaysia links military officers to drug smuggling  `nan`
+- [BangkokPost_World] World crosses 2C warming threshold for first time  `nan`
 
 ## Flags
 
@@ -106,15 +106,15 @@
 
 ## Scenario branches (pick one, do not invent)
 
-- **VIX stays in 20-25** — measured: median 21d SPY +0.84%, 56% positive, worst -29.5%, n_eff 60 → action: reduce size, require 2x cost coverage
+- **VIX stays in 15-20** — measured: median 21d SPY +1.31%, 65% positive, worst -33.1%, n_eff 98 → action: size normally
 - **event surprise larger than expected** — measured: FOMC day |SPY move| = 1.09x a random day; NFP = 1.33x on TLT → action: trade the SECOND move (post-event drift), not the first print — the first print is where spreads are widest and the edge is thinnest
 - **nothing scheduled and vol low** — measured: VIX 12-15 bucket: median 12m SPY +11.9%, 86.7% positive (n_eff small) → action: this is a carry/momentum environment, not a mean-reversion one
 
 ## Data age (days)
 
-- vix: 3.98
-- dix_gex: 0.98
-- vol_term_structure: 0.98
-- ofr_fsi: 4.98
-- cot: 17.98
-- news: 0.98
+- vix: 1.74
+- dix_gex: 1.74
+- vol_term_structure: 1.74
+- ofr_fsi: 2.74
+- cot: 19.74
+- news: 0.74
