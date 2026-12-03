@@ -1,47 +1,37 @@
-# Brief 2026-12-02 (generated 2026-12-02T17:45:29Z)
+# Brief 2026-12-03 (generated 2026-12-03T21:44:44Z)
 
 ## State
 | key | value |
 |---|---|
-| vix | 19.26 |
-| vix_percentile_all_history | 59.2 |
-| skew | 152.58 |
+| vix | 18.38 |
+| vix_percentile_all_history | 54.4 |
+| skew | 152.8 |
 | skew_note | >145 = tail protection expensive; <115 = complacent |
-| dix | 0.4662 |
-| dix_percentile | 78.7 |
-| gex_usd_bn | 4.2 |
+| dix | 0.454 |
+| dix_percentile | 69.0 |
+| gex_usd_bn | 3.6 |
 | gex_regime | positive (dealers dampen moves) |
-| vix_slope_3m | 0.9269 |
+| vix_slope_3m | 0.9077 |
 | vix_slope_3m_note | >1 = inverted term structure = stress is NOW, not later |
-| vix_slope_9d | 1.0078 |
+| vix_slope_9d | 0.9663 |
 | vix_slope_9d_note | >1 = front-end panic (VIX9D above VIX) |
-| vvix_percentile | 0.2531 |
+| vvix_percentile | 0.1184 |
 | vvix_note | vol-of-vol >0.9 means even the hedging market is unstable |
 | term_inversions_last_252d | 8 |
-| ofr_fsi | -1.66 |
-| ofr_fsi_4w_chg | -0.19 |
+| ofr_fsi | -1.75 |
+| ofr_fsi_4w_chg | -0.26 |
 | btc_funding_8h_pct | 0.01 |
-| btc_funding_annualised_pct | 9.73 |
-| btc_long_short_ratio | 1.76 |
+| btc_funding_annualised_pct | 8.69 |
+| btc_long_short_ratio | 1.88 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 189 |
+| news_volume_today | 165 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
 | 2026-12-04 | NFP_approx | first Friday (rule) | med |
-| 12-02-2026 | GDP q/q |  | High |
-| 12-02-2026 | Consumer Confidence |  | Low |
-| 12-02-2026 | CPI m/m |  | High |
-| 12-02-2026 | French Gov Budget Balance |  | Low |
-| 12-02-2026 | Spanish Unemployment Change |  | Low |
-| 12-02-2026 | ECB President Lagarde Speaks |  | Medium |
-| 12-02-2026 | Italian Monthly Unemployment Rate |  | Low |
-| 12-02-2026 | Unemployment Rate |  | Low |
-| 12-02-2026 | MPC Member Mann Speaks |  | Low |
-| 12-02-2026 | ADP Non-Farm Employment Change |  | Low |
-| 12-02-2026 | Crude Oil Inventories |  | Low |
+| 12-03-2026 | French 10-y Bond Auction |  | Low |
 | 12-03-2026 | ANZ Commodity Prices m/m |  | Low |
 | 12-03-2026 | Goods Trade Balance |  | Low |
 | 12-03-2026 | RatingDog Services PMI |  | Low |
@@ -54,16 +44,26 @@
 | 12-03-2026 | Final Services PMI |  | Low |
 | 12-03-2026 | Final Services PMI |  | Low |
 | 12-03-2026 | PPI m/m |  | Low |
-| 12-03-2026 | French 10-y Bond Auction |  | Low |
+| 12-03-2026 | Challenger Job Cuts y/y |  | Low |
+| 12-03-2026 | Labor Productivity q/q |  | Low |
+| 12-03-2026 | Unemployment Claims |  | Low |
+| 12-03-2026 | Final Services PMI |  | Low |
+| 12-03-2026 | ISM Services PMI |  | Medium |
+| 12-03-2026 | Factory Orders m/m |  | Low |
+| 12-03-2026 | Natural Gas Storage |  | Low |
+| 12-04-2026 | French Industrial Production m/m |  | Low |
+| 12-04-2026 | Construction PMI |  | Low |
+| 12-04-2026 | Italian Retail Sales m/m |  | Low |
+| 12-04-2026 | Retail Sales m/m |  | Low |
 
 ## Base rates for the current state (measured, not forecast)
 
 | factor | value | bucket | horizon | median % | % positive | n_eff |
 |---|---|---|---|---|---|---|
-| VIX | 19.26 | 15-20 | 21d | +1.31 | 65 | 98 |
-| VIX | 19.26 | 15-20 | 252d | +10.40 | 78 | 7 |
-| OFR_FSI | -1.659 | <-0.5 | 21d | +1.20 | 66 | 185 |
-| OFR_FSI | -1.659 | <-0.5 | 252d | +11.44 | 84 | 14 |
+| VIX | 18.38 | 15-20 | 21d | +1.31 | 65 | 98 |
+| VIX | 18.38 | 15-20 | 252d | +10.40 | 78 | 7 |
+| OFR_FSI | -1.747 | <-0.5 | 21d | +1.20 | 66 | 185 |
+| OFR_FSI | -1.747 | <-0.5 | 252d | +11.44 | 84 | 14 |
 
 ## Levels (support/resistance, measured rules)
 
@@ -81,24 +81,24 @@
 
 ## Headlines (last 48h, entity-tagged)
 
-- [Investing_Markets] FTSE 100 today: Stocks rally as miners, Weir lead; Berkeley slumps  `EQUITY`
-- [BangkokPost_Biz] Analyst urges firms  to rethink AI deployment  `nan`
-- [Investing_Economy] Nasdaq falls as AI recovery pauses; healthcare supports broader market  `EQUITY`
-- [Investing_Economy] ECB’s Lane backs hike as inflation peak is yet to come  `EUR|RATES`
-- [Investing_Economy] EU needs joint Treasury to issue debt, France’s Moulin says  `BONDS`
-- [Investing_Markets] Netherlands stocks higher at close of trade; AEX up 0.96%  `EQUITY`
-- [Investing_Markets] Portugal stocks higher at close of trade; PSI up 1.16%  `EQUITY`
-- [ECB_Press] Boris Vujčić: Effective macroprudential policy in an uncertain world  `nan`
-- [ECB_Press] Philip R. Lane: The euro yield curve: 2026 versus 2019  `EUR|BONDS`
-- [Investing_Markets] U.K. stocks higher at close of trade; Investing.com United Kingdom 100 up 1.31%  `EQUITY`
-- [BangkokPost_Biz] Bank of Thailand wants to shorten bad loan records  `BANK`
-- [BangkokPost_World] North Korea's Kim tells Xi ties with China are 'first strategic task'  `CNY`
-- [BangkokPost_World] Rights group urges Vietnam to free five jailed over book on Ho Chi Minh  `nan`
-- [BangkokPost_World] Malaysian king orders ex-minister to return to cabinet  `nan`
-- [BangkokPost_World] Migrant arrivals in Canary Islands set monthly record  `nan`
-- [CNBC_Top] Macy's stock drops 15% as guidance underwhelms Wall Street  `EQUITY`
-- [BangkokPost_World] Malaysia links military officers to drug smuggling  `nan`
-- [BangkokPost_World] World crosses 2C warming threshold for first time  `nan`
+- [BangkokPost_World] Spanish right, far right begin talks to form next govt  `nan`
+- [BangkokPost_Biz] Toyota seeks clear rules for 'Made in Thailand' EV scheme  `nan`
+- [BangkokPost_Biz] Pickup trade-in scheme gets ministry approval  `nan`
+- [CNBC_Top] The big November jobs report will be released Friday. Here's what to expect  `RATES`
+- [BangkokPost_World] EU says Meta failing to protect Facebook, Instagram users from scam ads  `nan`
+- [BangkokPost_World] El Nino warming spell is strongest ever recorded: UN  `nan`
+- [BangkokPost_World] France logs its hottest year on record in 2026  `nan`
+- [BangkokPost_World] Jerusalem staple kaak bread enters UNESCO heritage list  `nan`
+- [BangkokPost_World] Record El Nino fuels extremes as global heat rises  `nan`
+- [BangkokPost_World] Billionaires' wealth surges 25% to record level: UBS  `BANK`
+- [BangkokPost_World] Berlin summons Russian envoy after strike damages Kyiv embassy  `WAR`
+- [BangkokPost_World] Carney unveils new climate plan, says Canada to miss emissions targets  `nan`
+- [BangkokPost_Biz] Short selling and share rules to revive confidence  `nan`
+- [BangkokPost_Biz] NBTC board appoints acting chairman  `nan`
+- [BangkokPost_Biz] Mauerberger’s wife targeted over shares  `EQUITY`
+- [BangkokPost_Biz] Thailand Eyes Regional Life Sciences Hub Through Healthcare Investment  `nan`
+- [BangkokPost_Biz] Chinese tourists’ safety worries continue to bite Thailand  `nan`
+- [BangkokPost_Biz] Why sail with green?  `nan`
 
 ## Flags
 
@@ -112,9 +112,9 @@
 
 ## Data age (days)
 
-- vix: 1.74
-- dix_gex: 1.74
-- vol_term_structure: 1.74
-- ofr_fsi: 2.74
-- cot: 19.74
-- news: 0.74
+- vix: 1.91
+- dix_gex: 1.91
+- vol_term_structure: 1.91
+- ofr_fsi: 2.91
+- cot: 20.91
+- news: 0.91
