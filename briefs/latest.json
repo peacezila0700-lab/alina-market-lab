@@ -1,26 +1,26 @@
 {
- "generated_utc": "2026-12-03T21:44:44Z",
- "as_of": "2026-12-03",
+ "generated_utc": "2026-12-04T11:12:05Z",
+ "as_of": "2026-12-04",
  "state": {
-  "vix": 18.38,
-  "vix_percentile_all_history": 54.4,
-  "skew": 152.8,
+  "vix": 18.46,
+  "vix_percentile_all_history": 54.8,
+  "skew": 155.07,
   "skew_note": ">145 = tail protection expensive; <115 = complacent",
-  "dix": 0.454,
-  "dix_percentile": 69.0,
-  "gex_usd_bn": 3.6,
+  "dix": 0.4542,
+  "dix_percentile": 69.2,
+  "gex_usd_bn": 2.9,
   "gex_regime": "positive (dealers dampen moves)",
-  "vix_slope_3m": 0.9077,
+  "vix_slope_3m": 0.9089,
   "vix_slope_3m_note": ">1 = inverted term structure = stress is NOW, not later",
-  "vix_slope_9d": 0.9663,
+  "vix_slope_9d": 0.9745,
   "vix_slope_9d_note": ">1 = front-end panic (VIX9D above VIX)",
-  "vvix_percentile": 0.1184,
+  "vvix_percentile": 0.1755,
   "vvix_note": "vol-of-vol >0.9 means even the hedging market is unstable",
   "term_inversions_last_252d": 8,
   "ofr_fsi": -1.75,
   "ofr_fsi_4w_chg": -0.26,
-  "btc_funding_8h_pct": 0.01,
-  "btc_funding_annualised_pct": 8.69,
+  "btc_funding_8h_pct": 0.00679,
+  "btc_funding_annualised_pct": 8.47,
   "btc_long_short_ratio": 1.88,
   "cot_as_of": "2026-11-13",
   "cot_extremes": [
@@ -55,7 +55,7 @@
     "side": "crowded_short"
    }
   ],
-  "news_volume_today": 165
+  "news_volume_today": 129
  },
  "scheduled_events": [
   {
@@ -63,186 +63,6 @@
    "event": "NFP_approx",
    "detail": "first Friday (rule)",
    "date_confidence": "med"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "10:18am",
-   "country": "EUR",
-   "title": "French 10-y Bond Auction",
-   "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
-  },
-  {
-   "date": "12-03-2026",
-   "time": "12:00am",
-   "country": "NZD",
-   "title": "ANZ Commodity Prices m/m",
-   "impact": "Low",
-   "forecast": NaN,
-   "previous": "0.6%"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "12:30am",
-   "country": "AUD",
-   "title": "Goods Trade Balance",
-   "impact": "Low",
-   "forecast": "1.55B",
-   "previous": "2.83B"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "1:45am",
-   "country": "CNY",
-   "title": "RatingDog Services PMI",
-   "impact": "Low",
-   "forecast": "50.7",
-   "previous": "50.8"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "3:35am",
-   "country": "JPY",
-   "title": "10-y Bond Auction",
-   "impact": "Low",
-   "forecast": NaN,
-   "previous": "2.77|3.2"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "8:15am",
-   "country": "EUR",
-   "title": "Spanish Services PMI",
-   "impact": "Low",
-   "forecast": "56.1",
-   "previous": "57.2"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "8:45am",
-   "country": "EUR",
-   "title": "Italian Services PMI",
-   "impact": "Low",
-   "forecast": "51.8",
-   "previous": "52.0"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "8:50am",
-   "country": "EUR",
-   "title": "French Final Services PMI",
-   "impact": "Low",
-   "forecast": "46.6",
-   "previous": "46.6"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "8:55am",
-   "country": "EUR",
-   "title": "German Final Services PMI",
-   "impact": "Low",
-   "forecast": "54.0",
-   "previous": "54.0"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "9:00am",
-   "country": "EUR",
-   "title": "ECB President Lagarde Speaks",
-   "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
-  },
-  {
-   "date": "12-03-2026",
-   "time": "9:00am",
-   "country": "EUR",
-   "title": "Final Services PMI",
-   "impact": "Low",
-   "forecast": "51.2",
-   "previous": "51.2"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "9:30am",
-   "country": "GBP",
-   "title": "Final Services PMI",
-   "impact": "Low",
-   "forecast": "52.0",
-   "previous": "52.0"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "10:00am",
-   "country": "EUR",
-   "title": "PPI m/m",
-   "impact": "Low",
-   "forecast": "1.5%",
-   "previous": "2.5%"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "10:30am",
-   "country": "USD",
-   "title": "Challenger Job Cuts y/y",
-   "impact": "Low",
-   "forecast": NaN,
-   "previous": "-71.3%"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "1:30pm",
-   "country": "CAD",
-   "title": "Labor Productivity q/q",
-   "impact": "Low",
-   "forecast": "-0.3%",
-   "previous": "1.0%"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "1:30pm",
-   "country": "USD",
-   "title": "Unemployment Claims",
-   "impact": "Low",
-   "forecast": "192K",
-   "previous": "189K"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "2:45pm",
-   "country": "USD",
-   "title": "Final Services PMI",
-   "impact": "Low",
-   "forecast": "54.7",
-   "previous": "54.7"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "3:00pm",
-   "country": "USD",
-   "title": "ISM Services PMI",
-   "impact": "Medium",
-   "forecast": "54.6",
-   "previous": "54.5"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "3:00pm",
-   "country": "USD",
-   "title": "Factory Orders m/m",
-   "impact": "Low",
-   "forecast": "0.4%",
-   "previous": "1.8%"
-  },
-  {
-   "date": "12-03-2026",
-   "time": "3:30pm",
-   "country": "USD",
-   "title": "Natural Gas Storage",
-   "impact": "Low",
-   "forecast": "-22B",
-   "previous": "-24B"
   },
   {
    "date": "12-04-2026",
@@ -365,7 +185,7 @@
  "base_rates": [
   {
    "factor": "VIX",
-   "value": 18.38,
+   "value": 18.46,
    "bucket": "15-20",
    "horizon_days": 21,
    "n_obs": 2076,
@@ -376,7 +196,7 @@
   },
   {
    "factor": "VIX",
-   "value": 18.38,
+   "value": 18.46,
    "bucket": "15-20",
    "horizon_days": 252,
    "n_obs": 1916,
@@ -584,255 +404,255 @@
  "news": [
   {
    "source": "BangkokPost_World",
-   "title": "Spanish right, far right begin talks to form next govt",
+   "title": "AI and spies: a timeline of the Nvidia scandal",
    "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365785/spanish-right-far-right-begin-talks-to-form-next-govt"
-  },
-  {
-   "source": "BangkokPost_Biz",
-   "title": "Toyota seeks clear rules for 'Made in Thailand' EV scheme",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/motoring/3366100/toyota-seeks-clear-rules-for-made-in-thailand-ev-scheme"
-  },
-  {
-   "source": "BangkokPost_Biz",
-   "title": "Pickup trade-in scheme gets ministry approval",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/motoring/3366085/pickup-tradein-scheme-gets-ministry-approval"
+   "link": "https://www.bangkokpost.com/world/3366374/ai-and-spies-a-timeline-of-the-nvidia-scandal"
   },
   {
    "source": "CNBC_Top",
-   "title": "The big November jobs report will be released Friday. Here's what to expect",
-   "entities": "RATES",
-   "link": "https://www.cnbc.com/2026/12/03/jobs-report-november-2026-expectation.html"
+   "title": "Anthropic to join Nasdaq-100 Index under fast-entry rules for newly listed companies",
+   "entities": "EQUITY",
+   "link": "https://www.cnbc.com/2026/12/03/anthropic-will-join-the-nasdaq-100-on-dec-21.html"
   },
   {
    "source": "BangkokPost_World",
-   "title": "EU says Meta failing to protect Facebook, Instagram users from scam ads",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365795/eu-says-meta-failing-to-protect-facebook-instagram-users-from-scam-ads"
+   "title": "The US-China chip war in dates",
+   "entities": "CNY|WAR",
+   "link": "https://www.bangkokpost.com/world/3366404/the-uschina-chip-war-in-dates"
   },
   {
    "source": "BangkokPost_World",
-   "title": "El Nino warming spell is strongest ever recorded: UN",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365799/el-nino-warming-spell-is-strongest-ever-recorded-un"
-  },
-  {
-   "source": "BangkokPost_World",
-   "title": "France logs its hottest year on record in 2026",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365804/france-logs-its-hottest-year-on-record-in-2026"
-  },
-  {
-   "source": "BangkokPost_World",
-   "title": "Jerusalem staple kaak bread enters UNESCO heritage list",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365844/jerusalem-staple-kaak-bread-enters-unesco-heritage-list"
-  },
-  {
-   "source": "BangkokPost_World",
-   "title": "Record El Nino fuels extremes as global heat rises",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3365834/record-el-nino-fuels-extremes-as-global-heat-rises"
-  },
-  {
-   "source": "BangkokPost_World",
-   "title": "Billionaires' wealth surges 25% to record level: UBS",
-   "entities": "BANK",
-   "link": "https://www.bangkokpost.com/world/3365855/billionaires-wealth-surges-25-to-record-level-ubs"
-  },
-  {
-   "source": "BangkokPost_World",
-   "title": "Berlin summons Russian envoy after strike damages Kyiv embassy",
+   "title": "OSCE 'in critical state' as it scrambles to agree path forward",
    "entities": "WAR",
-   "link": "https://www.bangkokpost.com/world/3365850/berlin-summons-russian-envoy-after-strike-damages-kyiv-embassy"
+   "link": "https://www.bangkokpost.com/world/3366446/osce-in-critical-state-as-it-scrambles-to-agree-path-forward"
   },
   {
    "source": "BangkokPost_World",
-   "title": "Carney unveils new climate plan, says Canada to miss emissions targets",
+   "title": "Victims of French racist attack outraged at far right attending memorial",
+   "entities": "WAR",
+   "link": "https://www.bangkokpost.com/world/3366451/victims-of-french-racist-attack-outraged-at-far-right-attending-memorial"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "South Korea cuts ex-president's jail term for drone flights to North",
    "entities": NaN,
-   "link": "https://www.bangkokpost.com/world/3366295/carney-unveils-new-climate-plan-says-canada-to-miss-emissions-targets"
+   "link": "https://www.bangkokpost.com/world/3366456/south-korea-cuts-expresidents-jail-term-for-drone-flights-to-north"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Three sentenced to life for murder, dismemberment of Hong Kong model",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366461/three-sentenced-to-life-for-murder-dismemberment-of-hong-kong-model"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Duterte defends wealth, decries allies' 'persecution' at impeachment trial",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366466/duterte-defends-wealth-decries-allies-persecution-at-impeachment-trial"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Six Asean cultural traditions added to Unesco heritage list",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3365765/six-asean-cultural-traditions-added-to-unesco-heritage-list"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Short selling and share rules to revive confidence",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/investment/3365459/short-selling-and-share-rules-to-revive-confidence"
+   "title": "Hospital gets B1.2bn sustainable loan",
+   "entities": "BANK",
+   "link": "https://www.bangkokpost.com/business/general/3366090/hospital-gets-b12bn-sustainable-loan"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "NBTC board appoints acting chairman",
+   "title": "Finance Ministry seeks cabinet approval for Tisa this month",
    "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/general/3365419/nbtc-board-appoints-acting-chairman"
+   "link": "https://www.bangkokpost.com/business/general/3366130/finance-ministry-seeks-cabinet-approval-for-tisa-this-month"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Mauerberger\u2019s wife targeted over shares",
-   "entities": "EQUITY",
-   "link": "https://www.bangkokpost.com/business/general/3365434/mauerbergers-wife-targeted-over-shares"
+   "title": "Hotels say bribery measures ineffective",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366035/hotels-say-bribery-measures-ineffective"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Thailand Eyes Regional Life Sciences Hub Through Healthcare Investment",
+   "title": "When the state steps in to control energy prices, relief at the pump comes with a hidden bill.",
    "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/general/3365074/thailand-eyes-regional-life-sciences-hub-through-healthcare-investment"
+   "link": "https://www.bangkokpost.com/business/general/3365731/when-the-state-steps-in-to-control-energy-prices-relief-at-the-pump-comes-with-a-hidden-bill"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Chinese tourists\u2019 safety worries continue to bite Thailand",
+   "title": "Vietnam sets regional data centre hub goal for 2030",
    "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/general/3365659/chinese-tourists-safety-worries-continue-to-bite-thailand"
+   "link": "https://www.bangkokpost.com/business/general/3366375/vietnam-sets-regional-data-centre-hub-goal-for-2030"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Why sail with green?",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/motoring/3365686/why-sail-with-green"
+   "title": "Asia gold price drop draws some Indian buyers back, others wait for deeper fall",
+   "entities": "GOLD",
+   "link": "https://www.bangkokpost.com/business/general/3366379/asia-gold-price-drop-draws-some-indian-buyers-back-others-wait-for-deeper-fall"
   },
   {
    "source": "BangkokPost_Biz",
-   "title": "Constitutional Court accepts NBTC chairman\u2019s legal challenge",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/general/3365749/constitutional-court-accepts-nbtc-chairmans-legal-challenge"
+   "title": "Government alarmed by plunging Chinese tourists",
+   "entities": "CNY",
+   "link": "https://www.bangkokpost.com/business/general/3366409/government-alarmed-by-plunging-chinese-tourists"
   },
   {
-   "source": "Investing_Markets",
-   "title": "Nvidia CEO said he was not \u2019in love\u2019 with Alice Huang during\u00a0affair",
+   "source": "BangkokPost_Biz",
+   "title": "Thailand\u2019s headline inflation up 3.13% in November, below forecast",
+   "entities": "RATES",
+   "link": "https://www.bangkokpost.com/business/general/3366419/thailands-headline-inflation-up-313-in-november-below-forecast"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Malaysia's AirAsia, Thai AirAsia, Thai AirAsia X to add carbon surcharge on international routes",
    "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/nvidia-ceo-said-he-did-not-disclose-sexual-relationship-with-alice-huang-5065203"
+   "link": "https://www.bangkokpost.com/business/general/3366420/malaysias-airasia-thai-airasia-thai-airasia-x-to-add-carbon-surcharge-on-international-routes"
+  },
+  {
+   "source": "ECB_Press",
+   "title": "Boris Vuj\u010di\u0107: The AI opportunity for the euro area and the ECB",
+   "entities": "EUR",
+   "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261204~b7cc128979.en.html"
   },
   {
    "source": "SeekingAlpha",
-   "title": "Owens Corning raises quarterly dividend by 5% to  $0.83/share",
+   "title": "Alvotech jumps 13% as AVT06 wins FDA approval",
    "entities": NaN,
-   "link": "https://seekingalpha.com/news/4679362-owens-corning-raises-quarterly-dividend-by-5-to-083share?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   "link": "https://seekingalpha.com/news/4679465-alvotech-jumps-13-as-avt06-wins-fda-approval?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
-   "source": "Investing_Markets",
-   "title": "Analyst warns Nvidia could face 10-Q filing complications after Senate hearing",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/analyst-warns-nvidia-could-face-10q-filing-complications-after-senate-hearing-5065356"
+   "source": "SeekingAlpha",
+   "title": "National Bank of Canada raises dividend by 8% to CAD 1.43",
+   "entities": "BANK",
+   "link": "https://seekingalpha.com/news/4679467-national-bank-of-canada-raises-dividend-by-8-to-cad-1_43?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
-   "source": "Investing_Markets",
-   "title": "Nvidia\u2019s policy overhang shifts shape after Huang\u2019s congressional testimony",
+   "source": "SeekingAlpha",
+   "title": "National Bank of Canada Q4 profit climbs",
+   "entities": "BANK",
+   "link": "https://seekingalpha.com/news/4679468-national-bank-of-canada-q4-profit-climbs?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "AI stocks fall on report that OpenAI missed internal revenue targets",
+   "entities": "EQUITY",
+   "link": "https://seekingalpha.com/news/4679466-ai-stocks-fall-on-report-that-openai-missed-internal-revenue-targets?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "India surprises with 50-bp rate hike as inflation risks 'more entrenched'",
+   "entities": "RATES",
+   "link": "https://seekingalpha.com/news/4679430-reserve-bank-of-india-rate-hike-inflation?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "AM Markets Need to Know: OpenAI misses targets, U.S. sets AI rules, and more",
    "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/nvidias-policy-overhang-shifts-shape-after-huangs-congressional-testimony-93CH-5065353"
+   "link": "https://seekingalpha.com/news/4679469-am-markets-need-to-know-openai-misses-targets-us-sets-ai-rules-and-more?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Johnson Outdoors declares $0.33 dividend",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4679470-johnson-outdoors-declares-0_33-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Bank of England says firms pay expectations hold steady",
+   "entities": "BANK",
+   "link": "https://www.investing.com/news/economy-news/bank-of-england-says-firms-pay-expectations-hold-steady-5066675"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "World food prices extend monthly fall in November",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/world-food-prices-extend-monthly-fall-in-november-5066624"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Fed interest rate outlook set to test US stock market\u2019s rebound",
+   "entities": "EQUITY|RATES",
+   "link": "https://www.investing.com/news/economy-news/fed-interest-rate-outlook-set-to-test-us-stock-markets-rebound-5066712"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Weekly inflows return to global equity funds, led by purchases in Europe",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/economy-news/weekly-inflows-return-to-global-equity-funds-led-by-purchases-in-europe-5066762"
   },
   {
    "source": "CNBC_Top",
-   "title": "Tesla Chair Robyn Denholm says company hasn't reached merger agreement with SpaceX",
-   "entities": NaN,
-   "link": "https://www.cnbc.com/2026/12/03/tesla-sa.html"
+   "title": "Nvidia\u2019s chips helped train a Chinese satellite\u2019s AI. Then Iran used it to attack the U.S.",
+   "entities": "WAR",
+   "link": "https://www.cnbc.com/2026/12/03/nvidia-china-iran-satellite-attack.html"
   },
   {
-   "source": "SeekingAlpha",
-   "title": "IDT Corporation Non-GAAP EPS of $1.18 beats by $0.15, revenue of $348M beats by $17M",
+   "source": "BangkokPost_World",
+   "title": "Nepal makes first DNA matches of August flood victims",
    "entities": NaN,
-   "link": "https://seekingalpha.com/news/4679358-idt-corporation-non-gaap-eps-of-1_18-beats-by-0_15-revenue-of-348m-beats-by-17m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-  },
-  {
-   "source": "SeekingAlpha",
-   "title": "T-Mobile US declares $1.17 dividend",
-   "entities": NaN,
-   "link": "https://seekingalpha.com/news/4679363-t-mobile-us-declares-1_17-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-  },
-  {
-   "source": "SeekingAlpha",
-   "title": "Service Properties says activist's nomination notice is invalid",
-   "entities": NaN,
-   "link": "https://seekingalpha.com/news/4679347-service-properties-says-activists-nomination-notice-is-invalid?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-  },
-  {
-   "source": "SeekingAlpha",
-   "title": "IDEXX Laboratories to repurchase up to 5 million shares",
-   "entities": "EQUITY",
-   "link": "https://seekingalpha.com/news/4679361-idexx-laboratories-to-repurchase-up-to-5-million-shares?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   "link": "https://www.bangkokpost.com/world/3366399/nepal-makes-first-dna-matches-of-august-flood-victims"
   },
   {
    "source": "Investing_Economy",
-   "title": "US is not inviting IMF, World Bank heads to G20 summit, sources say",
+   "title": "OECD raises its growth forecasts for the UK economy",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/oecd-raises-its-growth-forecasts-for-the-uk-economy-5066720"
+  },
+  {
+   "source": "CNBC_Top",
+   "title": "A piracy ring nabbed nearly $13 million in crypto from streaming ads. Its leader got 10 years in prison",
+   "entities": "CRYPTO",
+   "link": "https://www.cnbc.com/2026/12/04/hianime-piracy-vietnam-sentence.html"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Hong Kong rises to No 2 destination globally for mainland Chinese investment",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366335/hong-kong-rises-to-no-2-destination-globally-for-mainland-chinese-investment"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Why is AST SpaceMobile stock sliding today?",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/why-is-ast-spacemobile-stock-sliding-today-93CH-5066858"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Nvidia slips 3% amid renewed AI jitters, Huang testimony fallout",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/stock-market-news/nvidia-slips-3-amid-renewed-ai-jitters-huang-testimony-fallout-5066837"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "New US chip curbs prompt tighter bank scrutiny of Asia AI data centre financing",
    "entities": "BANK",
-   "link": "https://www.investing.com/news/economy-news/us-is-not-inviting-imf-world-bank-heads-to-g20-summit-bloomberg-news-reports-5063253"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Europe\u2019s STOXX 600 ends slightly higher as defence, tech offset financials\u2019 slide",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/european-shares-gain-on-industrials-tech-boost-ahead-of-huang-testimony-economic-data-5063612"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Brazil\u2019s Lula shelves discussions to rein in health, education spending, Estadao reports",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/brazils-lula-shelves-discussions-to-rein-in-health-education-spending-estadao-reports-5065204"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Faxes and analogue phones: Europe\u2019s largest fund manager readies for cyber risks",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/faxes-and-analogue-phones-europes-largest-fund-manager-readies-for-cyber-risks-5065175"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Gold rallies to over 2-week high on softer Fed rate outlook, crypto sell-off",
-   "entities": "GOLD|CRYPTO|RATES",
-   "link": "https://www.investing.com/news/economy-news/gold-extends-gains-as-markets-brace-for-key-us-jobs-report-5063785"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Dollar climbs on Fed rate hike expectations, safe-haven boost",
-   "entities": "USD|RATES",
-   "link": "https://www.investing.com/news/economy-news/dollar-climbs-as-traders-bet-on-us-growth-interest-rate-hikes-5062977"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Nvidia CEO faces ridicule and rebuke from both parties over affair scandal",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/us-senators-to-grill-nvidia-ceo-jensen-huang-over-china-in-first-public-hearing-5063876"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Stocks rise, bitcoin tumbles on encryption worries",
-   "entities": "EQUITY|CRYPTO",
-   "link": "https://www.investing.com/news/economy-news/asian-market-rebound-battles-into-sixth-day-as-nvidia-and-fed-loom-large-5063053"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Wall Street ends mixed after US senators grill Nvidia CEO",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/wall-st-futures-fall-as-investors-await-huangs-senate-hearing-5063926"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Trump says he spoke with Fed Chair\u00a0Warsh about strong US economy",
-   "entities": "RATES",
-   "link": "https://www.investing.com/news/economy-news/trump-says-usshould-lower-interest-rates-spoke-with-fed-chairwarsh-5065314"
+   "link": "https://www.investing.com/news/stock-market-news/new-us-chip-curbs-prompt-tighter-bank-scrutiny-of-asia-ai-data-centre-financing-5066493"
   },
   {
    "source": "Investing_Markets",
-   "title": "Jefferies names top steel stocks",
+   "title": "Why is Rivian Automotive stock gaining today?",
    "entities": "EQUITY",
-   "link": "https://www.investing.com/news/stock-market-news/jefferies-names-top-steel-stocks-5065347"
+   "link": "https://www.investing.com/news/stock-market-news/why-is-rivian-automotive-stock-gaining-today-93CH-5066830"
   },
   {
    "source": "Investing_Markets",
-   "title": "ETF diversification and hedging strategies to offset chip sector concentration",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/etf-diversification-and-hedging-strategies-to-offset-chip-sector-concentration-93CH-5065351"
+   "title": "Why is Vestis stock gaining today?",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/why-is-vestis-stock-gaining-today-93CH-5066826"
   }
  ],
  "flags": [
   "1 rule-derived event dates (~90-95% exact) \u2014 verify before relying on them"
  ],
  "data_age_days": {
-  "vix": 1.91,
-  "dix_gex": 1.91,
-  "vol_term_structure": 1.91,
-  "ofr_fsi": 2.91,
-  "cot": 20.91,
-  "news": 0.91
+  "vix": 1.47,
+  "dix_gex": 1.47,
+  "vol_term_structure": 1.47,
+  "ofr_fsi": 3.47,
+  "cot": 21.47,
+  "news": 0.47
  },
  "scenarios": [
   {

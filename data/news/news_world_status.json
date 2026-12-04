@@ -1,17 +1,17 @@
 {
-  "fetched_utc": "2026-12-03T21:44:26+00:00",
+  "fetched_utc": "2026-12-04T11:11:52+00:00",
   "jobs": [
     {
       "kind": "topic",
       "label": "stock market",
       "status": "OK",
-      "items": 100
+      "items": 102
     },
     {
       "kind": "topic",
       "label": "central bank",
       "status": "OK",
-      "items": 102
+      "items": 100
     },
     {
       "kind": "topic",
@@ -35,13 +35,13 @@
       "kind": "topic",
       "label": "trade war",
       "status": "OK",
-      "items": 0
+      "items": 97
     },
     {
       "kind": "topic",
       "label": "currency crisis",
       "status": "OK",
-      "items": 100
+      "items": 36
     },
     {
       "kind": "topic",
@@ -59,67 +59,67 @@
       "kind": "topic",
       "label": "recession risk",
       "status": "OK",
-      "items": 63
+      "items": 100
     },
     {
       "kind": "country",
       "label": "US",
       "status": "OK",
-      "items": 76
+      "items": 100
     },
     {
       "kind": "country",
       "label": "UK",
       "status": "OK",
-      "items": 79
+      "items": 100
     },
     {
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 64
+      "items": 30
     },
     {
       "kind": "country",
       "label": "FR",
       "status": "OK",
-      "items": 32
+      "items": 78
     },
     {
       "kind": "country",
       "label": "JP",
       "status": "OK",
-      "items": 28
+      "items": 30
     },
     {
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 20
+      "items": 24
     },
     {
       "kind": "country",
       "label": "IN",
       "status": "OK",
-      "items": 88
+      "items": 100
     },
     {
       "kind": "country",
       "label": "BR",
       "status": "OK",
-      "items": 32
+      "items": 78
     },
     {
       "kind": "country",
       "label": "RU",
       "status": "OK",
-      "items": 26
+      "items": 27
     },
     {
       "kind": "country",
       "label": "TH",
       "status": "OK",
-      "items": 31
+      "items": 77
     },
     {
       "kind": "country",
@@ -131,7 +131,7 @@
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 31
+      "items": 79
     },
     {
       "kind": "country",
@@ -149,7 +149,7 @@
       "kind": "country",
       "label": "SA",
       "status": "OK",
-      "items": 75
+      "items": 76
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 1463,
+  "unique_headlines": 1710,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }
