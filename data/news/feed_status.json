@@ -1,12 +1,12 @@
 {
-  "stamp": "2026-12-04T11:11:11Z",
+  "stamp": "2026-12-05T03:45:22Z",
   "feeds": {
-    "BBC_Business": "OK 52",
-    "BBC_World": "OK 38",
+    "BBC_Business": "OK 54",
+    "BBC_World": "OK 37",
     "AlJazeera": "OK 25",
     "WSJ_Markets": "OK 20",
     "WSJ_Economy": "OK 20",
-    "FT_Home": "OK 11",
+    "FT_Home": "OK 12",
     "CNBC_Top": "OK 30",
     "CNBC_Economy": "OK 30",
     "MarketWatch": "OK 10",
@@ -18,5 +18,5 @@
     "BangkokPost_Biz": "OK 10",
     "BangkokPost_World": "OK 10"
   },
-  "total_rows": 1849
+  "total_rows": 1989
 }

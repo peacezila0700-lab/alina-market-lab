@@ -1,58 +1,44 @@
-# Brief 2026-12-04 (generated 2026-12-04T11:12:05Z)
+# Brief 2026-12-05 (generated 2026-12-05T03:46:28Z)
 
 ## State
 | key | value |
 |---|---|
-| vix | 18.46 |
-| vix_percentile_all_history | 54.8 |
-| skew | 155.07 |
+| vix | 21.67 |
+| vix_percentile_all_history | 70.9 |
+| skew | 152.23 |
 | skew_note | >145 = tail protection expensive; <115 = complacent |
-| dix | 0.4542 |
-| dix_percentile | 69.2 |
-| gex_usd_bn | 2.9 |
+| dix | 0.4351 |
+| dix_percentile | 51.0 |
+| gex_usd_bn | 2.6 |
 | gex_regime | positive (dealers dampen moves) |
-| vix_slope_3m | 0.9089 |
+| vix_slope_3m | 0.9614 |
 | vix_slope_3m_note | >1 = inverted term structure = stress is NOW, not later |
-| vix_slope_9d | 0.9745 |
+| vix_slope_9d | 1.0406 |
 | vix_slope_9d_note | >1 = front-end panic (VIX9D above VIX) |
-| vvix_percentile | 0.1755 |
+| vvix_percentile | 0.6776 |
 | vvix_note | vol-of-vol >0.9 means even the hedging market is unstable |
 | term_inversions_last_252d | 8 |
-| ofr_fsi | -1.75 |
-| ofr_fsi_4w_chg | -0.26 |
-| btc_funding_8h_pct | 0.00679 |
-| btc_funding_annualised_pct | 8.47 |
-| btc_long_short_ratio | 1.88 |
+| ofr_fsi | -1.78 |
+| ofr_fsi_4w_chg | 0.38 |
+| btc_funding_8h_pct | 0.01 |
+| btc_funding_annualised_pct | 7.86 |
+| btc_long_short_ratio | 1.54 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 129 |
+| news_volume_today | 140 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
-| 2026-12-04 | NFP_approx | first Friday (rule) | med |
-| 12-04-2026 | French Industrial Production m/m |  | Low |
-| 12-04-2026 | Construction PMI |  | Low |
-| 12-04-2026 | Italian Retail Sales m/m |  | Low |
-| 12-04-2026 | Retail Sales m/m |  | Low |
-| 12-04-2026 | Employment Change |  | High |
-| 12-04-2026 | Unemployment Rate |  | High |
-| 12-04-2026 | Average Hourly Earnings m/m |  | High |
-| 12-04-2026 | Non-Farm Employment Change |  | High |
-| 12-04-2026 | Unemployment Rate |  | High |
-| 12-04-2026 | German Buba President Nagel Speaks |  | Low |
-| 12-04-2026 | Ivey PMI |  | Low |
-| 12-04-2026 | Prelim UoM Consumer Sentiment |  | Medium |
-| 12-04-2026 | Prelim UoM Inflation Expectations |  | Medium |
 
 ## Base rates for the current state (measured, not forecast)
 
 | factor | value | bucket | horizon | median % | % positive | n_eff |
 |---|---|---|---|---|---|---|
-| VIX | 18.46 | 15-20 | 21d | +1.31 | 65 | 98 |
-| VIX | 18.46 | 15-20 | 252d | +10.40 | 78 | 7 |
-| OFR_FSI | -1.747 | <-0.5 | 21d | +1.20 | 66 | 185 |
-| OFR_FSI | -1.747 | <-0.5 | 252d | +11.44 | 84 | 14 |
+| VIX | 21.67 | 20-25 | 21d | +0.84 | 56 | 60 |
+| VIX | 21.67 | 20-25 | 252d | +6.26 | 56 | 4 |
+| OFR_FSI | -1.783 | <-0.5 | 21d | +1.20 | 66 | 185 |
+| OFR_FSI | -1.783 | <-0.5 | 252d | +11.44 | 84 | 14 |
 
 ## Levels (support/resistance, measured rules)
 
@@ -70,40 +56,39 @@
 
 ## Headlines (last 48h, entity-tagged)
 
-- [BangkokPost_World] AI and spies: a timeline of the Nvidia scandal  `nan`
-- [CNBC_Top] Anthropic to join Nasdaq-100 Index under fast-entry rules for newly listed companies  `EQUITY`
-- [BangkokPost_World] The US-China chip war in dates  `CNY|WAR`
-- [BangkokPost_World] OSCE 'in critical state' as it scrambles to agree path forward  `WAR`
-- [BangkokPost_World] Victims of French racist attack outraged at far right attending memorial  `WAR`
-- [BangkokPost_World] South Korea cuts ex-president's jail term for drone flights to North  `nan`
-- [BangkokPost_World] Three sentenced to life for murder, dismemberment of Hong Kong model  `nan`
-- [BangkokPost_World] Duterte defends wealth, decries allies' 'persecution' at impeachment trial  `nan`
-- [BangkokPost_World] Six Asean cultural traditions added to Unesco heritage list  `nan`
-- [BangkokPost_Biz] Hospital gets B1.2bn sustainable loan  `BANK`
-- [BangkokPost_Biz] Finance Ministry seeks cabinet approval for Tisa this month  `nan`
-- [BangkokPost_Biz] Hotels say bribery measures ineffective  `nan`
-- [BangkokPost_Biz] When the state steps in to control energy prices, relief at the pump comes with a hidden bill.  `nan`
-- [BangkokPost_Biz] Vietnam sets regional data centre hub goal for 2030  `nan`
-- [BangkokPost_Biz] Asia gold price drop draws some Indian buyers back, others wait for deeper fall  `GOLD`
-- [BangkokPost_Biz] Government alarmed by plunging Chinese tourists  `CNY`
-- [BangkokPost_Biz] Thailand’s headline inflation up 3.13% in November, below forecast  `RATES`
-- [BangkokPost_Biz] Malaysia's AirAsia, Thai AirAsia, Thai AirAsia X to add carbon surcharge on international routes  `nan`
+- [BangkokPost_World] Duterte’s trial: Five things we learned  `nan`
+- [BangkokPost_World] Kennedy Center closure can move forward, judge rules  `nan`
+- [BangkokPost_World] Putin set to skip Trump-hosted G20 summit in Florida  `nan`
+- [BangkokPost_World] Trump ‘saw nothing criminal’ in Huang’s actions  `nan`
+- [BangkokPost_World] Plane drops leaflets over Havana calling for Cuban 'independence'  `nan`
+- [BangkokPost_World] Outgoing ECB chief Lagarde named World Economic Forum chief  `EUR|BANK`
+- [CNBC_Top] Are ‘zero-sugar’ foods actually healthier? What nutrition experts say  `nan`
+- [BangkokPost_World] US ex-national security advisor Bolton sentenced to six months in prison  `nan`
+- [BangkokPost_World] Top US court declines to halt firing squad execution of military base shooter  `nan`
+- [BangkokPost_Biz] Nvidia joins third phase  of Thai AI initiative  `nan`
+- [BangkokPost_Biz] Ttb unfazed after ING  divests entire shareholding  `BANK`
+- [BangkokPost_Biz] AirAsia and affiliates to add carbon surcharge on international routes  `nan`
+- [BangkokPost_Biz] OECD lifts global growth outlook despite energy shock  `WAR`
+- [BangkokPost_Biz] Wall Street gears up for 23/5 trading  `EQUITY`
+- [BangkokPost_Biz] KTC keen on double-digit growth  `BANK`
+- [BangkokPost_Biz] Stocks wobble amid doubts about AI rally  `EQUITY`
+- [Investing_Economy] Trump backs Nvidia’s Jensen Huang despite bipartisan grilling  `nan`
+- [BangkokPost_Biz] BoT seeks to enhance small firms' access to loans with alternative data  `BANK`
 
 ## Flags
 
-- 1 rule-derived event dates (~90-95% exact) — verify before relying on them
 
 ## Scenario branches (pick one, do not invent)
 
-- **VIX stays in 15-20** — measured: median 21d SPY +1.31%, 65% positive, worst -33.1%, n_eff 98 → action: size normally
+- **VIX stays in 20-25** — measured: median 21d SPY +0.84%, 56% positive, worst -29.5%, n_eff 60 → action: reduce size, require 2x cost coverage
 - **event surprise larger than expected** — measured: FOMC day |SPY move| = 1.09x a random day; NFP = 1.33x on TLT → action: trade the SECOND move (post-event drift), not the first print — the first print is where spreads are widest and the edge is thinnest
 - **nothing scheduled and vol low** — measured: VIX 12-15 bucket: median 12m SPY +11.9%, 86.7% positive (n_eff small) → action: this is a carry/momentum environment, not a mean-reversion one
 
 ## Data age (days)
 
-- vix: 1.47
-- dix_gex: 1.47
-- vol_term_structure: 1.47
-- ofr_fsi: 3.47
-- cot: 21.47
-- news: 0.47
+- vix: 1.16
+- dix_gex: 1.16
+- vol_term_structure: 1.16
+- ofr_fsi: 3.16
+- cot: 22.16
+- news: 0.16

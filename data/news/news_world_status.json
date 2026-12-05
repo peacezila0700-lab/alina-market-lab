@@ -1,5 +1,5 @@
 {
-  "fetched_utc": "2026-12-04T11:11:52+00:00",
+  "fetched_utc": "2026-12-05T03:46:13+00:00",
   "jobs": [
     {
       "kind": "topic",
@@ -29,19 +29,19 @@
       "kind": "topic",
       "label": "bond yields",
       "status": "OK",
-      "items": 100
+      "items": 102
     },
     {
       "kind": "topic",
       "label": "trade war",
       "status": "OK",
-      "items": 97
+      "items": 100
     },
     {
       "kind": "topic",
       "label": "currency crisis",
       "status": "OK",
-      "items": 36
+      "items": 100
     },
     {
       "kind": "topic",
@@ -53,7 +53,7 @@
       "kind": "topic",
       "label": "banking stress",
       "status": "OK",
-      "items": 32
+      "items": 100
     },
     {
       "kind": "topic",
@@ -77,25 +77,25 @@
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 30
+      "items": 65
     },
     {
       "kind": "country",
       "label": "FR",
       "status": "OK",
-      "items": 78
+      "items": 77
     },
     {
       "kind": "country",
       "label": "JP",
       "status": "OK",
-      "items": 30
+      "items": 79
     },
     {
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 24
+      "items": 64
     },
     {
       "kind": "country",
@@ -107,19 +107,19 @@
       "kind": "country",
       "label": "BR",
       "status": "OK",
-      "items": 78
+      "items": 76
     },
     {
       "kind": "country",
       "label": "RU",
       "status": "OK",
-      "items": 27
+      "items": 73
     },
     {
       "kind": "country",
       "label": "TH",
       "status": "OK",
-      "items": 77
+      "items": 78
     },
     {
       "kind": "country",
@@ -131,7 +131,7 @@
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 79
+      "items": 83
     },
     {
       "kind": "country",
@@ -143,7 +143,7 @@
       "kind": "country",
       "label": "MX",
       "status": "OK",
-      "items": 31
+      "items": 91
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 1710,
+  "unique_headlines": 2052,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }

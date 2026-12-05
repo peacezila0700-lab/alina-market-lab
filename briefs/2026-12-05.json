@@ -1,0 +1,548 @@
+{
+ "generated_utc": "2026-12-05T03:46:28Z",
+ "as_of": "2026-12-05",
+ "state": {
+  "vix": 21.67,
+  "vix_percentile_all_history": 70.9,
+  "skew": 152.23,
+  "skew_note": ">145 = tail protection expensive; <115 = complacent",
+  "dix": 0.4351,
+  "dix_percentile": 51.0,
+  "gex_usd_bn": 2.6,
+  "gex_regime": "positive (dealers dampen moves)",
+  "vix_slope_3m": 0.9614,
+  "vix_slope_3m_note": ">1 = inverted term structure = stress is NOW, not later",
+  "vix_slope_9d": 1.0406,
+  "vix_slope_9d_note": ">1 = front-end panic (VIX9D above VIX)",
+  "vvix_percentile": 0.6776,
+  "vvix_note": "vol-of-vol >0.9 means even the hedging market is unstable",
+  "term_inversions_last_252d": 8,
+  "ofr_fsi": -1.78,
+  "ofr_fsi_4w_chg": 0.38,
+  "btc_funding_8h_pct": 0.01,
+  "btc_funding_annualised_pct": 7.86,
+  "btc_long_short_ratio": 1.54,
+  "cot_as_of": "2026-11-13",
+  "cot_extremes": [
+   {
+    "instrument": "EURUSD",
+    "noncomm_net_pct_oi_pct156": 0.01,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "NATGAS",
+    "noncomm_net_pct_oi_pct156": 0.0,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "PLATINUM",
+    "noncomm_net_pct_oi_pct156": 0.07,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "SILVER",
+    "noncomm_net_pct_oi_pct156": 0.05,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "USDCHF",
+    "noncomm_net_pct_oi_pct156": 1.0,
+    "side": "crowded_long"
+   },
+   {
+    "instrument": "USDMXN",
+    "noncomm_net_pct_oi_pct156": 0.08,
+    "side": "crowded_short"
+   }
+  ],
+  "news_volume_today": 140
+ },
+ "scheduled_events": [],
+ "base_rates": [
+  {
+   "factor": "VIX",
+   "value": 21.67,
+   "bucket": "20-25",
+   "horizon_days": 21,
+   "n_obs": 1280,
+   "n_effective": 60,
+   "median_ret_pct": 0.84,
+   "pct_positive": 56.2,
+   "worst_pct": -29.49
+  },
+  {
+   "factor": "VIX",
+   "value": 21.67,
+   "bucket": "20-25",
+   "horizon_days": 252,
+   "n_obs": 1252,
+   "n_effective": 4,
+   "median_ret_pct": 6.26,
+   "pct_positive": 56.0,
+   "worst_pct": -48.59
+  },
+  {
+   "factor": "OFR_FSI",
+   "value": -1.783,
+   "bucket": "<-0.5",
+   "horizon_days": 21,
+   "n_obs": 3903,
+   "n_effective": 185,
+   "median_ret_pct": 1.2,
+   "pct_positive": 65.7,
+   "worst_pct": -33.14
+  },
+  {
+   "factor": "OFR_FSI",
+   "value": -1.783,
+   "bucket": "<-0.5",
+   "horizon_days": 252,
+   "n_obs": 3679,
+   "n_effective": 14,
+   "median_ret_pct": 11.44,
+   "pct_positive": 83.5,
+   "worst_pct": -35.17
+  }
+ ],
+ "levels": [
+  {
+   "instrument": "AUDUSD",
+   "close": 0.661901,
+   "atr14": 0.004981,
+   "pdh": 0.668119,
+   "pdl": 0.66358,
+   "pmh": 0.69302,
+   "pml": 0.67728,
+   "pivot": 0.661901,
+   "pivot_r1": 0.661901,
+   "pivot_s1": 0.661901,
+   "swing_hi": 0.70678,
+   "swing_lo": 0.68954,
+   "vp_poc": 0.701684,
+   "vp_hi": 0.72235,
+   "vp_lo": 0.693417,
+   "y52_hi": 0.727738,
+   "y52_lo": 0.65555
+  },
+  {
+   "instrument": "BTC",
+   "close": 57808.390625,
+   "atr14": 3000.786272,
+   "pdh": 62540.210938,
+   "pdl": 57708.699219,
+   "pmh": 75505.335938,
+   "pml": 62017.882812,
+   "pivot": 57507.169271,
+   "pivot_r1": 59382.764323,
+   "pivot_s1": 55932.795573,
+   "swing_hi": 81079.789062,
+   "swing_lo": 79735.859375,
+   "vp_poc": 84365.716374,
+   "vp_hi": 85420.180306,
+   "vp_lo": 74875.540983,
+   "y52_hi": 87363.757812,
+   "y52_lo": 55631.574219
+  },
+  {
+   "instrument": "DXY",
+   "close": 103.809998,
+   "atr14": 0.512143,
+   "pdh": 103.970001,
+   "pdl": 103.589996,
+   "pmh": 103.440002,
+   "pml": 101.489998,
+   "pivot": 103.779999,
+   "pivot_r1": 103.979996,
+   "pivot_s1": 103.610001,
+   "swing_hi": 102.489998,
+   "swing_lo": 101.099998,
+   "vp_poc": 101.86675,
+   "vp_hi": 103.656751,
+   "vp_lo": 99.360748,
+   "y52_hi": 103.970001,
+   "y52_lo": 95.550003
+  },
+  {
+   "instrument": "EURUSD",
+   "close": 1.096972,
+   "atr14": 0.005981,
+   "pdh": 1.1012,
+   "pdl": 1.095638,
+   "pmh": 1.125062,
+   "pml": 1.102657,
+   "pivot": 1.097581,
+   "pivot_r1": 1.099307,
+   "pivot_s1": 1.095245,
+   "swing_hi": 1.127523,
+   "swing_lo": 1.110951,
+   "vp_poc": 1.1205,
+   "vp_hi": 1.163617,
+   "vp_lo": 1.097194,
+   "y52_hi": 1.202357,
+   "y52_lo": 1.095446
+  },
+  {
+   "instrument": "GBPUSD",
+   "close": 1.308644,
+   "atr14": 0.006869,
+   "pdh": 1.317349,
+   "pdl": 1.310599,
+   "pmh": 1.345859,
+   "pml": 1.320934,
+   "pivot": 1.309819,
+   "pivot_r1": 1.311678,
+   "pivot_s1": 1.306784,
+   "swing_hi": 1.350238,
+   "swing_lo": 1.327316,
+   "vp_poc": 1.322273,
+   "vp_hi": 1.354991,
+   "vp_lo": 1.319819,
+   "y52_hi": 1.384677,
+   "y52_lo": 1.307959
+  },
+  {
+   "instrument": "GOLD",
+   "close": 3515.399902,
+   "atr14": 104.071428,
+   "pdh": 3759.5,
+   "pdl": 3620.600098,
+   "pmh": 4157.700195,
+   "pml": 3856.699951,
+   "pivot": 3552.133301,
+   "pivot_r1": 3601.366699,
+   "pivot_s1": 3466.166503,
+   "swing_hi": 4157.700195,
+   "swing_lo": 3879.300049,
+   "vp_poc": 4164.58079,
+   "vp_hi": 4441.104146,
+   "vp_lo": 3986.815775,
+   "y52_hi": 5586.200195,
+   "y52_lo": 3502.899902
+  },
+  {
+   "instrument": "SPY",
+   "close": 689.809998,
+   "atr14": 14.144278,
+   "pdh": 739.900024,
+   "pdl": 715.650024,
+   "pmh": 763.039978,
+   "pml": 741.030029,
+   "pivot": 698.283325,
+   "pivot_r1": 709.816651,
+   "pivot_s1": 678.276673,
+   "swing_hi": 775.640015,
+   "swing_lo": 732.710022,
+   "vp_poc": 766.598912,
+   "vp_hi": 777.667079,
+   "vp_lo": 758.69308,
+   "y52_hi": 781.619995,
+   "y52_lo": 629.280029
+  },
+  {
+   "instrument": "TLT",
+   "close": 81.449997,
+   "atr14": 0.649999,
+   "pdh": 80.449997,
+   "pdl": 79.809998,
+   "pmh": 82.279999,
+   "pml": 79.110001,
+   "pivot": 81.283333,
+   "pivot_r1": 81.876663,
+   "pivot_s1": 80.856666,
+   "swing_hi": 82.419998,
+   "swing_lo": 79.110001,
+   "vp_poc": 81.508749,
+   "vp_hi": 82.464748,
+   "vp_lo": 77.80425,
+   "y52_hi": 90.860001,
+   "y52_lo": 76.43
+  },
+  {
+   "instrument": "USDJPY",
+   "close": 159.707001,
+   "atr14": 0.811856,
+   "pdh": 159.966003,
+   "pdl": 159.279007,
+   "pmh": 160.175995,
+   "pml": 157.845001,
+   "pivot": 159.358668,
+   "pivot_r1": 160.172338,
+   "pivot_s1": 158.893331,
+   "swing_hi": 160.175995,
+   "swing_lo": 156.095993,
+   "vp_poc": 157.825282,
+   "vp_hi": 159.946313,
+   "vp_lo": 156.951916,
+   "y52_hi": 163.979004,
+   "y52_lo": 152.278
+  }
+ ],
+ "news": [
+  {
+   "source": "BangkokPost_World",
+   "title": "Duterte\u2019s trial: Five things we learned",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366524/dutertes-trial-five-things-we-learned"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Kennedy Center closure can move forward, judge rules",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366935/kennedy-center-closure-can-move-forward-judge-rules"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Putin set to skip Trump-hosted G20 summit in Florida",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366941/putin-set-to-skip-trumphosted-g20-summit-in-florida"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Trump \u2018saw nothing criminal\u2019 in Huang\u2019s actions",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366534/trump-saw-nothing-criminal-in-huangs-actions"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Plane drops leaflets over Havana calling for Cuban 'independence'",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366580/plane-drops-leaflets-over-havana-calling-for-cuban-independence"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Outgoing ECB chief Lagarde named World Economic Forum chief",
+   "entities": "EUR|BANK",
+   "link": "https://www.bangkokpost.com/world/3366915/outgoing-ecb-chief-lagarde-named-world-economic-forum-chief"
+  },
+  {
+   "source": "CNBC_Top",
+   "title": "Are \u2018zero-sugar\u2019 foods actually healthier? What nutrition experts say",
+   "entities": NaN,
+   "link": "https://www.cnbc.com/make-it/2026/12/04/allulose-sugar-free-sweetener-health.html"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "US ex-national security advisor Bolton sentenced to six months in prison",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366930/us-exnational-security-advisor-bolton-sentenced-to-six-months-in-prison"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Top US court declines to halt firing squad\u00a0execution of military base shooter",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366936/top-us-court-declines-to-halt-firing-squadexecution-of-military-base-shooter"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Nvidia joins third phase  of Thai AI initiative",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366750/nvidia-joins-third-phase-of-thai-ai-initiative"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Ttb unfazed after ING  divests entire shareholding",
+   "entities": "BANK",
+   "link": "https://www.bangkokpost.com/business/general/3366770/ttb-unfazed-after-ing-divests-entire-shareholding"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "AirAsia and affiliates to add carbon surcharge on international routes",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366420/airasia-and-affiliates-to-add-carbon-surcharge-on-international-routes"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "OECD lifts global growth outlook despite energy shock",
+   "entities": "WAR",
+   "link": "https://www.bangkokpost.com/business/general/3366486/oecd-lifts-global-growth-outlook-despite-energy-shock"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Wall Street gears up for 23/5 trading",
+   "entities": "EQUITY",
+   "link": "https://www.bangkokpost.com/business/general/3366501/wall-street-gears-up-for-235-trading"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "KTC keen on double-digit growth",
+   "entities": "BANK",
+   "link": "https://www.bangkokpost.com/business/general/3366805/ktc-keen-on-doubledigit-growth"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Stocks wobble amid doubts about AI rally",
+   "entities": "EQUITY",
+   "link": "https://www.bangkokpost.com/business/general/3366765/stocks-wobble-amid-doubts-about-ai-rally"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Trump backs Nvidia\u2019s Jensen Huang despite bipartisan grilling",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/trump-says-told-republicans-to-do-what-they-want-to-do-on-nvidias-huang-5067465"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "BoT seeks to enhance small firms' access to loans with alternative data",
+   "entities": "BANK",
+   "link": "https://www.bangkokpost.com/business/general/3366755/bot-seeks-to-enhance-small-firms-access-to-loans-with-alternative-data"
+  },
+  {
+   "source": "AlJazeera",
+   "title": "Lewis Hamilton urges urgent international flood relief effort in Gaza",
+   "entities": NaN,
+   "link": "https://www.aljazeera.com/video/newsfeed/2026/12/4/lewis-hamilton-urges-urgent-international-flood-relief-effort-in-gaza?traffic_source=rss"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Barrick reports 'attack' at Reko Diq copper project in Pakistan",
+   "entities": "WAR",
+   "link": "https://seekingalpha.com/news/4679760-barrick-reports-attack-at-reko-diq-copper-project-in-pakistan?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Crude oil adds to losses on strong supply outlook, weak U.S. jobs data",
+   "entities": "OIL",
+   "link": "https://seekingalpha.com/news/4679761-crude-oil-adds-to-losses-on-strong-supply-outlook-weak-us-jobs-data?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "ECB_Press",
+   "title": "Philip R. Lane: The next decade of the EU\u2019s economic governance framework: the role of independent fiscal institutions (IFIs)",
+   "entities": NaN,
+   "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261204_1~02a5cfc894.en.pdf"
+  },
+  {
+   "source": "Fed_Press",
+   "title": "Federal Reserve Board announces approval of application by First Bancorp",
+   "entities": NaN,
+   "link": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261204a.htm"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Nvidia delays 10-Q as it reevaluates 'shipments of controlled products'",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4679755-nvidia-delays-10-q-as-it-reevaluates-shipments-of-controlled-products?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "WISeQey enters into ATM offering agreement for up to US$17M",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4679758-wiseqey-enters-into-atm-offering-agreement-for-up-to-us17m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Cassiar Gold prices private placement worth $3.53M",
+   "entities": "GOLD",
+   "link": "https://seekingalpha.com/news/4679759-cassiar-gold-prices-private-placement-worth-353m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Boeing\u2019s 737 production threatened by factory delays in Kansas - Bloomberg",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4679762-boeing-s-737-production-threatened-by-factory-delays-in-kansas-bloomberg?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "U.S. fighter jet crashes near Strait of Hormuz, pilot rescued - WSJ",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/us-fighter-jet-crashes-near-strait-of-hormuz-pilot-rescued--wsj-5068302"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Thailand may speed up quantum transition",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366685/thailand-may-speed-up-quantum-transition"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Zigup targets \u00a325M simplification savings by FY '28 while setting \u00a3200M steady-state cash goal",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4679763-zigup-targets-25m-simplification-savings-by-fy-28-while-setting-200m-steady-state-cash-goal?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Hedge funds boost bullish Brent oil bets at fastest pace since August",
+   "entities": "OIL",
+   "link": "https://www.investing.com/news/economy-news/hedge-funds-boost-bullish-brent-oil-bets-at-fastest-pace-since-august-5068120"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Trump says he does not think Putin will attend G20 summit",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/trump-says-he-does-not-think-putin-will-attend-g20-summit-5068154"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "AI adoption could boost euro zone productivity sharply, ECB\u2019s Vujcic says",
+   "entities": "EUR",
+   "link": "https://www.investing.com/news/economy-news/ai-adoption-could-boost-euro-zone-productivity-sharply-ecbs-vujcic-says-5066437"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "US suffers surprise job losses in November, but labor market not unraveling",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/us-economy-unexpectedly-shed-jobs-in-november-unemployment-rate-falls-to-40-5067429"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "Illegal hotels in the crosshairs",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/business/general/3366895/illegal-hotels-in-the-crosshairs"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Is the global power gridlock easing?",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/economy-news/is-the-global-power-gridlock-easing-5068375"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "UN rights council to meet on Rohingya genocide",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3366910/un-rights-council-to-meet-on-rohingya-genocide"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Takeaways from Nvidia CEO Huang\u2019s US House testimony",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/stock-market-news/takeaways-from-nvidia-ceo-huangs-us-house-testimony-5068485"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Huang\u2019s \u2019I don\u2019t recall\u2019 testimony offers legal cover but angers Congress",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/stock-market-news/huangs-testimony-provides-him-legal-flexibility-but-at-the-cost-of-angering-us-congress-5068186"
+  },
+  {
+   "source": "MarketWatch",
+   "title": "Why Nvidia\u2019s CEO says he cut off contact with Alice Huang \u2014 and other takeaways from his House testimony",
+   "entities": NaN,
+   "link": "https://www.marketwatch.com/story/jensen-huang-said-i-do-not-recall-more-than-100-times-in-house-testimony-and-other-new-takeaways-3fbb2560?mod=mw_rss_topstories"
+  }
+ ],
+ "flags": [],
+ "data_age_days": {
+  "vix": 1.16,
+  "dix_gex": 1.16,
+  "vol_term_structure": 1.16,
+  "ofr_fsi": 3.16,
+  "cot": 22.16,
+  "news": 0.16
+ },
+ "scenarios": [
+  {
+   "branch": "VIX stays in 20-25",
+   "measured": "median 21d SPY +0.84%, 56% positive, worst -29.5%, n_eff 60",
+   "action": "reduce size, require 2x cost coverage"
+  },
+  {
+   "branch": "event surprise larger than expected",
+   "measured": "FOMC day |SPY move| = 1.09x a random day; NFP = 1.33x on TLT",
+   "action": "trade the SECOND move (post-event drift), not the first print \u2014 the first print is where spreads are widest and the edge is thinnest"
+  },
+  {
+   "branch": "nothing scheduled and vol low",
+   "measured": "VIX 12-15 bucket: median 12m SPY +11.9%, 86.7% positive (n_eff small)",
+   "action": "this is a carry/momentum environment, not a mean-reversion one"
+  }
+ ]
+}
