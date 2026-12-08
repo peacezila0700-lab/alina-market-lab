@@ -1,0 +1,909 @@
+{
+ "generated_utc": "2026-12-08T07:51:31Z",
+ "as_of": "2026-12-08",
+ "state": {
+  "vix": 23.26,
+  "vix_percentile_all_history": 77.1,
+  "skew": 146.93,
+  "skew_note": ">145 = tail protection expensive; <115 = complacent",
+  "dix": 0.4197,
+  "dix_percentile": 33.9,
+  "gex_usd_bn": 1.4,
+  "gex_regime": "positive (dealers dampen moves)",
+  "vix_slope_3m": 0.9773,
+  "vix_slope_3m_note": ">1 = inverted term structure = stress is NOW, not later",
+  "vix_slope_9d": 1.0911,
+  "vix_slope_9d_note": ">1 = front-end panic (VIX9D above VIX)",
+  "vvix_percentile": 0.751,
+  "vvix_note": "vol-of-vol >0.9 means even the hedging market is unstable",
+  "term_inversions_last_252d": 8,
+  "ofr_fsi": -2.23,
+  "ofr_fsi_4w_chg": -0.84,
+  "btc_funding_8h_pct": 0.00748,
+  "btc_funding_annualised_pct": 6.48,
+  "btc_long_short_ratio": 1.48,
+  "cot_as_of": "2026-11-13",
+  "cot_extremes": [
+   {
+    "instrument": "EURUSD",
+    "noncomm_net_pct_oi_pct156": 0.01,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "NATGAS",
+    "noncomm_net_pct_oi_pct156": 0.0,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "PLATINUM",
+    "noncomm_net_pct_oi_pct156": 0.07,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "SILVER",
+    "noncomm_net_pct_oi_pct156": 0.05,
+    "side": "crowded_short"
+   },
+   {
+    "instrument": "USDCHF",
+    "noncomm_net_pct_oi_pct156": 1.0,
+    "side": "crowded_long"
+   },
+   {
+    "instrument": "USDMXN",
+    "noncomm_net_pct_oi_pct156": 0.08,
+    "side": "crowded_short"
+   }
+  ],
+  "news_volume_today": 169
+ },
+ "scheduled_events": [
+  {
+   "date": "12-08-2026",
+   "time": "12:01am",
+   "country": "GBP",
+   "title": "BRC Retail Sales Monitor y/y",
+   "impact": "Low",
+   "forecast": "1.3%",
+   "previous": "1.1%"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "12:30am",
+   "country": "AUD",
+   "title": "NAB Business Confidence",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "-15"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "2:30am",
+   "country": "CNY",
+   "title": "Trade Balance",
+   "impact": "Low",
+   "forecast": "810B",
+   "previous": "713B"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "2:30am",
+   "country": "CNY",
+   "title": "USD-Denominated Trade Balance",
+   "impact": "Low",
+   "forecast": "120.4B",
+   "previous": "105.3B"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "3:30am",
+   "country": "AUD",
+   "title": "Cash Rate",
+   "impact": "High",
+   "forecast": "4.85%",
+   "previous": "4.85%"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "3:30am",
+   "country": "AUD",
+   "title": "RBA Rate Statement",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-08-2026",
+   "time": "3:35am",
+   "country": "JPY",
+   "title": "30-y Bond Auction",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "3.85|3.4"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "4:30am",
+   "country": "AUD",
+   "title": "RBA Press Conference",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-08-2026",
+   "time": "5:00am",
+   "country": "JPY",
+   "title": "Economy Watchers Sentiment",
+   "impact": "Low",
+   "forecast": "45.7",
+   "previous": "46.1"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "7:00am",
+   "country": "EUR",
+   "title": "German Industrial Production m/m",
+   "impact": "Low",
+   "forecast": "-0.1%",
+   "previous": "0.7%"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "7:03am",
+   "country": "EUR",
+   "title": "Italian Bank Holiday",
+   "impact": "Holiday",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-08-2026",
+   "time": "7:45am",
+   "country": "EUR",
+   "title": "French Trade Balance",
+   "impact": "Low",
+   "forecast": "-6.4B",
+   "previous": "-7.3B"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "10:33am",
+   "country": "GBP",
+   "title": "10-y Bond Auction",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "5.27|3.4"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "11:00am",
+   "country": "USD",
+   "title": "NFIB Small Business Index",
+   "impact": "Low",
+   "forecast": "98.0",
+   "previous": "97.8"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:15pm",
+   "country": "USD",
+   "title": "ADP Weekly Employment Change",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:16pm",
+   "country": "USD",
+   "title": "ADP Weekly Employment Change",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "21.0K"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:30pm",
+   "country": "CAD",
+   "title": "Trade Balance",
+   "impact": "Low",
+   "forecast": "4.9B",
+   "previous": "5.4B"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:30pm",
+   "country": "USD",
+   "title": "Revised Nonfarm Productivity q/q",
+   "impact": "Low",
+   "forecast": "4.5%",
+   "previous": "3.6%"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:30pm",
+   "country": "USD",
+   "title": "Revised Unit Labor Costs q/q",
+   "impact": "Low",
+   "forecast": "-1.4%",
+   "previous": "-0.7%"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "1:30pm",
+   "country": "USD",
+   "title": "Trade Balance",
+   "impact": "Low",
+   "forecast": "-119.3B",
+   "previous": "-105.0B"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "6:01pm",
+   "country": "USD",
+   "title": "10-y Bond Auction",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "5.02|2.5"
+  },
+  {
+   "date": "12-08-2026",
+   "time": "9:30pm",
+   "country": "USD",
+   "title": "API Weekly Statistical Bulletin",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-08-2026",
+   "time": "11:50pm",
+   "country": "JPY",
+   "title": "M2 Money Stock y/y",
+   "impact": "Low",
+   "forecast": "1.7%",
+   "previous": "1.7%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "1:00am",
+   "country": "NZD",
+   "title": "Official Cash Rate",
+   "impact": "High",
+   "forecast": "3.00%",
+   "previous": "2.75%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "1:00am",
+   "country": "NZD",
+   "title": "RBNZ Monetary Policy Statement",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "1:00am",
+   "country": "NZD",
+   "title": "RBNZ Rate Statement",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "1:30am",
+   "country": "CNY",
+   "title": "CPI y/y",
+   "impact": "Low",
+   "forecast": "0.6%",
+   "previous": "0.7%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "1:30am",
+   "country": "CNY",
+   "title": "PPI y/y",
+   "impact": "Low",
+   "forecast": "5.2%",
+   "previous": "5.7%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "2:00am",
+   "country": "NZD",
+   "title": "RBNZ Press Conference",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "6:00am",
+   "country": "JPY",
+   "title": "Prelim Machine Tool Orders y/y",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "42.5%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "7:00am",
+   "country": "EUR",
+   "title": "German Trade Balance",
+   "impact": "Low",
+   "forecast": "16.7B",
+   "previous": "15.6B"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "9:10am",
+   "country": "EUR",
+   "title": "ECB President Lagarde Speaks",
+   "impact": "Medium",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "10:00am",
+   "country": "GBP",
+   "title": "MPC Member Breeden Speaks",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "2:45pm",
+   "country": "CAD",
+   "title": "BOC Rate Statement",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "2:45pm",
+   "country": "CAD",
+   "title": "Overnight Rate",
+   "impact": "High",
+   "forecast": "2.75%",
+   "previous": "2.50%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "3:00pm",
+   "country": "USD",
+   "title": "Existing Home Sales",
+   "impact": "Low",
+   "forecast": "3.65B",
+   "previous": "3.75M"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "3:00pm",
+   "country": "USD",
+   "title": "Final Wholesale Inventories m/m",
+   "impact": "Low",
+   "forecast": "0.8%",
+   "previous": "0.9%"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "3:30pm",
+   "country": "CAD",
+   "title": "BOC Press Conference",
+   "impact": "High",
+   "forecast": NaN,
+   "previous": NaN
+  },
+  {
+   "date": "12-09-2026",
+   "time": "3:30pm",
+   "country": "USD",
+   "title": "Crude Oil Inventories",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": "3.3M"
+  },
+  {
+   "date": "12-09-2026",
+   "time": "6:00pm",
+   "country": "EUR",
+   "title": "German Buba President Nagel Speaks",
+   "impact": "Low",
+   "forecast": NaN,
+   "previous": NaN
+  }
+ ],
+ "base_rates": [
+  {
+   "factor": "VIX",
+   "value": 23.26,
+   "bucket": "20-25",
+   "horizon_days": 21,
+   "n_obs": 1280,
+   "n_effective": 60,
+   "median_ret_pct": 0.84,
+   "pct_positive": 56.2,
+   "worst_pct": -29.49
+  },
+  {
+   "factor": "VIX",
+   "value": 23.26,
+   "bucket": "20-25",
+   "horizon_days": 252,
+   "n_obs": 1252,
+   "n_effective": 4,
+   "median_ret_pct": 6.26,
+   "pct_positive": 56.0,
+   "worst_pct": -48.59
+  },
+  {
+   "factor": "OFR_FSI",
+   "value": -2.227,
+   "bucket": "<-0.5",
+   "horizon_days": 21,
+   "n_obs": 3903,
+   "n_effective": 185,
+   "median_ret_pct": 1.2,
+   "pct_positive": 65.7,
+   "worst_pct": -33.14
+  },
+  {
+   "factor": "OFR_FSI",
+   "value": -2.227,
+   "bucket": "<-0.5",
+   "horizon_days": 252,
+   "n_obs": 3679,
+   "n_effective": 14,
+   "median_ret_pct": 11.44,
+   "pct_positive": 83.5,
+   "worst_pct": -35.17
+  }
+ ],
+ "levels": [
+  {
+   "instrument": "AUDUSD",
+   "close": 0.661901,
+   "atr14": 0.004981,
+   "pdh": 0.668119,
+   "pdl": 0.66358,
+   "pmh": 0.69302,
+   "pml": 0.67728,
+   "pivot": 0.661901,
+   "pivot_r1": 0.661901,
+   "pivot_s1": 0.661901,
+   "swing_hi": 0.70678,
+   "swing_lo": 0.68954,
+   "vp_poc": 0.701684,
+   "vp_hi": 0.72235,
+   "vp_lo": 0.693417,
+   "y52_hi": 0.727738,
+   "y52_lo": 0.65555
+  },
+  {
+   "instrument": "BTC",
+   "close": 57808.390625,
+   "atr14": 3000.786272,
+   "pdh": 62540.210938,
+   "pdl": 57708.699219,
+   "pmh": 75505.335938,
+   "pml": 62017.882812,
+   "pivot": 57507.169271,
+   "pivot_r1": 59382.764323,
+   "pivot_s1": 55932.795573,
+   "swing_hi": 81079.789062,
+   "swing_lo": 79735.859375,
+   "vp_poc": 84365.716374,
+   "vp_hi": 85420.180306,
+   "vp_lo": 74875.540983,
+   "y52_hi": 87363.757812,
+   "y52_lo": 55631.574219
+  },
+  {
+   "instrument": "DXY",
+   "close": 103.809998,
+   "atr14": 0.512143,
+   "pdh": 103.970001,
+   "pdl": 103.589996,
+   "pmh": 103.440002,
+   "pml": 101.489998,
+   "pivot": 103.779999,
+   "pivot_r1": 103.979996,
+   "pivot_s1": 103.610001,
+   "swing_hi": 102.489998,
+   "swing_lo": 101.099998,
+   "vp_poc": 101.86675,
+   "vp_hi": 103.656751,
+   "vp_lo": 99.360748,
+   "y52_hi": 103.970001,
+   "y52_lo": 95.550003
+  },
+  {
+   "instrument": "EURUSD",
+   "close": 1.096972,
+   "atr14": 0.005981,
+   "pdh": 1.1012,
+   "pdl": 1.095638,
+   "pmh": 1.125062,
+   "pml": 1.102657,
+   "pivot": 1.097581,
+   "pivot_r1": 1.099307,
+   "pivot_s1": 1.095245,
+   "swing_hi": 1.127523,
+   "swing_lo": 1.110951,
+   "vp_poc": 1.1205,
+   "vp_hi": 1.163617,
+   "vp_lo": 1.097194,
+   "y52_hi": 1.202357,
+   "y52_lo": 1.095446
+  },
+  {
+   "instrument": "GBPUSD",
+   "close": 1.308644,
+   "atr14": 0.006869,
+   "pdh": 1.317349,
+   "pdl": 1.310599,
+   "pmh": 1.345859,
+   "pml": 1.320934,
+   "pivot": 1.309819,
+   "pivot_r1": 1.311678,
+   "pivot_s1": 1.306784,
+   "swing_hi": 1.350238,
+   "swing_lo": 1.327316,
+   "vp_poc": 1.322273,
+   "vp_hi": 1.354991,
+   "vp_lo": 1.319819,
+   "y52_hi": 1.384677,
+   "y52_lo": 1.307959
+  },
+  {
+   "instrument": "GOLD",
+   "close": 3515.399902,
+   "atr14": 104.071428,
+   "pdh": 3759.5,
+   "pdl": 3620.600098,
+   "pmh": 4157.700195,
+   "pml": 3856.699951,
+   "pivot": 3552.133301,
+   "pivot_r1": 3601.366699,
+   "pivot_s1": 3466.166503,
+   "swing_hi": 4157.700195,
+   "swing_lo": 3879.300049,
+   "vp_poc": 4164.58079,
+   "vp_hi": 4441.104146,
+   "vp_lo": 3986.815775,
+   "y52_hi": 5586.200195,
+   "y52_lo": 3502.899902
+  },
+  {
+   "instrument": "SPY",
+   "close": 689.809998,
+   "atr14": 14.144278,
+   "pdh": 739.900024,
+   "pdl": 715.650024,
+   "pmh": 763.039978,
+   "pml": 741.030029,
+   "pivot": 698.283325,
+   "pivot_r1": 709.816651,
+   "pivot_s1": 678.276673,
+   "swing_hi": 775.640015,
+   "swing_lo": 732.710022,
+   "vp_poc": 766.598912,
+   "vp_hi": 777.667079,
+   "vp_lo": 758.69308,
+   "y52_hi": 781.619995,
+   "y52_lo": 629.280029
+  },
+  {
+   "instrument": "TLT",
+   "close": 81.449997,
+   "atr14": 0.649999,
+   "pdh": 80.449997,
+   "pdl": 79.809998,
+   "pmh": 82.279999,
+   "pml": 79.110001,
+   "pivot": 81.283333,
+   "pivot_r1": 81.876663,
+   "pivot_s1": 80.856666,
+   "swing_hi": 82.419998,
+   "swing_lo": 79.110001,
+   "vp_poc": 81.508749,
+   "vp_hi": 82.464748,
+   "vp_lo": 77.80425,
+   "y52_hi": 90.860001,
+   "y52_lo": 76.43
+  },
+  {
+   "instrument": "USDJPY",
+   "close": 159.707001,
+   "atr14": 0.811856,
+   "pdh": 159.966003,
+   "pdl": 159.279007,
+   "pmh": 160.175995,
+   "pml": 157.845001,
+   "pivot": 159.358668,
+   "pivot_r1": 160.172338,
+   "pivot_s1": 158.893331,
+   "swing_hi": 160.175995,
+   "swing_lo": 156.095993,
+   "vp_poc": 157.825282,
+   "vp_hi": 159.946313,
+   "vp_lo": 156.951916,
+   "y52_hi": 163.979004,
+   "y52_lo": 152.278
+  }
+ ],
+ "news": [
+  {
+   "source": "CNBC_Economy",
+   "title": "China\u2019s $3 trillion succession-planning test for Beijing\u2019s \u2018common prosperity\u2019",
+   "entities": "CNY",
+   "link": "https://www.cnbc.com/2026/12/07/china-wealth-succession-common-prosperity.html"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Are you already spending too much? Here's how to stop",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cm5y1qvxlvedo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Social media to be banned for under-16s from May",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c6ly59eq830po?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Retail giant Woolworths websites down after new suspected cyberattack",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/ckn90q9y3geyo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "More than 10,000 homes built on flood-risk land this year",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c6eq41p88n0eo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Moment French billionaire is slapped in the face as he arrives at court",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/videos/cx24e80149deo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Nvidia shares fall further as Huang's affair delays financial filing",
+   "entities": "EQUITY",
+   "link": "https://www.bbc.co.uk/news/articles/cmvg2ljp9lrdo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cmq5v9qpz638o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "What hurdles remain for Eisenkot to become Israel's next PM?",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/videos/cmx2rveez66ko?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Warning ticket prices will rise if more budget airlines collapse",
+   "entities": "WAR",
+   "link": "https://www.bbc.co.uk/news/articles/cklyew7pg22go?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "OpenAI boss says US government wants closer ties with AI firms over security risks",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c60mdjxzvrero?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "We earn $290,000 - how our seesaw marriage has helped our careers",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cwp837n1v3yvo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "New 23-hour-a-day Wall Street trading kicks off",
+   "entities": "EQUITY",
+   "link": "https://www.bbc.co.uk/news/articles/cm7025epy6n3o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Jensen Huang's Senate grilling may be just a preview for what big tech has coming",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cmlywz07290po?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Business secretary warns against laws to slow AI development",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cwm2j1j8j2g1o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Do you need a back-up bank account? Why millions of people already have one",
+   "entities": "BANK",
+   "link": "https://www.bbc.co.uk/news/articles/c6174zezjlvzo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "The powerful figures and detail behind Man City deception - over 958 pages",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/sport/football/articles/c60rkx81qxg7o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Distilleries say tax rises forcing them to change how they work",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/ckn801pp80g4o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "India wants to be a chip powerhouse. What's standing in its way?",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c54gn3mwgx8no?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "CNBC_Top",
+   "title": "Indian carrier SpiceJet's auditor quits, flights grounded as Iran war takes a toll",
+   "entities": "WAR",
+   "link": "https://www.cnbc.com/2026/12/08/india-airline-grounded-iran-war-spicejet.html"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "'Not good' - Nvidia's top lawyer details finding out about Jensen Huang's affair with alleged spy",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cqpv9xw7dg8zo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BangkokPost_World",
+   "title": "Navi Pillay to receive Nobel Peace Prize from committee in turmoil",
+   "entities": NaN,
+   "link": "https://www.bangkokpost.com/world/3368489/navi-pillay-to-receive-nobel-peace-prize-from-committee-in-turmoil"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Two British men freed after 18 years in Dubai prison",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c6x208vg39yvo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Burnham's meetings with Man City to be published 'shortly', minister says",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/ckq6eq6l16zyo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "I save \u00a310k a year in childcare by crossing the border",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/ck0530r0j52go?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "What this remote location reveals about your energy bills",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/videos/cqm25k82zgpdo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "What does Bezos investment mean for Liverpool?",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/sport/football/videos/ck4gnxrxz34qo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Business Daily",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/sounds/play/w3ct8ggw?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Money Box",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/sounds/play/m003584k?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Two years after Assad, optimism gives way to realism in Syria",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c6kgremdd4rdo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cmn503dlkgezo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "North Koreans told to use app to donate for warships",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c9gkl0ekemjko?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Ethiopian athlete Frehiwot Gesese found dead at 20",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c9ly4rkzg0d8o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Belgian murderer swaps clothes with daughter to escape prison",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cw23j99l87y8o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Indigenous deaths in custody jump to record level in Australia",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c8n503dw9lxlo?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Nasa publishes first images of the Universe from new space telescope",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cq782zn2p104o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Charges against teen suspects in NYC killing of Liang Jie Cai upgraded to murder",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cm36grdj5wd5o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "Snubs and surprises from this year's Golden Globe nominations",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/videos/crq8lw1p87y4o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_World",
+   "title": "White House uses $300m in settlement funds for Trump's DC projects",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/cwj05vd72g18o?at_medium=RSS&at_campaign=rss"
+  },
+  {
+   "source": "BBC_Business",
+   "title": "Huang said 'I do not recall' and 'I don't know' more than 250 times in closed-door testimony",
+   "entities": NaN,
+   "link": "https://www.bbc.co.uk/news/articles/c3zxv7r15wpno?at_medium=RSS&at_campaign=rss"
+  }
+ ],
+ "flags": [],
+ "data_age_days": {
+  "vix": 1.33,
+  "dix_gex": 1.33,
+  "vol_term_structure": 1.33,
+  "ofr_fsi": 5.33,
+  "cot": 25.33,
+  "news": 0.33
+ },
+ "scenarios": [
+  {
+   "branch": "VIX stays in 20-25",
+   "measured": "median 21d SPY +0.84%, 56% positive, worst -29.5%, n_eff 60",
+   "action": "reduce size, require 2x cost coverage"
+  },
+  {
+   "branch": "event surprise larger than expected",
+   "measured": "FOMC day |SPY move| = 1.09x a random day; NFP = 1.33x on TLT",
+   "action": "trade the SECOND move (post-event drift), not the first print \u2014 the first print is where spreads are widest and the edge is thinnest"
+  },
+  {
+   "branch": "nothing scheduled and vol low",
+   "measured": "VIX 12-15 bucket: median 12m SPY +11.9%, 86.7% positive (n_eff small)",
+   "action": "this is a carry/momentum environment, not a mean-reversion one"
+  }
+ ]
+}

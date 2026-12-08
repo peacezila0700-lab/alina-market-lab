@@ -1,44 +1,69 @@
-# Brief 2026-12-05 (generated 2026-12-05T03:46:28Z)
+# Brief 2026-12-08 (generated 2026-12-08T07:51:31Z)
 
 ## State
 | key | value |
 |---|---|
-| vix | 21.67 |
-| vix_percentile_all_history | 70.9 |
-| skew | 152.23 |
+| vix | 23.26 |
+| vix_percentile_all_history | 77.1 |
+| skew | 146.93 |
 | skew_note | >145 = tail protection expensive; <115 = complacent |
-| dix | 0.4351 |
-| dix_percentile | 51.0 |
-| gex_usd_bn | 2.6 |
+| dix | 0.4197 |
+| dix_percentile | 33.9 |
+| gex_usd_bn | 1.4 |
 | gex_regime | positive (dealers dampen moves) |
-| vix_slope_3m | 0.9614 |
+| vix_slope_3m | 0.9773 |
 | vix_slope_3m_note | >1 = inverted term structure = stress is NOW, not later |
-| vix_slope_9d | 1.0406 |
+| vix_slope_9d | 1.0911 |
 | vix_slope_9d_note | >1 = front-end panic (VIX9D above VIX) |
-| vvix_percentile | 0.6776 |
+| vvix_percentile | 0.751 |
 | vvix_note | vol-of-vol >0.9 means even the hedging market is unstable |
 | term_inversions_last_252d | 8 |
-| ofr_fsi | -1.78 |
-| ofr_fsi_4w_chg | 0.38 |
-| btc_funding_8h_pct | 0.01 |
-| btc_funding_annualised_pct | 7.86 |
-| btc_long_short_ratio | 1.54 |
+| ofr_fsi | -2.23 |
+| ofr_fsi_4w_chg | -0.84 |
+| btc_funding_8h_pct | 0.00748 |
+| btc_funding_annualised_pct | 6.48 |
+| btc_long_short_ratio | 1.48 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 140 |
+| news_volume_today | 169 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
+| 12-08-2026 | BRC Retail Sales Monitor y/y |  | Low |
+| 12-08-2026 | NAB Business Confidence |  | Low |
+| 12-08-2026 | Trade Balance |  | Low |
+| 12-08-2026 | USD-Denominated Trade Balance |  | Low |
+| 12-08-2026 | Cash Rate |  | High |
+| 12-08-2026 | RBA Rate Statement |  | High |
+| 12-08-2026 | 30-y Bond Auction |  | Low |
+| 12-08-2026 | RBA Press Conference |  | High |
+| 12-08-2026 | Economy Watchers Sentiment |  | Low |
+| 12-08-2026 | German Industrial Production m/m |  | Low |
+| 12-08-2026 | Italian Bank Holiday |  | Holiday |
+| 12-08-2026 | French Trade Balance |  | Low |
+| 12-08-2026 | 10-y Bond Auction |  | Low |
+| 12-08-2026 | NFIB Small Business Index |  | Low |
+| 12-08-2026 | ADP Weekly Employment Change |  | Low |
+| 12-08-2026 | ADP Weekly Employment Change |  | Low |
+| 12-08-2026 | Trade Balance |  | Low |
+| 12-08-2026 | Revised Nonfarm Productivity q/q |  | Low |
+| 12-08-2026 | Revised Unit Labor Costs q/q |  | Low |
+| 12-08-2026 | Trade Balance |  | Low |
+| 12-08-2026 | 10-y Bond Auction |  | Low |
+| 12-08-2026 | API Weekly Statistical Bulletin |  | Low |
+| 12-08-2026 | M2 Money Stock y/y |  | Low |
+| 12-09-2026 | Official Cash Rate |  | High |
+| 12-09-2026 | RBNZ Monetary Policy Statement |  | High |
 
 ## Base rates for the current state (measured, not forecast)
 
 | factor | value | bucket | horizon | median % | % positive | n_eff |
 |---|---|---|---|---|---|---|
-| VIX | 21.67 | 20-25 | 21d | +0.84 | 56 | 60 |
-| VIX | 21.67 | 20-25 | 252d | +6.26 | 56 | 4 |
-| OFR_FSI | -1.783 | <-0.5 | 21d | +1.20 | 66 | 185 |
-| OFR_FSI | -1.783 | <-0.5 | 252d | +11.44 | 84 | 14 |
+| VIX | 23.26 | 20-25 | 21d | +0.84 | 56 | 60 |
+| VIX | 23.26 | 20-25 | 252d | +6.26 | 56 | 4 |
+| OFR_FSI | -2.227 | <-0.5 | 21d | +1.20 | 66 | 185 |
+| OFR_FSI | -2.227 | <-0.5 | 252d | +11.44 | 84 | 14 |
 
 ## Levels (support/resistance, measured rules)
 
@@ -56,24 +81,24 @@
 
 ## Headlines (last 48h, entity-tagged)
 
-- [BangkokPost_World] Duterte’s trial: Five things we learned  `nan`
-- [BangkokPost_World] Kennedy Center closure can move forward, judge rules  `nan`
-- [BangkokPost_World] Putin set to skip Trump-hosted G20 summit in Florida  `nan`
-- [BangkokPost_World] Trump ‘saw nothing criminal’ in Huang’s actions  `nan`
-- [BangkokPost_World] Plane drops leaflets over Havana calling for Cuban 'independence'  `nan`
-- [BangkokPost_World] Outgoing ECB chief Lagarde named World Economic Forum chief  `EUR|BANK`
-- [CNBC_Top] Are ‘zero-sugar’ foods actually healthier? What nutrition experts say  `nan`
-- [BangkokPost_World] US ex-national security advisor Bolton sentenced to six months in prison  `nan`
-- [BangkokPost_World] Top US court declines to halt firing squad execution of military base shooter  `nan`
-- [BangkokPost_Biz] Nvidia joins third phase  of Thai AI initiative  `nan`
-- [BangkokPost_Biz] Ttb unfazed after ING  divests entire shareholding  `BANK`
-- [BangkokPost_Biz] AirAsia and affiliates to add carbon surcharge on international routes  `nan`
-- [BangkokPost_Biz] OECD lifts global growth outlook despite energy shock  `WAR`
-- [BangkokPost_Biz] Wall Street gears up for 23/5 trading  `EQUITY`
-- [BangkokPost_Biz] KTC keen on double-digit growth  `BANK`
-- [BangkokPost_Biz] Stocks wobble amid doubts about AI rally  `EQUITY`
-- [Investing_Economy] Trump backs Nvidia’s Jensen Huang despite bipartisan grilling  `nan`
-- [BangkokPost_Biz] BoT seeks to enhance small firms' access to loans with alternative data  `BANK`
+- [CNBC_Economy] China’s $3 trillion succession-planning test for Beijing’s ‘common prosperity’  `CNY`
+- [BBC_Business] Are you already spending too much? Here's how to stop  `nan`
+- [BBC_Business] Social media to be banned for under-16s from May  `nan`
+- [BBC_Business] Retail giant Woolworths websites down after new suspected cyberattack  `nan`
+- [BBC_Business] More than 10,000 homes built on flood-risk land this year  `nan`
+- [BBC_Business] Moment French billionaire is slapped in the face as he arrives at court  `nan`
+- [BBC_Business] Nvidia shares fall further as Huang's affair delays financial filing  `EQUITY`
+- [BBC_Business] Elon Musk's Tesla and SpaceX call off talks over mega-merger  `nan`
+- [BBC_World] What hurdles remain for Eisenkot to become Israel's next PM?  `nan`
+- [BBC_Business] Warning ticket prices will rise if more budget airlines collapse  `WAR`
+- [BBC_Business] OpenAI boss says US government wants closer ties with AI firms over security risks  `nan`
+- [BBC_Business] We earn $290,000 - how our seesaw marriage has helped our careers  `nan`
+- [BBC_Business] New 23-hour-a-day Wall Street trading kicks off  `EQUITY`
+- [BBC_Business] Jensen Huang's Senate grilling may be just a preview for what big tech has coming  `nan`
+- [BBC_Business] Business secretary warns against laws to slow AI development  `nan`
+- [BBC_Business] Do you need a back-up bank account? Why millions of people already have one  `BANK`
+- [BBC_Business] The powerful figures and detail behind Man City deception - over 958 pages  `nan`
+- [BBC_Business] Distilleries say tax rises forcing them to change how they work  `nan`
 
 ## Flags
 
@@ -86,9 +111,9 @@
 
 ## Data age (days)
 
-- vix: 1.16
-- dix_gex: 1.16
-- vol_term_structure: 1.16
-- ofr_fsi: 3.16
-- cot: 22.16
-- news: 0.16
+- vix: 1.33
+- dix_gex: 1.33
+- vol_term_structure: 1.33
+- ofr_fsi: 5.33
+- cot: 25.33
+- news: 0.33

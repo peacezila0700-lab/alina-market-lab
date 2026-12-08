@@ -1,17 +1,17 @@
 {
-  "fetched_utc": "2026-12-05T03:46:13+00:00",
+  "fetched_utc": "2026-12-08T07:51:09+00:00",
   "jobs": [
     {
       "kind": "topic",
       "label": "stock market",
       "status": "OK",
-      "items": 102
+      "items": 100
     },
     {
       "kind": "topic",
       "label": "central bank",
       "status": "OK",
-      "items": 100
+      "items": 102
     },
     {
       "kind": "topic",
@@ -29,7 +29,7 @@
       "kind": "topic",
       "label": "bond yields",
       "status": "OK",
-      "items": 102
+      "items": 100
     },
     {
       "kind": "topic",
@@ -77,25 +77,25 @@
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 65
+      "items": 66
     },
     {
       "kind": "country",
       "label": "FR",
       "status": "OK",
-      "items": 77
+      "items": 78
     },
     {
       "kind": "country",
       "label": "JP",
       "status": "OK",
-      "items": 79
+      "items": 77
     },
     {
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 64
+      "items": 44
     },
     {
       "kind": "country",
@@ -107,13 +107,13 @@
       "kind": "country",
       "label": "BR",
       "status": "OK",
-      "items": 76
+      "items": 77
     },
     {
       "kind": "country",
       "label": "RU",
       "status": "OK",
-      "items": 73
+      "items": 58
     },
     {
       "kind": "country",
@@ -131,13 +131,13 @@
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 83
+      "items": 85
     },
     {
       "kind": "country",
       "label": "TR",
       "status": "OK",
-      "items": 77
+      "items": 79
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 2052,
+  "unique_headlines": 2010,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }
