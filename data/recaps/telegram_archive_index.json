@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_utc": "2026-12-09T10:21:44+00:00",
+  "updated_utc": "2026-12-09T10:24:20+00:00",
   "entries": [
     {
       "period": "monthly",
@@ -8,14 +8,21 @@
       "hashtag": "#monthly #2026_12",
       "window_start": "2026-12-01",
       "window_end": "2026-12-31",
-      "generated_utc": "2026-12-09T10:21:44+00:00",
+      "generated_utc": "2026-12-09T10:24:17+00:00",
       "recap_json": "data/recaps/monthly/2026-12.json",
       "recap_md": "data/recaps/monthly/2026-12.md",
       "zip_filename": "alina_monthly_2026-12.zip",
       "zip_bytes": 65972,
-      "zip_sha16": "3c3ed146957759c1",
+      "zip_sha16": "89610b964028d6d6",
       "n_files": 14,
-      "telegram": null
+      "telegram": {
+        "sent_utc": "2026-12-09T10:24:20+00:00",
+        "message_id": 15,
+        "doc_message_id": 16,
+        "file_id": "BQACAgUAAxkDAAMQaxksUytQLe100iHeHRecFSjEuPoAAkYeAAKR7dBUPHBaFIZqVp89BA",
+        "file_unique_id": "AgADRh4AApHt0FQ",
+        "pinned": true
+      }
     },
     {
       "period": "weekly",
