@@ -177,7 +177,7 @@ def test_thai_buttons_setup_menu_and_poll_once_callbacks(tmp_path: Path, monkeyp
     assert setup_res["sent_messages"] == 2
     assert calls[0][0] == "setMyCommands"
     assert len(calls[0][1]["commands"]) == len(bot.BOT_COMMANDS)
-    assert "keyboard" in calls[1][1]["reply_markup"]
+    assert "remove_keyboard" in calls[1][1]["reply_markup"]
     assert "inline_keyboard" in calls[2][1]["reply_markup"]
 
     calls.clear()
