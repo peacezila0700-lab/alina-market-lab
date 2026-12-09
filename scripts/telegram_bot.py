@@ -1142,7 +1142,7 @@ def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
                 "• แตะปุ่มด้านล่าง หรือเปิดเว็บกราฟมือถือได้ที่เมนูด้านล่างนี้\n"
                 "• โหมด GitHub Actions ตอบตามรอบคิว — อยากให้ตอบใน 1 วิ ตลอด 24 ชม. ใช้ Google Apps Script (Code.gs)"
             ),
-            "reply_markup": MAIN_REPLY_KEYBOARD,
+            "reply_markup": {"remove_keyboard": True},
         })
         sent_messages += 1
         tg_call(token, "sendMessage", {
@@ -1203,7 +1203,7 @@ def poll_once(
         elif from_callback:
             markup = QUICK_FOLLOWUP_INLINE
         else:
-            markup = MAIN_REPLY_KEYBOARD
+            markup = {"remove_keyboard": True}
 
         is_photo_cmd = any(
             low_n.startswith(p) for p in ("/chart", "/cone", "/gauge", "/lbchart", "/equity")
