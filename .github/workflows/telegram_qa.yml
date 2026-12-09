@@ -2,9 +2,10 @@ name: ALINA Telegram Q&A Poller
 
 on:
   workflow_dispatch:
-  schedule:
-    # Poll once every 30 min during active market hours (UTC) for pending phone messages
-    - cron: "*/30 * * * *"
+  # Schedule paused so GitHub Actions does not run empty no-op jobs every 30 minutes.
+  # Re-enable these two lines once TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are added to Repository Secrets:
+  # schedule:
+  #   - cron: "*/30 * * * *"
 
 permissions:
   contents: write

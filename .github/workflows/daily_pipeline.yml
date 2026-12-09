@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 scripts/collect_daily.py
           if [ -f scripts/fetch_macro_rates_and_events.py ]; then python3 scripts/fetch_macro_rates_and_events.py || echo "WARN: macro rates update failed"; fi
+          if [ -f scripts/fetch_daily_incremental.py ]; then python3 scripts/fetch_daily_incremental.py || echo "WARN: incremental update failed"; fi
           if [ -f scripts/risk_radar.py ]; then python3 scripts/risk_radar.py; fi
           python3 scripts/build_dashboard.py
 
@@ -44,7 +45,7 @@ jobs:
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add briefs/ packs/ dashboard/ data/collect/ data/events/ data/news/ data/levels/ data/technicals/ data/risk_radar/ reports/RISK_RADAR_SPEC_AND_LATEST.md
+          git add briefs/ packs/ dashboard/ data/collect/ data/events/ data/news/ data/levels/ data/technicals/ data/risk_radar/ data/macro/ data/microstructure/ data/equities/finra_regsho_market_daily.csv reports/RISK_RADAR_SPEC_AND_LATEST.md
           if ! git diff --cached --quiet; then
             git commit -m "auto: daily collect + dashboard [skip ci]"
             git push
