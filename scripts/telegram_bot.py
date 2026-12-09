@@ -1216,8 +1216,14 @@ def main() -> None:
                 print("poll error:", e)
             time.sleep(args.sleep)
     else:
-        n = poll_once(token, chat_id, args.provider)
-        print(f"handled {n} message(s)")
+        try:
+            n = poll_once(token, chat_id, args.provider)
+            print(f"handled {n} message(s)")
+        except urllib.error.HTTPError as exc:
+            if getattr(exc, "code", None) == 409:
+                print("Telegram getUpdates 409 conflict (webhook active) — exiting cleanly.")
+                return
+            raise
 
 
 if __name__ == "__main__":

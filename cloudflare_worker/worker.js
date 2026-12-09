@@ -1,91 +1,504 @@
 /**
- * Optional 24/7 Zero-Wait (<0.5s) Telegram Webhook Worker for Cloudflare Workers (Free Tier).
- * Deploy once when you want sub-second button taps instead of waiting on GitHub Actions polling.
- *
- * Reads public JSON snapshots straight from GitHub Raw and forwards complex/write commands
- * (`/chart`, `/gauge`, `/alert`, `/note`, `/get`) cleanly to Telegram or triggers GitHub Actions.
+ * ALINA Market Lab — 24/7 Sub-0.5s Telegram Webhook Worker for Cloudflare Workers (Free Tier, ฿0).
+ * Supports ALL 25-item buttons/commands, QuickChart PNG graphs, Archive .zip replay, and GitHub Live sync.
  */
 const REPO_RAW = "https://raw.githubusercontent.com/peacezila0700-lab/alina-market-lab/main";
 const WEB_URL = "https://peacezila0700-lab.github.io/alina-market-lab/";
 
 const BUTTON_MAP = {
   "🧸 อธิบายง่าย ๆ": "/simple",
+  "🕯️ กราฟ BTC": "/chart BTC",
+  "🚦 มิเตอร์เสี่ยง": "/gauge",
+  "💰 คำนวณเงินลง": "/size",
+  "🌐 เปิดเว็บกราฟ": "/web",
   "⏱️ อัปเดต H1": "/hourly",
   "📊 สภาวะตลาด": "/status",
   "🧭 โหวต 20 ตัว": "/consensus",
+  "📈 สัญญาณวันนี้": "/ind",
   "🌟 8 ตัว TV ดัง": "/famous",
   "💼 พอร์ตจำลอง": "/paper",
-  "🌐 เปิดเว็บกราฟ": "/web",
+  "🎯 ผลแม่นยำ": "/scorecard",
+  "🏆 อันดับ 20 ตัว": "/lb",
+  "🛡️ Risk Radar": "/risk",
+  "🗂 รีแคปสัปดาห์": "/recap week",
+  "📅 รีแคปเดือน": "/recap month",
+  "🗄 ดึงไฟล์ .zip": "/get latest",
+  "📋 เมนู": "/menu",
+  "เมนู": "/menu",
 };
 
-async function fetchJson(relPath) {
-  const res = await fetch(`${REPO_RAW}/${relPath}`, { cf: { cacheTtl: 60 } });
+const MAIN_REPLY_KEYBOARD = {
+  keyboard: [
+    ["🧸 อธิบายง่าย ๆ", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
+    ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
+    ["📈 สัญญาณวันนี้", "🌟 8 ตัว TV ดัง", "💼 พอร์ตจำลอง"],
+    ["💰 คำนวณเงินลง", "🎯 ผลแม่นยำ", "🌐 เปิดเว็บกราฟ"],
+    ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /chart BTC /simple ...",
+};
+
+const MAIN_INLINE_MENU = {
+  inline_keyboard: [
+    [{ text: "🌐 เปิดเว็บกราฟมือถือ (Live)", url: WEB_URL }],
+    [
+      { text: "🧸 ภาษาคนเข้าใจง่าย", callback_data: "cmd:/simple" },
+      { text: "🚦 รูปมิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
+    ],
+    [
+      { text: "🕯️ กราฟ BTC", callback_data: "cmd:/chart BTC" },
+      { text: "🕯️ กราฟ GOLD", callback_data: "cmd:/chart GOLD" },
+      { text: "🕯️ กราฟ SPY", callback_data: "cmd:/chart SPY" },
+    ],
+    [
+      { text: "📈 พอร์ต 10k PNG", callback_data: "cmd:/equity" },
+      { text: "🏆 กราฟอันดับ PNG", callback_data: "cmd:/lbchart" },
+    ],
+    [
+      { text: "⏱️ เช็ก H1 (10 ตัว)", callback_data: "cmd:/hourly" },
+      { text: "📊 ความแม่น H1", callback_data: "cmd:/h1audit" },
+    ],
+    [
+      { text: "🧭 โหวต 20 ตัว", callback_data: "cmd:/consensus" },
+      { text: "🌟 8 ตัว TV ดัง", callback_data: "cmd:/famous" },
+      { text: "🧪 Stress & Stop", callback_data: "cmd:/stress" },
+    ],
+    [
+      { text: "🗂 รีแคปสัปดาห์", callback_data: "cmd:/recap week" },
+      { text: "📅 รีแคปเดือน", callback_data: "cmd:/recap month" },
+      { text: "📦 โหลด .zip", callback_data: "cmd:/get latest" },
+    ],
+  ],
+};
+
+const QUICK_FOLLOWUP_INLINE = {
+  inline_keyboard: [
+    [
+      { text: "🧸 อธิบายง่าย ๆ", callback_data: "cmd:/simple" },
+      { text: "🕯️ กราฟ BTC", callback_data: "cmd:/chart BTC" },
+      { text: "🚦 มิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
+    ],
+    [
+      { text: "⏱️ H1 ล่าสุด", callback_data: "cmd:/hourly" },
+      { text: "📈 พอร์ต 10k", callback_data: "cmd:/equity" },
+      { text: "📋 เมนูทั้งหมด", callback_data: "cmd:/menu" },
+    ],
+  ],
+};
+
+async function fetchText(relPath) {
+  const res = await fetch(`${REPO_RAW}/${relPath}`, { cf: { cacheTtl: 30 } });
   if (!res.ok) return null;
-  return await res.json();
+  return await res.text();
+}
+
+async function fetchJson(relPath) {
+  const txt = await fetchText(relPath);
+  if (!txt) return null;
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return null;
+  }
 }
 
 async function tgPost(token, method, body) {
-  await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  try {
+    return await res.json();
+  } catch {
+    return { ok: false };
+  }
 }
 
-async function handleCommand(cmd) {
-  const clean = (BUTTON_MAP[cmd] || cmd).replace(/^cmd:/, "").trim().toLowerCase();
-  if (clean.startsWith("/simple")) {
-    const intel = await fetchJson("data/indicator_alerts/intelligence_latest.json");
-    const brief = await fetchJson("briefs/latest.json");
-    const vix = brief?.state?.vix ?? "?";
-    const blk = intel?.blackout?.thai_note ?? "ตรวจสอบเหตุการณ์เศรษฐกิจล่วงหน้าแล้ว";
-    const grades = intel?.confidence_grades || {};
+function fmtPx(px) {
+  const n = Number(px);
+  if (!Number.isFinite(n)) return String(px);
+  if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (Math.abs(n) >= 10) return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toFixed(4);
+}
+
+function fmtPct(v, d = 2) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  const n = Number(v);
+  return `${n >= 0 ? "+" : ""}${n.toFixed(d)}%`;
+}
+
+function computeRiskScore(brief, rr, intel) {
+  const st = brief?.state || {};
+  let score = 20.0;
+  if (typeof st.vix_percentile_all_history === "number") score += 0.25 * st.vix_percentile_all_history;
+  if (typeof st.vix_slope_3m === "number" && st.vix_slope_3m > 1.0) score += 15.0;
+  const orc = String(rr?.overall_risk_classification || "MODERATE").toUpperCase();
+  if (orc === "HIGH") score += 20.0;
+  else if (orc === "ELEVATED") score += 10.0;
+  const blk = String(intel?.blackout?.status || "CLEAR");
+  if (blk === "RED_BLACKOUT_24H") score += 10.0;
+  else if (blk === "YELLOW_CAUTION_72H") score += 5.0;
+  return { score: Math.max(0, Math.min(100, Math.round(score))), orc, blk };
+}
+
+function quickChartUrl(cfg, w = 900, h = 500) {
+  return `https://quickchart.io/chart?width=${w}&height=${h}&backgroundColor=%230b0f14&c=${encodeURIComponent(JSON.stringify(cfg))}`;
+}
+
+async function handleCommand(rawCmd) {
+  const mapped = (BUTTON_MAP[String(rawCmd || "").trim()] || String(rawCmd || "").trim()).replace(/^cmd:/, "").trim();
+  const low = mapped.toLowerCase();
+  const sp = mapped.indexOf(" ");
+  const arg = sp >= 0 ? mapped.slice(sp + 1).trim() : "";
+
+  if (low.startsWith("/menu")) {
+    return {
+      text: "📋 แผงปุ่มกดลัด ALINA Market Lab (ตอบทันที <0.5 วินาที · 24 ชม.)",
+      markup: MAIN_INLINE_MENU,
+    };
+  }
+  if (low.startsWith("/web")) {
+    return { text: `🌐 เว็บกราฟและสรุปภาพรวม ALINA (เปิดบนมือถือได้ตลอด):\n${WEB_URL}` };
+  }
+  if (low.startsWith("/simple") || low.startsWith("/eli5")) {
+    const [brief, rr, hr, dl, intel] = await Promise.all([
+      fetchJson("briefs/latest.json"),
+      fetchJson("data/risk_radar/latest.json"),
+      fetchJson("data/indicator_alerts/hourly_snapshot.json"),
+      fetchJson("data/indicator_alerts/latest_snapshot.json"),
+      fetchJson("data/indicator_alerts/intelligence_latest.json"),
+    ]);
+    const { score } = computeRiskScore(brief, rr, intel);
+    const light = score < 35 ? "🟢 ตลาดค่อนข้างสงบ" : score < 70 ? "🟡 ระวังตัวปานกลาง — แกว่งแรงกว่าปกติ" : "🔴 ความเสี่ยงสูง — ตลาดผันผวน/ข่าวใหญ่";
     const lines = [
-      "🧸 สรุปภาษาคนเข้าใจง่าย (Instant Webhook <0.5 วิ)",
+      "🧸 สรุปภาษาคนเข้าใจง่าย (Instant 24/7 <0.5 วิ)",
       "⚠️ ข้อมูลเพื่อศึกษาแนวโน้มเท่านั้น",
-      `• VIX วันนี้: ${vix}`,
-      `• ข่าวใหญ่: ${blk}`,
       "",
-      ...Object.entries(grades).slice(0, 6).map(([s, g]) => `• ${s}: ${g.direction} · เกรด ${g.grade} (${g.score} คะแนน)`),
+      `🚦 ความปลอดภัยตลาด (${score}/100): ${light}`,
+      `📅 ข่าวใหญ่: ${intel?.blackout?.thai_note ?? "ตรวจสอบเหตุการณ์เศรษฐกิจล่วงหน้าแล้ว"}`,
       "",
-      `🌐 เปิดดูกราฟเต็มบนมือถือ: ${WEB_URL}`,
+      "🎯 สินทรัพย์หลัก:",
     ];
-    return lines.join("\n");
-  }
-  if (clean.startsWith("/hourly")) {
-    const hr = await fetchJson("data/indicator_alerts/hourly_snapshot.json");
-    if (!hr) return "ยังไม่มีข้อมูล H1";
-    const lines = [`⏱️ Hourly H1 ล่าสุด (${hr.generated_th})`];
-    for (const [sym, s] of Object.entries(hr.symbols || {})) {
-      lines.push(`• ${sym} @ ${s.close} (${s.ret_1h_pct >= 0 ? "+" : ""}${s.ret_1h_pct}%) | ${s.bias}`);
+    for (const [sym, th] of [["GOLD", "ทองคำ"], ["BTC", "บิตคอยน์"], ["ETH", "อีเธอเรียม"], ["USDTHB", "เงินบาท"], ["SPY", "S&P500"], ["EURUSD", "ยูโร"]]) {
+      const g = intel?.confidence_grades?.[sym];
+      const hs = hr?.symbols?.[sym];
+      const ds = dl?.scan_by_symbol?.[sym];
+      if (!g && !hs && !ds) continue;
+      const px = fmtPx((hs || ds || {}).close ?? "?");
+      const bias = g?.direction ?? hs?.bias ?? ds?.bias ?? "MIXED";
+      const dirTh = bias === "BULL" ? "โน้มขึ้น" : bias === "BEAR" ? "โน้มลง" : "ออกข้าง";
+      lines.push(`• ${th} (${sym} @ ${px}): ${dirTh}${g ? ` · เกรด ${g.grade} (${g.score})` : ""}`);
     }
-    return lines.join("\n");
+    const news = intel?.news_digest_th || [];
+    if (news.length) {
+      lines.push("", "📰 ข่าวเด่น 3 ข้อ:");
+      for (const n of news.slice(0, 3)) lines.push(`• [${n.tag_th || "ข่าวตลาด"}] ${String(n.title || "").slice(0, 100)}`);
+    }
+    lines.push("", `🌐 เว็บกราฟเต็มจอ: ${WEB_URL}`);
+    return { text: lines.join("\n") };
   }
-  if (clean.startsWith("/web")) {
-    return `🌐 เว็บกราฟและสรุปภาพรวม ALINA:\n${WEB_URL}`;
+
+  if (low.startsWith("/gauge")) {
+    const [brief, rr, intel] = await Promise.all([
+      fetchJson("briefs/latest.json"),
+      fetchJson("data/risk_radar/latest.json"),
+      fetchJson("data/indicator_alerts/intelligence_latest.json"),
+    ]);
+    const { score, orc, blk } = computeRiskScore(brief, rr, intel);
+    const blkLbl = blk.replace(/_/g, " ");
+    const cfg = {
+      type: "radialGauge",
+      data: { datasets: [{ data: [score], backgroundColor: score < 35 ? "#2ecc71" : score < 70 ? "#f59e0b" : "#ff5d5d" }] },
+      options: {
+        title: { display: true, text: `ALINA SAFETY GAUGE | ${blkLbl}`, fontColor: "#e8eef6", fontSize: 18 },
+        domain: [0, 100],
+        trackColor: "#1f2a38",
+        centerArea: { displayText: true, fontColor: "#e8eef6", fontSize: 34 },
+      },
+    };
+    return {
+      text: `🚦 มิเตอร์ความปลอดภัยตลาด: ${score}/100 (${orc}) · ${blkLbl}\n• PAPER / OBSERVATION ONLY`,
+      photoUrl: quickChartUrl(cfg, 800, 500),
+    };
   }
-  return `⏳ รับคำสั่ง "${cmd}" แล้ว — ระบบเบื้องหลังจะอัปเดตรายละเอียดหรือรูปกราฟให้ภายในรอบถัดไป (หรือเปิดดูกราฟทันทีที่ ${WEB_URL})`;
+
+  if (low.startsWith("/chart")) {
+    const sym = (arg.split(/\s+/)[0] || "BTC").toUpperCase();
+    const [cache, hr] = await Promise.all([
+      fetchJson("data/indicator_alerts/hourly_bars_cache.json"),
+      fetchJson("data/indicator_alerts/hourly_snapshot.json"),
+    ]);
+    let bars = (cache?.symbols?.[sym] || []).slice(-45);
+    if (!bars.length) {
+      const yMap = { BTC: "BTC-USD", ETH: "ETH-USD", SPY: "SPY", GOLD: "GC=F", EURUSD: "EURUSD=X", USDTHB: "THB=X", NVDA: "NVDA", AAPL: "AAPL", TSLA: "TSLA", SET_TH: "^SET.BK" };
+      try {
+        const yr = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yMap[sym] || sym)}?range=5d&interval=1h`, { headers: { "User-Agent": "ALINA-Worker" } });
+        if (yr.ok) {
+          const yj = await yr.json();
+          const res0 = yj?.chart?.result?.[0] || {};
+          const tsL = res0.timestamp || [];
+          const cls = res0?.indicators?.quote?.[0]?.close || [];
+          const cutoff = Date.now() - 3600 * 1000;
+          const tmp = [];
+          for (let i = 0; i < tsL.length; i++) {
+            if (cls[i] != null && Number(cls[i]) > 0 && tsL[i] * 1000 <= cutoff) {
+              tmp.push({ t: new Date(tsL[i] * 1000).toISOString().slice(0, 16), c: Number(cls[i]) });
+            }
+          }
+          bars = tmp.slice(-45);
+        }
+      } catch {}
+    }
+    if (!bars.length) return { text: `ไม่พบข้อมูลกราฟสำหรับ ${sym} (ลอง BTC, ETH, SPY, GOLD, EURUSD, USDTHB, NVDA, AAPL, TSLA, SET_TH)` };
+    const closes = bars.map((b) => Number(b.c));
+    const labels = bars.map((b) => String(b.t || "").slice(5, 16).replace("T", " "));
+    let ema = closes[0];
+    const ema20 = closes.map((v) => {
+      ema = v * (2 / 21) + ema * (1 - 2 / 21);
+      return Number(ema.toFixed(4));
+    });
+    const hrow = hr?.symbols?.[sym] || {};
+    const biasS = hrow.bias ? ` | H1: ${hrow.bias} (${Math.round(hrow.net_vote_pct || 0)}%)` : "";
+    const cfg = {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: `${sym} Close`, data: closes, borderColor: "#4cc9f0", backgroundColor: "rgba(76,201,240,0.12)", borderWidth: 2.5, pointRadius: 0, fill: true },
+          { label: "EMA20", data: ema20, borderColor: "#f59e0b", borderWidth: 2, pointRadius: 0, fill: false },
+        ],
+      },
+      options: {
+        title: { display: true, text: `ALINA ${sym} (H1 Closed)${biasS}`, fontColor: "#e8eef6", fontSize: 16 },
+        legend: { labels: { fontColor: "#e8eef6" } },
+        scales: {
+          xAxes: [{ ticks: { fontColor: "#8fa2b8", maxTicksLimit: 7 }, gridLines: { color: "#1f2a38" } }],
+          yAxes: [{ position: "right", ticks: { fontColor: "#8fa2b8" }, gridLines: { color: "#1f2a38" } }],
+        },
+      },
+    };
+    return {
+      text: `🕯️ กราฟ ${sym} @ ${fmtPx(closes[closes.length - 1])}${biasS}\n🌐 ดูแท่งเทียนเต็มจอ: ${WEB_URL}`,
+      photoUrl: quickChartUrl(cfg, 960, 520),
+    };
+  }
+
+  if (low.startsWith("/equity")) {
+    const intel = await fetchJson("data/indicator_alerts/intelligence_latest.json");
+    const curve = intel?.oos_equity_curve_10k;
+    if (!curve?.strategy_thb?.length) return { text: "ยังไม่มีข้อมูลกราฟ Equity" };
+    const step = Math.max(1, Math.ceil(curve.strategy_thb.length / 40));
+    const sSub = [], bSub = [], dSub = [];
+    for (let i = 0; i < curve.strategy_thb.length; i += step) {
+      sSub.push(Math.round(curve.strategy_thb[i]));
+      bSub.push(Math.round(curve.bh_thb?.[i] ?? 10000));
+      dSub.push(curve.dates?.[i] ?? "");
+    }
+    const cfg = {
+      type: "line",
+      data: {
+        labels: dSub,
+        datasets: [
+          { label: "Top5 Strategy (THB)", data: sSub, borderColor: "#2ecc71", borderWidth: 3, pointRadius: 0, fill: false },
+          { label: "Buy & Hold (THB)", data: bSub, borderColor: "#f59e0b", borderWidth: 2, pointRadius: 0, fill: false },
+        ],
+      },
+      options: {
+        title: { display: true, text: `ALINA 10,000 THB OOS EQUITY (${curve.symbol || "SPY"})`, fontColor: "#e8eef6", fontSize: 16 },
+        legend: { labels: { fontColor: "#e8eef6" } },
+        scales: { xAxes: [{ ticks: { fontColor: "#8fa2b8", maxTicksLimit: 6 } }], yAxes: [{ position: "right", ticks: { fontColor: "#8fa2b8" } }] },
+      },
+    };
+    return {
+      text: `📈 พอร์ต 10,000 บาท (${curve.symbol}): กลยุทธ์ ${sSub[sSub.length - 1].toLocaleString()}฿ vs B&H ${bSub[bSub.length - 1].toLocaleString()}฿`,
+      photoUrl: quickChartUrl(cfg, 960, 520),
+    };
+  }
+
+  if (low.startsWith("/lbchart")) {
+    const lb = await fetchJson("data/indicator_alerts/historical_leaderboard.json");
+    const top = (lb?.leaderboard || []).slice(0, 10);
+    if (!top.length) return { text: "ยังไม่มี historical_leaderboard.json" };
+    const cfg = {
+      type: "horizontalBar",
+      data: {
+        labels: top.map((r) => r.indicator),
+        datasets: [{ data: top.map((r) => r.mean_oos_sharpe), backgroundColor: top.map((r) => (r.mean_oos_sharpe >= 0 ? "#2ecc71" : "#ff5d5d")) }],
+      },
+      options: {
+        title: { display: true, text: "ALINA TOP 10 INDICATOR LEADERBOARD (OOS SHARPE)", fontColor: "#e8eef6", fontSize: 15 },
+        legend: { display: false },
+      },
+    };
+    return { text: `🏆 อันดับ Top 10 Indicator | #1 ${top[0].indicator} (+${top[0].mean_oos_sharpe})`, photoUrl: quickChartUrl(cfg, 920, 540) };
+  }
+
+  if (low.startsWith("/hourly") || low === "/h1") {
+    const hr = await fetchJson("data/indicator_alerts/hourly_snapshot.json");
+    if (!hr?.symbols) return { text: "ยังไม่มีข้อมูล H1" };
+    const lines = [`⏱️ Hourly H1 ล่าสุด (${hr.generated_th})`, ""];
+    for (const [sym, s] of Object.entries(hr.symbols)) {
+      lines.push(`• ${sym} @ ${fmtPx(s.close)} (${fmtPct(s.ret_1h_pct)}) | ${s.bias} (${Math.round(s.net_vote_pct)}%)`);
+    }
+    return { text: lines.join("\n") };
+  }
+
+  if (low.startsWith("/h1audit")) {
+    const hr = await fetchJson("data/indicator_alerts/hourly_snapshot.json");
+    const sc = hr?.h1_scorecard || {};
+    const lines = [`⏱️ H1 Forward Self-Audit (${hr?.generated_th || "?"})`, `• สะสม: ${sc.total_entries || 0} สัญญาณ`];
+    for (const hk of ["1h", "4h", "24h"]) {
+      const st = sc.by_horizon?.[hk] || {};
+      lines.push(`• ${hk}: ตรวจ ${st.n_graded || 0} (รอ ${st.n_pending || 0}) | แม่น ${st.hit_rate_pct ?? "รอครบ"}%`);
+    }
+    return { text: lines.join("\n") };
+  }
+
+  if (low.startsWith("/status")) {
+    const b = await fetchJson("briefs/latest.json");
+    const st = b?.state || {};
+    return {
+      text: `📊 สภาวะตลาด ณ ${b?.as_of || "?"}\n• VIX: ${st.vix} (pct ${st.vix_percentile_all_history}) | Slope3m: ${st.vix_slope_3m}\n• DIX: ${st.dix} | GEX: ${st.gex_usd_bn} bn\n• ธงเตือน: ${(b?.flags || []).join(" / ") || "ไม่มี"}`,
+    };
+  }
+
+  if (low.startsWith("/consensus")) {
+    const dl = await fetchJson("data/indicator_alerts/latest_snapshot.json");
+    if (!dl?.scan_by_symbol) return { text: "ยังไม่มี latest_snapshot.json" };
+    const lines = [`🧭 โหวต 20 อินดิเคเตอร์ (${String(dl.as_of_utc || "").slice(0, 10)}):`];
+    for (const [sym, r] of Object.entries(dl.scan_by_symbol)) {
+      lines.push(`• ${sym} @ ${fmtPx(r.close)}: ${r.consensus_label} (${r.net_vote_pct >= 0 ? "+" : ""}${r.net_vote_pct}%) [L${r.long_count}/S${r.short_count}/F${r.flat_count}]`);
+    }
+    return { text: lines.join("\n") };
+  }
+
+  if (low.startsWith("/ind")) {
+    const sym = arg.split(/\s+/)[0]?.toUpperCase();
+    const dl = await fetchJson("data/indicator_alerts/latest_snapshot.json");
+    if (!dl?.scan_by_symbol) return { text: "ยังไม่มี latest_snapshot.json" };
+    if (sym && dl.scan_by_symbol[sym]) {
+      const r = dl.scan_by_symbol[sym];
+      const lines = [`📈 สัญญาณรายตัว ${sym} (${r.bar_date} @ ${fmtPx(r.close)}): ${r.consensus_label} (${r.net_vote_pct}%)`, ""];
+      for (const x of r.indicators || []) lines.push(`• ${x.indicator}: ${x.signal > 0 ? "🟢LONG" : x.signal < 0 ? "🔴SHORT" : "⚪FLAT"}${x.changed ? " ★" : ""}`);
+      return { text: lines.join("\n") };
+    }
+    const lines = ["📈 สัญญาณล่าสุด (พิมพ์ /ind BTC เพื่อดูทั้ง 20 ตัว):"];
+    for (const [s, r] of Object.entries(dl.scan_by_symbol)) lines.push(`• ${s}: ${r.consensus_label} (${r.net_vote_pct}%) @ ${fmtPx(r.close)}`);
+    return { text: lines.join("\n") };
+  }
+
+  if (low.startsWith("/famous")) {
+    const fam = await fetchJson("data/indicator_alerts/famous_tv_benchmark.json");
+    if (!fam?.leaderboard) return { text: "ยังไม่มี famous_tv_benchmark.json" };
+    return { text: ["🌟 8 อินดิเคเตอร์ดัง TradingView:", ...fam.leaderboard.map((r, i) => `${i + 1}. ${r.indicator}: Sh ${r.mean_oos_sharpe >= 0 ? "+" : ""}${r.mean_oos_sharpe} (${r.best_asset})`)].join("\n") };
+  }
+
+  if (low.startsWith("/lb")) {
+    const lb = await fetchJson("data/indicator_alerts/historical_leaderboard.json");
+    if (!lb?.leaderboard) return { text: "ยังไม่มี historical_leaderboard.json" };
+    return { text: ["🏆 Top 8 Indicator (OOS Sharpe):", ...lb.leaderboard.slice(0, 8).map((r, i) => `${i + 1}. ${r.indicator}: Sh +${r.mean_oos_sharpe} (${r.best_asset})`)].join("\n") };
+  }
+
+  if (low.startsWith("/paper")) {
+    const pp = await fetchJson("data/indicator_alerts/paper_equity.json");
+    return { text: pp ? `💼 พอร์ตจำลอง: กำลังติดตาม ${pp.n_pairs_tracked} คู่ | Open ${pp.n_open_positions} | Closed ${pp.n_closed_trades} (${fmtPct(pp.cum_closed_net_pct)})` : "ยังไม่มี paper_equity.json" };
+  }
+
+  if (low.startsWith("/scorecard")) {
+    const dl = await fetchJson("data/indicator_alerts/latest_snapshot.json");
+    const sc = dl?.scorecard;
+    if (!sc) return { text: "ยังไม่มี scorecard" };
+    return { text: ["🎯 ผลแม่นยำย้อนหลัง:", ...["1d", "5d", "21d"].map((h) => `• ${h}: ตรวจ ${sc.by_horizon?.[h]?.n_graded ?? 0} / รอ ${sc.by_horizon?.[h]?.n_pending ?? 0} | แม่น ${sc.by_horizon?.[h]?.hit_rate_pct ?? "รอครบ"}%`)].join("\n") };
+  }
+
+  if (low.startsWith("/risk")) {
+    const rr = await fetchJson("data/risk_radar/latest.json");
+    return { text: rr ? `🛡️ Risk Radar (${rr.run_date}): ${rr.overall_risk_classification} (${rr.fresh_panels}/${rr.total_panels} Fresh)\n` + (rr.active_alerts || []).map((a) => `• [${a.severity}] ${a.msg}`).join("\n") : "ไม่มีข้อมูล Risk Radar" };
+  }
+
+  if (low.startsWith("/health")) {
+    const hd = await fetchJson("data/collect/pipeline_health.json");
+    return { text: hd ? `💚 Health: ${hd.status} (${String(hd.generated_utc).slice(0, 16)} UTC)` : "ไม่มีข้อมูล Health" };
+  }
+
+  if (low.startsWith("/stress")) {
+    const intel = await fetchJson("data/indicator_alerts/intelligence_latest.json");
+    const st = intel?.stop_comparison?.assets || [];
+    return { text: ["🛑 ผลทดสอบ Stop Loss 2×ATR (OOS):", ...st.map((r) => `• ${r.symbol}: DD -${Math.abs(r.no_stop_max_dd_pct).toFixed(1)}% → -${Math.abs(r.with_stop_max_dd_pct).toFixed(1)}% (ลดขาดทุน ${fmtPct(r.dd_saved_pct, 1)})`)].join("\n") };
+  }
+
+  if (low.startsWith("/corr")) {
+    const intel = await fetchJson("data/indicator_alerts/intelligence_latest.json");
+    const pairs = intel?.cross_asset_correlation?.crowded_pairs || [];
+    return { text: pairs.length ? "🕸 คู่วิ่งทับซ้อนสูง:\n" + pairs.map((p) => `• ${p.a} ↔ ${p.b}: ${p.corr}`).join("\n") : "✅ ไม่มีคู่สินทรัพย์ซ้อนทับรุนแรง" };
+  }
+
+  if (low.startsWith("/size")) {
+    const p = arg.split(/\s+/).filter(Boolean);
+    const sym = (p[0] || "BTC").toUpperCase();
+    const budget = Number((p[1] || "10000").replace(/,/g, ""));
+    const riskPct = Number((p[2] || "1").replace(/%/g, ""));
+    const hr = await fetchJson("data/indicator_alerts/hourly_snapshot.json");
+    const h = hr?.symbols?.[sym];
+    if (!h || !Number.isFinite(budget) || !Number.isFinite(riskPct)) return { text: "ตัวอย่าง: /size BTC 10000 1" };
+    const atr = (h.atr14_h1 || h.close * 0.01) * 2.5;
+    const stopPct = ((2 * atr) / h.close) * 100;
+    const rec = Math.min(budget, (budget * (riskPct / 100)) / Math.max(1e-6, stopPct / 100));
+    return { text: `🛡️ ขนาดไม้ ${sym} (งบ ${budget.toLocaleString()}฿, เสี่ยง ${riskPct}%):\n• Stop ±${stopPct.toFixed(2)}% | แนะนำไม่เกิน ${Math.round(rec).toLocaleString()} บาท` };
+  }
+
+  if (low.startsWith("/recap") || low.startsWith("/archive")) {
+    const idx = await fetchJson("data/recaps/telegram_archive_index.json");
+    const entries = idx?.entries || [];
+    return { text: entries.length ? ["🗄 สรุปรอบ Archive:", ...entries.map((e) => `• [${e.period}] ${e.key} → พิมพ์ /get ${e.key}`)].join("\n") : "ยังไม่มี Recap" };
+  }
+
+  if (low.startsWith("/get")) {
+    return { text: "📦 กำลังส่งไฟล์ .zip จาก Telegram Cloud Vault...", sendArchiveKey: arg || "latest" };
+  }
+
+  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /simple /chart BTC /gauge /equity /hourly /menu /web หรือเปิด ${WEB_URL}` };
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method !== "POST") {
-      return new Response("ALINA Telegram Webhook OK", { status: 200 });
-    }
+    if (request.method !== "POST") return new Response("ALINA 24/7 Telegram Webhook Worker OK", { status: 200 });
     const update = await request.json();
     const cb = update.callback_query;
     const msg = update.message;
+    const fromCb = Boolean(cb);
     const chatId = String(cb ? (cb.message?.chat?.id ?? cb.from?.id) : (msg?.chat?.id ?? ""));
     const raw = String(cb ? cb.data : (msg?.text ?? ""));
     if (!chatId || !raw) return new Response("ignored", { status: 200 });
-    if (env.TELEGRAM_CHAT_ID && chatId !== String(env.TELEGRAM_CHAT_ID)) {
-      return new Response("unauthorized chat", { status: 200 });
+    if (env.TELEGRAM_CHAT_ID && chatId !== String(env.TELEGRAM_CHAT_ID)) return new Response("unauthorized chat", { status: 200 });
+
+    if (cb?.id) await tgPost(env.TELEGRAM_BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cb.id });
+    const out = await handleCommand(raw);
+    const markup = out.markup || (fromCb ? QUICK_FOLLOWUP_INLINE : MAIN_REPLY_KEYBOARD);
+
+    if (out.photoUrl) {
+      const pRes = await tgPost(env.TELEGRAM_BOT_TOKEN, "sendPhoto", {
+        chat_id: chatId,
+        photo: out.photoUrl,
+        caption: String(out.text || "").slice(0, 950),
+        reply_markup: markup,
+      });
+      if (!pRes?.ok) await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: out.text, reply_markup: markup });
+    } else if (out.sendArchiveKey) {
+      const idx = await fetchJson("data/recaps/telegram_archive_index.json");
+      const entry = (idx?.entries || [])[0];
+      if (entry?.telegram?.file_id) {
+        await tgPost(env.TELEGRAM_BOT_TOKEN, "sendDocument", { chat_id: chatId, document: entry.telegram.file_id, caption: `#vault ${entry.key}`, reply_markup: markup });
+      } else {
+        await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: "ยังไม่พบ file_id ของไฟล์ .zip", reply_markup: markup });
+      }
+    } else {
+      await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: String(out.text).slice(0, 3950), reply_markup: markup });
     }
-    if (cb?.id) {
-      await tgPost(env.TELEGRAM_BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cb.id });
-    }
-    const reply = await handleCommand(raw);
-    await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: reply });
     return new Response("ok", { status: 200 });
   },
 };
