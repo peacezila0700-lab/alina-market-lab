@@ -19,11 +19,16 @@ import argparse
 import csv
 import json
 import os
+import sys
 import urllib.request
 import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from alina_indicator_harness.watcher import format_telegram_indicator_summary  # noqa: E402
 
 
 def _cfg(env_name: str, file_name: str) -> str:
@@ -69,15 +74,42 @@ def format_message() -> str:
         f"สถานะวิจัย: {exp_count} การทดลอง, 0 validated edges (Risk Monitor Only — ไม่ใช่สัญญาณซื้อขาย)",
         "เปิดไฟล์ alina_today.html ด้านล่างบนมือถือได้ทันที (ไม่ต้องต่อเน็ต)",
     ]
+
+    snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
+    if snap_path.exists():
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        lines.extend(["", "--------------------", format_telegram_indicator_summary(snap)])
+
     return "\n".join(line for line in lines if line is not None)
+
+
+def _split_chunks(text: str, limit: int = 3900) -> list[str]:
+    if len(text) <= limit:
+        return [text]
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_len = 0
+    for line in text.splitlines():
+        add_len = len(line) + (1 if cur else 0)
+        if cur and cur_len + add_len > limit:
+            chunks.append("\n".join(cur))
+            cur = [line]
+            cur_len = len(line)
+        else:
+            cur.append(line)
+            cur_len += add_len
+    if cur:
+        chunks.append("\n".join(cur))
+    return chunks
 
 
 def send_text(token: str, chat_id: str, text: str) -> None:
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    data = json.dumps({"chat_id": chat_id, "text": text}).encode()
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        print("sendMessage:", r.status)
+    for chunk in _split_chunks(text, limit=3900):
+        data = json.dumps({"chat_id": chat_id, "text": chunk}).encode()
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            print("sendMessage:", r.status)
 
 
 def send_document(token: str, chat_id: str, path: Path, caption: str = "") -> None:

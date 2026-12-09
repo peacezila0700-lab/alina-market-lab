@@ -1,0 +1,15 @@
+{
+  "symbols": ["SPY", "BTC", "ETH", "EURUSD", "GOLD"],
+  "indicators": ["sma_cross", "rsi50", "cci_zero", "donchian", "bb_revert", "macd"],
+  "custom_modules": [],
+  "eval_horizons_bars": [1, 5, 21],
+  "enforce_g2_causality": true,
+  "cost_model": {
+    "spread_bps": 2.0,
+    "slippage_bps_per_side": 1.0,
+    "commission_bps_per_side": 1.0,
+    "funding_annual_bps": 0.0,
+    "short_borrow_annual_bps": 50.0,
+    "allow_short": true
+  }
+}

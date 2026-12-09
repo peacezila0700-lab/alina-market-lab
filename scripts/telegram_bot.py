@@ -35,8 +35,14 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import ask  # noqa: E402
+from alina_indicator_harness.watcher import (  # noqa: E402
+    format_telegram_indicator_summary,
+    format_telegram_scorecard,
+)
 
 OFFSET_FILE = ROOT / "data" / "collect" / "telegram_offset.json"
 
@@ -53,6 +59,8 @@ def cmd_help() -> str:
         "คำสั่ง ALINA Lab (ข้อมูลจาก repo จริง — Risk Monitor Only):\n"
         "/status — สภาวะตลาดวันนี้ + ธงเตือน + ยอดทดลอง\n"
         "/risk — รายงาน Daily Risk Radar (Freshness SLA + Macro + Crypto + Warnings)\n"
+        "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจย้อนหลังของตัวเอง (เช่น /ind BTC)\n"
+        "/scorecard — สรุปคะแนนความแม่นยำย้อนหลัง 1d / 5d / 21d ของทุก indicator\n"
         "/set — สถานะ SET64 Equal-Weight + หุ้นไทยขยับแรง\n"
         "/levels SPY — แนวรับ-แนวต้านวัดจากสถิติ (เช่น SPY, EURUSD, BTC, GOLD)\n"
         "หรือพิมพ์ถามภาษาไทยตรง ๆ เพื่อให้ AI วิเคราะห์จาก brief + event pack"
@@ -145,6 +153,22 @@ def cmd_levels(sym: str) -> str:
     )
 
 
+def cmd_indicators(sym: str = "") -> str:
+    snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
+    if not snap_path.exists():
+        return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
+    snap = json.loads(snap_path.read_text(encoding="utf-8"))
+    return format_telegram_indicator_summary(snap, symbol_filter=sym.strip() or None)
+
+
+def cmd_scorecard() -> str:
+    snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
+    if not snap_path.exists():
+        return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
+    snap = json.loads(snap_path.read_text(encoding="utf-8"))
+    return format_telegram_scorecard(snap)
+
+
 def handle_text(text: str, provider: str = "dry-run") -> str:
     t = text.strip()
     low = t.lower()
@@ -154,6 +178,11 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
         return cmd_status()
     if low.startswith("/risk"):
         return cmd_risk()
+    if low.startswith("/indicators") or low.startswith("/ind"):
+        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
+        return cmd_indicators(arg)
+    if low.startswith("/scorecard") or low.startswith("/audit"):
+        return cmd_scorecard()
     if low.startswith("/set"):
         return cmd_set()
     if low.startswith("/levels"):

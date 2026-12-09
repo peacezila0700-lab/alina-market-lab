@@ -1,0 +1,769 @@
+{
+  "as_of_utc": "2026-12-09T08:38:50+00:00",
+  "symbols": [
+    "SPY",
+    "BTC",
+    "ETH",
+    "EURUSD",
+    "GOLD"
+  ],
+  "approved_indicators": [
+    "sma_cross(fast=20,slow=100)",
+    "rsi50(n=14)",
+    "cci_zero(n=14)",
+    "donchian(exit_n=20,n=55)",
+    "bb_revert(k=2.0,n=20)",
+    "macd(fast=12,sig=9,slow=26)"
+  ],
+  "blocked_indicators": [],
+  "warnings": [],
+  "scan_by_symbol": {
+    "SPY": {
+      "symbol": "SPY",
+      "bar_date": "2026-12-08",
+      "close": 724.359985,
+      "long_count": 1,
+      "short_count": 4,
+      "flat_count": 1,
+      "bias": "BEARISH",
+      "indicators": [
+        {
+          "indicator": "sma_cross",
+          "tag": "sma_cross(fast=20,slow=100)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 18,
+          "metrics": {
+            "fast": 731.9585,
+            "slow": 757.0384
+          }
+        },
+        {
+          "indicator": "rsi50",
+          "tag": "rsi50(n=14)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 23,
+          "metrics": {
+            "rsi": 43.7116
+          }
+        },
+        {
+          "indicator": "cci_zero",
+          "tag": "cci_zero(n=14)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 2,
+          "metrics": {
+            "cci": -2.3605,
+            "arrow": 0.0
+          }
+        },
+        {
+          "indicator": "donchian",
+          "tag": "donchian(exit_n=20,n=55)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 23,
+          "metrics": {
+            "upper": 781.62,
+            "lower": 686.75
+          }
+        },
+        {
+          "indicator": "bb_revert",
+          "tag": "bb_revert(k=2.0,n=20)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": 0,
+          "prev_signal": 0,
+          "changed": false,
+          "streak_bars": 6,
+          "metrics": {
+            "mid": 731.9585,
+            "upper": 765.0143,
+            "lower": 698.9027
+          }
+        },
+        {
+          "indicator": "macd",
+          "tag": "macd(fast=12,sig=9,slow=26)",
+          "symbol": "SPY",
+          "bar_date": "2026-12-08",
+          "close": 724.359985,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 6,
+          "metrics": {
+            "macd": -6.846,
+            "macd_signal": -7.9564
+          }
+        }
+      ]
+    },
+    "BTC": {
+      "symbol": "BTC",
+      "bar_date": "2026-12-09",
+      "close": 48241.289062,
+      "long_count": 1,
+      "short_count": 5,
+      "flat_count": 0,
+      "bias": "BEARISH",
+      "indicators": [
+        {
+          "indicator": "sma_cross",
+          "tag": "sma_cross(fast=20,slow=100)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 28,
+          "metrics": {
+            "fast": 55477.393,
+            "slow": 74310.1242
+          }
+        },
+        {
+          "indicator": "rsi50",
+          "tag": "rsi50(n=14)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 35,
+          "metrics": {
+            "rsi": 28.5901
+          }
+        },
+        {
+          "indicator": "cci_zero",
+          "tag": "cci_zero(n=14)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 35,
+          "metrics": {
+            "cci": -55.6543,
+            "arrow": 0.0
+          }
+        },
+        {
+          "indicator": "donchian",
+          "tag": "donchian(exit_n=20,n=55)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 32,
+          "metrics": {
+            "upper": 84840.0469,
+            "lower": 40863.9297
+          }
+        },
+        {
+          "indicator": "bb_revert",
+          "tag": "bb_revert(k=2.0,n=20)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 28,
+          "metrics": {
+            "mid": 55477.393,
+            "upper": 68422.0664,
+            "lower": 42532.7196
+          }
+        },
+        {
+          "indicator": "macd",
+          "tag": "macd(fast=12,sig=9,slow=26)",
+          "symbol": "BTC",
+          "bar_date": "2026-12-09",
+          "close": 48241.289062,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 6,
+          "metrics": {
+            "macd": -5828.3241,
+            "macd_signal": -5349.7644
+          }
+        }
+      ]
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "bar_date": "2026-12-09",
+      "close": 1437.300049,
+      "long_count": 1,
+      "short_count": 5,
+      "flat_count": 0,
+      "bias": "BEARISH",
+      "indicators": [
+        {
+          "indicator": "sma_cross",
+          "tag": "sma_cross(fast=20,slow=100)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 37,
+          "metrics": {
+            "fast": 1590.4968,
+            "slow": 2240.0271
+          }
+        },
+        {
+          "indicator": "rsi50",
+          "tag": "rsi50(n=14)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 35,
+          "metrics": {
+            "rsi": 29.3768
+          }
+        },
+        {
+          "indicator": "cci_zero",
+          "tag": "cci_zero(n=14)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 35,
+          "metrics": {
+            "cci": -64.1882,
+            "arrow": 0.0
+          }
+        },
+        {
+          "indicator": "donchian",
+          "tag": "donchian(exit_n=20,n=55)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 42,
+          "metrics": {
+            "upper": 2522.8418,
+            "lower": 1245.5219
+          }
+        },
+        {
+          "indicator": "bb_revert",
+          "tag": "bb_revert(k=2.0,n=20)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 32,
+          "metrics": {
+            "mid": 1590.4968,
+            "upper": 1838.0108,
+            "lower": 1342.9828
+          }
+        },
+        {
+          "indicator": "macd",
+          "tag": "macd(fast=12,sig=9,slow=26)",
+          "symbol": "ETH",
+          "bar_date": "2026-12-09",
+          "close": 1437.300049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 5,
+          "metrics": {
+            "macd": -143.8028,
+            "macd_signal": -143.339
+          }
+        }
+      ]
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "bar_date": "2026-12-09",
+      "close": 1.086602,
+      "long_count": 2,
+      "short_count": 4,
+      "flat_count": 0,
+      "bias": "BEARISH",
+      "indicators": [
+        {
+          "indicator": "sma_cross",
+          "tag": "sma_cross(fast=20,slow=100)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 52,
+          "metrics": {
+            "fast": 1.0939,
+            "slow": 1.1318
+          }
+        },
+        {
+          "indicator": "rsi50",
+          "tag": "rsi50(n=14)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 63,
+          "metrics": {
+            "rsi": 33.5747
+          }
+        },
+        {
+          "indicator": "cci_zero",
+          "tag": "cci_zero(n=14)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 21,
+          "metrics": {
+            "cci": -47.5749,
+            "arrow": 0.0
+          }
+        },
+        {
+          "indicator": "donchian",
+          "tag": "donchian(exit_n=20,n=55)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 50,
+          "metrics": {
+            "upper": 1.1451,
+            "lower": 1.0792
+          }
+        },
+        {
+          "indicator": "bb_revert",
+          "tag": "bb_revert(k=2.0,n=20)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 20,
+          "metrics": {
+            "mid": 1.0939,
+            "upper": 1.1095,
+            "lower": 1.0783
+          }
+        },
+        {
+          "indicator": "macd",
+          "tag": "macd(fast=12,sig=9,slow=26)",
+          "symbol": "EURUSD",
+          "bar_date": "2026-12-09",
+          "close": 1.086602,
+          "signal": 1,
+          "prev_signal": -1,
+          "changed": true,
+          "streak_bars": 1,
+          "metrics": {
+            "macd": -0.0083,
+            "macd_signal": -0.0083
+          }
+        }
+      ]
+    },
+    "GOLD": {
+      "symbol": "GOLD",
+      "bar_date": "2026-12-09",
+      "close": 3792.800049,
+      "long_count": 2,
+      "short_count": 3,
+      "flat_count": 1,
+      "bias": "BEARISH",
+      "indicators": [
+        {
+          "indicator": "sma_cross",
+          "tag": "sma_cross(fast=20,slow=100)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 47,
+          "metrics": {
+            "fast": 3736.135,
+            "slow": 4159.317
+          }
+        },
+        {
+          "indicator": "rsi50",
+          "tag": "rsi50(n=14)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 21,
+          "metrics": {
+            "rsi": 48.3987
+          }
+        },
+        {
+          "indicator": "cci_zero",
+          "tag": "cci_zero(n=14)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 5,
+          "metrics": {
+            "cci": 97.7652,
+            "arrow": 0.0
+          }
+        },
+        {
+          "indicator": "donchian",
+          "tag": "donchian(exit_n=20,n=55)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": -1,
+          "prev_signal": -1,
+          "changed": false,
+          "streak_bars": 34,
+          "metrics": {
+            "upper": 4414.1001,
+            "lower": 3425.2
+          }
+        },
+        {
+          "indicator": "bb_revert",
+          "tag": "bb_revert(k=2.0,n=20)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": 0,
+          "prev_signal": 0,
+          "changed": false,
+          "streak_bars": 4,
+          "metrics": {
+            "mid": 3736.135,
+            "upper": 3993.9397,
+            "lower": 3478.3303
+          }
+        },
+        {
+          "indicator": "macd",
+          "tag": "macd(fast=12,sig=9,slow=26)",
+          "symbol": "GOLD",
+          "bar_date": "2026-12-09",
+          "close": 3792.800049,
+          "signal": 1,
+          "prev_signal": 1,
+          "changed": false,
+          "streak_bars": 5,
+          "metrics": {
+            "macd": -60.6366,
+            "macd_signal": -92.3492
+          }
+        }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "indicator": "macd",
+      "tag": "macd(fast=12,sig=9,slow=26)",
+      "symbol": "EURUSD",
+      "bar_date": "2026-12-09",
+      "close": 1.086602,
+      "signal": 1,
+      "prev_signal": -1,
+      "changed": true,
+      "streak_bars": 1,
+      "metrics": {
+        "macd": -0.0083,
+        "macd_signal": -0.0083
+      }
+    }
+  ],
+  "new_journal_entries_count": 0,
+  "new_journal_entries": [],
+  "newly_graded": [],
+  "scorecard": {
+    "total_journal_entries": 28,
+    "primary_horizon": "1d",
+    "overall_primary": {
+      "n_entries": 28,
+      "n_graded": 0,
+      "n_pending": 28,
+      "hit_rate_pct": null,
+      "avg_net_ret_pct": null,
+      "cum_net_ret_pct": null
+    },
+    "overall_all_horizons": {
+      "n_entries": 84,
+      "n_graded": 0,
+      "n_pending": 84,
+      "hit_rate_pct": null,
+      "avg_net_ret_pct": null,
+      "cum_net_ret_pct": null
+    },
+    "by_horizon": {
+      "1d": {
+        "n_entries": 28,
+        "n_graded": 0,
+        "n_pending": 28,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null
+      },
+      "5d": {
+        "n_entries": 28,
+        "n_graded": 0,
+        "n_pending": 28,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null
+      },
+      "21d": {
+        "n_entries": 28,
+        "n_graded": 0,
+        "n_pending": 28,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null
+      }
+    },
+    "by_indicator": {
+      "bb_revert(k=2.0,n=20)": {
+        "n_entries": 3,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 3,
+            "n_graded": 0,
+            "n_pending": 3,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 3,
+            "n_graded": 0,
+            "n_pending": 3,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 3,
+            "n_graded": 0,
+            "n_pending": 3,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      },
+      "cci_zero(n=14)": {
+        "n_entries": 5,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      },
+      "donchian(exit_n=20,n=55)": {
+        "n_entries": 5,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      },
+      "macd(fast=12,sig=9,slow=26)": {
+        "n_entries": 5,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      },
+      "rsi50(n=14)": {
+        "n_entries": 5,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      },
+      "sma_cross(fast=20,slow=100)": {
+        "n_entries": 5,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "5d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          },
+          "21d": {
+            "n_entries": 5,
+            "n_graded": 0,
+            "n_pending": 5,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null
+          }
+        }
+      }
+    }
+  }
+}
