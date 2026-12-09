@@ -51,3 +51,14 @@ jobs:
             git commit -m "auto: daily collect + dashboard [skip ci]"
             git push
           fi
+
+      - name: Optional Google Drive archive backup (when RCLONE_CONF_B64 secret is set)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+        run: |
+          if [ -n "$RCLONE_CONF_B64" ]; then
+            curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true
+            python3 scripts/backup_gdrive.py
+          else
+            python3 scripts/backup_gdrive.py --dry-run
+          fi

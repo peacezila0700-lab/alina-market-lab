@@ -9,6 +9,8 @@ on:
       - "configs/indicator_watch.json"
       - "scripts/verify_indicator.py"
       - "scripts/indicator_alerts.py"
+      - "scripts/benchmark_indicators.py"
+      - "scripts/backup_gdrive.py"
       - "scripts/notify_telegram.py"
       - "scripts/telegram_bot.py"
       - "tests/test_indicator_harness.py"
