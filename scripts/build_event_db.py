@@ -110,7 +110,9 @@ def build_calendar() -> pd.DataFrame:
         print(f"  auctions FAILED: {e}")
 
     # 1c. option expiry (3rd Friday), month-end, quarter-end — exact calendar rules
-    days = pd.bdate_range("2005-01-03", "2026-12-31")
+    # Rule-based events run through the end of NEXT year (was hard-coded to 2026-12-31).
+    horizon_year = datetime.now(timezone.utc).year + 1
+    days = pd.bdate_range("2005-01-03", f"{horizon_year}-12-31")
     third_fridays = [d for d in days if d.weekday() == 4 and 15 <= d.day <= 21]
     for d in third_fridays:
         ev.append({"date": d, "event": "OPEX", "detail": "3rd Friday", "date_confidence": "high",
@@ -125,13 +127,26 @@ def build_calendar() -> pd.DataFrame:
                    "date_confidence": "high", "known_in_advance": True})
 
     # 2. NFP = first Friday (flagged)
-    for y in range(2005, 2027):
+    for y in range(2005, horizon_year + 1):
         for m in range(1, 13):
             fridays = [d for d in pd.bdate_range(f"{y}-{m:02d}-01", f"{y}-{m:02d}-28") if d.weekday() == 4]
             if fridays:
                 ev.append({"date": fridays[0], "event": "NFP_approx", "detail": "first Friday (rule)",
                            "date_confidence": "med", "known_in_advance": True})
-    return pd.DataFrame(ev).drop_duplicates(subset=["date", "event"]).sort_values("date")
+
+    # 3. Official forward central-bank calendars (FOMC/ECB/BOE/BOJ) maintained by hand from the banks'
+    #    own published schedules: data/events/central_bank_<year>_official.csv. These were present in the
+    #    repo but never merged, so calendar_7d went blind after the last parsed FOMC date.
+    for f in sorted(os.listdir(OUT)):
+        if f.startswith("central_bank_") and f.endswith("_official.csv"):
+            cb = pd.read_csv(os.path.join(OUT, f))
+            cb["date"] = pd.to_datetime(cb["date"], errors="coerce")
+            for r in cb.dropna(subset=["date"]).to_dict("records"):
+                ev.append({k: r[k] for k in ("date", "event", "detail", "date_confidence", "known_in_advance")
+                           if k in r})
+    out = pd.DataFrame(ev)
+    out["date"] = pd.to_datetime(out["date"])
+    return out.drop_duplicates(subset=["date", "event"]).sort_values("date")
 
 
 def build_trigger_events(spy: pd.Series, vix: pd.Series) -> pd.DataFrame:

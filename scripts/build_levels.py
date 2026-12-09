@@ -188,7 +188,7 @@ def main() -> None:
                             "pdh": pdh, "pdl": pdl, "pdc": pdc, "pmh": pmh, "pml": pml,
                             "atr14": df["atr14"]})
         hist.append(hdf.tail(750))
-        print(f"  {name:14} {str(last["dt"])[:10]} close={c:.5f} pdh={lv['pdh']} poc={lv['vp_poc']}")
+        print(f"  {name:14} {str(last['dt'])[:10]} close={c:.5f} pdh={lv['pdh']} poc={lv['vp_poc']}")
 
     pd.DataFrame(latest).to_csv(os.path.join(OUT, "levels_latest.csv"), index=False)
     pd.concat(hist, ignore_index=True).to_csv(os.path.join(OUT, "levels_history.csv"), index=False)

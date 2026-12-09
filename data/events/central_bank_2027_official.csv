@@ -23,7 +23,7 @@ date,event,detail,date_confidence,known_in_advance,bid_to_cover,high_yield
 2027-09-15,FOMC,decision (official 2027 schedule),high,True,,
 2027-09-16,BOE,MPC confirmed 2027,high,True,,
 2027-09-22,BOJ,MPM Day 2 (official 2027),high,True,,
-2027-10-27,FOMC,decision (official 2027 schedule),high,True,,
+2027-10-27,FOMC_STRATEGY,strategy meeting - NO policy decision (Fed revised schedule 2026-11-12),high,True,,
 2027-10-28,ECB,Governing Council MP Day 2 (official 2027),high,True,,
 2027-10-29,BOJ,MPM Day 2 (official 2027),high,True,,
 2027-11-04,BOE,MPC confirmed 2027,high,True,,

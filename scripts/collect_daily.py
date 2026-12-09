@@ -43,19 +43,77 @@ def get(url: str, timeout: int = 40) -> bytes | None:
     return None
 
 
+def _roundtrip(df: pd.DataFrame) -> pd.DataFrame:
+    """Serialise/parse through CSV so fresh rows have exactly the dtypes/format of rows read from disk."""
+    return pd.read_csv(io.StringIO(df.to_csv(index=False)), low_memory=False)
+
+
+def _row_sigs(df: pd.DataFrame, cols: list[str]) -> list[str]:
+    """Build deterministic NA-safe row signatures compatible with pandas 2.x and 3.x StringDtype."""
+    if not cols:
+        return [""] * len(df)
+    col_lists = [[("<NA>" if pd.isna(v) else str(v)) for v in df[c].tolist()] for c in cols]
+    return ["\x1f".join(vals) for vals in zip(*col_lists)]
+
+
+def _stable_merge(old: pd.DataFrame, new: pd.DataFrame, keys: list[str], replace: bool) -> pd.DataFrame:
+    """Merge `new` into `old` WITHOUT touching rows whose data did not change.
+
+    Previously every run re-stamped `_collected_utc` on every row (and `keep="last"` replaced the old
+    rows), so a 9k-row file showed up as a 9k-line diff every day and the git history grew by
+    megabytes per run. Now:
+      * a row whose data columns are identical to the stored row keeps its ORIGINAL `_collected_utc`
+        (so the stamp means "first seen", which is also the honest point-in-time availability date);
+      * a revised row (same keys, different values) takes the new values and a new stamp;
+      * replace=True (sources that republish full history) drops stored keys no longer published.
+    """
+    meta_cols = [c for c in ("_collected_utc", "collected") if c in new.columns]
+    data_cols = [c for c in new.columns if c not in meta_cols]
+    for m in meta_cols:
+        if m not in old.columns:
+            old = old.assign(**{m: pd.NA})
+    for c in data_cols:
+        if c not in old.columns:
+            old[c] = pd.NA
+    old = old.drop_duplicates(subset=keys, keep="last").reset_index(drop=True)
+    new = new.drop_duplicates(subset=keys, keep="last").reset_index(drop=True)
+    old_keys = _row_sigs(old, keys)
+    old_sig = dict(zip(old_keys, _row_sigs(old, data_cols)))
+    nk = _row_sigs(new, keys)
+    ns = _row_sigs(new, data_cols)
+    unchanged = [old_sig.get(k) == v for k, v in zip(nk, ns)]
+    new = new.copy()
+    for m in meta_cols:
+        old_stamp = dict(zip(old_keys, old[m]))
+        new.loc[unchanged, m] = [old_stamp[k] for k, u in zip(nk, unchanged) if u]
+    if replace:
+        merged = new
+    else:
+        # update revised rows IN PLACE (keeps file order => minimal diff), append unseen keys at the end
+        new_by_key = dict(zip(nk, new.to_dict("records")))
+        rows = [new_by_key.pop(k) if k in new_by_key else r for k, r in zip(old_keys, old.to_dict("records"))]
+        rows += [new_by_key[k] for k in nk if k in new_by_key]
+        merged = pd.DataFrame(rows)
+    cols = [c for c in old.columns if c in merged.columns] + [c for c in merged.columns if c not in old.columns]
+    return merged[cols]
+
+
 def upsert(name: str, df: pd.DataFrame, keys: list[str], mode: str = "append") -> int:
-    """Append with de-duplication on `keys`; mode='replace' for sources that republish full history."""
+    """Append with de-duplication on `keys`; mode='replace' for sources that republish full history.
+
+    Returns the number of NEW keys added (or total rows when the file is created)."""
     path = os.path.join(OUT, f"{name}.csv")
     df = df.copy()
     df["_collected_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if mode == "replace" or not os.path.exists(path):
+    df = _roundtrip(df)
+    if not os.path.exists(path):
         df.drop_duplicates(subset=keys, keep="last").to_csv(path, index=False)
         return len(df)
-    old = pd.read_csv(path)
-    merged = pd.concat([old, df], ignore_index=True)
-    merged = merged.drop_duplicates(subset=keys, keep="last")
+    old = pd.read_csv(path, low_memory=False)
+    merged = _stable_merge(old, df, keys, replace=(mode == "replace"))
     merged.to_csv(path, index=False)
-    return len(merged) - len(old)
+    old_unique = len(old.drop_duplicates(subset=keys, keep="last"))
+    return max(0, len(merged) - old_unique)
 
 
 def rec(name: str, added: int) -> None:

@@ -433,9 +433,10 @@ def build_risk_radar() -> dict:
     try:
         p = ROOT / "data" / "levels" / "levels_latest.csv"
         df = pd.read_csv(p)
-        ld = str(df["as_of"].iloc[0])[:10]
-        fr, age = _freshness(ld, now, warn_days=5, crit_days=14)
         sub = df[df["instrument"].isin(["SPY", "QQQ", "EURUSD", "EURGBP", "BTC", "GOLD"])]
+        as_of_src = sub["as_of"] if not sub.empty else df["as_of"]
+        ld = str(as_of_src.max())[:10]
+        fr, age = _freshness(ld, now, warn_days=5, crit_days=14)
         prox = []
         near_crit = False
         for _, row in sub.iterrows():
@@ -470,7 +471,7 @@ def build_risk_radar() -> dict:
         win = ev[(ev["dt"] >= today_pd) & (ev["dt"] <= today_pd + pd.Timedelta(days=7))].sort_values("dt")
         # Also include data/collect/econ_calendar.csv latest snapshot info
         ev_list = [{"date": r["dt"].strftime("%Y-%m-%d"), "event": str(r["event"]), "detail": str(r["detail"])} for _, r in win.iterrows()]
-        has_fomc = any("FOMC" in e["event"].upper() for e in ev_list)
+        has_fomc = any(e["event"].upper() == "FOMC" for e in ev_list)
         rc = "ELEVATED" if has_fomc else ("MODERATE" if len(ev_list) > 0 else "LOW")
         if has_fomc:
             alerts.append({"panel": "calendar_7d", "severity": "ELEVATED", "msg": "FOMC decision within next 7 days (historically 1.19x SPY abs move)"})

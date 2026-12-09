@@ -1,15 +1,19 @@
 {
-  "built_utc": "2026-12-09T06:59:10Z",
-  "events": 2580,
+  "built_utc": "2026-12-09T08:22:01Z",
+  "events": 2653,
   "types": {
     "AUCTION": 711,
     "VIX_ONSET30": 623,
-    "NFP_approx": 264,
-    "OPEX": 264,
-    "MONTH_END": 264,
-    "FOMC": 205,
+    "NFP_approx": 276,
+    "OPEX": 276,
+    "MONTH_END": 276,
+    "FOMC": 213,
     "SHOCK_2.5SIG": 161,
-    "QUARTER_END": 88
+    "QUARTER_END": 92,
+    "BOJ": 8,
+    "ECB": 8,
+    "BOE": 8,
+    "FOMC_STRATEGY": 1
   },
   "assets": [
     "SPY",

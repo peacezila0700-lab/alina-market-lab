@@ -17,6 +17,7 @@ import csv
 import io
 import json
 import re
+import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,9 +31,17 @@ UA = {"User-Agent": "Mozilla/5.0"}
 
 
 def get(url: str, timeout: int = 30) -> bytes:
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    last_err: Exception | None = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            time.sleep(2.0 * (attempt + 1))
+    assert last_err is not None
+    raise last_err
 
 
 def fetch_ecb(series: str) -> pd.DataFrame:
@@ -63,7 +72,8 @@ def fetch_boe() -> pd.DataFrame:
 
 
 def fetch_nyfed_effr() -> pd.DataFrame:
-    url = "https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate=2016-03-01&endDate=2026-11-21"
+    end = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    url = f"https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate=2016-03-01&endDate={end}"
     j = json.loads(get(url).decode("utf-8", "replace"))
     rows = []
     for r in j.get("refRates", []):
@@ -92,10 +102,19 @@ def main() -> None:
     ecb_mro = fetch_ecb("B.U2.EUR.4F.KR.MRR_FR.LEV").rename(columns={"rate": "ecb_mro"})
     boe = fetch_boe()
     effr = fetch_nyfed_effr()
+    existing_path = OUT / "central_bank_rates_daily.csv"
+    if existing_path.exists():
+        old_cb = pd.read_csv(existing_path, usecols=["date", "effr"])
+        old_cb["date"] = pd.to_datetime(old_cb["date"], errors="coerce")
+        old_cb["effr"] = pd.to_numeric(old_cb["effr"], errors="coerce")
+        old_cb = old_cb.dropna(subset=["date", "effr"])
+        effr = pd.concat([old_cb, effr], ignore_index=True).drop_duplicates("date", keep="last").sort_values("date")
     irx = fetch_irx()
 
     # Build strict causal daily calendar (forward-fill announced policy rate ONLY after effective date)
-    cal = pd.DataFrame({"date": pd.date_range("1999-01-01", "2026-11-20", freq="D")})
+    # Calendar runs to the last *completed* UTC day (previously hard-coded to 2026-11-20, which froze the panel).
+    last_day = (pd.Timestamp(datetime.now(timezone.utc).date()) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    cal = pd.DataFrame({"date": pd.date_range("1999-01-01", last_day, freq="D")})
     df = (
         cal.merge(ecb_dfr, on="date", how="left")
         .merge(ecb_mro, on="date", how="left")

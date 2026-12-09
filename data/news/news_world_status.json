@@ -1,5 +1,5 @@
 {
-  "fetched_utc": "2026-12-09T06:59:07+00:00",
+  "fetched_utc": "2026-12-09T08:21:53+00:00",
   "jobs": [
     {
       "kind": "topic",
@@ -77,7 +77,7 @@
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 63
+      "items": 66
     },
     {
       "kind": "country",
@@ -95,7 +95,7 @@
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 42
+      "items": 41
     },
     {
       "kind": "country",
@@ -137,7 +137,7 @@
       "kind": "country",
       "label": "TR",
       "status": "OK",
-      "items": 78
+      "items": 79
     },
     {
       "kind": "country",

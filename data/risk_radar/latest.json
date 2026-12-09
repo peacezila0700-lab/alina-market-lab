@@ -1,16 +1,11 @@
 {
-  "generated_utc": "2026-12-09T06:59:53+00:00",
+  "generated_utc": "2026-12-09T08:24:33+00:00",
   "run_date": "2026-12-09",
   "disclaimer": "RISK MONITORING TOOL ONLY \u2014 Not a buy/sell signal generator or proof of trading edge. Phase C Kill Point remains active (0 validated directional edges across 54 experiments).",
   "overall_risk_classification": "ELEVATED",
-  "fresh_panels": 5,
+  "fresh_panels": 9,
   "total_panels": 9,
-  "stale_or_missing_panels": [
-    "support_resistance",
-    "macro_rates",
-    "crypto_funding_basis",
-    "equity_short_insider_breadth"
-  ],
+  "stale_or_missing_panels": [],
   "active_alerts": [
     {
       "panel": "equity_vol_dd",
@@ -18,17 +13,12 @@
       "msg": "SPY RV20=26.5%, 52w DD=-7.0%"
     },
     {
-      "panel": "equity_short_insider_breadth",
-      "severity": "MODERATE",
-      "msg": "FINRA RegSHO mkt short ratio=0.461 (z60=-2.02)"
+      "panel": "calendar_7d",
+      "severity": "ELEVATED",
+      "msg": "FOMC decision within next 7 days (historically 1.19x SPY abs move)"
     }
   ],
-  "missing_data_warnings": [
-    "support_resistance: freshness=CRITICAL_STALE (age=18d)",
-    "macro_rates: freshness=CRITICAL_STALE (age=19d)",
-    "crypto_funding_basis: freshness=CRITICAL_STALE (age=18d)",
-    "equity_short_insider_breadth: freshness=CRITICAL_STALE (age=19d)"
-  ],
+  "missing_data_warnings": [],
   "panels": {
     "vol_term_structure": {
       "data_source": "data/collect/vol_stress_features.csv (CBOE VIX/VIX3M/VIX9D/VVIX)",
@@ -89,9 +79,9 @@
     },
     "support_resistance": {
       "data_source": "data/levels/levels_latest.csv",
-      "last_updated": "2026-11-21",
-      "age_days": 18,
-      "freshness_status": "CRITICAL_STALE",
+      "last_updated": "2026-12-09",
+      "age_days": 0,
+      "freshness_status": "FRESH",
       "risk_classification": "MODERATE",
       "alert_thresholds": {
         "near_pivot_atr": 0.35
@@ -100,60 +90,66 @@
         "instruments": [
           {
             "instrument": "BTC",
-            "close": 57808.3906,
-            "s1": 55932.7956,
-            "r1": 59382.7643,
-            "dist_s1_atr": 0.63,
-            "dist_r1_atr": 0.52
+            "close": 48241.2891,
+            "s1": 47277.9323,
+            "r1": 48764.4479,
+            "dist_s1_atr": 0.26,
+            "dist_r1_atr": 0.14
           },
           {
             "instrument": "EURUSD",
-            "close": 1.097,
-            "s1": 1.0952,
-            "r1": 1.0993,
-            "dist_s1_atr": 0.29,
-            "dist_r1_atr": 0.39
+            "close": 1.0866,
+            "s1": 1.0856,
+            "r1": 1.0874,
+            "dist_s1_atr": 0.18,
+            "dist_r1_atr": 0.14
           },
           {
             "instrument": "GOLD",
-            "close": 3515.3999,
-            "s1": 3466.1665,
-            "r1": 3601.3667,
-            "dist_s1_atr": 0.47,
-            "dist_r1_atr": 0.83
+            "close": 3792.8,
+            "s1": 3765.7667,
+            "r1": 3814.5667,
+            "dist_s1_atr": 0.23,
+            "dist_r1_atr": 0.19
           },
           {
             "instrument": "SPY",
-            "close": 689.81,
-            "s1": 678.2767,
-            "r1": 709.8167,
-            "dist_s1_atr": 0.82,
-            "dist_r1_atr": 1.41
+            "close": 724.36,
+            "s1": 720.54,
+            "r1": 727.0,
+            "dist_s1_atr": 0.32,
+            "dist_r1_atr": 0.22
           }
         ]
       },
-      "missing_data_warning": "Levels snapshot is 18d old (regenerate build_levels)"
+      "missing_data_warning": null
     },
     "calendar_7d": {
       "data_source": "data/events/event_calendar_full.csv",
       "last_updated": "2026-12-09",
       "age_days": 0,
       "freshness_status": "FRESH",
-      "risk_classification": "LOW",
+      "risk_classification": "ELEVATED",
       "alert_thresholds": {
         "fomc_7d": true
       },
       "metrics": {
-        "upcoming_7d_count": 0,
-        "events": []
+        "upcoming_7d_count": 1,
+        "events": [
+          {
+            "date": "2026-12-09",
+            "event": "FOMC",
+            "detail": "decision"
+          }
+        ]
       },
-      "missing_data_warning": "Note: ECB/BoE 2027 dates require annual calendar extension after Dec 2026."
+      "missing_data_warning": null
     },
     "macro_rates": {
       "data_source": "data/macro/central_bank_rates_daily.csv (ECB + BoE + NYFed EFFR)",
-      "last_updated": "2026-11-20",
-      "age_days": 19,
-      "freshness_status": "CRITICAL_STALE",
+      "last_updated": "2026-12-08",
+      "age_days": 1,
+      "freshness_status": "FRESH",
       "risk_classification": "LOW",
       "alert_thresholds": {
         "abs_spread_wide_pct": 2.0
@@ -161,15 +157,15 @@
       "metrics": {
         "ecb_dfr": 2.5,
         "boe_rate": 4.0,
-        "fed_rate_proxy": 3.88,
+        "fed_rate_proxy": 3.89,
         "diff_boe_ecb_dfr": 1.5,
-        "diff_fed_ecb_dfr": 1.38
+        "diff_fed_ecb_dfr": 1.39
       },
-      "missing_data_warning": "CB rates stale (19d)"
+      "missing_data_warning": null
     },
     "news_stress": {
       "data_source": "data/news/feed_status.json + headlines.csv (16 RSS feeds)",
-      "last_updated": "2026-12-09T06:58:28",
+      "last_updated": "2026-12-09T08:21:18",
       "age_days": 0,
       "freshness_status": "FRESH",
       "risk_classification": "ELEVATED",
@@ -180,46 +176,46 @@
       "metrics": {
         "feeds_ok": 16,
         "feeds_total": 16,
-        "unique_headlines": 2302,
-        "stress_keyword_hits": 226
+        "unique_headlines": 2338,
+        "stress_keyword_hits": 227
       },
       "missing_data_warning": null
     },
     "crypto_funding_basis": {
       "data_source": "data/microstructure/deribit_BTC_funding_1h.csv.gz + data/crypto_vision/ + okx_BTCUSDT_funding_deep.csv",
-      "last_updated": "2026-11-21",
-      "age_days": 18,
-      "freshness_status": "CRITICAL_STALE",
+      "last_updated": "2026-12-09",
+      "age_days": 0,
+      "freshness_status": "FRESH",
       "risk_classification": "LOW",
       "alert_thresholds": {
         "abs_funding_apr_elev": 25.0
       },
       "metrics": {
-        "deribit_btc_24h_apr_pct": -2.88,
-        "deribit_btc_index": 58820.48,
-        "okx_btc_24h_apr_pct": -0.46
+        "deribit_btc_24h_apr_pct": -0.77,
+        "deribit_btc_index": 48229.43,
+        "okx_btc_24h_apr_pct": 0.23
       },
       "missing_data_warning": null
     },
     "equity_short_insider_breadth": {
       "data_source": "data/equities/finra_regsho_market_daily.csv (FINRA RegSHO CNMS, monitoring context only; EXP-0035)",
-      "last_updated": "2026-11-20",
-      "age_days": 19,
-      "freshness_status": "CRITICAL_STALE",
-      "risk_classification": "MODERATE",
+      "last_updated": "2026-12-08",
+      "age_days": 1,
+      "freshness_status": "FRESH",
+      "risk_classification": "LOW",
       "alert_thresholds": {
         "abs_regsho_z60_mod": 1.75,
         "abs_regsho_z60_elev": 2.5
       },
       "metrics": {
-        "regsho_mkt_short_ratio": 0.4612,
-        "regsho_ma5": 0.4745,
-        "regsho_surge_5v60": -0.0242,
-        "regsho_z60": -2.02,
-        "n_nms_symbols": 12414,
+        "regsho_mkt_short_ratio": 0.5009,
+        "regsho_ma5": 0.4964,
+        "regsho_surge_5v60": 0.0021,
+        "regsho_z60": 0.33,
+        "n_nms_symbols": 12353,
         "sec_form4_archive_range": "2018q1..2026q1 (quarterly DERA; context only)"
       },
-      "missing_data_warning": "FINRA RegSHO stale (19d old)"
+      "missing_data_warning": null
     }
   },
   "risk_meta_model": {
@@ -228,14 +224,14 @@
     "train_cutoff_date": "2026-09-24",
     "purge_plus_embargo_days": 31,
     "calibrated_probabilities": {
-      "p_vol_onset_21d": 0.1218,
-      "p_tail_stress_21d": 0.2337,
-      "p_tb_nondir_stress_21d": 0.2337
+      "p_vol_onset_21d": 0.1048,
+      "p_tail_stress_21d": 0.2463,
+      "p_tb_nondir_stress_21d": 0.2463
     },
     "stationary_drivers": {
       "ofr_fsi_z252": 0.435,
       "gpr_z252": -0.923,
-      "d_fed_63": 0.25,
+      "d_fed_63": 0.26,
       "vix": 21.83,
       "slope_3m": 0.957,
       "rv21_past_pct": 27.29
@@ -260,12 +256,12 @@
   },
   "crypto_trend_overlay": {
     "as_of_date": "2026-12-09",
-    "btc_close": 47600.15,
-    "btc_sma50": 67750.4,
+    "btc_close": 48241.29,
+    "btc_sma50": 67050.35,
     "above_sma50": false,
     "trend_ens_vote_20_40_60_90_120": 0.0,
-    "rv21_ann_pct": 87.12,
-    "vt25_scalar": 0.287,
+    "rv21_ann_pct": 87.75,
+    "vt25_scalar": 0.285,
     "suggested_btc_ens_vt25_pct": 0.0,
     "suggested_btc_sma50_vt25_pct": 0.0,
     "suggested_cash_pct": 100.0,

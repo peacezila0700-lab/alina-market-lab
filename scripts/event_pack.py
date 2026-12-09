@@ -91,10 +91,13 @@ def nearest(level, price):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("date", help="YYYY-MM-DD (the day to analyse)")
+    ap.add_argument("date", nargs="?", default=None,
+                    help="YYYY-MM-DD (the day to analyse; default = today UTC, used by the daily pipeline)")
     ap.add_argument("--days", type=int, default=3, help="half-window for news around the date")
     ap.add_argument("--out", default="packs")
     args = ap.parse_args()
+    if args.date is None:
+        args.date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     day = pd.Timestamp(args.date).normalize()
     outdir = ROOT / args.out
     outdir.mkdir(parents=True, exist_ok=True)

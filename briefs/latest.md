@@ -1,4 +1,4 @@
-# Brief 2026-12-09 (generated 2026-12-09T06:59:29Z)
+# Brief 2026-12-09 (generated 2026-12-09T08:22:37Z)
 
 ## State
 | key | value |
@@ -20,16 +20,17 @@
 | term_inversions_last_252d | 8 |
 | ofr_fsi | -1.86 |
 | ofr_fsi_4w_chg | -0.79 |
-| btc_funding_8h_pct | 0.00278 |
-| btc_funding_annualised_pct | 6.23 |
+| btc_funding_8h_pct | 0.00074 |
+| btc_funding_annualised_pct | 5.88 |
 | btc_long_short_ratio | 1.4 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 144 |
+| news_volume_today | 180 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
+| 2026-12-09 | FOMC | decision | high |
 | 12-09-2026 | Official Cash Rate |  | High |
 | 12-09-2026 | RBNZ Monetary Policy Statement |  | High |
 | 12-09-2026 | RBNZ Rate Statement |  | High |
@@ -54,7 +55,6 @@
 | 12-09-2026 | Visitor Arrivals m/m |  | Low |
 | 12-09-2026 | BSI Manufacturing Index |  | Low |
 | 12-09-2026 | PPI y/y |  | Low |
-| 12-10-2026 | RICS House Price Balance |  | Low |
 
 ## Base rates for the current state (measured, not forecast)
 
@@ -69,39 +69,40 @@
 
 | inst | close | pdh | pdl | pivot | r1 | s1 | poc | swing_hi | swing_lo | atr |
 |---|---|---|---|---|---|---|---|---|---|---|
-| AUDUSD | 0.661901 | 0.668119 | 0.66358 | 0.661901 | 0.661901 | 0.661901 | 0.701684 | 0.70678 | 0.68954 | 0.004981 |
-| BTC | 57808.390625 | 62540.210938 | 57708.699219 | 57507.169271 | 59382.764323 | 55932.795573 | 84365.716374 | 81079.789062 | 79735.859375 | 3000.786272 |
-| DXY | 103.809998 | 103.970001 | 103.589996 | 103.779999 | 103.979996 | 103.610001 | 101.86675 | 102.489998 | 101.099998 | 0.512143 |
-| EURUSD | 1.096972 | 1.1012 | 1.095638 | 1.097581 | 1.099307 | 1.095245 | 1.1205 | 1.127523 | 1.110951 | 0.005981 |
-| GBPUSD | 1.308644 | 1.317349 | 1.310599 | 1.309819 | 1.311678 | 1.306784 | 1.322273 | 1.350238 | 1.327316 | 0.006869 |
-| GOLD | 3515.399902 | 3759.5 | 3620.600098 | 3552.133301 | 3601.366699 | 3466.166503 | 4164.58079 | 4157.700195 | 3879.300049 | 104.071428 |
-| SPY | 689.809998 | 739.900024 | 715.650024 | 698.283325 | 709.816651 | 678.276673 | 766.598912 | 775.640015 | 732.710022 | 14.144278 |
-| TLT | 81.449997 | 80.449997 | 79.809998 | 81.283333 | 81.876663 | 80.856666 | 81.508749 | 82.419998 | 79.110001 | 0.649999 |
-| USDJPY | 159.707001 | 159.966003 | 159.279007 | 159.358668 | 160.172338 | 158.893331 | 157.825282 | 160.175995 | 156.095993 | 0.811856 |
+| AUDUSD | 0.658848 | 0.658198 | 0.65522 | 0.658821 | 0.660093 | 0.657576 | 0.701754 | 0.70678 | 0.65598 | 0.004757 |
+| BTC | 48241.289062 | 48131.644531 | 46182.972656 | 47801.091146 | 48764.447916 | 47277.932291 | 80808.9028 | 81079.789062 | 55149.566406 | 3698.229632 |
+| DXY | 104.764999 | 104.940002 | 104.610001 | 104.770668 | 104.863334 | 104.672332 | 101.896083 | 102.489998 | 101.099998 | 0.507928 |
+| EURUSD | 1.086602 | 1.087784 | 1.083682 | 1.086406 | 1.087389 | 1.085619 | 1.120943 | 1.127523 | 1.110951 | 0.005537 |
+| GBPUSD | 1.302524 | 1.301236 | 1.298044 | 1.301841 | 1.303428 | 1.300938 | 1.32257 | 1.350238 | 1.301321 | 0.00601 |
+| GOLD | 3792.800049 | 3826.300049 | 3778.899902 | 3787.533366 | 3814.566732 | 3765.766683 | 4177.694843 | 4157.700195 | 3425.199951 | 115.835728 |
+| SPY | 724.359985 | 725.640015 | 718.919983 | 723.179992 | 727.0 | 720.539978 | 766.598912 | 775.640015 | 686.75 | 12.111428 |
+| TLT | 80.379997 | 80.699997 | 80.290001 | 80.606667 | 80.853332 | 80.133331 | 81.587165 | 82.809998 | 79.110001 | 0.612855 |
+| USDJPY | 161.207001 | 160.839996 | 160.147003 | 161.075668 | 161.461335 | 160.821335 | 157.839 | 161.460007 | 158.544998 | 0.735431 |
 
 ## Headlines (last 48h, entity-tagged)
 
-- [BangkokPost_World] Greening Arctic signals climate alarm, says report cut by Trump  `nan`
-- [AlJazeera] EU set to unveil ‘kill switch’ in case of trade war with China  `CNY|WAR|TARIFF`
-- [BangkokPost_World] Two dead at Japan dental clinic after reports of gunfire  `nan`
-- [CNBC_Top] GM CEO Mary Barra downplays retirement, says she has no immediate plans to leave  `nan`
-- [BangkokPost_World] Largest tropical marine forest documented off Brazil: study  `nan`
-- [BangkokPost_World] US Supreme Court to weigh 'third-country' removals of migrants  `nan`
-- [BangkokPost_World] Houthis hit Saudi landmark after warning  `nan`
-- [BangkokPost_World] In Haiti, armed civilians defend their neighbourhoods against gangs  `nan`
-- [BangkokPost_World] UK manufacturing boss summoned to face lawmakers over Russia allegations  `WAR`
-- [BangkokPost_World] US indicts Megaspeed intermediary in Chinese Nvidia chip scam  `CNY`
-- [BangkokPost_Biz] Call for more solar incentives for households  `nan`
-- [BangkokPost_World] Africa looks to AI to supercharge mining sector  `nan`
-- [BangkokPost_Biz] Thais ranked among world's top 20 for ChatGPT usage  `nan`
-- [BangkokPost_Biz] Recent NBTC vote causes second rift  `nan`
-- [BangkokPost_Biz] Banpu expands in US and Australia with acquisitions  `nan`
-- [BangkokPost_Biz] TAT sees no impact from temporary halt of SpiceJet  `nan`
-- [BangkokPost_Biz] Study calls for revision  of the inflation basket  `RATES|BANK`
-- [BangkokPost_Biz] ThaiBev to invest B7.5bn next year  `nan`
+- [BangkokPost_Biz] US Fed expected to raise rates in battle against sustained inflation  `RATES`
+- [Investing_Markets] KKR, Blackstone lead race to become Tepco’s strategic partner - Reuters  `nan`
+- [AlJazeera] Photos: Roads blocked in Beirut as Hezbollah calls for nationwide shutdown  `nan`
+- [Investing_Markets] European shares tread water ahead of Fed dot-plot and ECB’s comments  `EUR|EQUITY|RATES`
+- [FT_Home] The tax scheme that funded a coal baron’s private jets  `nan`
+- [AlJazeera] Hezbollah calls for nationwide strike as Lebanon protests escalate  `WAR`
+- [AlJazeera] Syrians mark second anniversary of revolution, but huge challenges remain  `nan`
+- [AlJazeera] Eisenkot vows to establish October 7 inquiry commission  `nan`
+- [AlJazeera] Deaf Pakistani squash player aiming to be world number one  `nan`
+- [AlJazeera] Mamdani unveils plan to tax the super rich  `nan`
+- [Investing_Markets] Boeing prepares to issue layoff notices amid 737 production problems  `nan`
+- [AlJazeera] North Korea fires possible ballistic missile into the sea  `WAR`
+- [BBC_World] Iran in public shutdown over flu outbreak and gas shortages  `nan`
+- [BBC_World] Houthi projectile hits Riyadh skyscraper injuring at least 13, Saudi officials say  `WAR`
+- [BBC_World] Nurses, rescuers and a librarian: Tracing the dozens killed in a Russian attack in Ukraine  `WAR`
+- [AlJazeera] Cyberattacks hit Australia’s top grocer as AI-enabled hacks mount  `nan`
+- [BangkokPost_Biz] PTT Group to buy 100 tonnes of longan to ease oversupply  `nan`
+- [BBC_Business] JCB boss called before MPs over claims its diggers are being sold to Russia  `WAR`
 
 ## Flags
 
+- scheduled high-attention event inside 7 days: pre-write the scenario, do not enter naked risk the session before
 
 ## Scenario branches (pick one, do not invent)
 
@@ -111,9 +112,9 @@
 
 ## Data age (days)
 
-- vix: 1.29
-- dix_gex: 1.29
-- vol_term_structure: 1.29
-- ofr_fsi: 5.29
-- cot: 26.29
-- news: 0.29
+- vix: 1.35
+- dix_gex: 1.35
+- vol_term_structure: 1.35
+- ofr_fsi: 5.35
+- cot: 26.35
+- news: 0.35
