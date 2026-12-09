@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy
+        run: pip install --no-cache-dir pandas numpy scipy
       - name: Run Hourly Closed-H1 Pulse & Push Telegram (Quiet Overnight 23:00-06:59 ICT)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
