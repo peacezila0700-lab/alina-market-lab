@@ -180,12 +180,29 @@ def test_pipeline_health_and_backup_full_dry_run() -> None:
 
 
 def test_import_check_and_dashboard_offline_invariants(tmp_path: Path) -> None:
+    import numpy as np
+
     ic = _load_script("import_indicator_check")
+    uni_dir = tmp_path / "universe"
+    uni_dir.mkdir()
+    rng = np.random.default_rng(7)
+    n = 450
+    idx = pd.date_range("2023-01-02", periods=n, freq="B", tz="UTC")
+    rets = rng.normal(0.0003, 0.012, size=n)
+    c = 100.0 * np.exp(np.cumsum(rets))
+    o = np.concatenate([[100.0], c[:-1]])
+    h = np.maximum(o, c) * 1.01
+    l = np.minimum(o, c) * 0.99
+    pd.DataFrame({"date": idx.strftime("%Y-%m-%d"), "open": o, "high": h, "low": l, "close": c}).to_csv(
+        uni_dir / "SYNTH.csv", index=False
+    )
+
     res = ic.run_import_check(
         module_paths=[ROOT / "my_indicators" / "example_mtf_ema_filter.py"],
-        assets=("SPY",),
+        assets=("SYNTH",),
         n_perm=20,
         out_json=tmp_path / "imp.json",
+        data_dir=uni_dir,
     )
     assert res["n_rows"] == 2
     assert res["all_g2_causal"] is True

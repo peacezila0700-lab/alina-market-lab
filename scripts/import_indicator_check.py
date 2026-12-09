@@ -24,14 +24,16 @@ def run_import_check(
     ref_csv: str | Path | None = None,
     n_perm: int = 150,
     out_json: str | Path | None = None,
+    data_dir: str | Path = ROOT / "data" / "universe",
 ) -> dict[str, Any]:
     indicators = []
     for mp in module_paths:
         indicators.extend(_load_indicators_from_module(Path(mp)))
 
+    d_dir = Path(data_dir)
     report_rows: list[dict[str, Any]] = []
     for sym in assets:
-        p = ROOT / "data" / "universe" / f"{sym}.csv"
+        p = d_dir / f"{sym}.csv"
         if not p.exists():
             continue
         df = load_ohlc(p)
