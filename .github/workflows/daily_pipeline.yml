@@ -50,8 +50,12 @@ jobs:
           git add briefs/ packs/ dashboard/ data/collect/ data/events/ data/news/ data/levels/ data/technicals/ data/risk_radar/ data/macro/ data/microstructure/ data/equities/finra_regsho_market_daily.csv data/cot/cot_weekly.csv data/cot/cot_features.csv data/cot/MANIFEST_COT.json data/intraday/EURGBP_H1_bidask.csv.gz data/indicator_alerts/ reports/RISK_RADAR_SPEC_AND_LATEST.md reports/INDICATOR_ALERTS_LATEST.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: daily collect + dashboard [skip ci]"
-            git pull --rebase --autostash origin main || true
-            git push
+            pushed=false
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && pushed=true && break
+              sleep $((RANDOM % 3 + 1))
+            done
+            [ "$pushed" = "true" ]
           fi
 
       - name: Optional Google Drive archive backup (when RCLONE_CONF_B64 secret is set)

@@ -59,6 +59,10 @@ jobs:
           git add data/collect/telegram_offset.json data/recaps/telegram_archive_index.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: telegram offset + archive index [skip ci]"
-            git pull --rebase --autostash origin main || true
-            git push
+            pushed=false
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && pushed=true && break
+              sleep $((RANDOM % 3 + 1))
+            done
+            [ "$pushed" = "true" ]
           fi
