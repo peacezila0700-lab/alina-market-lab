@@ -6,28 +6,43 @@
 <meta name='mobile-web-app-capable' content='yes'>
 <meta name='theme-color' content='#0b0f14'>
 <title>ALINA — 2026-12-09</title><style>
-:root{--bg:#0b0f14;--card:#141b24;--fg:#e8eef6;--muted:#8fa2b8;--up:#2ecc71;--down:#ff5d5d;--accent:#4cc9f0}
+:root{--bg:#0b0f14;--card:#141b24;--fg:#e8eef6;--muted:#8fa2b8;--up:#2ecc71;--down:#ff5d5d;--accent:#4cc9f0;--warn:#f59e0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
-font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;padding:14px}
-h1{font-size:19px;margin:0 0 2px}h2{font-size:15px;margin:18px 0 8px;color:var(--accent);
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;padding:12px}
+h1{font-size:19px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 8px;color:var(--accent);
 text-transform:uppercase;letter-spacing:.06em}
-.sub{color:var(--muted);font-size:12px;margin-bottom:12px}
-.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #1e2833}
+.sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+.nav{position:sticky;top:0;z-index:20;background:rgba(11,15,20,.95);padding:6px 0 8px;margin-bottom:8px;
+display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #1e2833}
+.pill{white-space:nowrap;font-size:12px;padding:4px 10px;border-radius:999px;background:#1a2430;
+color:var(--fg);text-decoration:none;border:1px solid #263445}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;overflow-x:auto}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #1e2833}
 .kv:last-child{border-bottom:0}.k{color:var(--muted)}.v{font-variant-numeric:tabular-nums;text-align:right}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 4px;text-align:right;
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:5px 4px;text-align:right;
 border-bottom:1px solid #1e2833}th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase}
 td:first-child,th:first-child{text-align:left}
-.up{color:var(--up)}.down{color:var(--down)}
+.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}
+.hm-l{background:#123824;color:#5ce696;font-weight:700;text-align:center;border-radius:4px}
+.hm-s{background:#3d171c;color:#ff7b89;font-weight:700;text-align:center;border-radius:4px}
+.hm-f{background:#1a222d;color:#7a8da3;text-align:center;border-radius:4px}
+.barwrap{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#1d2733;margin:4px 0}
+.bar-l{background:var(--up)}.bar-s{background:var(--down)}.bar-f{background:#4b5d73}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tbtn{background:#1b2532;color:var(--fg);border:1px solid #2b3a4d;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+.tbtn.act{background:var(--accent);color:#061018;font-weight:700;border-color:var(--accent)}
 details{background:var(--card);border-radius:12px;padding:10px 14px;margin-bottom:8px}
 summary{cursor:pointer;font-weight:600}
 .flag{background:#3a1d1d;border-left:3px solid #ff5d5d;padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}
 .ok{background:#16301f;border-left:3px solid #2ecc71;padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}
+.wbox{background:#362912;border-left:3px solid #f59e0b;padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}
 .foot{color:var(--muted);font-size:11px;margin-top:18px;line-height:1.5}
+.hide{display:none}
 </style>
-<h1>สภาวะตลาด 2026-12-09</h1>
-<div class='sub'>สร้าง 2026-12-09 08:59 UTC · ไฟล์เดียว เปิดจากมือถือได้ทันที ไม่ต้องเน็ต</div>
-<h2>สถานะตอนนี้</h2><div class='card'>
+<h1>ALINA Market Lab — 2026-12-09</h1>
+<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต 2026-12-09 09:51 UTC · ใช้งานแบบออฟไลน์ได้ทันที</div>
+<nav class='nav'><a class='pill' href='#sec-state'>ตลาด</a><a class='pill' href='#sec-ind'>20 Indicators</a><a class='pill' href='#sec-audit'>Self-Audit</a><a class='pill' href='#sec-lb'>Leaderboard</a><a class='pill' href='#sec-radar'>Risk Radar</a><a class='pill' href='#sec-health'>Health</a></nav>
+<h2 id='sec-state'>สถานะตอนนี้</h2><div class='card'>
 <div class="kv"><span class="k">VIX</span><span class="v">21.83  (percentile 71.6)</span></div>
 <div class="kv"><span class="k">VIX/VIX3M</span><span class="v">0.9566  (&gt;1 = inverted = stress now)</span></div>
 <div class="kv"><span class="k">VIX9D/VIX</span><span class="v">1.0705  (&gt;1 = front-end panic)</span></div>
@@ -38,6 +53,73 @@ summary{cursor:pointer;font-weight:600}
 </div>
 <h2>ธงเตือน</h2>
 <div class='flag'>scheduled high-attention event inside 7 days: pre-write the scenario, do not enter naked risk the session before</div>
+<h2 id='sec-ind'>20-Indicator Consensus &amp; Heatmap (20 ตัว)</h2>
+<div class='card'>
+<div style='margin-bottom:8px'><div class='kv'><span><b>SPY</b> (2026-12-08 · 724.4 · DOWNTREND/HIGH_VOL)</span><span class='down'><b>BEAR (-20%)</b> · L6/S10/F4</span></div><div class='barwrap'><div class='bar-l' style='width:30.0%'></div><div class='bar-s' style='width:50.0%'></div><div class='bar-f' style='width:20.0%'></div></div>
+</div>
+<div style='margin-bottom:8px'><div class='kv'><span><b>BTC</b> (2026-12-09 · 4.824e+04 · DOWNTREND/HIGH_VOL)</span><span class='down'><b>BEAR (-45%)</b> · L5/S14/F1</span></div><div class='barwrap'><div class='bar-l' style='width:25.0%'></div><div class='bar-s' style='width:70.0%'></div><div class='bar-f' style='width:5.0%'></div></div>
+<div class='sub warn'>⚡ Trend BEAR vs Oscillator BULL (oversold bounce risk)</div>
+</div>
+<div style='margin-bottom:8px'><div class='kv'><span><b>ETH</b> (2026-12-09 · 1437 · DOWNTREND/HIGH_VOL)</span><span class='down'><b>BEAR (-55%)</b> · L4/S15/F1</span></div><div class='barwrap'><div class='bar-l' style='width:20.0%'></div><div class='bar-s' style='width:75.0%'></div><div class='bar-f' style='width:5.0%'></div></div>
+<div class='sub warn'>⚡ Trend BEAR vs Oscillator BULL (oversold bounce risk)</div>
+</div>
+<div style='margin-bottom:8px'><div class='kv'><span><b>EURUSD</b> (2026-12-09 · 1.087 · DOWNTREND/LOW_VOL)</span><span class='down'><b>BEAR (-25%)</b> · L7/S12/F1</span></div><div class='barwrap'><div class='bar-l' style='width:35.0%'></div><div class='bar-s' style='width:60.0%'></div><div class='bar-f' style='width:5.0%'></div></div>
+<div class='sub warn'>⚡ Trend BEAR vs Oscillator BULL (oversold bounce risk)</div>
+</div>
+<div style='margin-bottom:8px'><div class='kv'><span><b>GOLD</b> (2026-12-09 · 3793 · DOWNTREND/HIGH_VOL)</span><span class='warn'><b>MIXED (+5%)</b> · L9/S8/F3</span></div><div class='barwrap'><div class='bar-l' style='width:45.0%'></div><div class='bar-s' style='width:40.0%'></div><div class='bar-f' style='width:15.0%'></div></div>
+</div>
+</div>
+<details open><summary>ตารางสัญญาณรายตัว (★ = เปลี่ยนฝั่งวันนี้)</summary>
+<table><tr><th>Indicator</th><th style='text-align:center'>SPY</th><th style='text-align:center'>BTC</th><th style='text-align:center'>ETH</th><th style='text-align:center'>EURUSD</th><th style='text-align:center'>GOLD</th></tr>
+<tr><td>sma_cross</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>ema_ribbon</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>hma_slope</td><td class='hm-l'>+1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-l'>+1</td></tr>
+<tr><td>supertrend</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>ichimoku</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>psar</td><td class='hm-l'>+1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td></tr>
+<tr><td>adx_di</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>chandelier</td><td class='hm-l'>+1★</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-l'>+1★</td></tr>
+<tr><td>donchian</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>macd</td><td class='hm-l'>+1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-l'>+1★</td><td class='hm-l'>+1</td></tr>
+<tr><td>rsi50</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+<tr><td>rsi_revert</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td></tr>
+<tr><td>cci_zero</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-l'>+1</td></tr>
+<tr><td>bb_revert</td><td class='hm-f'>0</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-f'>0</td></tr>
+<tr><td>stoch_cross</td><td class='hm-f'>0</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-f'>0</td></tr>
+<tr><td>williams_r</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td><td class='hm-l'>+1</td></tr>
+<tr><td>ttm_squeeze</td><td class='hm-f'>0</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-f'>0</td></tr>
+<tr><td>heikin_ashi</td><td class='hm-s'>-1</td><td class='hm-l'>+1</td><td class='hm-s'>-1</td><td class='hm-l'>+1★</td><td class='hm-l'>+1</td></tr>
+<tr><td>causal_rsi_div</td><td class='hm-f'>0</td><td class='hm-f'>0</td><td class='hm-f'>0</td><td class='hm-f'>0</td><td class='hm-l'>+1</td></tr>
+<tr><td>causal_swing_bos</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td><td class='hm-s'>-1</td></tr>
+</table>
+</details>
+<h2 id='sec-audit'>Forward Self-Audit &amp; Paper Equity</h2><div class='card'>
+<div class="kv"><span class="k">Journal Entries (Forward-Only)</span><span class="v">90 สัญญาณ (New: 0)</span></div>
+<div class="kv"><span class="k">Paper Position-to-Flip (Open)</span><span class="v">0 ขา · Avg Net —</span></div>
+<div class="kv"><span class="k">Paper Flips Closed</span><span class="v">0 ขา · Win — · Sum +0.00%</span></div>
+<table><tr><th>Horizon</th><th>Graded</th><th>Pending</th><th>Hit%</th><th>Avg Net%</th><th>Cum Net%</th><th>MAE%</th><th>MFE%</th></tr>
+<tr><td>1d</td><td>0</td><td>90</td><td>—</td><td class=''>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>5d</td><td>0</td><td>90</td><td>—</td><td class=''>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>21d</td><td>0</td><td>90</td><td>—</td><td class=''>—</td><td>—</td><td>—</td><td>—</td></tr>
+</table></div>
+<h2 id='sec-lb'>Historical 20-Indicator Leaderboard (6-Gate Backtest)</h2><div class='card'>
+<div class='sub'>Assets: SPY, BTC, ETH, EURUSD, GOLD · Cost: asset_class_preset · N_eff (อิสระจริง): 3.69/20</div>
+<div class='tabs'><button id='btn-ls' class='tbtn act' onclick="switchLb('ls')">Long / Short</button><button id='btn-lo' class='tbtn' onclick="switchLb('lo')">Long-Only (Spot)</button></div>
+<table id='tbl-lb-ls'><tr><th>#</th><th>Indicator</th><th>Mean Sh</th><th>WF%</th><th>OOS+</th><th>DSR</th><th>Best</th></tr><tr><td>1</td><td>ema_ribbon</td><td class='up'>+0.679</td><td>80%</td><td>5/5</td><td>0.52</td><td>ETH(+1.45)</td></tr><tr><td>2</td><td>causal_swing_bos</td><td class='up'>+0.567</td><td>64%</td><td>4/5</td><td>0.68</td><td>ETH(+1.76)</td></tr><tr><td>3</td><td>ichimoku</td><td class='up'>+0.552</td><td>84%</td><td>5/5</td><td>0.45</td><td>ETH(+1.33)</td></tr><tr><td>4</td><td>ttm_squeeze</td><td class='up'>+0.452</td><td>64%</td><td>5/5</td><td>0.25</td><td>ETH(+0.66)</td></tr><tr><td>5</td><td>sma_cross</td><td class='up'>+0.406</td><td>76%</td><td>4/5</td><td>0.58</td><td>ETH(+1.07)</td></tr><tr><td>6</td><td>rsi50</td><td class='up'>+0.398</td><td>60%</td><td>3/5</td><td>0.65</td><td>ETH(+1.68)</td></tr><tr><td>7</td><td>donchian</td><td class='up'>+0.390</td><td>64%</td><td>4/5</td><td>0.27</td><td>ETH(+0.88)</td></tr><tr><td>8</td><td>supertrend</td><td class='up'>+0.194</td><td>52%</td><td>4/5</td><td>0.22</td><td>ETH(+0.83)</td></tr><tr><td>9</td><td>adx_di</td><td class='up'>+0.140</td><td>52%</td><td>3/5</td><td>0.34</td><td>ETH(+1.10)</td></tr><tr><td>10</td><td>chandelier</td><td class='up'>+0.091</td><td>60%</td><td>4/5</td><td>0.10</td><td>ETH(+0.47)</td></tr><tr><td>11</td><td>cci_zero</td><td class='down'>-0.002</td><td>52%</td><td>1/5</td><td>0.25</td><td>BTC(+0.79)</td></tr><tr><td>12</td><td>williams_r</td><td class='down'>-0.028</td><td>48%</td><td>2/5</td><td>0.37</td><td>GOLD(+0.68)</td></tr></table>
+<table id='tbl-lb-lo' class='hide'><tr><th>#</th><th>Indicator</th><th>Mean Sh</th><th>WF%</th><th>OOS+</th><th>DSR</th><th>Best</th></tr><tr><td>1</td><td>causal_swing_bos</td><td class='up'>+0.625</td><td>80%</td><td>5/5</td><td>0.69</td><td>ETH(+1.32)</td></tr><tr><td>2</td><td>ema_ribbon</td><td class='up'>+0.577</td><td>76%</td><td>5/5</td><td>0.61</td><td>GOLD(+0.95)</td></tr><tr><td>3</td><td>ichimoku</td><td class='up'>+0.537</td><td>88%</td><td>5/5</td><td>0.44</td><td>SPY(+0.75)</td></tr><tr><td>4</td><td>rsi50</td><td class='up'>+0.522</td><td>76%</td><td>4/5</td><td>0.38</td><td>ETH(+1.20)</td></tr><tr><td>5</td><td>sma_cross</td><td class='up'>+0.494</td><td>76%</td><td>4/5</td><td>0.67</td><td>GOLD(+1.03)</td></tr><tr><td>6</td><td>ttm_squeeze</td><td class='up'>+0.474</td><td>80%</td><td>5/5</td><td>0.56</td><td>SPY(+0.88)</td></tr><tr><td>7</td><td>supertrend</td><td class='up'>+0.394</td><td>76%</td><td>4/5</td><td>0.41</td><td>SPY(+0.72)</td></tr><tr><td>8</td><td>donchian</td><td class='up'>+0.306</td><td>68%</td><td>4/5</td><td>0.44</td><td>GOLD(+0.76)</td></tr><tr><td>9</td><td>chandelier</td><td class='up'>+0.295</td><td>68%</td><td>5/5</td><td>0.29</td><td>SPY(+0.58)</td></tr><tr><td>10</td><td>cci_zero</td><td class='up'>+0.229</td><td>68%</td><td>3/5</td><td>0.21</td><td>BTC(+0.65)</td></tr><tr><td>11</td><td>hma_slope</td><td class='up'>+0.192</td><td>72%</td><td>4/5</td><td>0.29</td><td>GOLD(+0.59)</td></tr><tr><td>12</td><td>williams_r</td><td class='up'>+0.192</td><td>72%</td><td>2/5</td><td>0.69</td><td>GOLD(+1.05)</td></tr></table>
+<script>function switchLb(m){document.getElementById('tbl-lb-ls').classList.toggle('hide',m!=='ls');document.getElementById('tbl-lb-lo').classList.toggle('hide',m!=='lo');document.getElementById('btn-ls').classList.toggle('act',m==='ls');document.getElementById('btn-lo').classList.toggle('act',m==='lo');}</script>
+<div class='sub' style='margin-top:10px'><b>Causal Ensemble vs Buy&amp;Hold (OOS):</b></div>
+<table><tr><th>Sym</th><th>Ensemble</th><th>OOS Sh</th><th>B&amp;H Sh</th><th>OOS DD%</th><th>Verdict</th></tr>
+<tr><td>ETH</td><td>Top5_Consensus_LS</td><td class='up'>+1.46</td><td>-0.17</td><td>-38.2%</td><td>CANDIDATE_FOR_REVIEW</td></tr>
+<tr><td>GOLD</td><td>Top5_Consensus_LO</td><td class='up'>+0.88</td><td>+0.82</td><td>-19.2%</td><td>REJECT_NO_EDGE</td></tr>
+<tr><td>GOLD</td><td>Top5_Consensus_LS</td><td class='up'>+0.75</td><td>+0.82</td><td>-19.2%</td><td>REJECT_NO_EDGE</td></tr>
+<tr><td>GOLD</td><td>All20_Majority_VolGate90_LO</td><td class='up'>+0.71</td><td>+0.82</td><td>-13.0%</td><td>REJECT_NO_EDGE</td></tr>
+<tr><td>ETH</td><td>Top5_Consensus_LO</td><td class='up'>+0.69</td><td>-0.17</td><td>-36.2%</td><td>INSUFFICIENT_SAMPLE</td></tr>
+<tr><td>ETH</td><td>All20_Majority_VolGate90_LO</td><td class='up'>+0.53</td><td>-0.17</td><td>-46.5%</td><td>REJECT_NO_EDGE</td></tr>
+<tr><td>SPY</td><td>Top5_Consensus_LO</td><td class='up'>+0.39</td><td>+0.66</td><td>-16.2%</td><td>REJECT_NO_EDGE</td></tr>
+<tr><td>EURUSD</td><td>Top5_Consensus_LS</td><td class='up'>+0.37</td><td>+0.13</td><td>-9.2%</td><td>REJECT_NO_EDGE</td></tr>
+</table>
+</div>
 <h2>สถิติย้อนหลังตามสภาวะนี้</h2><div class='card'><div class='sub'>VIX/VIX3M slope = 0.957 (0.85-1.00)</div><table><tr><th>horizon</th><th>median %</th><th>%pos</th><th>n_eff</th></tr>
 <tr><td>5d</td><td class='up'>+0.53</td><td>61%</td><td>551</td></tr>
 <tr><td>21d</td><td class='up'>+1.77</td><td>69%</td><td>130</td></tr>
@@ -49,7 +131,7 @@ summary{cursor:pointer;font-weight:600}
 <tr><td>HDB</td><td class='up'>+22.2</td><td>79</td><td class='down'>-25.7%</td></tr>
 <tr><td>VXZ</td><td class='up'>+15.4</td><td>73</td><td class='down'>-13.3%</td></tr>
 <tr><td>INDA</td><td class='up'>+11.9</td><td>77</td><td class='down'>-3.2%</td></tr>
-<tr><td>NATGAS</td><td class='up'>+11.7</td><td>60</td><td class='down'>-51.8%</td></tr>
+<tr><td>NATGAS</td><td class='up'>+11.1</td><td>59</td><td class='down'>-52.1%</td></tr>
 <tr><td>COST</td><td class='up'>+8.2</td><td>70</td><td class='down'>-1.0%</td></tr>
 <tr><td>ETHE</td><td class='down'>-33.3</td><td>19</td><td class='down'>-54.0%</td></tr>
 <tr><td>DELL</td><td class='down'>-38.6</td><td>28</td><td class='down'>-52.7%</td></tr>
@@ -58,7 +140,7 @@ summary{cursor:pointer;font-weight:600}
 <tr><td>MSTR</td><td class='down'>-44.7</td><td>21</td><td class='down'>-58.8%</td></tr>
 <tr><td>SNDK</td><td class='down'>-45.2</td><td>29</td><td class='down'>-67.7%</td></tr>
 </table></div>
-<h2>ระดับรับ/ส่ง (測定)</h2><div class='card'><table><tr><th>inst</th><th>close</th><th>pivot</th><th>pdh</th><th>pdl</th><th>ATR</th></tr>
+<h2>ระดับรับ/ต้าน (Measured Levels)</h2><div class='card'><table><tr><th>inst</th><th>close</th><th>pivot</th><th>pdh</th><th>pdl</th><th>ATR</th></tr>
 <tr><td>DAX</td><td>25907.080078</td><td></td><td>25984.539062</td><td>25683.140625</td><td>275.96498328571477</td></tr>
 <tr><td>GBPUSD</td><td>1.302575</td><td></td><td>1.301236</td><td>1.298044</td><td>0.0060236428571429</td></tr>
 <tr><td>CORN</td><td>453.5</td><td></td><td>444.25</td><td>437.0</td><td>7.267857142857143</td></tr>
@@ -75,28 +157,7 @@ summary{cursor:pointer;font-weight:600}
 <h2>ปฏิทินใกล้ ๆ</h2><div class='card'>
 <div class="kv"><span class="k">2026-12-09 00:00:00</span><span class="v">FOMC</span></div>
 </div>
-<h2>ตลาดไทย (SET64 Equal-Weight · price-only)</h2><div class='card'><div class="kv"><span class="k">SET_EW ล่าสุด</span><span class="v">151.13 (ณ 2026-11-20)</span></div><div class="kv"><span class="k">SET_EW 21d / 63d</span><span class="v">-4.25% / -4.13%</span></div><div class='sub'>หมายเหตุ: ไม่ใช่ SET50 และไม่รวมปันผล (~3%/ปี); EXP-0021 ไม่พบ edge ที่รอดค่าธรรมเนียมไทย</div>
-<table><tr><th>SET</th><th>close</th><th>21d %</th></tr>
-<tr><td>THG</td><td>7.92</td><td class='up'>+21.8</td></tr>
-<tr><td>BGRIM</td><td>22.00</td><td class='up'>+14.0</td></tr>
-<tr><td>CPALL</td><td>49.40</td><td class='up'>+12.9</td></tr>
-<tr><td>OSP</td><td>19.20</td><td class='up'>+9.7</td></tr>
-<tr><td>PTTGC</td><td>37.70</td><td class='down'>-25.3</td></tr>
-<tr><td>STA</td><td>17.55</td><td class='down'>-25.6</td></tr>
-<tr><td>DELTA</td><td>173.50</td><td class='down'>-27.4</td></tr>
-<tr><td>KCE</td><td>50.50</td><td class='down'>-29.4</td></tr>
-</table>
-</div>
-<h2>ข่าวล่าสุด</h2>
-<div class='card'><div class='sub'>SeekingAlpha</div>TUI AG reports FY results; gives FY2027 outlook</div>
-<div class='card'><div class='sub'>FT_Home</div>US tech stocks under pressure ahead of Fed decision</div>
-<div class='card'><div class='sub'>Investing_Markets</div>Volkswagen shares rise after reaching ’restructuring milestone’ in job cuts drive</div>
-<div class='card'><div class='sub'>Investing_Markets</div>Why is Volkswagen stock gaining today?</div>
-<div class='card'><div class='sub'>Investing_Economy</div>Explainer-Israel’s Netanyahu closer to losing power but rival Eisenkot still faces hurdles</div>
-<div class='card'><div class='sub'>SeekingAlpha</div>European stocks rise on sector gains as traders eye Fed policy; Lindt, Nestle among cuts at Bernstein</div>
-<div class='card'><div class='sub'>SeekingAlpha</div>Groupe Dynamite Non-GAAP EPS of C$1.03, revenue of C$462.5M; updates FY2026 outlook</div>
-<div class='card'><div class='sub'>SeekingAlpha</div>Inventiva plunges 82% after delaying Phase 3 MASH trial results</div>
-<h2>Risk Radar (Monitoring Only — Not a Signal)</h2>
+<h2 id='sec-radar'>Risk Radar (Monitoring Only — Not a Signal)</h2>
 <div class='flag'><b>Overall Risk: ELEVATED</b> · Fresh Panels: 9/9 · RISK MONITORING TOOL ONLY — Not a buy/sell signal generator or proof of trading edge. Phase C Kill Point remains active (0 validated directional edges across 54 experiments).</div>
 <div class='card'><table><tr><th>Panel</th><th>Updated</th><th>Freshness</th><th>Risk</th></tr>
 <tr><td>vol_term_structure</td><td>2026-12-08</td><td>FRESH</td><td><b>LOW</b></td></tr>
@@ -118,15 +179,24 @@ summary{cursor:pointer;font-weight:600}
 <div class="kv"><span class="k">Defensive Ref (EXP-0031)</span><span class="v">VT12% 44.0% × 1.00 = Equity 44.0% / Cash 56.0%</span></div>
 <div class='sub'>Park throttled equity weight in Cash/Short-Bills (NOT blind TLT rotation when d_fed_63 &gt; 0).</div></div>
 <h2>FX Rollover & Liquidity Guard (EURGBP H1)</h2><div class='card'>
-<div class="kv"><span class="k">Last H1 Bar (UTC)</span><span class="v">2026-11-20T18:00  (hr 18 UTC)</span></div>
-<div class="kv"><span class="k">Spread / z72</span><span class="v">0.80 pips  (z72=-0.16)</span></div>
-<div class="kv"><span class="k">6h Rollover Hazard (16-23 UTC)</span><span class="v">YES — elevated spread risk</span></div>
+<div class="kv"><span class="k">Last H1 Bar (UTC)</span><span class="v">2026-12-09T08:00  (hr 8 UTC)</span></div>
+<div class="kv"><span class="k">Spread / z72</span><span class="v">0.50 pips  (z72=-0.43)</span></div>
+<div class="kv"><span class="k">6h Rollover Hazard (16-23 UTC)</span><span class="v">NO — liquid window</span></div>
 <div class='sub'>70pct VALID MetaGate cuts 6h shock 34.9% -&gt; 16.1% &amp; drag 2.21p -&gt; 1.85p (net stays -2.10p &lt; 0; Phase C locked).</div></div>
 <h2>Crypto Trend Regime & VolTarget25% (EXP-0041 · Monitor Only)</h2><div class='card'>
-<div class="kv"><span class="k">BTC Close (2026-12-09) / SMA50</span><span class="v">$48,483 / $67,055 (BELOW)</span></div>
-<div class="kv"><span class="k">TrendEns(20..120) Vote / RV21</span><span class="v">0.00 / 88.1% ann</span></div>
+<div class="kv"><span class="k">BTC Close (2026-12-09) / SMA50</span><span class="v">$48,241 / $67,050 (BELOW)</span></div>
+<div class="kv"><span class="k">TrendEns(20..120) Vote / RV21</span><span class="v">0.00 / 87.8% ann</span></div>
 <div class="kv"><span class="k">Ref Sizing (Ens×VT25 / Cash)</span><span class="v">BTC 0.0% / Cash 100.0%</span></div>
 <div class='sub'>EXP-0041 (11.5y BTC): SMA50_VT25 Sh +1.665 DD -33.5% (Shift=99.9%). EXP-0043 (2018-2026 19-coin SF): EW SMA50_VT25 Sh +1.176 DD -19.1% vs BH +0.661 DD -81.8% (15/19 coins, Shift=99.67%). Monitoring/defense reference only.</div></div>
-<details><summary>สิ่งที่ไฟล์นี้ไม่บอก (อ่านก่อนใช้)</summary><div class='sub'>1) ไม่มีคำแนะนำซื้อขาย — 54 การทดลองในโปรเจกต์นี้พบ 0 edge ที่ผ่านเกณฑ์ 2) ตัวเลข base rate เป็นค่ากลางของการกระจายที่กว้าง อ่าน n_eff ก่อนเชื่อ 3) ข้อมูลหน่วงตามแหล่ง (VIX ปิดวัน, GEX รายวัน, ข่าว real-time) 4) ทั้งหมดมาจาก briefs/latest.json + packs/<date>.json ถ้าตัวเลขไม่ตรง ให้ยึดไฟล์ต้นทาง</div></details>
-<div class='foot'>ALINA Market Lab · generated 2026-12-09T08:59Z · source files: briefs/latest.json, packs/2026-12-09.json, data/technicals/latest.csv</div>
+<h2 id='sec-health'>Pipeline Health &amp; Integrity</h2>
+<div class='ok'><b>Status: HEALTHY</b> · Checked 2026-12-09T09:51 UTC</div>
+<div class='card'>
+<div class="kv"><span class="k">Risk Radar Freshness</span><span class="v">9/9 FRESH</span></div>
+<div class="kv"><span class="k">News RSS Feeds</span><span class="v">16/16 OK</span></div>
+<div class="kv"><span class="k">CFTC COT Available</span><span class="v">2026-12-04 (5d, dups=0)</span></div>
+<div class="kv"><span class="k">EURGBP H1 Dukascopy</span><span class="v">2026-12-09 08:00 (0d, crossed=0)</span></div>
+<div class="kv"><span class="k">Watcher Forward Journal</span><span class="v">90 entries (dups=0)</span></div>
+</div>
+<details><summary>สิ่งที่ไฟล์นี้ไม่บอก (อ่านก่อนใช้)</summary><div class='sub'>1) ไม่มีคำแนะนำซื้อขาย — 54 การทดลองในโปรเจกต์นี้พบ 0 edge ที่ผ่านเกณฑ์ 2) ตัวเลข base rate เป็นค่ากลางของการกระจายที่กว้าง อ่าน n_eff ก่อนเชื่อ 3) ข้อมูลหน่วงตามแหล่ง (VIX ปิดวัน, GEX รายวัน, ข่าว real-time) 4) ทั้งหมดมาจาก briefs/latest.json, packs/&lt;date&gt;.json, data/risk_radar/latest.json และ data/indicator_alerts/latest_snapshot.json</div></details>
+<div class='foot'>ALINA Market Lab · generated 2026-12-09T09:51Z · self-contained offline HTML (zero external network calls)</div>
 </html>

@@ -2,24 +2,22 @@
 """
 scripts/telegram_bot.py — Two-way Telegram command & AI analyst bridge for phone-only control.
 
-Why this exists:
-  Telegram serves as the zero-cost mobile UI before spending money on app hosting or a VPS.
-  It runs either as `--once` (inside GitHub Actions cron / manual dispatch, ฿0) or `--loop`
-  (on a cheap ≤300 THB/month Linux VPS 24/7).
-
-Commands handled locally (0 API cost, 100% deterministic from repo files):
+Commands handled locally (0 AI API key required, 100% deterministic from repo files):
   /help            List available commands
   /status          Market regime (VIX, slope_3m, VVIX, DIX, GEX), active flags, experiment tally
-  /set             Thai SET64 Equal-Weight summary + 21d top/bottom movers
+  /risk            Daily Risk Radar summary (Freshness SLA + Macro + Crypto + Warnings)
+  /indicators [SYM]  20-indicator signals & recent self-audit
+  /scorecard       Forward self-audit accuracy across 1d / 5d / 21d
+  /leaderboard     Historical 20-indicator ranking (Long/Short vs Long-Only + Ensemble)
+  /consensus       3-family directional vote & divergence monitor per asset
+  /paper           Position-to-Flip live/closed paper equity
+  /health          Pipeline freshness & journal integrity audit
+  /set             Thai SET64 Equal-Weight summary
   /levels SYMBOL   Measured support/resistance (close, pivot, R1/S1, PDH/PDL, VP POC, ATR14)
 
 Free-text messages:
-  Routed to `scripts/ask.py` context builder + Gemini/Groq/OpenRouter free tier with strict lab rules.
-
-Security:
-  Only responds to messages from `TELEGRAM_CHAT_ID` (owner allowlist). Never exposes API keys.
-
-Live Telegram & LLM network calls are UNTESTED inside this sandbox (no user bot tokens stored).
+  When --provider is 'gemini' or 'groq' (and key exists), routes to scripts/ask.py;
+  when --provider is 'none', replies cleanly in 0-cost mode listing instant slash commands.
 """
 from __future__ import annotations
 
@@ -39,8 +37,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import ask  # noqa: E402
+import pipeline_health  # noqa: E402
 from alina_indicator_harness.watcher import (  # noqa: E402
+    format_telegram_consensus,
     format_telegram_indicator_summary,
+    format_telegram_leaderboard,
+    format_telegram_paper,
     format_telegram_scorecard,
 )
 
@@ -54,16 +56,39 @@ def _cfg(env_name: str, file_name: str) -> str:
     return p.read_text().strip() if p.exists() else ""
 
 
+def _split_chunks(text: str, limit: int = 3900) -> list[str]:
+    if len(text) <= limit:
+        return [text]
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_len = 0
+    for line in text.splitlines():
+        add_len = len(line) + (1 if cur else 0)
+        if cur and cur_len + add_len > limit:
+            chunks.append("\n".join(cur))
+            cur = [line]
+            cur_len = len(line)
+        else:
+            cur.append(line)
+            cur_len += add_len
+    if cur:
+        chunks.append("\n".join(cur))
+    return chunks
+
+
 def cmd_help() -> str:
     return (
-        "คำสั่ง ALINA Lab (ข้อมูลจาก repo จริง — Risk Monitor Only):\n"
+        "คำสั่ง ALINA Lab (โหมด 0 บาท — ไม่ต้องใช้ AI API Key):\n"
         "/status — สภาวะตลาดวันนี้ + ธงเตือน + ยอดทดลอง\n"
         "/risk — รายงาน Daily Risk Radar (Freshness SLA + Macro + Crypto + Warnings)\n"
         "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจย้อนหลังของตัวเอง (เช่น /ind BTC)\n"
-        "/scorecard — สรุปคะแนนความแม่นยำย้อนหลัง 1d / 5d / 21d ของทุก indicator\n"
+        "/scorecard — สรุปคะแนนความแม่นยำย้อนหลัง 1d / 5d / 21d + MAE/MFE\n"
+        "/leaderboard — อันดับ Historical 20 Indicators (Long/Short vs Long-Only + Ensemble)\n"
+        "/consensus — สรุปผลโหวต 3 สาย (Trend/Momentum/Oscillator) + Divergence\n"
+        "/paper — พอร์ตจำลอง Position-to-Flip (ขาเปิด/ขาปิดหักต้นทุนจริง)\n"
+        "/health — ตรวจสุขภาพ Pipeline, COT, FX H1 และความสะอาด Journal\n"
         "/set — สถานะ SET64 Equal-Weight + หุ้นไทยขยับแรง\n"
-        "/levels SPY — แนวรับ-แนวต้านวัดจากสถิติ (เช่น SPY, EURUSD, BTC, GOLD)\n"
-        "หรือพิมพ์ถามภาษาไทยตรง ๆ เพื่อให้ AI วิเคราะห์จาก brief + event pack"
+        "/levels SPY — แนวรับ-แนวต้านวัดจากสถิติ (เช่น SPY, EURUSD, BTC, GOLD)"
     )
 
 
@@ -153,20 +178,56 @@ def cmd_levels(sym: str) -> str:
     )
 
 
-def cmd_indicators(sym: str = "") -> str:
+def _load_snapshot() -> dict | None:
     snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
     if not snap_path.exists():
+        return None
+    return json.loads(snap_path.read_text(encoding="utf-8"))
+
+
+def cmd_indicators(sym: str = "") -> str:
+    snap = _load_snapshot()
+    if snap is None:
         return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
-    snap = json.loads(snap_path.read_text(encoding="utf-8"))
     return format_telegram_indicator_summary(snap, symbol_filter=sym.strip() or None)
 
 
 def cmd_scorecard() -> str:
-    snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
-    if not snap_path.exists():
+    snap = _load_snapshot()
+    if snap is None:
         return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
-    snap = json.loads(snap_path.read_text(encoding="utf-8"))
     return format_telegram_scorecard(snap)
+
+
+def cmd_consensus() -> str:
+    snap = _load_snapshot()
+    if snap is None:
+        return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
+    return format_telegram_consensus(snap)
+
+
+def cmd_paper() -> str:
+    snap = _load_snapshot()
+    if snap is None:
+        return "ยังไม่มีไฟล์ data/indicator_alerts/latest_snapshot.json (รัน scripts/indicator_alerts.py ก่อน)"
+    return format_telegram_paper(snap)
+
+
+def cmd_leaderboard() -> str:
+    lb_path = ROOT / "data" / "indicator_alerts" / "historical_leaderboard.json"
+    if not lb_path.exists():
+        return "ยังไม่มีไฟล์ historical_leaderboard.json (รัน scripts/benchmark_indicators.py ก่อน)"
+    lb = json.loads(lb_path.read_text(encoding="utf-8"))
+    return format_telegram_leaderboard(lb)
+
+
+def cmd_health() -> str:
+    h_path = ROOT / "data" / "collect" / "pipeline_health.json"
+    if h_path.exists():
+        health = json.loads(h_path.read_text(encoding="utf-8"))
+    else:
+        health = pipeline_health.compute_health(write_json=False)
+    return pipeline_health.format_telegram_health(health)
 
 
 def handle_text(text: str, provider: str = "dry-run") -> str:
@@ -178,16 +239,31 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
         return cmd_status()
     if low.startswith("/risk"):
         return cmd_risk()
-    if low.startswith("/indicators") or low.startswith("/ind"):
+    if low.startswith("/indicators") or low.startswith("/ind") or low.startswith("/signals"):
         arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
         return cmd_indicators(arg)
     if low.startswith("/scorecard") or low.startswith("/audit"):
         return cmd_scorecard()
+    if low.startswith("/leaderboard") or low.startswith("/lb"):
+        return cmd_leaderboard()
+    if low.startswith("/consensus") or low.startswith("/vote"):
+        return cmd_consensus()
+    if low.startswith("/paper") or low.startswith("/pnl"):
+        return cmd_paper()
+    if low.startswith("/health") or low.startswith("/check"):
+        return cmd_health()
     if low.startswith("/set"):
         return cmd_set()
     if low.startswith("/levels"):
         arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
         return cmd_levels(arg)
+
+    if provider == "none":
+        return (
+            "🤖 บอททำงานในโหมด 0 บาท (ไม่ใช้ AI API Key)\n"
+            "พิมพ์คำสั่งด้านล่างเพื่อดูข้อมูลจริงจาก repo ได้ทันที:\n"
+            "/ind [SYMBOL] | /consensus | /scorecard | /paper | /leaderboard | /risk | /health | /levels SPY"
+        )
 
     ctx = ask.build_context(with_catalog=False, max_pack_chars=18000)
     user_msg = f"{ctx}\n\n=== QUESTION ===\n{t}"
@@ -196,7 +272,7 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
     if provider == "gemini":
         key = _cfg("GEMINI_API_KEY", "gemini_key")
         if not key:
-            return "ยังไม่ได้ตั้ง GEMINI_API_KEY ใน Secrets"
+            return "ยังไม่ได้ตั้ง GEMINI_API_KEY (ใช้คำสั่ง /help เพื่อดูคำสั่งฟรีทั้งหมดได้ทันที)"
         return ask.call_openai_compat(
             "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             key, "gemini-2.5-flash", ask.SYSTEM_RULES, user_msg,
@@ -204,7 +280,7 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
     if provider == "groq":
         key = _cfg("GROQ_API_KEY", "groq_key")
         if not key:
-            return "ยังไม่ได้ตั้ง GROQ_API_KEY ใน Secrets"
+            return "ยังไม่ได้ตั้ง GROQ_API_KEY (ใช้คำสั่ง /help เพื่อดูคำสั่งฟรีทั้งหมดได้ทันที)"
         return ask.call_openai_compat(
             "https://api.groq.com/openai/v1/chat/completions",
             key, "llama-3.3-70b-versatile", ask.SYSTEM_RULES, user_msg,
@@ -235,8 +311,9 @@ def poll_once(token: str, allowed_chat: str, provider: str) -> int:
         text = msg.get("text") or ""
         if not text or (allowed_chat and chat_id != allowed_chat):
             continue
-        reply = handle_text(text, provider=provider)[:3900]
-        tg_call(token, "sendMessage", {"chat_id": chat_id, "text": reply})
+        reply = handle_text(text, provider=provider)
+        for chunk in _split_chunks(reply, limit=3900):
+            tg_call(token, "sendMessage", {"chat_id": chat_id, "text": chunk})
         handled += 1
     OFFSET_FILE.parent.mkdir(parents=True, exist_ok=True)
     OFFSET_FILE.write_text(json.dumps({"offset": offset}))
@@ -247,13 +324,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--mock-text", default="/status")
-    ap.add_argument("--provider", choices=["dry-run", "gemini", "groq"], default="gemini")
+    ap.add_argument("--provider", choices=["none", "dry-run", "gemini", "groq"], default="none")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--sleep", type=int, default=5)
     args = ap.parse_args()
 
     if args.dry_run:
-        print(handle_text(args.mock_text, provider="dry-run"))
+        print(handle_text(args.mock_text, provider=args.provider))
         return
 
     token = _cfg("TELEGRAM_BOT_TOKEN", "telegram_token")

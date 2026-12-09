@@ -2,10 +2,9 @@ name: ALINA Telegram Q&A Poller
 
 on:
   workflow_dispatch:
-  # Schedule paused so GitHub Actions does not run empty no-op jobs every 30 minutes.
-  # Re-enable these two lines once TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are added to Repository Secrets:
-  # schedule:
-  #   - cron: "*/30 * * * *"
+  schedule:
+    # Poll every 30 minutes (runs in 0-AI-key command mode when GEMINI/GROQ secrets are unset)
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: write
@@ -18,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install --no-cache-dir pandas
+      - run: pip install --no-cache-dir pandas numpy
       - name: Process pending Telegram messages
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -30,8 +29,12 @@ jobs:
             echo "TELEGRAM_BOT_TOKEN not set — skipping."
             exit 0
           fi
-          PROV="gemini"
-          if [ -z "$GEMINI_API_KEY" ] && [ -n "$GROQ_API_KEY" ]; then PROV="groq"; fi
+          PROV="none"
+          if [ -n "$GEMINI_API_KEY" ]; then
+            PROV="gemini"
+          elif [ -n "$GROQ_API_KEY" ]; then
+            PROV="groq"
+          fi
           python3 scripts/telegram_bot.py --provider "$PROV"
       - name: Persist offset if updated
         run: |

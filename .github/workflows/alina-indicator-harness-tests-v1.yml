@@ -6,10 +6,17 @@ on:
     branches: [main]
     paths:
       - "alina_indicator_harness/**"
+      - "my_indicators/**"
       - "configs/indicator_watch.json"
       - "scripts/verify_indicator.py"
+      - "scripts/import_indicator_check.py"
       - "scripts/indicator_alerts.py"
       - "scripts/benchmark_indicators.py"
+      - "scripts/pipeline_health.py"
+      - "scripts/build_dashboard.py"
+      - "scripts/fetch_news.py"
+      - "scripts/fetch_news_world.py"
+      - "scripts/fetch_daily_incremental.py"
       - "scripts/backup_gdrive.py"
       - "scripts/notify_telegram.py"
       - "scripts/telegram_bot.py"

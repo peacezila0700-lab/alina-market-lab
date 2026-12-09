@@ -118,3 +118,84 @@ def test_risk_radar_ignores_fomc_strategy_for_rate_alert(monkeypatch, tmp_path: 
     assert "FOMC_STRATEGY" in events
     assert cal["risk_classification"] == "MODERATE"
     assert not any(a["panel"] == "calendar_7d" for a in payload["active_alerts"])
+
+
+def test_fetch_news_and_world_zero_churn(monkeypatch, tmp_path: Path) -> None:
+    fn = _load_script("fetch_news")
+    fw = _load_script("fetch_news_world")
+
+    rss_xml = (
+        b"<rss><channel>"
+        b"<item><title>Fed holds rates steady amid dollar gain</title><link>https://ex.com/1</link><pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate><description>macro</description></item>"
+        b"<item><title>Gold rises to record high</title><link>https://ex.com/2</link><pubDate>Tue, 08 Dec 2026 13:00:00 GMT</pubDate><description>gold</description></item>"
+        b"</channel></rss>"
+    )
+    out_dir = tmp_path / "news"
+    out_dir.mkdir()
+    monkeypatch.setattr(fn, "OUT", str(out_dir))
+    monkeypatch.setattr(fn, "FEEDS", {"MockDesk": "https://mock.local/rss"})
+    monkeypatch.setattr(fn, "get", lambda url, timeout=20, tries=2: rss_xml)
+    fn.main()
+    hl1 = (out_dir / "headlines.csv").read_text(encoding="utf-8")
+    # Re-run on exact same headlines -> row order and harvested_utc MUST be 100% preserved!
+    fn.main()
+    hl2 = (out_dir / "headlines.csv").read_text(encoding="utf-8")
+    assert hl1 == hl2
+
+    monkeypatch.setattr(fw, "OUT", out_dir)
+    monkeypatch.setattr(fw, "TOPICS", ["stock market"])
+    monkeypatch.setattr(fw, "EDITIONS", [])
+    monkeypatch.setattr(fw, "fetch", lambda url, tries=3, timeout=40: rss_xml.decode("utf-8"))
+    fw.main()
+    hw1 = (out_dir / "headlines_world.csv").read_text(encoding="utf-8")
+    fw.main()
+    hw2 = (out_dir / "headlines_world.csv").read_text(encoding="utf-8")
+    assert hw1 == hw2
+
+
+def test_rebuild_cot_features_schema_and_zero_dups() -> None:
+    inc = _load_script("fetch_daily_incremental")
+    cw = pd.read_csv(ROOT / "data" / "cot" / "cot_weekly.csv")
+    sub = cw[cw["instrument"] == "SP500"].copy()
+    feat = inc.rebuild_cot_features(sub)
+    assert int(feat.duplicated(["instrument", "report_date"]).sum()) == 0
+    assert list(feat.columns) == [
+        "report_date", "available_from", "instrument", "noncomm_net_pct_oi",
+        "noncomm_net_pct_oi_z156", "noncomm_net_pct_oi_pct156", "comm_net_pct_oi",
+        "comm_net_pct_oi_z156", "comm_net_pct_oi_pct156", "noncomm_net_chg_4w",
+        "oi_chg_4w_pct", "open_interest",
+    ]
+
+
+def test_pipeline_health_and_backup_full_dry_run() -> None:
+    ph = _load_script("pipeline_health")
+    health = ph.compute_health(root=ROOT, write_json=False)
+    assert health["status"] in ("HEALTHY", "WARN", "DEGRADED")
+    assert "risk_radar" in health["checks"]
+    txt = ph.format_telegram_health(health)
+    assert "Pipeline Health" in txt
+
+    bg = _load_script("backup_gdrive")
+    assert bg.main(["--full", "--dry-run"]) == 0
+
+
+def test_import_check_and_dashboard_offline_invariants(tmp_path: Path) -> None:
+    ic = _load_script("import_indicator_check")
+    res = ic.run_import_check(
+        module_paths=[ROOT / "my_indicators" / "example_mtf_ema_filter.py"],
+        assets=("SPY",),
+        n_perm=20,
+        out_json=tmp_path / "imp.json",
+    )
+    assert res["n_rows"] == 2
+    assert res["all_g2_causal"] is True
+    assert (tmp_path / "imp.json").exists()
+
+    dash = (ROOT / "dashboard" / "alina_today.html").read_text(encoding="utf-8")
+    assert "<script src=\"http" not in dash.lower()
+    assert "fetch(" not in dash.lower()
+    assert "20-Indicator Consensus" in dash
+    assert "Forward Self-Audit" in dash
+    assert "Historical 20-Indicator Leaderboard" in dash
+    assert "Pipeline Health" in dash
+

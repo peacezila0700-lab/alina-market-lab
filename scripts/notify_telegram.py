@@ -80,7 +80,14 @@ def format_message() -> str:
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
         lines.extend(["", "--------------------", format_telegram_indicator_summary(snap)])
 
-    return "\n".join(line for line in lines if line is not None)
+    health_path = ROOT / "data" / "collect" / "pipeline_health.json"
+    if health_path.exists():
+        hd = json.loads(health_path.read_text(encoding="utf-8"))
+        if hd.get("status") not in (None, "HEALTHY"):
+            warns = "; ".join((hd.get("issues") or []) + (hd.get("warnings") or [])[:2])
+            lines.append(f"⚠️ Pipeline Health [{hd.get('status')}]: {warns}")
+
+    return "\n".join(lines[i] for i in range(len(lines)) if lines[i] is not None)
 
 
 def _split_chunks(text: str, limit: int = 3900) -> list[str]:
@@ -127,10 +134,30 @@ def send_document(token: str, chat_id: str, path: Path, caption: str = "") -> No
         print("sendDocument:", r.status)
 
 
+def should_send_triggers_only() -> bool:
+    """Return True only when fresh triggers, newly graded alerts, or elevated/high risk alerts exist."""
+    snap_path = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
+    if snap_path.exists():
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        if snap.get("triggers") or snap.get("newly_graded"):
+            return True
+    rr_path = ROOT / "data" / "risk_radar" / "latest.json"
+    if rr_path.exists():
+        rr = json.loads(rr_path.read_text(encoding="utf-8"))
+        if rr.get("overall_risk_classification") in ("ELEVATED", "HIGH"):
+            return True
+    return False
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--triggers-only", action="store_true", help="Send only when new triggers/outcomes or HIGH/ELEVATED alerts exist")
     args = ap.parse_args()
+
+    if args.triggers_only and not should_send_triggers_only():
+        print("No new indicator triggers, matured evaluations, or HIGH/ELEVATED alerts — skipping cleanly.")
+        return
 
     msg = format_message()
     dash = ROOT / "dashboard" / "alina_today.html"

@@ -209,3 +209,109 @@ def test_telegram_dry_runs_include_indicator_alerts_and_scorecard() -> None:
             capture_output=True, text=True, check=True,
         )
         assert must_contain in res_bot.stdout, f"{cmd} missing {must_contain!r}: {res_bot.stdout}"
+
+
+def test_mae_mfe_paper_equity_and_consensus(tmp_path: Path) -> None:
+    from alina_indicator_harness.backtest import CostModel
+    from alina_indicator_harness.watcher import build_paper_portfolio_state
+
+    data_dir = tmp_path / "universe"
+    data_dir.mkdir()
+    out_dir = tmp_path / "alerts"
+    out_md = tmp_path / "ALERTS.md"
+
+    # Build 70 bars: bars 0..68 downtrend (-1), bar 69 sharp spike -> +1 TRIGGER
+    opens = [120.0 - i * 0.4 for i in range(69)] + [92.0]
+    closes = [119.5 - i * 0.4 for i in range(69)] + [150.0]
+    mod_file = tmp_path / "mod.py"
+    mod_file.write_text(
+        "import pandas as pd\n"
+        "from alina_indicator_harness.core import Indicator, crossover_state\n"
+        "class FastCross(Indicator):\n"
+        "    name = 'fast_cross'\n"
+        "    def compute(self, df):\n"
+        "        f = df['close'].rolling(3).mean()\n"
+        "        s = df['close'].rolling(10).mean()\n"
+        "        return pd.DataFrame({'signal': crossover_state(f, s)}, index=df.index)\n",
+        encoding="utf-8",
+    )
+    cfg_path = tmp_path / "watch.json"
+    cfg_path.write_text(json.dumps({
+        "symbols": ["SYNTH"],
+        "indicators": [],
+        "custom_modules": [str(mod_file)],
+        "eval_horizons_bars": [1],
+        "enforce_g2_causality": True,
+        "cost_model": {
+            "spread_bps": 10.0, "slippage_bps_per_side": 3.0, "commission_bps_per_side": 2.0,
+            "funding_annual_bps": 0.0, "short_borrow_annual_bps": 0.0, "allow_short": True,
+        },
+    }), encoding="utf-8")
+
+    # T0: trigger +1 on bar 69 (open[70] pending)
+    csv_path = data_dir / "SYNTH.csv"
+    _write_synth_csv(csv_path, opens, closes)
+    snap0 = run_watcher(cfg_path, data_dir, out_dir, out_md, base_dir=tmp_path)
+    assert snap0["scan_by_symbol"]["SYNTH"]["consensus_label"] in ("STRONG_BULL", "BULL", "MIXED", "BEAR", "STRONG_BEAR")
+    assert (out_dir / "paper_equity.json").exists()
+
+    # T+2: bar 70 opens 100.0 (low=95, high=115), bar 71 opens 110.0 (close=112.0) -> 1d matures!
+    idx = pd.date_range("2026-01-01", periods=72, freq="B", tz="UTC")
+    o_arr = np.array(opens + [100.0, 110.0], dtype=float)
+    c_arr = np.array(closes + [108.0, 112.0], dtype=float)
+    h_arr = np.maximum(o_arr, c_arr) + 0.5
+    l_arr = np.minimum(o_arr, c_arr) - 0.5
+    h_arr[70] = 115.0  # +15% MFE on 1d long window (bar 70)
+    l_arr[70] = 95.0   # -5% MAE on 1d long window (bar 70)
+    pd.DataFrame({
+        "date": idx.strftime("%Y-%m-%d"),
+        "open": o_arr, "high": h_arr, "low": l_arr, "close": c_arr,
+    }).to_csv(csv_path, index=False)
+
+    snap2 = run_watcher(cfg_path, data_dir, out_dir, out_md, base_dir=tmp_path)
+    g1d = snap2["newly_graded"][0]
+    assert abs(g1d["mfe_pct"] - 15.0) < 1e-4
+    assert abs(g1d["mae_pct"] - (-5.0)) < 1e-4
+    assert snap2["scorecard"]["by_horizon"]["1d"]["avg_mae_pct"] == -5.0
+    assert snap2["scorecard"]["by_horizon"]["1d"]["avg_mfe_pct"] == 15.0
+
+    # Paper equity with open leg (+1 from open=100 to close=112 => +12% - 0.2% = +11.8%)
+    pp = snap2["paper_portfolio"]
+    assert pp["n_open_positions"] == 1
+    assert abs(pp["avg_open_unrealized_pct"] - 11.8) < 1e-3
+
+    # Verify direct Position-to-Flip closing + reopening math
+    entries = [
+        {"signal_bar_date": idx[69].strftime("%Y-%m-%d"), "symbol": "SYNTH", "indicator": "fast_cross", "tag": "fast_cross()", "signal": 1},
+        {"signal_bar_date": idx[70].strftime("%Y-%m-%d"), "symbol": "SYNTH", "indicator": "fast_cross", "tag": "fast_cross()", "signal": -1},
+    ]
+    df_loaded = pd.DataFrame({"open": o_arr, "high": h_arr, "low": l_arr, "close": c_arr}, index=idx)
+    cm20 = CostModel(spread_bps=10.0, slippage_bps_per_side=3.0, commission_bps_per_side=2.0, funding_annual_bps=0.0, short_borrow_annual_bps=0.0)
+    pp2 = build_paper_portfolio_state(entries, {"SYNTH": df_loaded}, cm20)
+    assert pp2["n_closed_trades"] == 1
+    assert abs(pp2["cum_closed_net_pct"] - 9.8) < 1e-3
+
+
+def test_new_telegram_commands_and_zero_ai_mode() -> None:
+    if not (ROOT / "data" / "indicator_alerts" / "latest_snapshot.json").exists():
+        pytest.skip("Run scripts/indicator_alerts.py first")  # pragma: no cover
+
+    for cmd, expected in (
+        ("/lb", "Historical Leaderboard"),
+        ("/consensus", "Consensus"),
+        ("/paper", "Paper Equity"),
+        ("/health", "Pipeline Health"),
+    ):
+        res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "telegram_bot.py"), "--dry-run", "--mock-text", cmd],
+            capture_output=True, text=True, check=True,
+        )
+        assert expected in res.stdout, f"{cmd} missing {expected!r}: {res.stdout}"
+
+    res_free = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "telegram_bot.py"), "--dry-run", "--provider", "none", "--mock-text", "สวัสดี"],
+        capture_output=True, text=True, check=True,
+    )
+    assert "0 บาท" in res_free.stdout
+    assert "/ind" in res_free.stdout
+

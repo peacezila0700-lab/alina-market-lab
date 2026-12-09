@@ -1,0 +1,48 @@
+name: ALINA Weekly Historical Leaderboard & Archive
+
+on:
+  schedule:
+    # Every Sunday 02:00 UTC (09:00 Bangkok time)
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install --no-cache-dir pandas numpy scipy
+      - name: Refresh universe prices
+        run: python3 scripts/fetch_universe.py
+      - name: Run 20-Indicator Historical Benchmark (LS + LO + Ensemble + N_eff)
+        run: |
+          python3 scripts/benchmark_indicators.py
+          python3 scripts/pipeline_health.py
+          python3 scripts/build_dashboard.py
+      - name: Commit updated leaderboard & dashboard
+        run: |
+          git config user.name "ALINA Bot"
+          git config user.email "alina.lab.contact@gmail.com"
+          git add reports/INDICATOR_LEADERBOARD.md data/indicator_alerts/historical_leaderboard.json dashboard/alina_today.html data/collect/pipeline_health.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: weekly indicator benchmark + leaderboard [skip ci]"
+            git push
+          fi
+      - name: Optional Google Drive FULL archive backup (when RCLONE_CONF_B64 is set)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+        run: |
+          if [ -n "$RCLONE_CONF_B64" ]; then
+            curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true
+            python3 scripts/backup_gdrive.py --full
+          else
+            python3 scripts/backup_gdrive.py --full --dry-run
+          fi

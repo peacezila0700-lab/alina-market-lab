@@ -1,0 +1,43 @@
+name: ALINA Crypto Weekend Indicator Watcher
+
+on:
+  schedule:
+    # Saturday & Sunday 00:30 UTC (07:30 Bangkok time)
+    - cron: "30 0 * * 6,0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  weekend-crypto-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install --no-cache-dir pandas numpy scipy
+      - name: Refresh gitignored universe prices (BTC/ETH 24/7)
+        run: python3 scripts/fetch_universe.py
+      - name: Run Indicator Watcher, Health Check & Offline Dashboard
+        run: |
+          python3 scripts/indicator_alerts.py
+          python3 scripts/pipeline_health.py
+          python3 scripts/build_dashboard.py
+      - name: Push Telegram if fresh trigger or alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/notify_telegram.py --triggers-only
+      - name: Commit updated forward journal and dashboard
+        run: |
+          git config user.name "ALINA Bot"
+          git config user.email "alina.lab.contact@gmail.com"
+          git add data/indicator_alerts/ dashboard/ reports/INDICATOR_ALERTS_LATEST.md data/collect/pipeline_health.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: weekend indicator watcher + journal [skip ci]"
+            git push
+          fi

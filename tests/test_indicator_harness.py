@@ -260,3 +260,112 @@ def test_cli_dynamic_module_loading_on_template(tmp_path: Path) -> None:
     assert bundle["results"][0]["gates"]["G2"]["passed"] is True
     md2 = render_markdown_report(bundle["results"][0])
     assert "ALINA Indicator Verification Report" in md2
+
+
+# --------------------------------------------------------------------------- V1.1 Extensions
+def test_asset_cost_presets_and_trade_level_stats() -> None:
+    from alina_indicator_harness.backtest import cost_model_for_symbol
+
+    cm_btc = cost_model_for_symbol("BTC")
+    cm_eur = cost_model_for_symbol("EURUSD")
+    cm_spy = cost_model_for_symbol("SPY", allow_short=False)
+    assert cm_btc.spread_bps > cm_eur.spread_bps
+    assert cm_btc.short_borrow_annual_bps == 300.0
+    assert cm_eur.short_borrow_annual_bps == 0.0
+    assert cm_spy.allow_short is False
+
+    # Trade 1 (bars 1..2): long, +10% then +10% (WIN)
+    # Trade 2 (bar 4): short, -5% adverse? Wait: open jumps 120 -> 132 so short loses -10% (LOSS #1)
+    # Trade 3 (bar 6): long, drops 132 -> 118.8 so long loses -10% (LOSS #2) -> max_consecutive_losses == 2
+    idx = pd.date_range("2025-01-01", periods=8, freq="D", tz="UTC")
+    opens = np.array([100.0, 100.0, 110.0, 121.0, 121.0, 132.0, 132.0, 118.8])
+    df = pd.DataFrame({
+        "open": opens,
+        "high": opens + 1.0,
+        "low": opens - 1.0,
+        "close": opens,
+    }, index=idx)
+    sig = pd.Series([1.0, 1.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0], index=idx)
+    cm0 = CostModel(0.0, 0.0, 0.0, 0.0, 0.0, allow_short=True)
+    bt = run_backtest(df, sig, cost_model=cm0, ppy=252.0)
+    m = bt["metrics"]
+    assert m["n_trades"] == 3
+    assert m["max_consecutive_losses"] == 2
+    assert abs(m["avg_hold_bars"] - (4.0 / 3.0)) < 1e-2
+    assert abs(m["trade_win_rate_pct"] - 33.33) < 0.1
+
+
+def test_walk_forward_and_correlation_matrix() -> None:
+    from alina_indicator_harness.stats import signal_correlation_matrix, walk_forward_folds
+
+    df = _make_ohlc(900, seed=19)
+    sig = REGISTRY["ema_ribbon"]().run(df)["signal"]
+    wf = walk_forward_folds(df, sig, CostModel(), ppy=252.0, n_folds=5)
+    assert wf["n_folds"] == 5
+    assert 0.0 <= wf["frac_positive"] <= 1.0
+
+    # Two duplicate signals + one inverted orthogonal signal
+    idx = pd.date_range("2024-01-01", periods=200, freq="D", tz="UTC")
+    rng = np.random.default_rng(3)
+    s1 = pd.Series(rng.choice([-1.0, 1.0], size=200), index=idx)
+    s2 = s1.copy()
+    s2.iloc[:4] = -s2.iloc[:4]  # corr ~ 0.96 -> redundant
+    s3 = pd.Series(rng.choice([-1.0, 1.0], size=200), index=idx)
+    corr_res = signal_correlation_matrix({"a": s1, "b": s2, "c": s3}, redundant_threshold=0.80)
+    assert corr_res["n_indicators"] == 3
+    assert 1.5 <= corr_res["n_eff"] <= 2.5
+    assert any({p["a"], p["b"]} == {"a", "b"} for p in corr_res["redundant_pairs"])
+
+
+def test_pine_compat_causal_mtf_and_ensemble_pass_g1_g2() -> None:
+    from alina_indicator_harness.cli import _load_indicators_from_module
+    from alina_indicator_harness.ensemble import VotingEnsembleIndicator
+    from alina_indicator_harness.pine_compat import (
+        causal_mtf_resample,
+        ta_atr,
+        ta_barssince,
+        ta_crossover,
+        ta_crossunder,
+        ta_ema,
+        ta_rma,
+        ta_rsi,
+        ta_sma,
+        ta_valuewhen,
+    )
+
+    df = _make_ohlc(350, seed=11)
+    s_ema = ta_ema(df["close"], 10)
+    s_sma = ta_sma(df["close"], 20)
+    cu = ta_crossunder(s_ema, s_sma)
+    co = ta_crossover(s_ema, s_sma)
+    bs = ta_barssince(co)
+    vw = ta_valuewhen(co, df["close"], occurrence=0)
+    assert len(ta_rma(df["close"], 14)) == len(df)
+    assert len(ta_rsi(df["close"], 14)) == len(df)
+    assert len(ta_atr(df, 14)) == len(df)
+    assert bs.notna().any() and vw.notna().any() and cu.dtype == bool
+
+    # Verify MTF helper in isolation via an ad-hoc Indicator
+    class MTFInd(Indicator):
+        name = "mtf_check"
+
+        def compute(self, d: pd.DataFrame) -> pd.DataFrame:
+            htf = causal_mtf_resample(d, "W-FRI", lambda w: pd.DataFrame({"w_ema": ta_ema(w["close"], 5)}, index=w.index))
+            sig = np.where(htf["w_ema"].notna() & (d["close"] > htf["w_ema"]), 1.0, 0.0)
+            return pd.DataFrame({"w_ema": htf["w_ema"], "signal": sig}, index=d.index)
+
+    mtf_ind = MTFInd()
+    assert audit_contract(mtf_ind, df)["passed"] is True
+    assert audit_causality(mtf_ind, df, n_probes=12)["passed"] is True
+
+    # Verify ported example_mtf_ema_filter.py passes G1/G2
+    ex_inds = _load_indicators_from_module(Path("my_indicators/example_mtf_ema_filter.py"))
+    assert len(ex_inds) == 1
+    assert audit_contract(ex_inds[0], df)["passed"] is True
+    assert audit_causality(ex_inds[0], df, n_probes=12)["passed"] is True
+
+    # Verify VotingEnsembleIndicator passes G1/G2 with and without vol_gate_pct
+    ens = VotingEnsembleIndicator(params={"members": "sma_cross,ema_ribbon,rsi50", "min_agree": 0.60, "vol_gate_pct": 0.90})
+    assert audit_contract(ens, df)["passed"] is True
+    assert audit_causality(ens, df, n_probes=12)["passed"] is True
+
