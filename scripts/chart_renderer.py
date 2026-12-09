@@ -78,8 +78,9 @@ def render_candlestick_png(
     levels: dict[str, Any] | None = None,
     flips: list[dict[str, Any]] | None = None,
     timeframe_label: str = "H1 Closed Bars",
+    price_cone: dict[str, Any] | None = None,
 ) -> Path:
-    """Render dark 1080x680 candlestick chart + EMA20/50 + S/R levels + volume strip."""
+    """Render dark 1080x680 candlestick chart + EMA20/50 + S/R levels + volume strip + optional Conformal Cone."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     W, H = 1080, 680
@@ -104,6 +105,12 @@ def render_candlestick_png(
     c = pd.to_numeric(tail["close"], errors="coerce").to_numpy(dtype=float)
     vol = pd.to_numeric(tail["volume"], errors="coerce").fillna(0.0).to_numpy(dtype=float) if "volume" in tail else np.zeros(len(tail))
 
+    # Extract optional Conformal Cone 1d / 5d
+    cone_hs = (price_cone.get("horizons") if isinstance(price_cone, dict) and "horizons" in price_cone else price_cone) or {}
+    c1 = cone_hs.get("1d") if isinstance(cone_hs, dict) else None
+    c5 = cone_hs.get("5d") if isinstance(cone_hs, dict) else None
+    has_cone = bool((c1 and "low" in c1 and "high" in c1) or (c5 and "low" in c5 and "high" in c5))
+
     # Header bar
     draw.rounded_rectangle([(18, 16), (W - 18, 86)], radius=12, fill=CARD, outline=GRID)
     last_c = float(c[-1])
@@ -125,7 +132,8 @@ def render_candlestick_png(
 
     # Chart bounding area
     cx0, cy0, cx1, cy1 = 26, 102, W - 120, 520
-    vx0, vy0, vx1, vy1 = 26, 535, W - 120, 622
+    cx_bars = cx0 + int((cx1 - cx0) * 0.84) if has_cone else cx1
+    vx0, vy0, vx1, vy1 = 26, 535, cx_bars, 622
     draw.rounded_rectangle([(18, 96), (W - 18, 634)], radius=12, fill=CARD, outline=GRID)
 
     ema20 = pd.Series(c).ewm(span=20, adjust=False).mean().to_numpy(dtype=float)
@@ -141,6 +149,11 @@ def render_candlestick_png(
                 if 0.85 * lo_px <= fv <= 1.15 * hi_px:
                     lo_px = min(lo_px, fv)
                     hi_px = max(hi_px, fv)
+    if has_cone:
+        for cb in (c1, c5):
+            if cb and np.isfinite(float(cb.get("low", np.nan))) and np.isfinite(float(cb.get("high", np.nan))):
+                lo_px = min(lo_px, float(cb["low"]))
+                hi_px = max(hi_px, float(cb["high"]))
 
     span = max(hi_px - lo_px, max(1e-9, abs(last_c) * 1e-4))
     pad = 0.08 * span
@@ -149,6 +162,35 @@ def render_candlestick_png(
     def _y(px: float) -> int:
         frac = (px - y_min) / max(1e-12, y_max - y_min)
         return int(round(cy1 - frac * (cy1 - cy0)))
+
+    n_bars = len(tail)
+    step_x = (cx_bars - cx0) / max(1, n_bars)
+    xs = [cx0 + (i + 0.5) * step_x for i in range(n_bars)]
+
+    # Draw forecast cone fill behind grid/candles if enabled
+    cone_pts_hi: list[tuple[float, float]] = []
+    cone_pts_mid: list[tuple[float, float]] = []
+    cone_pts_lo: list[tuple[float, float]] = []
+    if has_cone:
+        anchor_x = xs[-1]
+        anchor_y = float(_y(last_c))
+        cone_pts_hi.append((anchor_x, anchor_y))
+        cone_pts_mid.append((anchor_x, anchor_y))
+        cone_pts_lo.append((anchor_x, anchor_y))
+        z_w = max(20.0, float(cx1 - anchor_x - 8))
+        if c1 and c5:
+            pts_cfg = ((c1, anchor_x + 0.36 * z_w), (c5, anchor_x + z_w))
+        elif c1:
+            pts_cfg = ((c1, anchor_x + z_w),)
+        else:
+            pts_cfg = ((c5, anchor_x + z_w),)
+        for cb, px_x in pts_cfg:
+            cone_pts_hi.append((px_x, float(_y(float(cb["high"])))))
+            cone_pts_mid.append((px_x, float(_y(float(cb.get("mid", last_c))))))
+            cone_pts_lo.append((px_x, float(_y(float(cb["low"])))))
+        poly = cone_pts_hi + list(reversed(cone_pts_lo))
+        if len(poly) >= 3:
+            draw.polygon(poly, fill="#182b3f")
 
     # Horizontal grid + right-axis price ticks
     for g in range(5):
@@ -176,13 +218,9 @@ def render_candlestick_png(
                 draw.text((cx1 + 8, ly - 7), f"{label} {_fmt_price(fv)}", fill="#061018", font=f_axis)
 
     # Candles
-    n_bars = len(tail)
-    step_x = (cx1 - cx0) / max(1, n_bars)
     body_w = max(3, int(step_x * 0.58))
-    xs: list[float] = []
     for i in range(n_bars):
-        xc = cx0 + (i + 0.5) * step_x
-        xs.append(xc)
+        xc = xs[i]
         col = UP if c[i] >= o[i] else DOWN
         yh, yl = _y(h[i]), _y(l[i])
         yo, yc = _y(o[i]), _y(c[i])
@@ -199,6 +237,26 @@ def render_candlestick_png(
         draw.line(pts50, fill=WARN, width=2)
     if len(pts20) >= 2:
         draw.line(pts20, fill=ACCENT, width=3)
+
+    # Overlay sharp Conformal Forecast lines + end tags
+    if has_cone and len(cone_pts_hi) >= 2:
+        for dy in range(cy0, cy1, 12):
+            draw.line([(xs[-1], dy), (xs[-1], min(cy1, dy + 6))], fill=MUTED, width=1)
+        draw.line(cone_pts_hi, fill=UP, width=2)
+        draw.line(cone_pts_mid, fill=PURPLE, width=2)
+        draw.line(cone_pts_lo, fill=WARN, width=2)
+        for px_x, px_y in cone_pts_hi[1:]:
+            draw.ellipse([(px_x - 4, px_y - 4), (px_x + 4, px_y + 4)], fill=UP)
+        for px_x, px_y in cone_pts_lo[1:]:
+            draw.ellipse([(px_x - 4, px_y - 4), (px_x + 4, px_y + 4)], fill=WARN)
+        end_cb = c5 or c1
+        if end_cb:
+            y_ch = _y(float(end_cb["high"]))
+            y_cl = _y(float(end_cb["low"]))
+            draw.rounded_rectangle([(cx1 + 4, y_ch - 9), (W - 22, y_ch + 9)], radius=4, fill=UP)
+            draw.text((cx1 + 8, y_ch - 7), f"C5H {_fmt_price(float(end_cb['high']))}", fill="#061018", font=f_axis)
+            draw.rounded_rectangle([(cx1 + 4, y_cl - 9), (W - 22, y_cl + 9)], radius=4, fill=WARN)
+            draw.text((cx1 + 8, y_cl - 7), f"C5L {_fmt_price(float(end_cb['low']))}", fill="#061018", font=f_axis)
 
     # Flip marker on last bar if fresh flips exist
     if flips:
@@ -226,9 +284,13 @@ def render_candlestick_png(
     # Bottom footer & legend
     ts_start = str(tail.index[0])[:16]
     ts_end = str(tail.index[-1])[:16]
+    cov_note = ""
+    if has_cone:
+        ref_cov = (c5 or c1 or {}).get("empirical_coverage_pct")
+        cov_note = f"   |   Conformal 80% Cone (cov {ref_cov}%)" if ref_cov is not None else "   |   Conformal 80% Cone"
     draw.text(
         (22, H - 30),
-        f"Range: {ts_start} -> {ts_end} UTC   |   Cyan: EMA20   Amber: EMA50   |   ALINA Market Lab",
+        f"Range: {ts_start} -> {ts_end} UTC   |   Cyan: EMA20   Amber: EMA50{cov_note}   |   ALINA Market Lab",
         fill=MUTED,
         font=f_axis,
     )
@@ -478,6 +540,160 @@ def render_paper_equity_png(
         fill=FG,
         font=f_lbl,
     )
+    img.save(out, format="PNG")
+    return out
+
+
+def render_price_cone_png(
+    symbol: str,
+    df: pd.DataFrame,
+    cone_entry: dict[str, Any] | None,
+    meta_entry: dict[str, Any] | None,
+    ood_entry: dict[str, Any] | None,
+    out_path: str | Path,
+) -> Path:
+    """Render 1080x680 dark PNG with 45 candles, 1d/5d 80% Conformal Forecast Cone & Alpha v2 cards."""
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    W, H = 1080, 680
+    img = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(img)
+
+    f_title = _load_font(24, bold=True)
+    f_sub = _load_font(14, bold=False)
+    f_card_t = _load_font(13, bold=False)
+    f_card_v = _load_font(19, bold=True)
+    f_axis = _load_font(13, bold=False)
+
+    tail = df.tail(45).copy() if len(df) else pd.DataFrame()
+    cone_hs = ((cone_entry or {}).get("horizons") if isinstance(cone_entry, dict) and "horizons" in (cone_entry or {}) else cone_entry) or {}
+    c1 = cone_hs.get("1d") if isinstance(cone_hs, dict) else None
+    c5 = cone_hs.get("5d") if isinstance(cone_hs, dict) else None
+
+    draw.rounded_rectangle([(18, 16), (W - 18, 84)], radius=12, fill=CARD, outline=GRID)
+    draw.text((34, 26), f"ALINA CALIBRATED FORECAST CONE | {symbol}", fill=FG, font=f_title)
+    draw.text(
+        (34, 58),
+        "80% Split-Conformal Price Band + Walk-Forward Meta-Probability + FreqAI OOD Guard   |   PAPER ONLY",
+        fill=MUTED,
+        font=f_sub,
+    )
+
+    if len(tail) < 2:
+        draw.rounded_rectangle([(18, 98), (W - 18, 520)], radius=12, fill=CARD, outline=GRID)
+        draw.text((54, 160), f"Insufficient bars for {symbol} price cone", fill=WARN, font=f_title)
+        img.save(out, format="PNG")
+        return out
+
+    o = pd.to_numeric(tail["open"], errors="coerce").to_numpy(dtype=float)
+    h = pd.to_numeric(tail["high"], errors="coerce").to_numpy(dtype=float)
+    l = pd.to_numeric(tail["low"], errors="coerce").to_numpy(dtype=float)
+    c = pd.to_numeric(tail["close"], errors="coerce").to_numpy(dtype=float)
+    last_c = float(c[-1])
+    ema20 = pd.Series(c).ewm(span=20, adjust=False).mean().to_numpy(dtype=float)
+
+    lo_px = float(np.nanmin([np.nanmin(l), np.nanmin(ema20)]))
+    hi_px = float(np.nanmax([np.nanmax(h), np.nanmax(ema20)]))
+    for cb in (c1, c5):
+        if cb and np.isfinite(float(cb.get("low", np.nan))) and np.isfinite(float(cb.get("high", np.nan))):
+            lo_px = min(lo_px, float(cb["low"]))
+            hi_px = max(hi_px, float(cb["high"]))
+    span = max(hi_px - lo_px, max(1e-9, abs(last_c) * 1e-4))
+    pad = 0.10 * span
+    y_min, y_max = lo_px - pad, hi_px + pad
+
+    cx0, cy0, cx1, cy1 = 28, 106, W - 130, 502
+    cx_hist = cx0 + int((cx1 - cx0) * 0.68)
+    draw.rounded_rectangle([(18, 96), (W - 18, 522)], radius=12, fill=CARD, outline=GRID)
+
+    def _y(px: float) -> int:
+        return int(round(cy1 - ((px - y_min) / max(1e-12, y_max - y_min)) * (cy1 - cy0)))
+
+    n_b = len(tail)
+    step_x = (cx_hist - cx0) / max(1, n_b)
+    xs = [cx0 + (i + 0.5) * step_x for i in range(n_b)]
+
+    pts_hi: list[tuple[float, float]] = [(xs[-1], float(_y(last_c)))]
+    pts_mid: list[tuple[float, float]] = [(xs[-1], float(_y(last_c)))]
+    pts_lo: list[tuple[float, float]] = [(xs[-1], float(_y(last_c)))]
+    x_zone = cx1 - xs[-1] - 10
+    if c1 and c5:
+        cfgs = (("1d", c1, xs[-1] + 0.35 * x_zone), ("5d", c5, xs[-1] + x_zone))
+    elif c1:
+        cfgs = (("1d", c1, xs[-1] + x_zone),)
+    elif c5:
+        cfgs = (("5d", c5, xs[-1] + x_zone),)
+    else:
+        cfgs = ()
+
+    for _, cb, px_x in cfgs:
+        pts_hi.append((px_x, float(_y(float(cb["high"])))))
+        pts_mid.append((px_x, float(_y(float(cb.get("mid", last_c))))))
+        pts_lo.append((px_x, float(_y(float(cb["low"])))))
+
+    if len(pts_hi) >= 2:
+        draw.polygon(pts_hi + list(reversed(pts_lo)), fill="#182b3f")
+
+    for g in range(5):
+        gy = int(cy0 + g * (cy1 - cy0) / 4)
+        gpx = y_max - g * (y_max - y_min) / 4
+        draw.line([(cx0, gy), (cx1, gy)], fill=GRID, width=1)
+        draw.text((cx1 + 8, gy - 7), _fmt_price(gpx), fill=MUTED, font=f_axis)
+
+    body_w = max(3, int(step_x * 0.58))
+    for i in range(n_b):
+        xc = xs[i]
+        col = UP if c[i] >= o[i] else DOWN
+        draw.line([(xc, _y(h[i])), (xc, _y(l[i]))], fill=col, width=2)
+        yb0, yb1 = min(_y(o[i]), _y(c[i])), max(_y(o[i]), _y(c[i]))
+        if yb1 - yb0 < 2:
+            yb1 = yb0 + 2
+        draw.rectangle([(xc - body_w / 2, yb0), (xc + body_w / 2, yb1)], fill=col)
+
+    pts_e20 = [(xs[i], _y(float(ema20[i]))) for i in range(n_b)]
+    if len(pts_e20) >= 2:
+        draw.line(pts_e20, fill=ACCENT, width=2)
+
+    if len(pts_hi) >= 2:
+        for dy in range(cy0, cy1, 12):
+            draw.line([(xs[-1], dy), (xs[-1], min(cy1, dy + 6))], fill=MUTED, width=1)
+        draw.line(pts_hi, fill=UP, width=3)
+        draw.line(pts_mid, fill=PURPLE, width=3)
+        draw.line(pts_lo, fill=WARN, width=3)
+        for lbl, cb, px_x in cfgs:
+            yh, ym, yl = _y(float(cb["high"])), _y(float(cb.get("mid", last_c))), _y(float(cb["low"]))
+            draw.ellipse([(px_x - 5, yh - 5), (px_x + 5, yh + 5)], fill=UP)
+            draw.ellipse([(px_x - 4, ym - 4), (px_x + 4, ym + 4)], fill=PURPLE)
+            draw.ellipse([(px_x - 5, yl - 5), (px_x + 5, yl + 5)], fill=WARN)
+            draw.text((px_x - 28, max(cy0 + 4, yh - 20)), f"{lbl} {_fmt_price(float(cb['high']))}", fill=UP, font=f_axis)
+            draw.text((px_x - 28, min(cy1 - 16, yl + 8)), f"{lbl} {_fmt_price(float(cb['low']))}", fill=WARN, font=f_axis)
+
+    # Bottom 4 stat cards (Meta-Prob, OOS Calibration, FreqAI DI, Conformal Coverage)
+    meta = meta_entry or {}
+    ood = ood_entry or {}
+    wp = meta.get("win_prob_pct")
+    wp_s = f"{wp:.1f}% ({meta.get('direction', '?')})" if wp is not None else f"{meta.get('direction', 'FLAT')}"
+    filt_hit = meta.get("filtered_hit_rate_pct")
+    filt_s = f"Filt {filt_hit:.1f}%" if filt_hit is not None else "Filt n=0"
+    cov1 = c1.get("empirical_coverage_pct") if c1 else None
+    cov5 = c5.get("empirical_coverage_pct") if c5 else None
+    cov_s = f"1d:{cov1 if cov1 is not None else '?'}% | 5d:{cov5 if cov5 is not None else '?'}%"
+    di_st = ood.get("status", "NORMAL")
+
+    cards = [
+        ("META-PROBABILITY", wp_s, "Filter >=55%: PASS" if meta.get("pass_filter") else "Wait / <55% or FLAT", UP if meta.get("pass_filter") else WARN),
+        ("OOS HIT & CALIBRATION", f"Base {meta.get('baseline_hit_rate_pct', '?')}%", f"{filt_s} | ECE {meta.get('ece_pct', '?')}%", ACCENT),
+        ("FREQAI OOD GUARD", f"DI {ood.get('di', '?')} ({di_st})", str(ood.get("top_driver_th", "—"))[:26], DOWN if di_st == "OUTLIER_BLOCK" else (WARN if di_st == "ELEVATED" else UP)),
+        ("CONFORMAL 80% CONE", cov_s, f"5d mid {_fmt_price(float(c5['mid'])) if c5 else '?'}", PURPLE),
+    ]
+    cw, gap, x0 = 247, 18, 18
+    for idx_c, (t1, v1, s1, col_c) in enumerate(cards):
+        bx0 = x0 + idx_c * (cw + gap)
+        draw.rounded_rectangle([(bx0, 538), (bx0 + cw, 658)], radius=12, fill=CARD, outline=GRID)
+        draw.text((bx0 + 14, 552), t1, fill=MUTED, font=f_card_t)
+        draw.text((bx0 + 14, 580), str(v1)[:22], fill=col_c, font=f_card_v)
+        draw.text((bx0 + 14, 622), str(s1)[:28], fill=FG, font=f_axis)
+
     img.save(out, format="PNG")
     return out
 

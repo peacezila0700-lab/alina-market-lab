@@ -208,6 +208,7 @@ def main() -> None:
         "<a class='pill' href='#sec-state'>ตลาด</a>"
         "<a class='pill' href='#sec-ind'>20 Indicators</a>"
         "<a class='pill' href='#sec-quant'>วิกฤต/Stop/Corr</a>"
+        "<a class='pill' href='#sec-alpha2'>AI Quant v2</a>"
         "<a class='pill' href='#sec-audit'>Self-Audit</a>"
         "<a class='pill' href='#sec-lb'>Leaderboard</a>"
         "<a class='pill' href='#sec-famous'>Famous TV</a>"
@@ -523,6 +524,55 @@ def main() -> None:
                     f"<td>-{abs(float(sr['with_stop_max_dd_pct'])):.1f}%</td>"
                     f"<td class='{pct_class(sav)}'>{sav:+.1f}%</td>"
                     f"<td class='{pct_class(sr['with_stop_total_ret_pct'])}'>{sr['with_stop_total_ret_pct']:+.1f}%</td></tr>"
+                )
+            h.append("</table>")
+        h.append("</div>")
+
+    # ---- Section C1c: AI Quant v2 (Walk-Forward Meta-Prob, FreqAI DI OOD Guard, 80% Conformal Cones)
+    if intel and (intel.get("meta_probability") or intel.get("ood_dissimilarity") or intel.get("price_cones")):
+        mp_a = (intel.get("meta_probability") or {}).get("assets") or {}
+        od_a = (intel.get("ood_dissimilarity") or {}).get("assets") or {}
+        cn_a = (intel.get("price_cones") or {}).get("assets") or {}
+        all_v2 = list(dict.fromkeys(list(mp_a.keys()) + list(od_a.keys()) + list(cn_a.keys())))
+        h.append("<h2 id='sec-alpha2'>AI Quant v2: โอกาสถูก % (Meta-Prob) · จับตลาดเพี้ยน (DI) · กรอบราคา 80%</h2><div class='card'>")
+        h.append(
+            "<div class='sub'>Walk-Forward Logistic Meta-Labeling (Purge Gap + Friction Costs) · "
+            "FreqAI Dissimilarity Index · Split-Conformal Price Cones (ห้ามเห็นอนาคต)</div>"
+        )
+        blk_list = (intel.get("ood_dissimilarity") or {}).get("blocked_assets") or []
+        if blk_list:
+            h.append(f"<div class='flag'>⛔ OOD Guard แจ้งเตือนตลาดผิดปกติจากสถิติเดิม: {esc(', '.join(blk_list))} — ชะลอการเชื่อสัญญาณ</div>")
+        if all_v2:
+            h.append(
+                "<table><tr><th>Asset</th><th>Dir</th><th>Meta Win%</th><th>OOS Hit / ECE</th>"
+                "<th>DI Guard</th><th>1d Cone (80%)</th><th>5d Cone (80%)</th><th>5d Cov%</th></tr>"
+            )
+            for sym in all_v2:
+                m = mp_a.get(sym) or {}
+                d = od_a.get(sym) or {}
+                hs = (cn_a.get(sym) or {}).get("horizons") or {}
+                h1 = hs.get("1d") or {}
+                h5 = hs.get("5d") or {}
+                wp = m.get("win_prob_pct")
+                wp_cls = "up" if m.get("pass_filter") else ("sub" if wp is None else "warn")
+                wp_s = f"{wp:.1f}%" if wp is not None else "FLAT"
+                fh = m.get("filtered_hit_rate_pct")
+                oos_s = f"Base {m.get('baseline_hit_rate_pct', '?')}% / Filt {fh:.1f}%" if fh is not None else f"Base {m.get('baseline_hit_rate_pct', '?')}%"
+                di_st = str(d.get("status", "NORMAL"))
+                di_cls = "down" if di_st == "OUTLIER_BLOCK" else ("warn" if di_st == "ELEVATED" else "up")
+                _fp = lambda x: f"{x:,.0f}" if x >= 1000 else (f"{x:,.2f}" if x >= 20 else f"{x:.4f}")
+                c1_s = f"{_fp(float(h1['low']))}..{_fp(float(h1['high']))}" if h1 else "—"
+                c5_s = f"{_fp(float(h5['low']))}..{_fp(float(h5['high']))}" if h5 else "—"
+                cov5 = f"{h5['empirical_coverage_pct']:.1f}%" if h5.get("empirical_coverage_pct") is not None else "—"
+                h.append(
+                    f"<tr><td><b>{esc(sym)}</b></td>"
+                    f"<td>{esc(m.get('direction', '?'))}</td>"
+                    f"<td class='{wp_cls}'><b>{wp_s}</b></td>"
+                    f"<td class='sub'>{esc(oos_s)} · ECE {m.get('ece_pct', '?')}%</td>"
+                    f"<td class='{di_cls}'>{d.get('di', '?')} ({esc(di_st)})</td>"
+                    f"<td>{esc(c1_s)}</td>"
+                    f"<td>{esc(c5_s)}</td>"
+                    f"<td>{esc(cov5)}</td></tr>"
                 )
             h.append("</table>")
         h.append("</div>")

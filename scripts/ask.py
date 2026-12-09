@@ -98,6 +98,26 @@ def _compact_quant_and_hourly_summary() -> str:
                 lines.append("  * Crowded Pairs: " + ", ".join(f"{c['a']}x{c['b']}({c['corr']})" for c in crowd[:4]))
             if stops:
                 lines.append("  * 2xATR Stop DD Saved: " + ", ".join(f"{r['symbol']}({r['dd_saved_pct']:+.1f}%)" for r in stops))
+            meta_a = ((intel.get("meta_probability") or {}).get("assets") or {})
+            if meta_a:
+                lines.append("  * Walk-Forward Meta-Prob (5d): " + ", ".join(
+                    f"{s}:{m.get('direction')}(win={m.get('win_prob_pct')}%,OOS={m.get('baseline_hit_rate_pct')}%,ECE={m.get('ece_pct')}%)"
+                    for s, m in list(meta_a.items())[:5]
+                ))
+            ood_a = ((intel.get("ood_dissimilarity") or {}).get("assets") or {})
+            if ood_a:
+                lines.append("  * FreqAI DI Guard: " + ", ".join(
+                    f"{s}:DI={d.get('di')}({d.get('status')})" for s, d in list(ood_a.items())[:5]
+                ))
+            cone_a = ((intel.get("price_cones") or {}).get("assets") or {})
+            if cone_a:
+                c_parts = []
+                for s, ce in list(cone_a.items())[:5]:
+                    h5 = (ce.get("horizons") or {}).get("5d") or {}
+                    if h5:
+                        c_parts.append(f"{s}:5d[{h5.get('low')}..{h5.get('high')},cov={h5.get('empirical_coverage_pct')}%]")
+                if c_parts:
+                    lines.append("  * 80% Conformal Cones: " + ", ".join(c_parts))
             chunks.append("=== QUANT INTELLIGENCE ===\n" + "\n".join(lines))
         except Exception:                                        # noqa: BLE001
             pass

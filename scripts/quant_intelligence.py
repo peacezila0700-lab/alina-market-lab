@@ -47,6 +47,10 @@ try:
 except Exception:                                                # noqa: BLE001
     RangeFilterDW = None
 
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import quant_alpha_v2  # noqa: E402
+
 HIGH_IMPACT_PATTERN = re.compile(r"\b(FOMC|CPI|NFP|NON[- ]?FARM|PAYROLL|PCE|ECB|BOJ|BOE|FED|RATE|GDP)\b", re.I)
 
 NEWS_TAG_RULES: list[tuple[str, str, str]] = [
@@ -743,6 +747,34 @@ def render_intelligence_markdown(intel: dict[str, Any]) -> str:
         lines.append(
             f"| `{sym}` | `{g['direction']}` | {g['score']} | **{g['grade']}** | `{g['daily_bias']}` | `{g['hourly_bias']}` | `{g['regime']}` |"
         )
+
+    mp_assets = (intel.get("meta_probability") or {}).get("assets") or {}
+    od_assets = (intel.get("ood_dissimilarity") or {}).get("assets") or {}
+    cn_assets = (intel.get("price_cones") or {}).get("assets") or {}
+    if mp_assets or od_assets or cn_assets:
+        lines.extend([
+            "",
+            "## 2. Walk-Forward Meta-Probability, OOD Guard & 80% Conformal Price Cones",
+            "| Symbol | Dir | Meta Win% | OOS Hit% (Base/Filt) | ECE% | FreqAI DI | 1d Cone (80%) | 5d Cone (80%) |",
+            "|---|---|---:|---|---:|---|---|---|",
+        ])
+        all_s = list(dict.fromkeys(list(mp_assets.keys()) + list(od_assets.keys()) + list(cn_assets.keys())))
+        for sym in all_s:
+            m = mp_assets.get(sym) or {}
+            d = od_assets.get(sym) or {}
+            c = (cn_assets.get(sym) or {}).get("horizons") or {}
+            wp = f"{m['win_prob_pct']:.1f}%" if m.get("win_prob_pct") is not None else "FLAT"
+            fh = f"{m['filtered_hit_rate_pct']:.1f}%" if m.get("filtered_hit_rate_pct") is not None else "—"
+            h1 = c.get("1d") or {}
+            h5 = c.get("5d") or {}
+            fmt_p = quant_alpha_v2._fmt_px
+            c1_s = f"{fmt_p(h1['low'])}..{fmt_p(h1['high'])} ({h1.get('empirical_coverage_pct', '?')}%)" if h1 else "—"
+            c5_s = f"{fmt_p(h5['low'])}..{fmt_p(h5['high'])} ({h5.get('empirical_coverage_pct', '?')}%)" if h5 else "—"
+            di_s = f"{d.get('di', '?')} ({d.get('status', '?')})" if d else "—"
+            lines.append(
+                f"| `{sym}` | `{m.get('direction', '?')}` | {wp} | {m.get('baseline_hit_rate_pct', '?')}% / {fh} | "
+                f"{m.get('ece_pct', '?')}% | {di_s} | {c1_s} | {c5_s} |"
+            )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -761,9 +793,12 @@ def build_quant_intelligence(
     correlation = compute_cross_asset_correlation(root=root, window=60, data_dir=data_dir)
     stress = run_crash_stress_test(root=root, data_dir=data_dir)
     stops = simulate_paper_stop_comparison(root=root, data_dir=data_dir, atr_mult=2.0)
+    meta_prob = quant_alpha_v2.compute_walk_forward_meta_probability(root=root, data_dir=data_dir)
+    ood_di = quant_alpha_v2.compute_dissimilarity_index(root=root, data_dir=data_dir)
+    price_cones = quant_alpha_v2.compute_calibrated_price_cones(root=root, data_dir=data_dir)
 
     payload: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_utc": cur_now.isoformat(timespec="seconds"),
         "disclaimer": "PAPER / OBSERVATION ONLY — Phase C Kill Point Active",
         "blackout": blackout,
@@ -775,6 +810,9 @@ def build_quant_intelligence(
         "stress_test": {"events": stress.get("events", [])},
         "oos_equity_curve_10k": stress.get("oos_equity_curve_10k", {}),
         "stop_comparison": stops,
+        "meta_probability": meta_prob,
+        "ood_dissimilarity": ood_di,
+        "price_cones": price_cones,
     }
     if write_outputs:
         oj = root / "data" / "indicator_alerts" / "intelligence_latest.json"

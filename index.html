@@ -43,8 +43,8 @@ summary{cursor:pointer;font-weight:600}
 .hide{display:none}
 </style>
 <h1>ALINA Market Lab — 2026-12-09</h1>
-<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต 2026-12-09 13:18 UTC · ใช้งานแบบออฟไลน์และบนมือถือได้ทันที</div>
-<nav class='nav'><a class='pill' href='#sec-simple'>ภาษาคน/มิเตอร์</a><a class='pill' href='#sec-h1'>H1 (10 ตัว)</a><a class='pill' href='#sec-state'>ตลาด</a><a class='pill' href='#sec-ind'>20 Indicators</a><a class='pill' href='#sec-quant'>วิกฤต/Stop/Corr</a><a class='pill' href='#sec-audit'>Self-Audit</a><a class='pill' href='#sec-lb'>Leaderboard</a><a class='pill' href='#sec-famous'>Famous TV</a><a class='pill' href='#sec-radar'>Risk Radar</a><a class='pill' href='#sec-health'>Health</a></nav>
+<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต 2026-12-09 14:04 UTC · ใช้งานแบบออฟไลน์และบนมือถือได้ทันที</div>
+<nav class='nav'><a class='pill' href='#sec-simple'>ภาษาคน/มิเตอร์</a><a class='pill' href='#sec-h1'>H1 (10 ตัว)</a><a class='pill' href='#sec-state'>ตลาด</a><a class='pill' href='#sec-ind'>20 Indicators</a><a class='pill' href='#sec-quant'>วิกฤต/Stop/Corr</a><a class='pill' href='#sec-alpha2'>AI Quant v2</a><a class='pill' href='#sec-audit'>Self-Audit</a><a class='pill' href='#sec-lb'>Leaderboard</a><a class='pill' href='#sec-famous'>Famous TV</a><a class='pill' href='#sec-radar'>Risk Radar</a><a class='pill' href='#sec-health'>Health</a></nav>
 <h2 id='sec-simple'>ภาพรวมเข้าใจง่าย (ภาษาคน + ไฟจราจรตลาด)</h2>
 <div class='card'><div class='hero'>
 <div><svg viewBox='0 0 300 172' width='260' height='150' aria-label='Market Safety Gauge'><path d='M 40 140 A 110 110 0 0 1 105 39' fill='none' stroke='#2ecc71' stroke-width='18' stroke-linecap='round'/><path d='M 109 37 A 110 110 0 0 1 191 37' fill='none' stroke='#f59e0b' stroke-width='18' stroke-linecap='round'/><path d='M 195 39 A 110 110 0 0 1 260 140' fill='none' stroke='#ff5d5d' stroke-width='18' stroke-linecap='round'/><line x1='150' y1='140' x2='203.9' y2='70.5' stroke='#e8eef6' stroke-width='4' stroke-linecap='round'/><circle cx='150' cy='140' r='8' fill='#e8eef6' stroke='#ff5d5d' stroke-width='3'/><text x='150' y='112' text-anchor='middle' fill='#ff5d5d' font-size='26' font-weight='700'>71/100</text><text x='150' y='165' text-anchor='middle' fill='#ff5d5d' font-size='12' font-weight='700'>DANGER (แดง — ความเสี่ยงสูง)</text></svg></div>
@@ -188,6 +188,16 @@ summary{cursor:pointer;font-weight:600}
 <tr><td><b>EURUSD</b></td><td class='down'>-9.0%</td><td>-7.3%</td><td class='up'>+1.7%</td><td class='down'>-1.1%</td></tr>
 </table>
 </div>
+<h2 id='sec-alpha2'>AI Quant v2: โอกาสถูก % (Meta-Prob) · จับตลาดเพี้ยน (DI) · กรอบราคา 80%</h2><div class='card'>
+<div class='sub'>Walk-Forward Logistic Meta-Labeling (Purge Gap + Friction Costs) · FreqAI Dissimilarity Index · Split-Conformal Price Cones (ห้ามเห็นอนาคต)</div>
+<table><tr><th>Asset</th><th>Dir</th><th>Meta Win%</th><th>OOS Hit / ECE</th><th>DI Guard</th><th>1d Cone (80%)</th><th>5d Cone (80%)</th><th>5d Cov%</th></tr>
+<tr><td><b>SPY</b></td><td>BEAR</td><td class='warn'><b>47.6%</b></td><td class='sub'>Base 52.0% / Filt 50.0% · ECE 5.4%</td><td class='up'>0.34 (NORMAL)</td><td>712.18..734.43</td><td>702.78..751.41</td><td>79.1%</td></tr>
+<tr><td><b>BTC</b></td><td>BEAR</td><td class='up'><b>74.5%</b></td><td class='sub'>Base 51.2% / Filt 52.0% · ECE 5.3%</td><td class='warn'>1.075 (ELEVATED)</td><td>45,521..50,541</td><td>41,824..53,511</td><td>78.6%</td></tr>
+<tr><td><b>ETH</b></td><td>BEAR</td><td class='warn'><b>49.9%</b></td><td class='sub'>Base 51.6% / Filt 48.6% · ECE 5.6%</td><td class='up'>0.506 (NORMAL)</td><td>1,355..1,503</td><td>1,221..1,587</td><td>78.7%</td></tr>
+<tr><td><b>GOLD</b></td><td>BEAR</td><td class='warn'><b>49.7%</b></td><td class='sub'>Base 50.5% / Filt 52.2% · ECE 4.0%</td><td class='up'>0.158 (NORMAL)</td><td>3,713..3,875</td><td>3,569..3,982</td><td>79.6%</td></tr>
+<tr><td><b>EURUSD</b></td><td>BEAR</td><td class='warn'><b>39.5%</b></td><td class='sub'>Base 48.5% / Filt 45.5% · ECE 5.0%</td><td class='up'>0.512 (NORMAL)</td><td>1.0820..1.0908</td><td>1.0734..1.0946</td><td>78.9%</td></tr>
+</table>
+</div>
 <h2 id='sec-famous'>8 Famous Open-Source TV Indicators — 6-Gate Audit</h2><div class='card'>
 <div class='sub'>Anti-Repaint G2 Pass: 8/8 · N_eff: 3.59/8 · Ported strictly causally (No Heikin-Ashi cheat / No offset=-2 / No future k-NN labels)</div>
 <table><tr><th>#</th><th>Indicator</th><th>G2</th><th>LS Sh</th><th>LO Sh</th><th>WF%</th><th>DSR</th><th>H2H</th><th>Best</th></tr>
@@ -280,5 +290,5 @@ summary{cursor:pointer;font-weight:600}
 <div class="kv"><span class="k">Watcher Forward Journal</span><span class="v">90 entries (dups=0)</span></div>
 </div>
 <details><summary>สิ่งที่ไฟล์นี้ไม่บอก (อ่านก่อนใช้)</summary><div class='sub'>1) ไม่มีคำแนะนำซื้อขาย — 54 การทดลองในโปรเจกต์นี้พบ 0 edge ที่ผ่านเกณฑ์ 2) ตัวเลข base rate เป็นค่ากลางของการกระจายที่กว้าง อ่าน n_eff ก่อนเชื่อ 3) ข้อมูลหน่วงตามแหล่ง (VIX ปิดวัน, GEX รายวัน, ข่าว real-time) 4) ทั้งหมดมาจาก briefs/latest.json, packs/&lt;date&gt;.json, data/risk_radar/latest.json และ data/indicator_alerts/latest_snapshot.json</div></details>
-<div class='foot'>ALINA Market Lab · generated 2026-12-09T13:18Z · self-contained offline HTML (zero external network calls)</div>
+<div class='foot'>ALINA Market Lab · generated 2026-12-09T14:04Z · self-contained offline HTML (zero external network calls)</div>
 </html>

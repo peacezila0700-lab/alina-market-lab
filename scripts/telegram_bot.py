@@ -58,6 +58,7 @@ import ask  # noqa: E402
 import chart_renderer  # noqa: E402
 import hourly_pulse  # noqa: E402
 import pipeline_health  # noqa: E402
+import quant_alpha_v2  # noqa: E402
 import quant_intelligence  # noqa: E402
 import telegram_recap_vault  # noqa: E402
 from alina_indicator_harness.watcher import (  # noqa: E402
@@ -74,6 +75,10 @@ ICT_TZ = timezone(timedelta(hours=7))
 BOT_COMMANDS: list[dict[str, str]] = [
     {"command": "menu", "description": "เปิดแผงปุ่มกดคำสั่งลัดทั้งหมด"},
     {"command": "simple", "description": "สรุปภาษาคนเข้าใจง่าย + ไฟจราจรตลาด"},
+    {"command": "debate", "description": "AI ฝ่าย Bull vs Bear เถียงกัน + Judge (เช่น /debate BTC)"},
+    {"command": "prob", "description": "โอกาสถูกจริง % (Meta-Prob) + จับตลาดเพี้ยน DI"},
+    {"command": "ood", "description": "เช็กความผิดปกติตลาด FreqAI DI OOD Guard"},
+    {"command": "cone", "description": "ส่งกราฟกรอบราคา 80% Conformal Cone (เช่น /cone BTC)"},
     {"command": "chart", "description": "ส่งรูปกราฟแท่งเทียน PNG (เช่น /chart BTC)"},
     {"command": "gauge", "description": "ส่งรูปมิเตอร์ไฟจราจรความเสี่ยงตลาด PNG"},
     {"command": "equity", "description": "ส่งกราฟพอร์ตจำลอง 10,000 บาท PNG"},
@@ -114,7 +119,7 @@ MAIN_REPLY_KEYBOARD: dict[str, Any] = {
     ],
     "resize_keyboard": True,
     "is_persistent": True,
-    "input_field_placeholder": "แตะปุ่มด้านล่าง หรือพิมพ์ /chart BTC /simple /alert ...",
+    "input_field_placeholder": "แตะปุ่มด้านล่าง หรือพิมพ์ /debate BTC /prob /cone BTC /chart BTC ...",
 }
 
 BUTTON_TEXT_MAP: dict[str, str] = {
@@ -135,6 +140,9 @@ BUTTON_TEXT_MAP: dict[str, str] = {
     "🗂 รีแคปสัปดาห์": "/recap week",
     "📅 รีแคปเดือน": "/recap month",
     "🗄 ดึงไฟล์ .zip": "/get latest",
+    "⚔️ Bull vs Bear BTC": "/debate BTC",
+    "🎲 โอกาสถูก % + OOD": "/prob",
+    "📐 กรอบราคา BTC": "/cone BTC",
     "📋 เมนู": "/menu",
     "เมนู": "/menu",
 }
@@ -147,6 +155,11 @@ MAIN_INLINE_MENU: dict[str, Any] = {
         [
             {"text": "🧸 ภาษาคนเข้าใจง่าย", "callback_data": "cmd:/simple"},
             {"text": "🚦 รูปมิเตอร์เสี่ยง", "callback_data": "cmd:/gauge"},
+        ],
+        [
+            {"text": "⚔️ Bull vs Bear BTC", "callback_data": "cmd:/debate BTC"},
+            {"text": "🎲 โอกาสถูก % + OOD", "callback_data": "cmd:/prob"},
+            {"text": "📐 กรอบราคา BTC", "callback_data": "cmd:/cone BTC"},
         ],
         [
             {"text": "🕯️ กราฟ BTC", "callback_data": "cmd:/chart BTC"},
@@ -551,7 +564,48 @@ def _load_json_safe(path: Path) -> dict[str, Any]:
 
 
 def cmd_simple(root: Path = ROOT) -> str:
-    return chart_renderer.format_simple_thai_report(root=root)
+    txt = chart_renderer.format_simple_thai_report(root=root)
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    extras: list[str] = []
+    ood_blk = (intel.get("ood_dissimilarity") or {}).get("blocked_assets") or []
+    if ood_blk:
+        extras.append(f"⛔ OOD Guard เตือนตลาดเพี้ยน: {', '.join(ood_blk)} — อย่าเพิ่งเชื่อสัญญาณ")
+    mp_a = (intel.get("meta_probability") or {}).get("assets") or {}
+    best = [
+        (s, m.get("win_prob_pct"), m.get("direction"))
+        for s, m in mp_a.items()
+        if isinstance(m.get("win_prob_pct"), (int, float))
+    ]
+    if best:
+        top_s, top_p, top_d = max(best, key=lambda x: x[1])
+        extras.append(f"🎲 Meta-Prob สูงสุด: {top_s} [{top_d}] โอกาสถูก ~{top_p:.1f}% (เช็กทุกตัวพิมพ์ /prob หรือ /debate {top_s})")
+    if extras:
+        return txt + "\n" + "\n".join(extras)
+    return txt
+
+
+def cmd_prob(arg: str = "", root: Path = ROOT) -> str:
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    if not intel or not intel.get("meta_probability"):
+        return "ยังไม่มีข้อมูล Meta-Probability / OOD (รอ Daily Pipeline หรือรัน scripts/quant_intelligence.py)"
+    return quant_alpha_v2.format_telegram_prob_and_ood(intel, sym=arg)
+
+
+def cmd_ood(arg: str = "", root: Path = ROOT) -> str:
+    return cmd_prob(arg=arg, root=root)
+
+
+def cmd_cone(arg: str = "", root: Path = ROOT) -> str:
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    if not intel or not intel.get("price_cones"):
+        return "ยังไม่มีข้อมูล Calibrated Price Cones (รัน scripts/quant_intelligence.py)"
+    return quant_alpha_v2.format_telegram_cone(intel, sym=arg or "BTC")
+
+
+def cmd_debate(arg: str = "", provider: str = "none", root: Path = ROOT) -> str:
+    sym = (arg.strip().split()[0].upper() if arg.strip() else "BTC")
+    res = quant_alpha_v2.run_bull_bear_debate(symbol=sym, provider=provider, root=root)
+    return str(res["formatted_telegram"])
 
 
 def cmd_web() -> str:
@@ -886,13 +940,32 @@ def deliver_visual_photo(
             if df.empty:
                 return False
             hr = _load_json_safe(root / "data" / "indicator_alerts" / "hourly_snapshot.json")
+            intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+            cone_entry = ((intel.get("price_cones") or {}).get("assets") or {}).get(sym)
             hrow = (hr.get("symbols") or {}).get(sym) or {}
             levels = _load_symbol_levels(sym, root=root)
             out_png = chart_renderer.render_candlestick_png(
-                sym, df, td_path / f"chart_{sym}.png", levels=levels, flips=hrow.get("flips") or []
+                sym, df, td_path / f"chart_{sym}.png", levels=levels, flips=hrow.get("flips") or [], price_cone=cone_entry
             )
             chart_renderer.send_telegram_photo(
                 token, chat_id, out_png, caption=cmd_chart(sym, root=root), reply_markup=reply_markup
+            )
+            return True
+
+        if low_c.startswith("/cone"):
+            sym = (arg.split()[0].upper() if arg else "BTC")
+            df = _load_chart_ohlc(sym, root=root)
+            if df.empty:
+                return False
+            intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+            cone_entry = ((intel.get("price_cones") or {}).get("assets") or {}).get(sym)
+            meta_entry = ((intel.get("meta_probability") or {}).get("assets") or {}).get(sym)
+            ood_entry = ((intel.get("ood_dissimilarity") or {}).get("assets") or {}).get(sym)
+            out_png = chart_renderer.render_price_cone_png(
+                sym, df, cone_entry, meta_entry, ood_entry, td_path / f"cone_{sym}.png"
+            )
+            chart_renderer.send_telegram_photo(
+                token, chat_id, out_png, caption=cmd_cone(sym, root=root), reply_markup=reply_markup
             )
             return True
 
@@ -939,6 +1012,14 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
         return cmd_menu()
     if low.startswith("/simple") or low.startswith("/eli5"):
         return cmd_simple(root=root)
+    if low.startswith("/debate"):
+        return cmd_debate(arg, provider=provider, root=root)
+    if low.startswith("/prob"):
+        return cmd_prob(arg, root=root)
+    if low.startswith("/ood"):
+        return cmd_ood(arg, root=root)
+    if low.startswith("/cone"):
+        return cmd_cone(arg, root=root)
     if low.startswith("/web"):
         return cmd_web()
     if low.startswith("/chart"):
@@ -1116,7 +1197,7 @@ def poll_once(
             markup = MAIN_REPLY_KEYBOARD
 
         is_photo_cmd = any(
-            low_n.startswith(p) for p in ("/chart", "/gauge", "/lbchart", "/equity")
+            low_n.startswith(p) for p in ("/chart", "/cone", "/gauge", "/lbchart", "/equity")
         )
         photo_sent = False
         if is_photo_cmd:

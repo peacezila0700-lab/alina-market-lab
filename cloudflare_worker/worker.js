@@ -23,6 +23,9 @@ const BUTTON_MAP = {
   "🗂 รีแคปสัปดาห์": "/recap week",
   "📅 รีแคปเดือน": "/recap month",
   "🗄 ดึงไฟล์ .zip": "/get latest",
+  "⚔️ Bull vs Bear BTC": "/debate BTC",
+  "🎲 โอกาสถูก % + OOD": "/prob",
+  "📐 กรอบราคา BTC": "/cone BTC",
   "📋 เมนู": "/menu",
   "เมนู": "/menu",
 };
@@ -37,7 +40,7 @@ const MAIN_REPLY_KEYBOARD = {
   ],
   resize_keyboard: true,
   is_persistent: true,
-  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /chart BTC /simple ...",
+  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /debate BTC /prob /cone BTC ...",
 };
 
 const MAIN_INLINE_MENU = {
@@ -46,6 +49,11 @@ const MAIN_INLINE_MENU = {
     [
       { text: "🧸 ภาษาคนเข้าใจง่าย", callback_data: "cmd:/simple" },
       { text: "🚦 รูปมิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
+    ],
+    [
+      { text: "⚔️ Bull vs Bear BTC", callback_data: "cmd:/debate BTC" },
+      { text: "🎲 โอกาสถูก % + OOD", callback_data: "cmd:/prob" },
+      { text: "📐 กรอบราคา BTC", callback_data: "cmd:/cone BTC" },
     ],
     [
       { text: "🕯️ กราฟ BTC", callback_data: "cmd:/chart BTC" },
@@ -451,6 +459,65 @@ async function handleCommand(rawCmd, env = {}) {
     return { text: `🛡️ ขนาดไม้ ${sym} (งบ ${budget.toLocaleString()}฿, เสี่ยง ${riskPct}%):\n• Stop ±${stopPct.toFixed(2)}% | แนะนำไม่เกิน ${Math.round(rec).toLocaleString()} บาท` };
   }
 
+  if (low.startsWith("/prob") || low.startsWith("/ood")) {
+    const intel = await fetchJson("data/indicator_alerts/intelligence_latest.json");
+    const mp = intel?.meta_probability?.assets || {};
+    const od = intel?.ood_dissimilarity?.assets || {};
+    const symU = arg ? arg.split(/\s+/)[0].toUpperCase() : "";
+    const syms = symU && (mp[symU] || od[symU]) ? [symU] : Array.from(new Set([...Object.keys(mp), ...Object.keys(od)]));
+    if (!syms.length) return { text: "ยังไม่มีข้อมูล Meta-Prob / DI ใน intelligence_latest.json" };
+    const lines = ["🎲 โอกาสถูกจริง (Meta-Prob) + 🛡️ FreqAI DI OOD Guard:", "⚠️ Walk-Forward ไม่เห็นอนาคต (PAPER ONLY)", ""];
+    for (const s of syms) {
+      const m = mp[s] || {}, d = od[s] || {};
+      const wp = m.win_prob_pct != null ? `${Number(m.win_prob_pct).toFixed(1)}%` : "FLAT";
+      const ic = d.status === "OUTLIER_BLOCK" ? "⛔" : d.status === "ELEVATED" ? "🟡" : "🟢";
+      lines.push(`• ${s} [${m.direction || "?"}]: โอกาสถูก ${wp} (OOS ${m.baseline_hit_rate_pct ?? "?"}%, ECE ${m.ece_pct ?? "?"}%) | ${ic} DI=${d.di ?? "?"} (${d.status || "NORMAL"})`);
+    }
+    return { text: lines.join("\n") };
+  }
+
+  if (low.startsWith("/cone")) {
+    const sym = (arg.split(/\s+/)[0] || "BTC").toUpperCase();
+    const [cache, intel] = await Promise.all([
+      fetchJson("data/indicator_alerts/hourly_bars_cache.json"),
+      fetchJson("data/indicator_alerts/intelligence_latest.json"),
+    ]);
+    const ce = intel?.price_cones?.assets?.[sym];
+    if (!ce?.horizons) return { text: `ยังไม่มีข้อมูลกรอบราคาคาดการณ์สำหรับ ${sym} (ลอง BTC, ETH, SPY, GOLD, EURUSD)` };
+    const h1 = ce.horizons["1d"], h5 = ce.horizons["5d"];
+    const bars = (cache?.symbols?.[sym] || []).slice(-30);
+    const baseC = bars.length ? bars.map((b) => Number(b.c)) : [Number(ce.close || 100)];
+    const lastPx = Number(ce.close || baseC[baseC.length - 1]);
+    const labels = (bars.length ? bars.map((b) => String(b.t || "").slice(5, 16).replace("T", " ")) : ["Now"]).concat(["+1d Cone", "+5d Cone"]);
+    const nulls = new Array(Math.max(0, baseC.length - 1)).fill(null);
+    const cfg = {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: `${sym} Close`, data: baseC.concat([null, null]), borderColor: "#4cc9f0", borderWidth: 2.5, pointRadius: 0, fill: false },
+          { label: "80% High", data: nulls.concat([lastPx, h1?.high ?? lastPx, h5?.high ?? lastPx]), borderColor: "#2ecc71", backgroundColor: "rgba(46,204,113,0.12)", borderWidth: 2, pointRadius: 3, fill: "+2" },
+          { label: "Median", data: nulls.concat([lastPx, h1?.mid ?? lastPx, h5?.mid ?? lastPx]), borderColor: "#a78bfa", borderWidth: 2, borderDash: [4, 4], pointRadius: 3, fill: false },
+          { label: "80% Low", data: nulls.concat([lastPx, h1?.low ?? lastPx, h5?.low ?? lastPx]), borderColor: "#f59e0b", borderWidth: 2, pointRadius: 3, fill: false },
+        ],
+      },
+      options: {
+        title: { display: true, text: `ALINA ${sym} 80% CONFORMAL FORECAST CONE`, fontColor: "#e8eef6", fontSize: 15 },
+        legend: { labels: { fontColor: "#e8eef6" } },
+        scales: { xAxes: [{ ticks: { fontColor: "#8fa2b8", maxTicksLimit: 7 }, gridLines: { color: "#1f2a38" } }], yAxes: [{ position: "right", ticks: { fontColor: "#8fa2b8" }, gridLines: { color: "#1f2a38" } }] },
+      },
+    };
+    const cap = [`📐 กรอบราคาคาดการณ์ 80% Conformal Cone — ${sym} @ ${fmtPx(lastPx)}`];
+    if (h1) cap.push(`• อีก 1d: ${fmtPx(h1.low)} .. ${fmtPx(h1.high)} (กลาง ${fmtPx(h1.mid)}, คุมจริง ${h1.empirical_coverage_pct ?? "?"}%)`);
+    if (h5) cap.push(`• อีก 5d: ${fmtPx(h5.low)} .. ${fmtPx(h5.high)} (กลาง ${fmtPx(h5.mid)}, คุมจริง ${h5.empirical_coverage_pct ?? "?"}%)`);
+    return { text: cap.join("\n"), photoUrl: quickChartUrl(cfg, 960, 520) };
+  }
+
+  if (low.startsWith("/debate")) {
+    const sym = (arg.split(/\s+/)[0] || "BTC").toUpperCase();
+    return { text: await runDebateWorker(sym, env?.GEMINI_API_KEY || "") };
+  }
+
   if (low.startsWith("/recap") || low.startsWith("/archive")) {
     const idx = await fetchJson("data/recaps/telegram_archive_index.json");
     const entries = idx?.entries || [];
@@ -466,7 +533,77 @@ async function handleCommand(rawCmd, env = {}) {
     if (aiText) return { text: aiText };
   }
 
-  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /simple /chart BTC /gauge /equity /hourly /menu /web หรือเปิด ${WEB_URL}` };
+  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /debate BTC /prob /cone BTC /simple /chart BTC /gauge /hourly /menu /web` };
+}
+
+async function callGeminiPromptWorker(sysPrompt, userPrompt, apiKey) {
+  const body = JSON.stringify({
+    system_instruction: { parts: [{ text: sysPrompt }] },
+    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+    generationConfig: { temperature: 0.2 },
+  });
+  for (const mdl of ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": apiKey },
+        body,
+      });
+      if (r.status === 429 || r.status === 503) continue;
+      if (!r.ok) return { ok: false, error: `HTTP ${r.status}`, text: "" };
+      const data = await r.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const txt = parts.map((p) => p.text || "").filter(Boolean).join("\n").trim();
+      if (txt) return { ok: true, text: txt };
+    } catch {}
+  }
+  return { ok: false, error: "503/429 unavailable", text: "" };
+}
+
+async function runDebateWorker(sym, apiKey) {
+  const [intel, dl, hr] = await Promise.all([
+    fetchJson("data/indicator_alerts/intelligence_latest.json"),
+    fetchJson("data/indicator_alerts/latest_snapshot.json"),
+    fetchJson("data/indicator_alerts/hourly_snapshot.json"),
+  ]);
+  const dr = dl?.scan_by_symbol?.[sym] || {};
+  const hrRow = hr?.symbols?.[sym] || {};
+  const gr = intel?.confidence_grades?.[sym] || {};
+  const meta = intel?.meta_probability?.assets?.[sym] || {};
+  const od = intel?.ood_dissimilarity?.assets?.[sym] || {};
+  const h1 = intel?.price_cones?.assets?.[sym]?.horizons?.["1d"] || {};
+  const h5 = intel?.price_cones?.assets?.[sym]?.horizons?.["5d"] || {};
+  const blk = intel?.blackout || {};
+  const bias = gr.direction || hrRow.bias || dr.consensus_label || "MIXED";
+  const px = hrRow.close ?? dr.close ?? "?";
+  const oodSt = od.status || "NORMAL";
+  const blkSt = blk.status || "CLEAR";
+  let gate = "🟢 PASS (ผ่านเกณฑ์ความเสี่ยงเบื้องต้น)";
+  if (oodSt === "OUTLIER_BLOCK" || blkSt === "RED_BLACKOUT_24H") gate = "🔴 BLOCK (เบรกก่อน — ตลาดผิดปกติ/ข่าวใหญ่ 24 ชม.)";
+  else if (oodSt === "ELEVATED" || blkSt.startsWith("YELLOW") || (meta.win_prob_pct != null && meta.win_prob_pct < 55) || ["MIXED", "FLAT", "NEUTRAL"].includes(bias)) {
+    gate = "🟡 CAUTION (ระวัง/ลดขนาดไม้)";
+  }
+  const pkt = [
+    `Symbol: ${sym} @ ${px} | Bias: ${bias} (${hrRow.net_vote_pct ?? dr.net_vote_pct ?? "?"}%) | Grade: ${gr.grade || "?"} (${gr.score || "?"})`,
+    `Meta WinProb (5d): ${meta.win_prob_pct ?? "FLAT"}% (OOS Base=${meta.baseline_hit_rate_pct ?? "?"}%, ECE=${meta.ece_pct ?? "?"}%)`,
+    `FreqAI DI: ${od.di ?? "?"} (${oodSt}) | Blackout: ${blkSt} (${blk.headline_event || "None"})`,
+    h1.low ? `1d Cone: ${h1.low}..${h1.high} | 5d Cone: ${h5.low ?? "?"}..${h5.high ?? "?"}` : "",
+    `Hard Gate: ${gate}`,
+  ].filter(Boolean).join("\n");
+  const sys = "You are ALINA Market Lab quant debate agent. Reply concisely in Thai using ONLY numbers in the packet. Never fabricate prices or give financial advice.";
+  if (apiKey) {
+    const rBull = await callGeminiPromptWorker(sys, `${pkt}\n\nหน้าที่ Bull Researcher: สรุปจุดแข็ง/โอกาสขึ้น 3 ข้อสั้นๆ ภาษาไทย`, apiKey);
+    if (rBull.ok) {
+      const rBear = await callGeminiPromptWorker(sys, `${pkt}\n\nBull:\n${rBull.text}\n\nหน้าที่ Bear Researcher: จับผิดความเสี่ยง 3 ข้อสั้นๆ ภาษาไทย`, apiKey);
+      if (rBear.ok) {
+        const rJudge = await callGeminiPromptWorker(sys, `${pkt}\n\nBull:\n${rBull.text}\n\nBear:\n${rBear.text}\n\nหน้าที่ Risk Judge: ตัดสินสอดคล้องกับ ${gate} พร้อมจุดเสียทรงและสรุปสำหรับมือใหม่ 3 บรรทัด`, apiKey);
+        if (rJudge.ok) {
+          return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🤖 Gemini 3-Agent AI Debate | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n${rBull.text}\n\n🐻 ฝ่าย Bear:\n${rBear.text}\n\n⚖️ Risk Judge:\n${rJudge.text}\n\n⚠️ PAPER / OBSERVATION ONLY`;
+        }
+      }
+    }
+  }
+  return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🧮 Deterministic Quant Debate (฿0) | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n• ทิศทางรวม ${bias} (Grade ${gr.grade || "?"} ${gr.score || "?"}/100)\n• Meta WinProb: ${meta.win_prob_pct ?? "FLAT"}% (OOS ${meta.baseline_hit_rate_pct ?? "?"}%)\n\n🐻 ฝ่าย Bear:\n• FreqAI DI: ${od.di ?? "?"} [${oodSt}] | Blackout: ${blkSt}\n• กรอบล่าง 5d: ${h5.low ? fmtPx(h5.low) : "?"}\n\n⚖️ Risk Judge:\n• ${gate}\n• PAPER / OBSERVATION ONLY`;
 }
 
 async function callGeminiWorker(question, apiKey) {
@@ -484,27 +621,8 @@ async function callGeminiWorker(question, apiKey) {
     "H1: " + Object.entries(hr?.symbols || {}).map(([s, r]) => `${s}@${r.close}(${r.bias})`).join(", "),
   ].join("\n");
   const sysPrompt = "You are ALINA Market Lab analyst. Reply concisely in Thai. Quote ONLY provided numbers. Never fabricate prices or give buy/sell financial advice.";
-  const body = JSON.stringify({
-    system_instruction: { parts: [{ text: sysPrompt }] },
-    contents: [{ role: "user", parts: [{ text: `${ctx}\n\nQuestion: ${question}` }] }],
-    generationConfig: { temperature: 0.2 },
-  });
-  for (const mdl of ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-goog-api-key": apiKey },
-        body,
-      });
-      if (r.status === 429 || r.status === 503) continue;
-      if (!r.ok) return `⚠️ Gemini AI ชั่วคราว (HTTP ${r.status}) — กดปุ่มด้านล่างใช้งานฟรีได้ทันที`;
-      const data = await r.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      const txt = parts.map((p) => p.text || "").filter(Boolean).join("\n");
-      if (txt) return txt;
-    } catch {}
-  }
-  return "⚠️ Gemini AI กำลังมีผู้ใช้งานหนาแน่นชั่วคราว — ลองใหม่อีกครั้ง หรือกดปุ่มด้านล่างใช้งานได้ทันที";
+  const res = await callGeminiPromptWorker(sysPrompt, `${ctx}\n\nQuestion: ${question}`, apiKey);
+  return res.ok ? res.text : `⚠️ Gemini AI กำลังมีผู้ใช้งานหนาแน่นชั่วคราว (${res.error}) — ลองใหม่อีกครั้ง หรือกดปุ่มด้านล่างใช้งานได้ทันที`;
 }
 
 export default {
