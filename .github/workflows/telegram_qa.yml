@@ -2,9 +2,19 @@ name: ALINA Telegram Q&A Poller
 
 on:
   workflow_dispatch:
+    inputs:
+      setup_menu:
+        description: "Register native Telegram Menu + push Thai button keypad & inline panel"
+        type: boolean
+        required: false
+        default: false
   schedule:
-    # Poll every 30 minutes (runs in 0-AI-key command mode when GEMINI/GROQ secrets are unset)
-    - cron: "*/30 * * * *"
+    # Poll every 5 minutes for fast button/command replies (0-AI-key mode when keys are unset)
+    - cron: "*/5 * * * *"
+
+concurrency:
+  group: alina-telegram-qa
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -18,7 +28,13 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install --no-cache-dir pandas numpy
-      - name: Process pending Telegram messages
+      - name: Setup Telegram Menu & Button Keypad (when requested)
+        if: ${{ inputs.setup_menu }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/telegram_bot.py --setup-menu
+      - name: Process pending Telegram messages & button clicks
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -43,5 +59,6 @@ jobs:
           git add data/collect/telegram_offset.json data/recaps/telegram_archive_index.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: telegram offset + archive index [skip ci]"
+            git pull --rebase --autostash origin main || true
             git push
           fi

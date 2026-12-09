@@ -40,6 +40,7 @@ jobs:
           git add reports/INDICATOR_LEADERBOARD.md data/indicator_alerts/historical_leaderboard.json data/indicator_alerts/famous_tv_benchmark.json reports/FAMOUS_TV_INDICATORS_AUDIT.md dashboard/alina_today.html data/collect/pipeline_health.json data/recaps/
           if ! git diff --cached --quiet; then
             git commit -m "auto: weekly indicator benchmark + recap archive [skip ci]"
+            git pull --rebase --autostash origin main || true
             git push
           fi
       - name: Optional Google Drive FULL archive backup (when RCLONE_CONF_B64 is set)

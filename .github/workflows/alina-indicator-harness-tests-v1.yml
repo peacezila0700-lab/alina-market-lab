@@ -22,10 +22,12 @@ on:
       - "scripts/notify_telegram.py"
       - "scripts/telegram_bot.py"
       - "scripts/telegram_recap_vault.py"
+      - "scripts/hourly_pulse.py"
       - "tests/test_indicator_harness.py"
       - "tests/test_indicator_alerts.py"
       - "tests/test_pipeline_fixes.py"
       - "tests/test_recap_and_famous_tv.py"
+      - "tests/test_hourly_and_telegram_menu.py"
 
 permissions:
   contents: read
@@ -42,4 +44,4 @@ jobs:
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pytest
       - name: Run indicator harness, pipeline & recap tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py

@@ -677,8 +677,18 @@ def send_recap_to_telegram(
     """Push Thai recap summary + zip snapshot archive to Telegram and return saved `file_id` metadata."""
     msg = format_telegram_recap(recap)
     msg_id = None
-    for chunk in _split_chunks(msg, limit=3900):
-        res = _tg_json_call(token, "sendMessage", {"chat_id": chat_id, "text": chunk})
+    quick_markup: dict[str, Any] | None = None
+    try:
+        from scripts.telegram_bot import QUICK_FOLLOWUP_INLINE  # noqa: E402
+        quick_markup = QUICK_FOLLOWUP_INLINE
+    except Exception:                                            # noqa: BLE001
+        quick_markup = None
+    chunks = _split_chunks(msg, limit=3900)
+    for idx, chunk in enumerate(chunks):
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": chunk}
+        if quick_markup is not None and idx == len(chunks) - 1:
+            payload["reply_markup"] = quick_markup
+        res = _tg_json_call(token, "sendMessage", payload)
         if msg_id is None:
             msg_id = (res.get("result") or {}).get("message_id")
 

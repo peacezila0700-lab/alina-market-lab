@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-09T10:37:28+00:00",
+  "generated_th": "2026-12-09 17:37 น.",
+  "disclaimer": "PAPER / OBSERVATION ONLY — Closed H1 Bars Only",
+  "quiet_night": false,
+  "updated_symbols": [
+    "SPY",
+    "BTC",
+    "ETH",
+    "EURUSD",
+    "GOLD"
+  ],
+  "warnings": [],
+  "symbols": {
+    "SPY": {
+      "symbol": "SPY",
+      "closed_bar_utc": "2026-12-08T21:00:00+00:00",
+      "closed_bar_th": "09/12 04:00 น.",
+      "bar_age_hours": 13.6,
+      "market_active": false,
+      "n_closed_bars": 418,
+      "close": 724.359985,
+      "prev_close": 724.349976,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": -1.82,
+      "live_price": 724.36,
+      "long_count": 7,
+      "short_count": 8,
+      "flat_count": 5,
+      "net_vote_pct": -5.0,
+      "bias": "MIXED",
+      "family_votes": {
+        "trend": {
+          "long": 3,
+          "short": 6,
+          "flat": 2
+        },
+        "momentum": {
+          "long": 2,
+          "short": 2,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 2,
+          "short": 0,
+          "flat": 3
+        }
+      },
+      "flips": [],
+      "famous_long": 3,
+      "famous_short": 4,
+      "famous_flat": 1,
+      "famous_net_vote_pct": -12.5,
+      "famous_bias": "MIXED",
+      "famous_flips": [
+        {
+          "indicator": "lorentzian_knn",
+          "prev": 1,
+          "signal": -1
+        },
+        {
+          "indicator": "qqe_mod",
+          "prev": 0,
+          "signal": 1
+        }
+      ]
+    },
+    "BTC": {
+      "symbol": "BTC",
+      "closed_bar_utc": "2026-12-09T09:00:00+00:00",
+      "closed_bar_th": "09/12 16:00 น.",
+      "bar_age_hours": 1.6,
+      "market_active": true,
+      "n_closed_bars": 1426,
+      "close": 48144.480469,
+      "prev_close": 48511.441406,
+      "ret_1h_pct": -0.76,
+      "ret_24h_pct": 1.34,
+      "live_price": 48795.14,
+      "long_count": 13,
+      "short_count": 3,
+      "flat_count": 4,
+      "net_vote_pct": 50.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 9,
+          "short": 0,
+          "flat": 2
+        },
+        "momentum": {
+          "long": 4,
+          "short": 0,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 0,
+          "short": 3,
+          "flat": 2
+        }
+      },
+      "flips": [
+        {
+          "indicator": "williams_r",
+          "prev": 1,
+          "signal": -1
+        }
+      ],
+      "famous_long": 6,
+      "famous_short": 1,
+      "famous_flat": 1,
+      "famous_net_vote_pct": 62.5,
+      "famous_bias": "BULL",
+      "famous_flips": [
+        {
+          "indicator": "lorentzian_knn",
+          "prev": 1,
+          "signal": -1
+        }
+      ]
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "closed_bar_utc": "2026-12-09T09:00:00+00:00",
+      "closed_bar_th": "09/12 16:00 น.",
+      "bar_age_hours": 1.6,
+      "market_active": true,
+      "n_closed_bars": 1426,
+      "close": 1435.410034,
+      "prev_close": 1443.599976,
+      "ret_1h_pct": -0.57,
+      "ret_24h_pct": -0.52,
+      "live_price": 1447.9,
+      "long_count": 8,
+      "short_count": 7,
+      "flat_count": 5,
+      "net_vote_pct": 5.0,
+      "bias": "MIXED",
+      "family_votes": {
+        "trend": {
+          "long": 4,
+          "short": 5,
+          "flat": 2
+        },
+        "momentum": {
+          "long": 3,
+          "short": 0,
+          "flat": 1
+        },
+        "mean_reversion": {
+          "long": 1,
+          "short": 2,
+          "flat": 2
+        }
+      },
+      "flips": [
+        {
+          "indicator": "ichimoku",
+          "prev": 0,
+          "signal": -1
+        },
+        {
+          "indicator": "stoch_cross",
+          "prev": 0,
+          "signal": -1
+        },
+        {
+          "indicator": "williams_r",
+          "prev": 1,
+          "signal": -1
+        }
+      ],
+      "famous_long": 4,
+      "famous_short": 3,
+      "famous_flat": 1,
+      "famous_net_vote_pct": 12.5,
+      "famous_bias": "MIXED",
+      "famous_flips": []
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "closed_bar_utc": "2026-12-09T09:00:00+00:00",
+      "closed_bar_th": "09/12 16:00 น.",
+      "bar_age_hours": 1.6,
+      "market_active": true,
+      "n_closed_bars": 1413,
+      "close": 1.087075,
+      "prev_close": 1.086838,
+      "ret_1h_pct": 0.02,
+      "ret_24h_pct": 0.17,
+      "live_price": 1.087,
+      "long_count": 11,
+      "short_count": 3,
+      "flat_count": 6,
+      "net_vote_pct": 40.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 7,
+          "short": 2,
+          "flat": 2
+        },
+        "momentum": {
+          "long": 3,
+          "short": 1,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 1,
+          "short": 0,
+          "flat": 4
+        }
+      },
+      "flips": [
+        {
+          "indicator": "hma_slope",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "heikin_ashi",
+          "prev": -1,
+          "signal": 1
+        }
+      ],
+      "famous_long": 5,
+      "famous_short": 1,
+      "famous_flat": 2,
+      "famous_net_vote_pct": 50.0,
+      "famous_bias": "BULL",
+      "famous_flips": [
+        {
+          "indicator": "wavetrend_lazybear",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "ssl_channel",
+          "prev": -1,
+          "signal": 1
+        }
+      ]
+    },
+    "GOLD": {
+      "symbol": "GOLD",
+      "closed_bar_utc": "2026-12-09T09:00:00+00:00",
+      "closed_bar_th": "09/12 16:00 น.",
+      "bar_age_hours": 1.6,
+      "market_active": true,
+      "n_closed_bars": 1124,
+      "close": 3806.699951,
+      "prev_close": 3800.300049,
+      "ret_1h_pct": 0.17,
+      "ret_24h_pct": 0.18,
+      "live_price": 3802.1,
+      "long_count": 10,
+      "short_count": 2,
+      "flat_count": 8,
+      "net_vote_pct": 40.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 6,
+          "short": 2,
+          "flat": 3
+        },
+        "momentum": {
+          "long": 3,
+          "short": 0,
+          "flat": 1
+        },
+        "mean_reversion": {
+          "long": 1,
+          "short": 0,
+          "flat": 4
+        }
+      },
+      "flips": [
+        {
+          "indicator": "ema_ribbon",
+          "prev": 0,
+          "signal": 1
+        },
+        {
+          "indicator": "heikin_ashi",
+          "prev": -1,
+          "signal": 1
+        }
+      ],
+      "famous_long": 7,
+      "famous_short": 0,
+      "famous_flat": 1,
+      "famous_net_vote_pct": 87.5,
+      "famous_bias": "BULL",
+      "famous_flips": []
+    }
+  }
+}

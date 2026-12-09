@@ -110,10 +110,14 @@ def _split_chunks(text: str, limit: int = 3900) -> list[str]:
     return chunks
 
 
-def send_text(token: str, chat_id: str, text: str) -> None:
+def send_text(token: str, chat_id: str, text: str, reply_markup: dict | None = None) -> None:
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    for chunk in _split_chunks(text, limit=3900):
-        data = json.dumps({"chat_id": chat_id, "text": chunk}).encode()
+    chunks = _split_chunks(text, limit=3900)
+    for idx, chunk in enumerate(chunks):
+        payload: dict[str, object] = {"chat_id": chat_id, "text": chunk}
+        if reply_markup is not None and idx == len(chunks) - 1:
+            payload["reply_markup"] = reply_markup
+        data = json.dumps(payload).encode()
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             print("sendMessage:", r.status)
@@ -173,7 +177,13 @@ def main() -> None:
     if not token or not chat_id:
         print("Telegram secrets not configured — skipping push cleanly.")
         return
-    send_text(token, chat_id, msg)
+    quick_markup = None
+    try:
+        from scripts.telegram_bot import QUICK_FOLLOWUP_INLINE  # noqa: E402
+        quick_markup = QUICK_FOLLOWUP_INLINE
+    except Exception:                                            # noqa: BLE001
+        quick_markup = None
+    send_text(token, chat_id, msg, reply_markup=quick_markup)
     if dash.exists():
         send_document(token, chat_id, dash, caption="ALINA offline mobile dashboard")
 

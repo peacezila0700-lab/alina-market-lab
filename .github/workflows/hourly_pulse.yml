@@ -1,0 +1,52 @@
+name: ALINA Hourly H1 Pulse & Telegram Update
+
+on:
+  schedule:
+    # Run hourly at :05 UTC (:05 past every hour Bangkok time) on strictly closed H1 bars
+    - cron: "5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_send:
+        description: "Send Telegram pulse even if closed H1 bar timestamp did not advance"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: alina-hourly-pulse
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  hourly-h1-pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install --no-cache-dir pandas numpy
+      - name: Run Hourly Closed-H1 Pulse & Push Telegram (Quiet Overnight 23:00-06:59 ICT)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_send }}" = "true" ]; then
+            python3 scripts/hourly_pulse.py --send --quiet-night --force-send
+          else
+            python3 scripts/hourly_pulse.py --send --quiet-night --if-new-bar
+          fi
+      - name: Commit hourly H1 snapshot
+        run: |
+          git config user.name "ALINA Bot"
+          git config user.email "alina.lab.contact@gmail.com"
+          git add data/indicator_alerts/hourly_snapshot.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: hourly H1 pulse snapshot [skip ci]"
+            git pull --rebase --autostash origin main || true
+            git push
+          fi

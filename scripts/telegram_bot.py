@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-scripts/telegram_bot.py — Two-way Telegram command & AI analyst bridge for phone-only control.
+scripts/telegram_bot.py — Two-way Telegram command, clickable button menu & Hourly H1 control.
 
 Commands handled locally (0 AI API key required, 100% deterministic from repo files):
+  /menu            Interactive clickable inline button panel (1-tap commands + 5 assets)
+  /hourly          Latest closed-bar H1 update (20 Built-in + 8 Famous TV across 5 assets)
   /help            List available commands
   /status          Market regime (VIX, slope_3m, VVIX, DIX, GEX), active flags, experiment tally
   /risk            Daily Risk Radar summary (Freshness SLA + Macro + Crypto + Warnings)
@@ -35,6 +37,7 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -43,6 +46,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import ask  # noqa: E402
+import hourly_pulse  # noqa: E402
 import pipeline_health  # noqa: E402
 import telegram_recap_vault  # noqa: E402
 from alina_indicator_harness.watcher import (  # noqa: E402
@@ -54,6 +58,109 @@ from alina_indicator_harness.watcher import (  # noqa: E402
 )
 
 OFFSET_FILE = ROOT / "data" / "collect" / "telegram_offset.json"
+
+BOT_COMMANDS: list[dict[str, str]] = [
+    {"command": "menu", "description": "เปิดแผงปุ่มกดคำสั่งลัดทั้งหมด"},
+    {"command": "hourly", "description": "สรุปรายชั่วโมง H1 (เฉพาะแท่งปิดแล้ว)"},
+    {"command": "status", "description": "สภาวะตลาดวันนี้ VIX/DIX/GEX"},
+    {"command": "consensus", "description": "ผลโหวต 3 สาย 20 อินดิเคเตอร์"},
+    {"command": "ind", "description": "ดูสัญญาณรายตัว (เช่น /ind BTC)"},
+    {"command": "famous", "description": "8 อินดิเคเตอร์ TV ดัง เทียบ 20 ตัว"},
+    {"command": "paper", "description": "พอร์ตจำลอง Position-to-Flip"},
+    {"command": "scorecard", "description": "ผลตรวจความแม่นยำ 1d / 5d / 21d"},
+    {"command": "lb", "description": "อันดับ Historical 20 อินดิเคเตอร์"},
+    {"command": "recap", "description": "สรุปรีแคปสัปดาห์/เดือน"},
+    {"command": "archive", "description": "ดูคลังไฟล์สำรอง Telegram Vault"},
+    {"command": "get", "description": "ดึงไฟล์ .zip สำรองล่าสุดคืนในแชต"},
+    {"command": "risk", "description": "ตรวจ Daily Risk Radar"},
+    {"command": "health", "description": "ตรวจสุขภาพระบบและข้อมูล"},
+    {"command": "levels", "description": "แนวรับ-ต้านวัดจากสถิติ (เช่น /levels SPY)"},
+]
+
+MAIN_REPLY_KEYBOARD: dict[str, Any] = {
+    "keyboard": [
+        ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
+        ["📈 สัญญาณวันนี้", "🌟 8 ตัว TV ดัง", "💼 พอร์ตจำลอง"],
+        ["🎯 ผลแม่นยำ", "🏆 อันดับ 20 ตัว", "🛡️ Risk Radar"],
+        ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
+    ],
+    "resize_keyboard": True,
+    "is_persistent": True,
+    "input_field_placeholder": "แตะปุ่มด้านล่าง หรือพิมพ์คำสั่ง...",
+}
+
+BUTTON_TEXT_MAP: dict[str, str] = {
+    "⏱️ อัปเดต H1": "/hourly",
+    "📊 สภาวะตลาด": "/status",
+    "🧭 โหวต 20 ตัว": "/consensus",
+    "📈 สัญญาณวันนี้": "/ind",
+    "🌟 8 ตัว TV ดัง": "/famous",
+    "💼 พอร์ตจำลอง": "/paper",
+    "🎯 ผลแม่นยำ": "/scorecard",
+    "🏆 อันดับ 20 ตัว": "/lb",
+    "🛡️ Risk Radar": "/risk",
+    "🗂 รีแคปสัปดาห์": "/recap week",
+    "📅 รีแคปเดือน": "/recap month",
+    "🗄 ดึงไฟล์ .zip": "/get latest",
+    "📋 เมนู": "/menu",
+    "เมนู": "/menu",
+}
+
+MAIN_INLINE_MENU: dict[str, Any] = {
+    "inline_keyboard": [
+        [
+            {"text": "⏱️ เช็ก H1 ล่าสุด", "callback_data": "cmd:/hourly"},
+            {"text": "🧭 โหวต 20 ตัว", "callback_data": "cmd:/consensus"},
+        ],
+        [
+            {"text": "SPY", "callback_data": "cmd:/ind SPY"},
+            {"text": "BTC", "callback_data": "cmd:/ind BTC"},
+            {"text": "ETH", "callback_data": "cmd:/ind ETH"},
+            {"text": "EURUSD", "callback_data": "cmd:/ind EURUSD"},
+            {"text": "GOLD", "callback_data": "cmd:/ind GOLD"},
+        ],
+        [
+            {"text": "🌟 8 ตัว TV ดัง", "callback_data": "cmd:/famous"},
+            {"text": "💼 พอร์ตจำลอง", "callback_data": "cmd:/paper"},
+            {"text": "🎯 ผลแม่นยำ", "callback_data": "cmd:/scorecard"},
+        ],
+        [
+            {"text": "🗂 รีแคปสัปดาห์", "callback_data": "cmd:/recap week"},
+            {"text": "📅 รีแคปเดือน", "callback_data": "cmd:/recap month"},
+        ],
+        [
+            {"text": "🗄 คลัง Archive", "callback_data": "cmd:/archive"},
+            {"text": "📦 โหลด .zip ล่าสุด", "callback_data": "cmd:/get latest"},
+        ],
+        [
+            {"text": "🛡️ Risk Radar", "callback_data": "cmd:/risk"},
+            {"text": "💚 เช็กระบบ", "callback_data": "cmd:/health"},
+        ],
+    ]
+}
+
+QUICK_FOLLOWUP_INLINE: dict[str, Any] = {
+    "inline_keyboard": [
+        [
+            {"text": "⏱️ H1 ล่าสุด", "callback_data": "cmd:/hourly"},
+            {"text": "🧭 โหวต 20 ตัว", "callback_data": "cmd:/consensus"},
+            {"text": "🌟 8 ตัว TV", "callback_data": "cmd:/famous"},
+        ],
+        [
+            {"text": "💼 พอร์ตจำลอง", "callback_data": "cmd:/paper"},
+            {"text": "📦 โหลด .zip", "callback_data": "cmd:/get latest"},
+            {"text": "📋 เมนูทั้งหมด", "callback_data": "cmd:/menu"},
+        ],
+    ]
+}
+
+
+def normalize_command(text: str) -> str:
+    """Translate Thai button labels (and whitespace) into canonical slash commands."""
+    t = text.strip()
+    if t.startswith("cmd:"):
+        t = t[4:].strip()
+    return BUTTON_TEXT_MAP.get(t, t)
 
 
 def _cfg(env_name: str, file_name: str) -> str:
@@ -83,9 +190,27 @@ def _split_chunks(text: str, limit: int = 3900) -> list[str]:
     return chunks
 
 
+def cmd_menu() -> str:
+    return (
+        "📋 แผงปุ่มกดลัด ALINA Market Lab (0 บาท — ไม่ต้องใช้ AI Key)\n"
+        "• แตะปุ่มด้านล่างข้อความนี้เพื่อดูรายชั่วโมง / รายตัว 5 สินทรัพย์ได้เลย\n"
+        "• แผงปุ่มคีย์บอร์ดด้านล่างจอจะค้างไว้ให้กดซ้ำได้ตลอดเวลา (รอบตอบอัตโนมัติ ~5 นาที)"
+    )
+
+
+def cmd_hourly(root: Path = ROOT) -> str:
+    hp_path = root / "data" / "indicator_alerts" / "hourly_snapshot.json"
+    if not hp_path.exists():
+        return "ยังไม่มีไฟล์ hourly_snapshot.json (รอ Workflow รายชั่วโมงรันรอบแรก หรือรัน scripts/hourly_pulse.py)"
+    snap = json.loads(hp_path.read_text(encoding="utf-8"))
+    return hourly_pulse.format_telegram_hourly(snap)
+
+
 def cmd_help() -> str:
     return (
-        "คำสั่ง ALINA Lab (โหมด 0 บาท — ไม่ต้องใช้ AI API Key):\n"
+        "คำสั่ง ALINA Lab (โหมด 0 บาท — กดปุ่มล่างจอ หรือพิมพ์ /menu ได้ทันที):\n"
+        "/menu — เปิดแผงปุ่มกดคำสั่งลัดทั้งหมด\n"
+        "/hourly — สรุปรายชั่วโมง H1 (เฉพาะแท่งปิดแล้ว 20+8 ตัว)\n"
         "/status — สภาวะตลาดวันนี้ + ธงเตือน + ยอดทดลอง\n"
         "/risk — รายงาน Daily Risk Radar (Freshness SLA + Macro + Crypto + Warnings)\n"
         "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจย้อนหลังของตัวเอง (เช่น /ind BTC)\n"
@@ -355,8 +480,12 @@ def deliver_vault_archive(token: str, chat_id: str, text: str, root: Path = ROOT
 
 
 def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
-    t = text.strip()
+    t = normalize_command(text)
     low = t.lower()
+    if low.startswith("/menu"):
+        return cmd_menu()
+    if low.startswith("/hourly") or low == "/h1":
+        return cmd_hourly(root=root)
     if low in ("/start", "/help", "help"):
         return cmd_help()
     if low.startswith("/status"):
@@ -395,8 +524,7 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     if provider == "none":
         return (
             "🤖 บอททำงานในโหมด 0 บาท (ไม่ใช้ AI API Key)\n"
-            "พิมพ์คำสั่งด้านล่างเพื่อดูข้อมูลจริงจาก repo ได้ทันที:\n"
-            "/ind [SYMBOL] | /famous | /recap | /archive | /get latest | /consensus | /scorecard | /paper | /lb | /risk | /health"
+            "แตะปุ่มด้านล่าง หรือพิมพ์ /menu /hourly /ind [SYMBOL] /famous /recap /get /consensus /paper"
         )
 
     ctx = ask.build_context(with_catalog=False, max_pack_chars=18000)
@@ -406,7 +534,7 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     if provider == "gemini":
         key = _cfg("GEMINI_API_KEY", "gemini_key")
         if not key:
-            return "ยังไม่ได้ตั้ง GEMINI_API_KEY (ใช้คำสั่ง /help เพื่อดูคำสั่งฟรีทั้งหมดได้ทันที)"
+            return "ยังไม่ได้ตั้ง GEMINI_API_KEY (ใช้ /menu หรือปุ่มกดลัดฟรีทั้งหมดได้ทันที)"
         return ask.call_openai_compat(
             "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             key, "gemini-2.5-flash", ask.SYSTEM_RULES, user_msg,
@@ -414,7 +542,7 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     if provider == "groq":
         key = _cfg("GROQ_API_KEY", "groq_key")
         if not key:
-            return "ยังไม่ได้ตั้ง GROQ_API_KEY (ใช้คำสั่ง /help เพื่อดูคำสั่งฟรีทั้งหมดได้ทันที)"
+            return "ยังไม่ได้ตั้ง GROQ_API_KEY (ใช้ /menu หรือปุ่มกดลัดฟรีทั้งหมดได้ทันที)"
         return ask.call_openai_compat(
             "https://api.groq.com/openai/v1/chat/completions",
             key, "llama-3.3-70b-versatile", ask.SYSTEM_RULES, user_msg,
@@ -431,26 +559,84 @@ def tg_call(token: str, method: str, payload: dict | None = None) -> dict:
         return json.loads(r.read().decode())
 
 
+def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
+    """Register native Telegram slash Menu and push persistent Thai keypad + inline panel."""
+    cmd_res = tg_call(token, "setMyCommands", {"commands": BOT_COMMANDS})
+    sent_messages = 0
+    if chat_id:
+        tg_call(token, "sendMessage", {
+            "chat_id": chat_id,
+            "text": (
+                "🔘 เปิดใช้งานแผงปุ่มกดถาวรแล้ว! แตะปุ่มลัดด้านล่างจอได้ทันที "
+                "(และอัปเดต H1 รายชั่วโมงอัตโนมัติทุกชั่วโมง :05 น. — งดเสียง 23:00–06:59 น.)"
+            ),
+            "reply_markup": MAIN_REPLY_KEYBOARD,
+        })
+        sent_messages += 1
+        tg_call(token, "sendMessage", {
+            "chat_id": chat_id,
+            "text": cmd_menu(),
+            "reply_markup": MAIN_INLINE_MENU,
+        })
+        sent_messages += 1
+    return {"set_commands_ok": bool(cmd_res.get("ok", True)), "sent_messages": sent_messages}
+
+
 def poll_once(token: str, allowed_chat: str, provider: str, root: Path = ROOT) -> int:
     offset = 0
     if OFFSET_FILE.exists():
         offset = int(json.loads(OFFSET_FILE.read_text()).get("offset", 0))
-    res = tg_call(token, "getUpdates", {"offset": offset, "timeout": 5})
+    res = tg_call(
+        token,
+        "getUpdates",
+        {"offset": offset, "timeout": 5, "allowed_updates": ["message", "callback_query"]},
+    )
     updates = res.get("result", [])
     handled = 0
     for u in updates:
         offset = max(offset, int(u["update_id"]) + 1)
-        msg = u.get("message") or {}
-        chat_id = str((msg.get("chat") or {}).get("id", ""))
-        text = msg.get("text") or ""
-        if not text or (allowed_chat and chat_id != allowed_chat):
-            continue
-        reply = handle_text(text, provider=provider, root=root)
-        for chunk in _split_chunks(reply, limit=3900):
-            tg_call(token, "sendMessage", {"chat_id": chat_id, "text": chunk})
-        if text.strip().lower().startswith("/get"):
+        cb = u.get("callback_query")
+        from_callback = False
+        if cb:
+            cb_id = str(cb.get("id", ""))
+            cb_msg = cb.get("message") or {}
+            chat_id = str((cb_msg.get("chat") or {}).get("id") or (cb.get("from") or {}).get("id") or "")
+            raw_text = str(cb.get("data") or "")
+            if not raw_text or (allowed_chat and chat_id != allowed_chat):
+                continue
+            if cb_id:
+                try:
+                    tg_call(token, "answerCallbackQuery", {"callback_query_id": cb_id})
+                except Exception:                                # noqa: BLE001
+                    pass
+            from_callback = True
+        else:
+            msg = u.get("message") or {}
+            chat_id = str((msg.get("chat") or {}).get("id", ""))
+            raw_text = msg.get("text") or ""
+            if not raw_text or (allowed_chat and chat_id != allowed_chat):
+                continue
+
+        norm = normalize_command(raw_text)
+        reply = handle_text(norm, provider=provider, root=root)
+        low_n = norm.lower()
+        if low_n.startswith("/menu"):
+            markup = MAIN_INLINE_MENU
+        elif from_callback:
+            markup = QUICK_FOLLOWUP_INLINE
+        else:
+            markup = MAIN_REPLY_KEYBOARD
+
+        chunks = _split_chunks(reply, limit=3900)
+        for idx, chunk in enumerate(chunks):
+            payload: dict[str, Any] = {"chat_id": chat_id, "text": chunk}
+            if idx == len(chunks) - 1:
+                payload["reply_markup"] = markup
+            tg_call(token, "sendMessage", payload)
+
+        if low_n.startswith("/get"):
             try:
-                deliver_vault_archive(token, chat_id, text, root=root)
+                deliver_vault_archive(token, chat_id, norm, root=root)
             except Exception as exc:                                # noqa: BLE001
                 tg_call(token, "sendMessage", {
                     "chat_id": chat_id,
@@ -467,6 +653,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--mock-text", default="/status")
     ap.add_argument("--provider", choices=["none", "dry-run", "gemini", "groq"], default="none")
+    ap.add_argument("--setup-menu", action="store_true", help="Register Menu commands and push button keypad")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--sleep", type=int, default=5)
     args = ap.parse_args()
@@ -479,6 +666,11 @@ def main() -> None:
     chat_id = _cfg("TELEGRAM_CHAT_ID", "telegram_chat_id")
     if not token:
         print("Telegram bot token not configured — exiting cleanly.")
+        return
+
+    if args.setup_menu:
+        info = setup_bot_menu(token, chat_id or None)
+        print(f"TELEGRAM MENU SETUP OK: {info}")
         return
 
     if args.loop:
