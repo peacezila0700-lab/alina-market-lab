@@ -1,0 +1,907 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-09T13:17:55+00:00",
+  "disclaimer": "PAPER / OBSERVATION ONLY — Phase C Kill Point Active",
+  "blackout": {
+    "status": "RED_BLACKOUT_24H",
+    "headline_event": "FOMC (2026-12-09)",
+    "thai_note": "🔴 หยุดบุ่มบ่าม! มีข่าวใหญ่ FOMC (2026-12-09) ใน 24 ชม. — ตลาดพร้อมกระชากแรง",
+    "upcoming_events": [
+      {
+        "date": "2026-12-09",
+        "days_ahead": 0,
+        "event": "FOMC",
+        "detail": "decision"
+      }
+    ]
+  },
+  "news_digest_th": [
+    {
+      "tag_th": "ทองคำ/สินค้าโภคภัณฑ์",
+      "why_th": "จับตาทิศทางสินทรัพย์ปลอดภัยและเงินเฟ้อ",
+      "title": "Argentina’s Stock Rally Narrows to Oil as Rest of Economy Slows - Bloomberg.com",
+      "source": "Bloomberg.com",
+      "published": "Wed, 30 Sep 2026 07:00"
+    },
+    {
+      "tag_th": "ดอกเบี้ย/เศรษฐกิจโลก",
+      "why_th": "กระทบทั้งหุ้น ทอง และคริปโตโดยตรง",
+      "title": "Central Bank of Chile Warns of Rising Inflation Risks and Complex Financial Outlook for Families - elciudadano.com",
+      "source": "elciudadano.com",
+      "published": "Wed, 28 Oct 2026 07:00"
+    },
+    {
+      "tag_th": "ดอกเบี้ย/เศรษฐกิจโลก",
+      "why_th": "กระทบทั้งหุ้น ทอง และคริปโตโดยตรง",
+      "title": "US Fed rate hike impact on Indian stock market - Sensex, Nifty, Bank Nifty, Nifty IT - TradingView",
+      "source": "TradingView",
+      "published": "Wed, 16 Sep 2026 07:00"
+    }
+  ],
+  "auto_demote": {
+    "min_evals_for_demote": 5,
+    "n_indicators_with_evals": 0,
+    "demoted_indicators": [],
+    "weights": {}
+  },
+  "ensemble_and_regime": {
+    "SPY": {
+      "source": "daily_ohlc",
+      "efficiency_ratio": 0.172,
+      "regime_label": "SIDEWAYS_CHOP",
+      "top5_ensemble_signal": -1,
+      "top5_vote": -0.8,
+      "regime_filtered_signal": 0,
+      "volume_flow_score": -2,
+      "volume_flow_bias": "OUTFLOW"
+    },
+    "BTC": {
+      "source": "daily_ohlc",
+      "efficiency_ratio": 0.426,
+      "regime_label": "TRENDING",
+      "top5_ensemble_signal": -1,
+      "top5_vote": -1.0,
+      "regime_filtered_signal": -1,
+      "volume_flow_score": -3,
+      "volume_flow_bias": "OUTFLOW"
+    },
+    "ETH": {
+      "source": "daily_ohlc",
+      "efficiency_ratio": 0.384,
+      "regime_label": "TRENDING",
+      "top5_ensemble_signal": -1,
+      "top5_vote": -1.0,
+      "regime_filtered_signal": -1,
+      "volume_flow_score": -3,
+      "volume_flow_bias": "OUTFLOW"
+    },
+    "EURUSD": {
+      "source": "daily_ohlc",
+      "efficiency_ratio": 0.55,
+      "regime_label": "TRENDING",
+      "top5_ensemble_signal": -1,
+      "top5_vote": -1.0,
+      "regime_filtered_signal": -1,
+      "volume_flow_score": -2,
+      "volume_flow_bias": "OUTFLOW"
+    },
+    "GOLD": {
+      "source": "daily_ohlc",
+      "efficiency_ratio": 0.21,
+      "regime_label": "SIDEWAYS_CHOP",
+      "top5_ensemble_signal": -1,
+      "top5_vote": -0.8,
+      "regime_filtered_signal": 0,
+      "volume_flow_score": -1,
+      "volume_flow_bias": "NEUTRAL"
+    }
+  },
+  "confidence_grades": {
+    "SPY": {
+      "score": 29,
+      "grade": "C",
+      "direction": "MIXED",
+      "daily_bias": "BEAR",
+      "hourly_bias": "MIXED",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "BTC": {
+      "score": 55,
+      "grade": "B",
+      "direction": "BEAR",
+      "daily_bias": "BEAR",
+      "hourly_bias": "MIXED",
+      "regime": "TRENDING"
+    },
+    "ETH": {
+      "score": 48,
+      "grade": "C",
+      "direction": "BULL",
+      "daily_bias": "BEAR",
+      "hourly_bias": "BULL",
+      "regime": "TRENDING"
+    },
+    "EURUSD": {
+      "score": 50,
+      "grade": "B",
+      "direction": "BULL",
+      "daily_bias": "BEAR",
+      "hourly_bias": "BULL",
+      "regime": "TRENDING"
+    },
+    "GOLD": {
+      "score": 38,
+      "grade": "C",
+      "direction": "BULL",
+      "daily_bias": "MIXED",
+      "hourly_bias": "BULL",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "USDTHB": {
+      "score": 36,
+      "grade": "C",
+      "direction": "BULL",
+      "daily_bias": "MIXED",
+      "hourly_bias": "BULL",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "NVDA": {
+      "score": 40,
+      "grade": "C",
+      "direction": "BEAR",
+      "daily_bias": "MIXED",
+      "hourly_bias": "BEAR",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "AAPL": {
+      "score": 47,
+      "grade": "C",
+      "direction": "BULL",
+      "daily_bias": "MIXED",
+      "hourly_bias": "BULL",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "TSLA": {
+      "score": 32,
+      "grade": "C",
+      "direction": "MIXED",
+      "daily_bias": "MIXED",
+      "hourly_bias": "MIXED",
+      "regime": "SIDEWAYS_CHOP"
+    },
+    "SET_TH": {
+      "score": 45,
+      "grade": "C",
+      "direction": "BEAR",
+      "daily_bias": "MIXED",
+      "hourly_bias": "BEAR",
+      "regime": "SIDEWAYS_CHOP"
+    }
+  },
+  "cross_asset_correlation": {
+    "window_days": 60,
+    "assets": [
+      "SPY",
+      "BTC",
+      "ETH",
+      "GOLD",
+      "EURUSD",
+      "DXY",
+      "TLT",
+      "WTI"
+    ],
+    "crowded_pairs": [
+      {
+        "a": "BTC",
+        "b": "ETH",
+        "corr": 0.889
+      }
+    ],
+    "matrix": {
+      "SPY": {
+        "SPY": 1.0,
+        "BTC": 0.427,
+        "ETH": 0.543,
+        "GOLD": 0.548,
+        "EURUSD": -0.134,
+        "DXY": 0.173,
+        "TLT": -0.23,
+        "WTI": -0.356
+      },
+      "BTC": {
+        "SPY": 0.427,
+        "BTC": 1.0,
+        "ETH": 0.889,
+        "GOLD": 0.119,
+        "EURUSD": 0.173,
+        "DXY": -0.092,
+        "TLT": -0.11,
+        "WTI": -0.064
+      },
+      "ETH": {
+        "SPY": 0.543,
+        "BTC": 0.889,
+        "ETH": 1.0,
+        "GOLD": 0.291,
+        "EURUSD": 0.078,
+        "DXY": -0.13,
+        "TLT": -0.117,
+        "WTI": -0.216
+      },
+      "GOLD": {
+        "SPY": 0.548,
+        "BTC": 0.119,
+        "ETH": 0.291,
+        "GOLD": 1.0,
+        "EURUSD": 0.032,
+        "DXY": -0.048,
+        "TLT": -0.03,
+        "WTI": -0.481
+      },
+      "EURUSD": {
+        "SPY": -0.134,
+        "BTC": 0.173,
+        "ETH": 0.078,
+        "GOLD": 0.032,
+        "EURUSD": 1.0,
+        "DXY": -0.055,
+        "TLT": 0.219,
+        "WTI": -0.043
+      },
+      "DXY": {
+        "SPY": 0.173,
+        "BTC": -0.092,
+        "ETH": -0.13,
+        "GOLD": -0.048,
+        "EURUSD": -0.055,
+        "DXY": 1.0,
+        "TLT": -0.395,
+        "WTI": 0.055
+      },
+      "TLT": {
+        "SPY": -0.23,
+        "BTC": -0.11,
+        "ETH": -0.117,
+        "GOLD": -0.03,
+        "EURUSD": 0.219,
+        "DXY": -0.395,
+        "TLT": 1.0,
+        "WTI": -0.192
+      },
+      "WTI": {
+        "SPY": -0.356,
+        "BTC": -0.064,
+        "ETH": -0.216,
+        "GOLD": -0.481,
+        "EURUSD": -0.043,
+        "DXY": 0.055,
+        "TLT": -0.192,
+        "WTI": 1.0
+      }
+    }
+  },
+  "stress_test": {
+    "events": [
+      {
+        "event": "COVID_2020",
+        "symbol": "SPY",
+        "n_bars": 52,
+        "bh_ret_pct": -13.74,
+        "bh_max_dd_pct": 34.1,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -0.45,
+            "max_dd_pct": -18.91
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -0.45,
+            "max_dd_pct": -18.91
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -4.81,
+            "max_dd_pct": -23.03
+          },
+          "range_filter": {
+            "net_ret_pct": -0.2,
+            "max_dd_pct": -28.26
+          }
+        }
+      },
+      {
+        "event": "COVID_2020",
+        "symbol": "BTC",
+        "n_bars": 76,
+        "bh_ret_pct": -12.45,
+        "bh_max_dd_pct": 50.99,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": 0.75,
+            "max_dd_pct": -33.24
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -17.99,
+            "max_dd_pct": -33.24
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": 12.92,
+            "max_dd_pct": -42.92
+          },
+          "range_filter": {
+            "net_ret_pct": 44.95,
+            "max_dd_pct": -28.17
+          }
+        }
+      },
+      {
+        "event": "COVID_2020",
+        "symbol": "GOLD",
+        "n_bars": 52,
+        "bh_ret_pct": 5.26,
+        "bh_max_dd_pct": 11.78,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -12.83,
+            "max_dd_pct": -19.3
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -7.57,
+            "max_dd_pct": -20.32
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -12.73,
+            "max_dd_pct": -19.2
+          },
+          "range_filter": {
+            "net_ret_pct": -18.21,
+            "max_dd_pct": -23.57
+          }
+        }
+      },
+      {
+        "event": "RATE_SHOCK_2022",
+        "symbol": "SPY",
+        "n_bars": 251,
+        "bh_ret_pct": -19.95,
+        "bh_max_dd_pct": 25.36,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -16.72,
+            "max_dd_pct": -19.15
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -9.96,
+            "max_dd_pct": -12.56
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -27.72,
+            "max_dd_pct": -31.05
+          },
+          "range_filter": {
+            "net_ret_pct": -6.03,
+            "max_dd_pct": -13.7
+          }
+        }
+      },
+      {
+        "event": "RATE_SHOCK_2022",
+        "symbol": "BTC",
+        "n_bars": 365,
+        "bh_ret_pct": -65.3,
+        "bh_max_dd_pct": 66.89,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -9.37,
+            "max_dd_pct": -48.05
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -27.25,
+            "max_dd_pct": -52.84
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -30.29,
+            "max_dd_pct": -56.6
+          },
+          "range_filter": {
+            "net_ret_pct": -24.35,
+            "max_dd_pct": -54.87
+          }
+        }
+      },
+      {
+        "event": "RATE_SHOCK_2022",
+        "symbol": "ETH",
+        "n_bars": 365,
+        "bh_ret_pct": -68.25,
+        "bh_max_dd_pct": 74.05,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -36.84,
+            "max_dd_pct": -67.17
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -37.85,
+            "max_dd_pct": -69.45
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -26.78,
+            "max_dd_pct": -69.6
+          },
+          "range_filter": {
+            "net_ret_pct": -37.76,
+            "max_dd_pct": -65.57
+          }
+        }
+      },
+      {
+        "event": "RATE_SHOCK_2022",
+        "symbol": "GOLD",
+        "n_bars": 251,
+        "bh_ret_pct": 1.45,
+        "bh_max_dd_pct": 20.18,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": 7.83,
+            "max_dd_pct": -12.08
+          },
+          "ema_ribbon": {
+            "net_ret_pct": 4.27,
+            "max_dd_pct": -11.22
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": 14.69,
+            "max_dd_pct": -15.71
+          },
+          "range_filter": {
+            "net_ret_pct": 4.74,
+            "max_dd_pct": -17.07
+          }
+        }
+      },
+      {
+        "event": "BANK_SHOCK_2023",
+        "symbol": "SPY",
+        "n_bars": 62,
+        "bh_ret_pct": -0.23,
+        "bh_max_dd_pct": 6.91,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -5.93,
+            "max_dd_pct": -7.21
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -6.01,
+            "max_dd_pct": -7.29
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -10.53,
+            "max_dd_pct": -12.13
+          },
+          "range_filter": {
+            "net_ret_pct": -13.54,
+            "max_dd_pct": -14.72
+          }
+        }
+      },
+      {
+        "event": "BANK_SHOCK_2023",
+        "symbol": "BTC",
+        "n_bars": 90,
+        "bh_ret_pct": 11.87,
+        "bh_max_dd_pct": 18.7,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": -10.67,
+            "max_dd_pct": -14.95
+          },
+          "ema_ribbon": {
+            "net_ret_pct": -3.03,
+            "max_dd_pct": -14.12
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": -28.91,
+            "max_dd_pct": -30.38
+          },
+          "range_filter": {
+            "net_ret_pct": -6.46,
+            "max_dd_pct": -18.59
+          }
+        }
+      },
+      {
+        "event": "BANK_SHOCK_2023",
+        "symbol": "GOLD",
+        "n_bars": 62,
+        "bh_ret_pct": 9.61,
+        "bh_max_dd_pct": 3.15,
+        "strategies": {
+          "Top5_Consensus": {
+            "net_ret_pct": 4.86,
+            "max_dd_pct": -3.12
+          },
+          "ema_ribbon": {
+            "net_ret_pct": 4.86,
+            "max_dd_pct": -3.12
+          },
+          "causal_swing_bos": {
+            "net_ret_pct": 9.0,
+            "max_dd_pct": -3.12
+          },
+          "range_filter": {
+            "net_ret_pct": 0.59,
+            "max_dd_pct": -6.08
+          }
+        }
+      }
+    ]
+  },
+  "oos_equity_curve_10k": {
+    "symbol": "SPY",
+    "dates": [
+      "2021-07-20",
+      "2021-08-06",
+      "2021-08-25",
+      "2021-09-14",
+      "2021-10-01",
+      "2021-10-20",
+      "2021-11-08",
+      "2021-11-26",
+      "2021-12-15",
+      "2022-01-04",
+      "2022-01-24",
+      "2022-02-10",
+      "2022-03-02",
+      "2022-03-21",
+      "2022-04-07",
+      "2022-04-27",
+      "2022-05-16",
+      "2022-06-03",
+      "2022-06-23",
+      "2022-07-13",
+      "2022-08-01",
+      "2022-08-18",
+      "2022-09-07",
+      "2022-09-26",
+      "2022-10-13",
+      "2022-11-01",
+      "2022-11-18",
+      "2022-12-08",
+      "2022-12-28",
+      "2023-01-18",
+      "2023-02-06",
+      "2023-02-24",
+      "2023-03-15",
+      "2023-04-03",
+      "2023-04-21",
+      "2023-05-10",
+      "2023-05-30",
+      "2023-06-16",
+      "2023-07-07",
+      "2023-07-26",
+      "2023-08-14",
+      "2023-08-31",
+      "2023-09-20",
+      "2023-10-09",
+      "2023-10-26",
+      "2023-11-14",
+      "2023-12-04",
+      "2023-12-21",
+      "2024-01-11",
+      "2024-01-31",
+      "2024-02-20",
+      "2024-03-08",
+      "2024-03-27",
+      "2024-04-16",
+      "2024-05-03",
+      "2024-05-22",
+      "2024-06-11",
+      "2024-07-01",
+      "2024-07-19",
+      "2024-08-07",
+      "2024-08-26",
+      "2024-09-13",
+      "2024-10-02",
+      "2024-10-21",
+      "2024-11-07",
+      "2024-11-26",
+      "2024-12-16",
+      "2025-01-06",
+      "2025-01-27",
+      "2025-02-13",
+      "2025-03-05",
+      "2025-03-24",
+      "2025-04-10",
+      "2025-04-30",
+      "2025-05-19",
+      "2025-06-06",
+      "2025-06-26",
+      "2025-07-16",
+      "2025-08-04",
+      "2025-08-21",
+      "2025-09-10",
+      "2025-09-29",
+      "2025-10-16",
+      "2025-11-04",
+      "2025-11-21",
+      "2025-12-11",
+      "2025-12-31",
+      "2026-01-21",
+      "2026-02-09",
+      "2026-02-27",
+      "2026-03-18",
+      "2026-04-07",
+      "2026-04-24",
+      "2026-05-13",
+      "2026-06-02",
+      "2026-06-22",
+      "2026-07-10",
+      "2026-07-29",
+      "2026-08-17",
+      "2026-09-03",
+      "2026-09-23",
+      "2026-10-12",
+      "2026-10-29",
+      "2026-11-17",
+      "2026-12-07"
+    ],
+    "strategy_thb": [
+      10154.21,
+      10391.89,
+      10536.33,
+      10442.62,
+      10250.31,
+      10033.19,
+      10296.84,
+      10181.65,
+      10126.06,
+      10235.14,
+      10096.34,
+      9704.99,
+      9841.38,
+      9723.83,
+      9607.12,
+      9500.12,
+      9596.1,
+      9405.36,
+      9278.13,
+      9447.59,
+      8978.15,
+      9326.2,
+      8860.51,
+      9190.34,
+      9121.67,
+      8784.69,
+      8761.63,
+      8768.29,
+      8585.7,
+      8206.15,
+      8085.83,
+      7907.85,
+      7889.05,
+      7595.86,
+      7602.69,
+      7601.95,
+      7718.76,
+      8072.52,
+      8085.99,
+      8470.56,
+      8235.28,
+      8233.42,
+      8154.42,
+      8134.11,
+      8493.74,
+      8066.24,
+      8172.86,
+      8506.77,
+      8578.22,
+      8700.11,
+      8893.82,
+      9164.17,
+      9392.7,
+      9062.68,
+      9062.68,
+      9113.3,
+      9261.55,
+      9296.95,
+      9455.97,
+      9085.5,
+      8982.38,
+      8857.1,
+      8945.71,
+      9161.56,
+      9051.02,
+      9116.15,
+      9172.78,
+      8975.97,
+      8838.66,
+      8975.81,
+      8801.9,
+      8792.71,
+      9465.4,
+      8999.41,
+      9025.38,
+      9126.27,
+      9326.53,
+      9501.84,
+      9614.3,
+      9705.14,
+      9955.02,
+      10088.17,
+      10051.21,
+      9934.89,
+      9723.7,
+      9743.87,
+      9719.18,
+      9777.86,
+      9496.76,
+      9496.76,
+      9655.44,
+      9353.6,
+      9350.5,
+      9750.13,
+      9940.25,
+      9552.76,
+      9552.76,
+      9552.76,
+      9651.98,
+      9571.35,
+      9571.35,
+      9588.56,
+      9377.6,
+      9384.64,
+      9490.04
+    ],
+    "bh_thb": [
+      10156.46,
+      10394.19,
+      10538.67,
+      10444.94,
+      10171.96,
+      10612.9,
+      11025.18,
+      10901.85,
+      11101.53,
+      11209.36,
+      10173.37,
+      10557.46,
+      10347.44,
+      10474.06,
+      10523.63,
+      9920.36,
+      9550.13,
+      9743.94,
+      8959.78,
+      8776.78,
+      9610.98,
+      9983.56,
+      9288.43,
+      8645.46,
+      8657.91,
+      9018.51,
+      9270.81,
+      9277.86,
+      8918.2,
+      9146.78,
+      9605.1,
+      9393.68,
+      9087.11,
+      9669.7,
+      9678.4,
+      9677.46,
+      9826.16,
+      10276.5,
+      10293.65,
+      10783.22,
+      10483.7,
+      10645.79,
+      10235.39,
+      10170.55,
+      9730.08,
+      10573.91,
+      10694.89,
+      11131.84,
+      11225.33,
+      11384.84,
+      11638.32,
+      11992.11,
+      12291.16,
+      11888.04,
+      12068.93,
+      12520.2,
+      12723.88,
+      12772.51,
+      12990.98,
+      12307.6,
+      13143.44,
+      13196.3,
+      13328.32,
+      13649.92,
+      14005.12,
+      14105.9,
+      14193.53,
+      14034.49,
+      14109.66,
+      14328.6,
+      13519.08,
+      13514.85,
+      12286.46,
+      13164.11,
+      13932.77,
+      14088.52,
+      14397.67,
+      14668.3,
+      14841.9,
+      14982.15,
+      15367.88,
+      15573.44,
+      15492.86,
+      15856.51,
+      15567.8,
+      16166.37,
+      16108.58,
+      16205.84,
+      16325.64,
+      15943.9,
+      15433.42,
+      15889.64,
+      16753.66,
+      17469.7,
+      17810.33,
+      17238.54,
+      17676.89,
+      17291.16,
+      18058.17,
+      18135.92,
+      17949.4,
+      18261.14,
+      17886.21,
+      17228.2,
+      16979.66
+    ]
+  },
+  "stop_comparison": {
+    "atr_mult": 2.0,
+    "indicator": "ema_ribbon",
+    "assets": [
+      {
+        "symbol": "SPY",
+        "no_stop_max_dd_pct": 23.65,
+        "with_stop_max_dd_pct": 12.08,
+        "dd_saved_pct": 11.57,
+        "no_stop_cagr_pct": 1.78,
+        "with_stop_total_ret_pct": 10.69
+      },
+      {
+        "symbol": "BTC",
+        "no_stop_max_dd_pct": 35.68,
+        "with_stop_max_dd_pct": 11.89,
+        "dd_saved_pct": 23.79,
+        "no_stop_cagr_pct": 24.96,
+        "with_stop_total_ret_pct": 182.2
+      },
+      {
+        "symbol": "ETH",
+        "no_stop_max_dd_pct": 37.32,
+        "with_stop_max_dd_pct": 24.41,
+        "dd_saved_pct": 12.91,
+        "no_stop_cagr_pct": 104.04,
+        "with_stop_total_ret_pct": 54.65
+      },
+      {
+        "symbol": "GOLD",
+        "no_stop_max_dd_pct": 18.06,
+        "with_stop_max_dd_pct": 10.5,
+        "dd_saved_pct": 7.56,
+        "no_stop_cagr_pct": 13.48,
+        "with_stop_total_ret_pct": 46.17
+      },
+      {
+        "symbol": "EURUSD",
+        "no_stop_max_dd_pct": 9.01,
+        "with_stop_max_dd_pct": 7.28,
+        "dd_saved_pct": 1.73,
+        "no_stop_cagr_pct": 1.29,
+        "with_stop_total_ret_pct": -1.08
+      }
+    ]
+  }
+}

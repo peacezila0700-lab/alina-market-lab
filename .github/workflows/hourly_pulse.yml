@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy
+        run: pip install --no-cache-dir pandas numpy scipy pillow
       - name: Run Hourly Closed-H1 Pulse & Push Telegram (Quiet Overnight 23:00-06:59 ICT)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add data/indicator_alerts/hourly_snapshot.json 2>/dev/null || true
+          git add data/indicator_alerts/hourly_snapshot.json data/indicator_alerts/hourly_bars_cache.json data/indicator_alerts/h1_journal.jsonl data/collect/price_alerts.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: hourly H1 pulse snapshot [skip ci]"
             pushed=false

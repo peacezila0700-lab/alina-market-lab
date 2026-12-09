@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 """
-build_dashboard.py — one self-contained HTML file that shows today's state on a phone.
+build_dashboard.py — self-contained HTML dashboard for phone offline & GitHub Pages (`index.html`).
 
 Constraints that shaped it:
-  * It must work **offline** and from a phone: every byte is inlined (no CDN, no fonts, no remote calls),
-    so opening the file from Drive or the Files app renders completely.
+  * It must work **offline** and from a phone: every byte & SVG chart is inlined (no CDN, no fonts, no remote calls),
+    so opening the file from Drive, Files app, or GitHub Pages renders completely.
   * It must not become a second source of truth: it reads `briefs/latest.json`, `packs/<date>.json`,
     `data/technicals/latest.csv`, `data/risk_radar/latest.json`, `data/indicator_alerts/*.json`,
     and `data/collect/pipeline_health.json`.
   * Phase C Kill Point active: Research & risk monitoring only, never financial advice.
 
-Output: dashboard/alina_today.html  (self-contained offline HTML)
+Outputs: dashboard/alina_today.html AND root index.html (GitHub Pages Live)
 """
 from __future__ import annotations
 
 import csv
 import html
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,7 +28,7 @@ OUT = ROOT / "dashboard"
 CSS = """
 :root{--bg:#0b0f14;--card:#141b24;--fg:#e8eef6;--muted:#8fa2b8;--up:#2ecc71;--down:#ff5d5d;--accent:#4cc9f0;--warn:#f59e0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
-font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;padding:12px}
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;padding:12px;max-width:960px;margin-inline:auto}
 h1{font-size:19px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 8px;color:var(--accent);
 text-transform:uppercase;letter-spacing:.06em}
 .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
@@ -36,6 +37,9 @@ display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #1e2833}
 .pill{white-space:nowrap;font-size:12px;padding:4px 10px;border-radius:999px;background:#1a2430;
 color:var(--fg);text-decoration:none;border:1px solid #263445}
 .card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;overflow-x:auto}
+.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.grade{display:inline-block;padding:1px 7px;border-radius:6px;font-weight:700;font-size:11px}
+.gA{background:#123824;color:#5ce696}.gB{background:#362912;color:#f59e0b}.gC{background:#232e3b;color:#9cb0c9}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #1e2833}
 .kv:last-child{border-bottom:0}.k{color:var(--muted)}.v{font-variant-numeric:tabular-nums;text-align:right}
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:5px 4px;text-align:right;
@@ -84,6 +88,85 @@ def _load_json_opt(path: Path) -> dict | None:
         return None
 
 
+def _compute_risk_score_light(brief: dict | None, rr: dict | None, intel: dict | None) -> tuple[int, str, str]:
+    st = (brief or {}).get("state") or {}
+    rr_d = rr or {}
+    score = 20.0
+    vix_pct = st.get("vix_percentile_all_history")
+    if isinstance(vix_pct, (int, float)):
+        score += 0.30 * float(vix_pct)
+    slope = st.get("vix_slope_3m")
+    if isinstance(slope, (int, float)) and float(slope) > 1.0:
+        score += 18.0
+    orc = str(rr_d.get("overall_risk_classification") or "MODERATE").upper()
+    if orc == "HIGH":
+        score += 22.0
+    elif orc == "ELEVATED":
+        score += 12.0
+    blk = ((intel or {}).get("blackout") or {}).get("status", "CLEAR")
+    if blk == "RED_BLACKOUT_24H":
+        score += 18.0
+    elif blk == "YELLOW_CAUTION_72H":
+        score += 8.0
+    s_int = max(0, min(100, int(round(score))))
+    if s_int < 35:
+        return s_int, "SAFE (เขียว — ค่อนข้างสงบ)", "#2ecc71"
+    if s_int < 70:
+        return s_int, "CAUTION (เหลือง — ผันผวนปานกลาง)", "#f59e0b"
+    return s_int, "DANGER (แดง — ความเสี่ยงสูง)", "#ff5d5d"
+
+
+def _svg_risk_gauge(score: int, zone: str, col: str) -> str:
+    theta = (1.0 - score / 100.0) * math.pi
+    nx = 150.0 + 88.0 * math.cos(theta)
+    ny = 140.0 - 88.0 * math.sin(theta)
+    return (
+        "<svg viewBox='0 0 300 172' width='260' height='150' aria-label='Market Safety Gauge'>"
+        "<path d='M 40 140 A 110 110 0 0 1 105 39' fill='none' stroke='#2ecc71' stroke-width='18' stroke-linecap='round'/>"
+        "<path d='M 109 37 A 110 110 0 0 1 191 37' fill='none' stroke='#f59e0b' stroke-width='18' stroke-linecap='round'/>"
+        "<path d='M 195 39 A 110 110 0 0 1 260 140' fill='none' stroke='#ff5d5d' stroke-width='18' stroke-linecap='round'/>"
+        f"<line x1='150' y1='140' x2='{nx:.1f}' y2='{ny:.1f}' stroke='#e8eef6' stroke-width='4' stroke-linecap='round'/>"
+        f"<circle cx='150' cy='140' r='8' fill='#e8eef6' stroke='{col}' stroke-width='3'/>"
+        f"<text x='150' y='112' text-anchor='middle' fill='{col}' font-size='26' font-weight='700'>{score}/100</text>"
+        f"<text x='150' y='165' text-anchor='middle' fill='{col}' font-size='12' font-weight='700'>{esc(zone)}</text>"
+        "</svg>"
+    )
+
+
+def _svg_sparkline(closes: list[float]) -> str:
+    if len(closes) < 2:
+        return "<span class='sub'>—</span>"
+    lo, hi = min(closes), max(closes)
+    span = max(1e-9, hi - lo)
+    pts = []
+    n = len(closes)
+    for i, c in enumerate(closes):
+        x = 2.0 + (i / max(1, n - 1)) * 96.0
+        y = 24.0 - ((c - lo) / span) * 20.0
+        pts.append(f"{x:.1f},{y:.1f}")
+    col = "#2ecc71" if closes[-1] >= closes[0] else "#ff5d5d"
+    return (
+        f"<svg viewBox='0 0 100 26' width='90' height='24' style='vertical-align:middle'>"
+        f"<polyline fill='none' stroke='{col}' stroke-width='2' points='{' '.join(pts)}'/></svg>"
+    )
+
+
+def _svg_bar(val: float, max_abs: float = 0.6) -> str:
+    mag = min(1.0, abs(float(val)) / max(0.05, max_abs))
+    w = max(2.0, mag * 38.0)
+    if val >= 0:
+        return (
+            f"<svg viewBox='0 0 84 12' width='76' height='12'>"
+            f"<line x1='42' y1='0' x2='42' y2='12' stroke='#334155' stroke-width='1'/>"
+            f"<rect x='42' y='2' width='{w:.1f}' height='8' rx='2' fill='#2ecc71'/></svg>"
+        )
+    return (
+        f"<svg viewBox='0 0 84 12' width='76' height='12'>"
+        f"<line x1='42' y1='0' x2='42' y2='12' stroke='#334155' stroke-width='1'/>"
+        f"<rect x='{42.0 - w:.1f}' y='2' width='{w:.1f}' height='8' rx='2' fill='#ff5d5d'/></svg>"
+    )
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     brief = json.loads((ROOT / "briefs" / "latest.json").read_text())
@@ -102,6 +185,9 @@ def main() -> None:
     famous_data = _load_json_opt(ROOT / "data" / "indicator_alerts" / "famous_tv_benchmark.json")
     archive_idx = _load_json_opt(ROOT / "data" / "recaps" / "telegram_archive_index.json")
     health_data = _load_json_opt(ROOT / "data" / "collect" / "pipeline_health.json")
+    intel = _load_json_opt(ROOT / "data" / "indicator_alerts" / "intelligence_latest.json")
+    hourly_snap = _load_json_opt(ROOT / "data" / "indicator_alerts" / "hourly_snapshot.json")
+    hourly_cache = _load_json_opt(ROOT / "data" / "indicator_alerts" / "hourly_bars_cache.json")
     rr_path = ROOT / "data" / "risk_radar" / "latest.json"
     rr = _load_json_opt(rr_path)
 
@@ -115,10 +201,13 @@ def main() -> None:
         "<meta name='theme-color' content='#0b0f14'>",
         f"<title>ALINA — {esc(d)}</title><style>{CSS}</style>",
         f"<h1>ALINA Market Lab — {esc(d)}</h1>",
-        f"<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC · ใช้งานแบบออฟไลน์ได้ทันที</div>",
+        f"<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC · ใช้งานแบบออฟไลน์และบนมือถือได้ทันที</div>",
         "<nav class='nav'>"
+        "<a class='pill' href='#sec-simple'>ภาษาคน/มิเตอร์</a>"
+        "<a class='pill' href='#sec-h1'>H1 (10 ตัว)</a>"
         "<a class='pill' href='#sec-state'>ตลาด</a>"
         "<a class='pill' href='#sec-ind'>20 Indicators</a>"
+        "<a class='pill' href='#sec-quant'>วิกฤต/Stop/Corr</a>"
         "<a class='pill' href='#sec-audit'>Self-Audit</a>"
         "<a class='pill' href='#sec-lb'>Leaderboard</a>"
         "<a class='pill' href='#sec-famous'>Famous TV</a>"
@@ -126,6 +215,77 @@ def main() -> None:
         "<a class='pill' href='#sec-health'>Health</a>"
         "</nav>",
     ]
+
+    # ---- Hero: Plain-Thai ELI5 Card + SVG Traffic-Light Gauge
+    r_score, r_zone, r_col = _compute_risk_score_light(brief, rr, intel)
+    blk = (intel or {}).get("blackout") or {}
+    blk_stat = blk.get("status", "CLEAR")
+    blk_cls = "flag" if blk_stat == "RED_BLACKOUT_24H" else ("wbox" if blk_stat == "YELLOW_CAUTION_72H" else "ok")
+    h.append("<h2 id='sec-simple'>ภาพรวมเข้าใจง่าย (ภาษาคน + ไฟจราจรตลาด)</h2>")
+    h.append("<div class='card'><div class='hero'>")
+    h.append(f"<div>{_svg_risk_gauge(r_score, r_zone, r_col)}</div>")
+    h.append("<div style='flex:1;min-width:240px'>")
+    h.append(f"<div class='{blk_cls}'><b>{esc(blk_stat)}</b> · {esc(blk.get('thai_note') or 'ช่วง 7 วันนี้ยังไม่มีประชุมธนาคารกลางใหญ่')}</div>")
+    grades = (intel or {}).get("confidence_grades") or {}
+    ens_reg = (intel or {}).get("ensemble_and_regime") or {}
+    if grades:
+        h.append("<table><tr><th>Asset</th><th>Direction</th><th>Grade</th><th>Regime</th><th>VolFlow</th></tr>")
+        for sym, g in grades.items():
+            er_row = ens_reg.get(sym) or {}
+            gc = "gA" if g.get("grade") == "A" else ("gB" if g.get("grade") == "B" else "gC")
+            dc = "up" if g.get("direction") == "BULL" else ("down" if g.get("direction") == "BEAR" else "warn")
+            h.append(
+                f"<tr><td><b>{esc(sym)}</b></td>"
+                f"<td class='{dc}'><b>{esc(g.get('direction', '?'))}</b></td>"
+                f"<td><span class='grade {gc}'>{esc(g.get('grade', '?'))} ({g.get('score', '?')})</span></td>"
+                f"<td>{esc(g.get('regime', '?'))}</td>"
+                f"<td>{esc(er_row.get('volume_flow_bias', '—'))}</td></tr>"
+            )
+        h.append("</table>")
+    h.append("</div></div>")
+    news_th = (intel or {}).get("news_digest_th") or []
+    if news_th:
+        h.append("<div style='margin-top:8px'><div class='k' style='font-size:12px;margin-bottom:4px'>📰 ข่าวเด่นคัดสั้น 3 ข้อ (อ่านง่ายใน 15 วิ):</div>")
+        for nitem in news_th[:3]:
+            h.append(f"<div class='kv'><span>• <b>[{esc(nitem.get('tag_th', ''))}]</b> {esc(nitem.get('title', ''))}</span><span class='v sub'>{esc(nitem.get('why_th', ''))}</span></div>")
+        h.append("</div>")
+    h.append("</div>")
+
+    # ---- Hourly H1 + Extended Watchlist + SVG Sparklines
+    if hourly_snap and hourly_snap.get("symbols"):
+        h_syms = hourly_snap["symbols"]
+        cache_syms = (hourly_cache or {}).get("symbols") or {}
+        h.append(f"<h2 id='sec-h1'>สัญญาณรายชั่วโมง H1 ({len(h_syms)} สินทรัพย์ · ปิดแท่งแล้ว)</h2><div class='card'>")
+        h.append(f"<div class='sub'>อัปเดต: {esc(hourly_snap.get('generated_th', '?'))} · กราฟ Sparkline 72 ชม.</div>")
+        h.append("<table><tr><th>Asset</th><th>Close</th><th>1h%</th><th>24h%</th><th>72h Trend</th><th>20-Ind</th><th>TV 8</th><th>Status</th></tr>")
+        for sym, sr in h_syms.items():
+            recs = cache_syms.get(sym) or []
+            closes_sp = [float(x["c"]) for x in recs if x.get("c") is not None]
+            r1 = sr.get("ret_1h_pct", 0.0)
+            r24 = sr.get("ret_24h_pct")
+            r24_s = f"{r24:+.2f}%" if r24 is not None else "—"
+            bc = "up" if sr.get("bias") == "BULL" else ("down" if sr.get("bias") == "BEAR" else "warn")
+            st_lbl = "OPEN" if sr.get("market_active") else "CLOSED"
+            h.append(
+                f"<tr><td><b>{esc(sym)}</b></td><td>{sr.get('close', 0):.4g}</td>"
+                f"<td class='{pct_class(r1)}'>{r1:+.2f}%</td>"
+                f"<td class='{pct_class(r24) if r24 is not None else ''}'>{r24_s}</td>"
+                f"<td>{_svg_sparkline(closes_sp)}</td>"
+                f"<td class='{bc}'>{esc(sr.get('bias', '?'))} ({sr.get('net_vote_pct', 0):+.0f}%)</td>"
+                f"<td>{esc(sr.get('famous_bias', '—'))} ({sr.get('famous_net_vote_pct', 0):+.0f}%)</td>"
+                f"<td class='sub'>{st_lbl}</td></tr>"
+            )
+        h.append("</table>")
+        h1_sc = hourly_snap.get("h1_scorecard") or {}
+        by_h1 = h1_sc.get("by_horizon") or {}
+        if by_h1:
+            parts_h1 = []
+            for hk in ("1h", "4h", "24h"):
+                st1 = by_h1.get(hk) or {}
+                hr_s = f"{st1['hit_rate_pct']:.1f}%" if st1.get("hit_rate_pct") is not None else "pending"
+                parts_h1.append(f"{hk}: {hr_s} (n={st1.get('n_graded', 0)}/{h1_sc.get('total_entries', 0)})")
+            h.append(f"<div class='sub' style='margin-top:6px'>⏱️ H1 Self-Audit: {' · '.join(parts_h1)}</div>")
+        h.append("</div>")
 
     # ---- Market State
     keys = [
@@ -266,12 +426,14 @@ def main() -> None:
         def _lb_table_html(rows_in: list, tid: str, hidden: bool) -> str:
             cls_h = " class='hide'" if hidden else ""
             out_s = [
-                f"<table id='{tid}'{cls_h}><tr><th>#</th><th>Indicator</th><th>Mean Sh</th><th>WF%</th><th>OOS+</th><th>DSR</th><th>Best</th></tr>"
+                f"<table id='{tid}'{cls_h}><tr><th>#</th><th>Indicator</th><th>Visual</th><th>Mean Sh</th><th>WF%</th><th>OOS+</th><th>DSR</th><th>Best</th></tr>"
             ]
+            max_a = max([0.4] + [abs(float(x.get("mean_oos_sharpe", 0))) for x in rows_in[:12]])
             for i, r in enumerate(rows_in[:12], 1):
                 c_sh = pct_class(r["mean_oos_sharpe"])
                 out_s.append(
                     f"<tr><td>{i}</td><td>{esc(r['indicator'])}</td>"
+                    f"<td>{_svg_bar(r['mean_oos_sharpe'], max_abs=max_a)}</td>"
                     f"<td class='{c_sh}'>{r['mean_oos_sharpe']:+.3f}</td>"
                     f"<td>{r.get('mean_wf_pos_pct', 0.0):.0f}%</td>"
                     f"<td>{r['assets_oos_pos']}/{r['n_assets']}</td>"
@@ -304,6 +466,63 @@ def main() -> None:
                     f"<td>{er['bh_oos_sharpe']:+.2f}</td>"
                     f"<td>{er['oos_max_dd_pct']:.1f}%</td>"
                     f"<td>{esc(er['verdict'])}</td></tr>"
+                )
+            h.append("</table>")
+        h.append("</div>")
+
+    # ---- Section C1b: Quant Intelligence (Stress-Test, 2xATR Stop Loss, Auto-Demote, Correlation)
+    if intel:
+        h.append("<h2 id='sec-quant'>Quant Intelligence (ทดสอบวิกฤต · Stop 2×ATR · Correlation)</h2><div class='card'>")
+        ad = intel.get("auto_demote") or {}
+        demoted = ad.get("demoted_indicators") or []
+        h.append(kv(
+            "Auto-Demote Guard",
+            f"ลดน้ำหนัก {len(demoted)} ตัว" + (f" ({', '.join(demoted[:4])})" if demoted else " (ยังไม่มีตัวถูกหักน้ำหนัก)"),
+        ))
+        corr_x = intel.get("cross_asset_correlation") or {}
+        crowd = corr_x.get("crowded_pairs") or []
+        if crowd:
+            cr_s = ", ".join(f"{c['a']}×{c['b']} ({c['corr']:+.2f})" for c in crowd[:4])
+            h.append(f"<div class='wbox'>⚠️ Correlation Crowding ({corr_x.get('window_days', 60)}d &gt;0.75): {esc(cr_s)} — ระวังนับไม้ซ้ำกลุ่ม</div>")
+
+        curve10k = intel.get("oos_equity_curve_10k") or {}
+        st_thb = curve10k.get("strategy_thb") or []
+        bh_thb = curve10k.get("bh_thb") or []
+        if st_thb:
+            h.append(kv(
+                f"Paper 10,000฿ OOS ({curve10k.get('symbol', 'SPY')})",
+                f"Top5 = {st_thb[-1]:,.0f}฿  vs  Buy&Hold = {(bh_thb[-1] if bh_thb else 10000):,.0f}฿",
+            ))
+
+        st_ev = (intel.get("stress_test") or {}).get("events") or []
+        if st_ev:
+            h.append("<div class='sub' style='margin-top:8px'><b>1) Crash Stress-Test (Top5 Consensus vs Buy&amp;Hold):</b></div>")
+            h.append("<table><tr><th>Event</th><th>Sym</th><th>Top5 Ret</th><th>Top5 DD</th><th>B&amp;H Ret</th><th>B&amp;H DD</th></tr>")
+            for ev in st_ev[:10]:
+                t5 = (ev.get("strategies") or {}).get("Top5_Consensus") or {}
+                r_t5 = t5.get("net_ret_pct", 0.0)
+                r_bh = ev.get("bh_ret_pct", 0.0)
+                h.append(
+                    f"<tr><td>{esc(ev.get('event'))}</td><td><b>{esc(ev.get('symbol'))}</b></td>"
+                    f"<td class='{pct_class(r_t5)}'>{r_t5:+.1f}%</td>"
+                    f"<td>{t5.get('max_dd_pct', 0.0):+.1f}%</td>"
+                    f"<td class='{pct_class(r_bh)}'>{r_bh:+.1f}%</td>"
+                    f"<td>-{abs(float(ev.get('bh_max_dd_pct', 0.0))):.1f}%</td></tr>"
+                )
+            h.append("</table>")
+
+        sc_assets = (intel.get("stop_comparison") or {}).get("assets") or []
+        if sc_assets:
+            h.append("<div class='sub' style='margin-top:8px'><b>2) Causal 2×ATR Trailing Stop vs No-Stop (OOS Net):</b></div>")
+            h.append("<table><tr><th>Sym</th><th>No-Stop DD</th><th>2×ATR Stop DD</th><th>DD Saved</th><th>Stop Ret</th></tr>")
+            for sr in sc_assets:
+                sav = float(sr.get("dd_saved_pct", 0.0))
+                h.append(
+                    f"<tr><td><b>{esc(sr['symbol'])}</b></td>"
+                    f"<td class='down'>-{abs(float(sr['no_stop_max_dd_pct'])):.1f}%</td>"
+                    f"<td>-{abs(float(sr['with_stop_max_dd_pct'])):.1f}%</td>"
+                    f"<td class='{pct_class(sav)}'>{sav:+.1f}%</td>"
+                    f"<td class='{pct_class(sr['with_stop_total_ret_pct'])}'>{sr['with_stop_total_ret_pct']:+.1f}%</td></tr>"
                 )
             h.append("</table>")
         h.append("</div>")
@@ -510,9 +729,12 @@ def main() -> None:
     )
     h.append("</html>")
 
+    html_text = "\n".join(h)
     path = OUT / "alina_today.html"
-    path.write_text("\n".join(h), encoding="utf-8")
-    print(f"  dashboard -> {path}  ({path.stat().st_size/1024:.0f} KB, self-contained)")
+    path.write_text(html_text, encoding="utf-8")
+    live_idx = ROOT / "index.html"
+    live_idx.write_text(html_text, encoding="utf-8")
+    print(f"  dashboard -> {path} + {live_idx}  ({path.stat().st_size/1024:.0f} KB, self-contained)")
     print(
         f"    state keys {len(state)}, flags {len(flags)}, base-rate rows {len(br)}, "
         f"similar days {sd.get('fwd21_summary', {}).get('n', 0)}, movers {len(rows)}"

@@ -1,29 +1,56 @@
 {
-  "schema_version": "1.0",
-  "generated_utc": "2026-12-09T12:57:06+00:00",
-  "generated_th": "2026-12-09 19:57 น.",
+  "schema_version": "1.1",
+  "generated_utc": "2026-12-09T13:10:25+00:00",
+  "generated_th": "2026-12-09 20:10 น.",
   "disclaimer": "PAPER / OBSERVATION ONLY — Closed H1 Bars Only",
   "quiet_night": false,
-  "updated_symbols": [
-    "BTC",
-    "ETH",
-    "EURUSD",
-    "GOLD"
+  "updated_symbols": [],
+  "anomalies": [],
+  "triggered_alerts": [],
+  "h1_scorecard": {
+    "total_entries": 4,
+    "new_entries": 0,
+    "newly_graded": 0,
+    "by_horizon": {
+      "1h": {
+        "n_graded": 0,
+        "n_pending": 4,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null
+      },
+      "4h": {
+        "n_graded": 0,
+        "n_pending": 4,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null
+      },
+      "24h": {
+        "n_graded": 0,
+        "n_pending": 4,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null
+      }
+    }
+  },
+  "warnings": [
+    "BTC: Yahoo 1h fetch failed for BTC-USD: <urlopen error [Errno 101] Network is unreachable>"
   ],
-  "warnings": [],
   "symbols": {
     "SPY": {
       "symbol": "SPY",
+      "is_core": true,
       "closed_bar_utc": "2026-12-08T21:00:00+00:00",
       "closed_bar_th": "09/12 04:00 น.",
-      "bar_age_hours": 16.0,
+      "bar_age_hours": 16.2,
       "market_active": false,
       "n_closed_bars": 418,
       "close": 724.359985,
       "prev_close": 724.349976,
+      "atr14_h1": 2.675338,
       "ret_1h_pct": 0.0,
       "ret_24h_pct": -1.82,
       "live_price": 724.36,
+      "sanity_warnings": [],
       "long_count": 7,
       "short_count": 8,
       "flat_count": 5,
@@ -65,18 +92,21 @@
         }
       ]
     },
-    "BTC": {
-      "symbol": "BTC",
-      "closed_bar_utc": "2026-12-09T11:00:00+00:00",
-      "closed_bar_th": "09/12 18:00 น.",
-      "bar_age_hours": 2.0,
+    "ETH": {
+      "symbol": "ETH",
+      "is_core": true,
+      "closed_bar_utc": "2026-12-09T12:00:00+00:00",
+      "closed_bar_th": "09/12 19:00 น.",
+      "bar_age_hours": 1.2,
       "market_active": true,
-      "n_closed_bars": 1428,
-      "close": 48560.238281,
-      "prev_close": 48542.089844,
-      "ret_1h_pct": 0.04,
-      "ret_24h_pct": 1.49,
-      "live_price": 49622.24,
+      "n_closed_bars": 1429,
+      "close": 1472.26001,
+      "prev_close": 1442.130005,
+      "atr14_h1": 16.408954,
+      "ret_1h_pct": 2.09,
+      "ret_24h_pct": 1.56,
+      "live_price": 1473.95,
+      "sanity_warnings": [],
       "long_count": 13,
       "short_count": 3,
       "flat_count": 4,
@@ -84,9 +114,96 @@
       "bias": "BULL",
       "family_votes": {
         "trend": {
-          "long": 9,
+          "long": 8,
           "short": 0,
-          "flat": 2
+          "flat": 3
+        },
+        "momentum": {
+          "long": 4,
+          "short": 0,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 1,
+          "short": 3,
+          "flat": 1
+        }
+      },
+      "flips": [
+        {
+          "indicator": "supertrend",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "ichimoku",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "chandelier",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "bb_revert",
+          "prev": 0,
+          "signal": -1
+        },
+        {
+          "indicator": "ttm_squeeze",
+          "prev": 0,
+          "signal": 1
+        },
+        {
+          "indicator": "causal_swing_bos",
+          "prev": -1,
+          "signal": 1
+        }
+      ],
+      "famous_long": 6,
+      "famous_short": 1,
+      "famous_flat": 1,
+      "famous_net_vote_pct": 62.5,
+      "famous_bias": "BULL",
+      "famous_flips": [
+        {
+          "indicator": "lorentzian_knn",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "supertrend_ai",
+          "prev": -1,
+          "signal": 1
+        }
+      ]
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "is_core": true,
+      "closed_bar_utc": "2026-12-09T12:00:00+00:00",
+      "closed_bar_th": "09/12 19:00 น.",
+      "bar_age_hours": 1.2,
+      "market_active": true,
+      "n_closed_bars": 1416,
+      "close": 1.088376,
+      "prev_close": 1.087311,
+      "atr14_h1": 0.000885,
+      "ret_1h_pct": 0.1,
+      "ret_24h_pct": 0.32,
+      "live_price": 1.0889,
+      "sanity_warnings": [],
+      "long_count": 14,
+      "short_count": 3,
+      "flat_count": 3,
+      "net_vote_pct": 55.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 10,
+          "short": 0,
+          "flat": 1
         },
         "momentum": {
           "long": 4,
@@ -99,95 +216,21 @@
           "flat": 2
         }
       },
-      "flips": [],
-      "famous_long": 7,
-      "famous_short": 0,
-      "famous_flat": 1,
-      "famous_net_vote_pct": 87.5,
-      "famous_bias": "BULL",
-      "famous_flips": []
-    },
-    "ETH": {
-      "symbol": "ETH",
-      "closed_bar_utc": "2026-12-09T11:00:00+00:00",
-      "closed_bar_th": "09/12 18:00 น.",
-      "bar_age_hours": 2.0,
-      "market_active": true,
-      "n_closed_bars": 1428,
-      "close": 1442.130005,
-      "prev_close": 1446.930054,
-      "ret_1h_pct": -0.33,
-      "ret_24h_pct": -1.07,
-      "live_price": 1471.72,
-      "long_count": 8,
-      "short_count": 6,
-      "flat_count": 6,
-      "net_vote_pct": 10.0,
-      "bias": "MIXED",
-      "family_votes": {
-        "trend": {
-          "long": 4,
-          "short": 4,
-          "flat": 3
-        },
-        "momentum": {
-          "long": 3,
-          "short": 0,
-          "flat": 1
-        },
-        "mean_reversion": {
-          "long": 1,
-          "short": 2,
-          "flat": 2
-        }
-      },
-      "flips": [],
-      "famous_long": 4,
-      "famous_short": 3,
-      "famous_flat": 1,
-      "famous_net_vote_pct": 12.5,
-      "famous_bias": "MIXED",
-      "famous_flips": []
-    },
-    "EURUSD": {
-      "symbol": "EURUSD",
-      "closed_bar_utc": "2026-12-09T11:00:00+00:00",
-      "closed_bar_th": "09/12 18:00 น.",
-      "bar_age_hours": 2.0,
-      "market_active": true,
-      "n_closed_bars": 1415,
-      "close": 1.087311,
-      "prev_close": 1.087075,
-      "ret_1h_pct": 0.02,
-      "ret_24h_pct": 0.26,
-      "live_price": 1.088,
-      "long_count": 12,
-      "short_count": 3,
-      "flat_count": 5,
-      "net_vote_pct": 45.0,
-      "bias": "BULL",
-      "family_votes": {
-        "trend": {
-          "long": 8,
-          "short": 1,
-          "flat": 2
-        },
-        "momentum": {
-          "long": 4,
-          "short": 0,
-          "flat": 0
-        },
-        "mean_reversion": {
-          "long": 0,
-          "short": 2,
-          "flat": 3
-        }
-      },
       "flips": [
         {
-          "indicator": "causal_swing_bos",
+          "indicator": "psar",
           "prev": -1,
           "signal": 1
+        },
+        {
+          "indicator": "donchian",
+          "prev": 0,
+          "signal": 1
+        },
+        {
+          "indicator": "bb_revert",
+          "prev": 0,
+          "signal": -1
         }
       ],
       "famous_long": 6,
@@ -199,16 +242,19 @@
     },
     "GOLD": {
       "symbol": "GOLD",
-      "closed_bar_utc": "2026-12-09T11:00:00+00:00",
-      "closed_bar_th": "09/12 18:00 น.",
-      "bar_age_hours": 2.0,
+      "is_core": true,
+      "closed_bar_utc": "2026-12-09T12:00:00+00:00",
+      "closed_bar_th": "09/12 19:00 น.",
+      "bar_age_hours": 1.2,
       "market_active": true,
-      "n_closed_bars": 1126,
-      "close": 3802.100098,
-      "prev_close": 3805.5,
-      "ret_1h_pct": -0.09,
-      "ret_24h_pct": -0.11,
-      "live_price": 3800.2,
+      "n_closed_bars": 1127,
+      "close": 3801.399902,
+      "prev_close": 3802.100098,
+      "atr14_h1": 16.276813,
+      "ret_1h_pct": -0.02,
+      "ret_24h_pct": -0.17,
+      "live_price": 3795.0,
+      "sanity_warnings": [],
       "long_count": 9,
       "short_count": 4,
       "flat_count": 7,
@@ -231,18 +277,281 @@
           "flat": 3
         }
       },
-      "flips": [
-        {
-          "indicator": "williams_r",
-          "prev": 1,
-          "signal": -1
-        }
-      ],
+      "flips": [],
       "famous_long": 7,
       "famous_short": 0,
       "famous_flat": 1,
       "famous_net_vote_pct": 87.5,
       "famous_bias": "BULL",
+      "famous_flips": []
+    },
+    "USDTHB": {
+      "symbol": "USDTHB",
+      "is_core": false,
+      "closed_bar_utc": "2026-12-09T12:00:00+00:00",
+      "closed_bar_th": "09/12 19:00 น.",
+      "bar_age_hours": 1.2,
+      "market_active": true,
+      "n_closed_bars": 1385,
+      "close": 33.860001,
+      "prev_close": 33.889999,
+      "atr14_h1": 0.055944,
+      "ret_1h_pct": -0.09,
+      "ret_24h_pct": 0.09,
+      "live_price": 33.85,
+      "sanity_warnings": [],
+      "long_count": 11,
+      "short_count": 7,
+      "flat_count": 2,
+      "net_vote_pct": 20.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 6,
+          "short": 4,
+          "flat": 1
+        },
+        "momentum": {
+          "long": 3,
+          "short": 1,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 2,
+          "short": 2,
+          "flat": 1
+        }
+      },
+      "flips": [
+        {
+          "indicator": "cci_zero",
+          "prev": 1,
+          "signal": -1
+        }
+      ],
+      "famous_long": 3,
+      "famous_short": 3,
+      "famous_flat": 2,
+      "famous_net_vote_pct": 0.0,
+      "famous_bias": "MIXED",
+      "famous_flips": [
+        {
+          "indicator": "lorentzian_knn",
+          "prev": 1,
+          "signal": -1
+        },
+        {
+          "indicator": "qqe_mod",
+          "prev": 1,
+          "signal": 0
+        },
+        {
+          "indicator": "ssl_channel",
+          "prev": 1,
+          "signal": -1
+        }
+      ]
+    },
+    "NVDA": {
+      "symbol": "NVDA",
+      "is_core": false,
+      "closed_bar_utc": "2026-12-08T21:00:00+00:00",
+      "closed_bar_th": "09/12 04:00 น.",
+      "bar_age_hours": 16.2,
+      "market_active": false,
+      "n_closed_bars": 418,
+      "close": 129.860001,
+      "prev_close": 129.720001,
+      "atr14_h1": 2.205708,
+      "ret_1h_pct": 0.11,
+      "ret_24h_pct": -12.99,
+      "live_price": 129.86,
+      "sanity_warnings": [],
+      "long_count": 6,
+      "short_count": 12,
+      "flat_count": 2,
+      "net_vote_pct": -30.0,
+      "bias": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 1,
+          "short": 10,
+          "flat": 0
+        },
+        "momentum": {
+          "long": 1,
+          "short": 2,
+          "flat": 1
+        },
+        "mean_reversion": {
+          "long": 4,
+          "short": 0,
+          "flat": 1
+        }
+      },
+      "flips": [],
+      "famous_long": 2,
+      "famous_short": 4,
+      "famous_flat": 2,
+      "famous_net_vote_pct": -25.0,
+      "famous_bias": "BEAR",
+      "famous_flips": []
+    },
+    "AAPL": {
+      "symbol": "AAPL",
+      "is_core": false,
+      "closed_bar_utc": "2026-12-08T21:00:00+00:00",
+      "closed_bar_th": "09/12 04:00 น.",
+      "bar_age_hours": 16.2,
+      "market_active": false,
+      "n_closed_bars": 418,
+      "close": 354.049988,
+      "prev_close": 354.029999,
+      "atr14_h1": 1.935274,
+      "ret_1h_pct": 0.01,
+      "ret_24h_pct": 2.28,
+      "live_price": 354.05,
+      "sanity_warnings": [],
+      "long_count": 13,
+      "short_count": 4,
+      "flat_count": 3,
+      "net_vote_pct": 45.0,
+      "bias": "BULL",
+      "family_votes": {
+        "trend": {
+          "long": 9,
+          "short": 1,
+          "flat": 1
+        },
+        "momentum": {
+          "long": 4,
+          "short": 0,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 0,
+          "short": 3,
+          "flat": 2
+        }
+      },
+      "flips": [],
+      "famous_long": 7,
+      "famous_short": 0,
+      "famous_flat": 1,
+      "famous_net_vote_pct": 87.5,
+      "famous_bias": "BULL",
+      "famous_flips": []
+    },
+    "TSLA": {
+      "symbol": "TSLA",
+      "is_core": false,
+      "closed_bar_utc": "2026-12-08T21:00:00+00:00",
+      "closed_bar_th": "09/12 04:00 น.",
+      "bar_age_hours": 16.2,
+      "market_active": false,
+      "n_closed_bars": 418,
+      "close": 364.700012,
+      "prev_close": 364.570007,
+      "atr14_h1": 5.610239,
+      "ret_1h_pct": 0.04,
+      "ret_24h_pct": -14.2,
+      "live_price": 364.7,
+      "sanity_warnings": [],
+      "long_count": 8,
+      "short_count": 10,
+      "flat_count": 2,
+      "net_vote_pct": -10.0,
+      "bias": "MIXED",
+      "family_votes": {
+        "trend": {
+          "long": 2,
+          "short": 8,
+          "flat": 1
+        },
+        "momentum": {
+          "long": 2,
+          "short": 2,
+          "flat": 0
+        },
+        "mean_reversion": {
+          "long": 4,
+          "short": 0,
+          "flat": 1
+        }
+      },
+      "flips": [
+        {
+          "indicator": "macd",
+          "prev": -1,
+          "signal": 1
+        },
+        {
+          "indicator": "stoch_cross",
+          "prev": 1,
+          "signal": 0
+        }
+      ],
+      "famous_long": 2,
+      "famous_short": 4,
+      "famous_flat": 2,
+      "famous_net_vote_pct": -25.0,
+      "famous_bias": "BEAR",
+      "famous_flips": [
+        {
+          "indicator": "qqe_mod",
+          "prev": -1,
+          "signal": 0
+        },
+        {
+          "indicator": "cm_williams_vix_fix",
+          "prev": 1,
+          "signal": 0
+        }
+      ]
+    },
+    "SET_TH": {
+      "symbol": "SET_TH",
+      "is_core": false,
+      "closed_bar_utc": "2026-12-09T09:30:00+00:00",
+      "closed_bar_th": "09/12 16:30 น.",
+      "bar_age_hours": 3.7,
+      "market_active": false,
+      "n_closed_bars": 418,
+      "close": 1455.439941,
+      "prev_close": 1456.109985,
+      "atr14_h1": 4.280148,
+      "ret_1h_pct": -0.05,
+      "ret_24h_pct": -1.59,
+      "live_price": 1455.44,
+      "sanity_warnings": [],
+      "long_count": 3,
+      "short_count": 11,
+      "flat_count": 6,
+      "net_vote_pct": -40.0,
+      "bias": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 1,
+          "short": 8,
+          "flat": 2
+        },
+        "momentum": {
+          "long": 0,
+          "short": 3,
+          "flat": 1
+        },
+        "mean_reversion": {
+          "long": 2,
+          "short": 0,
+          "flat": 3
+        }
+      },
+      "flips": [],
+      "famous_long": 1,
+      "famous_short": 7,
+      "famous_flat": 0,
+      "famous_net_vote_pct": -75.0,
+      "famous_bias": "BEAR",
       "famous_flips": []
     }
   }

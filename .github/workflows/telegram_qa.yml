@@ -22,12 +22,13 @@ permissions:
 jobs:
   reply-telegram:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install --no-cache-dir pandas numpy scipy
+      - run: pip install --no-cache-dir pandas numpy scipy pillow
       - name: Setup Telegram Menu & Button Keypad (when requested)
         if: ${{ inputs.setup_menu }}
         env:
@@ -51,12 +52,16 @@ jobs:
           elif [ -n "$GROQ_API_KEY" ]; then
             PROV="groq"
           fi
-          python3 scripts/telegram_bot.py --provider "$PROV"
-      - name: Persist offset and archive index if updated
+          if [ "${{ inputs.setup_menu }}" = "true" ]; then
+            python3 scripts/telegram_bot.py --provider "$PROV"
+          else
+            python3 scripts/telegram_bot.py --provider "$PROV" --listen-seconds 240
+          fi
+      - name: Persist offset, alerts, notes and archive index if updated
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add data/collect/telegram_offset.json data/recaps/telegram_archive_index.json 2>/dev/null || true
+          git add data/collect/telegram_offset.json data/collect/price_alerts.json data/collect/trade_notes.jsonl data/recaps/telegram_archive_index.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: telegram offset + archive index [skip ci]"
             pushed=false

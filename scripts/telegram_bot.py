@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """
-scripts/telegram_bot.py — Two-way Telegram command, clickable button menu & Hourly H1 control.
+scripts/telegram_bot.py — Two-way Telegram command, visual PNG charts, keypad menu & H1 control.
 
 Commands handled locally (0 AI API key required, 100% deterministic from repo files):
-  /menu            Interactive clickable inline button panel (1-tap commands + 5 assets)
-  /hourly          Latest closed-bar H1 update (20 Built-in + 8 Famous TV across 5 assets)
-  /help            List available commands
-  /status          Market regime (VIX, slope_3m, VVIX, DIX, GEX), active flags, experiment tally
+  /menu            Interactive clickable inline button panel + Web Dashboard link
+  /simple          Zero-jargon Plain-Thai summary for beginners (ELI5 + Traffic Light)
+  /chart [SYM]     Send dark-mode Candlestick PNG chart (levels + EMA + volume)
+  /gauge           Send Traffic-Light Market Safety Gauge PNG (0..100)
+  /lbchart         Send Indicator Leaderboard comparison bar chart PNG
+  /equity          Send 10,000 THB Paper Portfolio Equity Curve PNG
+  /hourly          Latest closed-bar H1 update (10 assets + Smart Anomalies + Alerts)
+  /h1audit         H1 Forward Self-Audit accuracy (1h / 4h / 24h)
+  /status          Market regime (VIX, slope_3m, VVIX, DIX, GEX), active flags
   /risk            Daily Risk Radar summary (Freshness SLA + Macro + Crypto + Warnings)
   /indicators [SYM]  20-indicator signals & recent self-audit
   /scorecard       Forward self-audit accuracy across 1d / 5d / 21d
@@ -14,16 +19,18 @@ Commands handled locally (0 AI API key required, 100% deterministic from repo fi
   /famous          8 Famous Open-Source TradingView indicators 6-gate audit vs Built-in 20
   /consensus       3-family directional vote & divergence monitor per asset
   /paper           Position-to-Flip live/closed paper equity
+  /size [SYM B R]  Safe THB Position Sizer (max 1% risk + 2x ATR stop)
+  /corr            Cross-asset 60d correlation crowding check
+  /stress          2020/2022/2023 Crash Stress-Test & 2x ATR trailing stop audit
+  /alert SYM PX    Set hourly price target alert (/alerts to list, /delalert ID to remove)
+  /note [SYM] TXT  Save personal trade diary observation (/notes to review)
   /recap [period]  Weekly/Monthly recap summary (/recap week, /recap month, /recap 2026-W50)
   /archive         List stored Weekly/Monthly Telegram Cloud Vault archives
   /get [key]       Retrieve archived .zip snapshot back into Telegram chat
   /health          Pipeline freshness & journal integrity audit
   /set             Thai SET64 Equal-Weight summary
   /levels SYMBOL   Measured support/resistance (close, pivot, R1/S1, PDH/PDL, VP POC, ATR14)
-
-Free-text messages:
-  When --provider is 'gemini' or 'groq' (and key exists), routes to scripts/ask.py;
-  when --provider is 'none', replies cleanly in 0-cost mode listing instant slash commands.
+  /web             Open live ALINA Mobile Web Dashboard (GitHub Pages)
 """
 from __future__ import annotations
 
@@ -35,7 +42,9 @@ import re
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -46,8 +55,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import ask  # noqa: E402
+import chart_renderer  # noqa: E402
 import hourly_pulse  # noqa: E402
 import pipeline_health  # noqa: E402
+import quant_intelligence  # noqa: E402
 import telegram_recap_vault  # noqa: E402
 from alina_indicator_harness.watcher import (  # noqa: E402
     format_telegram_consensus,
@@ -58,15 +69,30 @@ from alina_indicator_harness.watcher import (  # noqa: E402
 )
 
 OFFSET_FILE = ROOT / "data" / "collect" / "telegram_offset.json"
+ICT_TZ = timezone(timedelta(hours=7))
 
 BOT_COMMANDS: list[dict[str, str]] = [
     {"command": "menu", "description": "เปิดแผงปุ่มกดคำสั่งลัดทั้งหมด"},
-    {"command": "hourly", "description": "สรุปรายชั่วโมง H1 (เฉพาะแท่งปิดแล้ว)"},
+    {"command": "simple", "description": "สรุปภาษาคนเข้าใจง่าย + ไฟจราจรตลาด"},
+    {"command": "chart", "description": "ส่งรูปกราฟแท่งเทียน PNG (เช่น /chart BTC)"},
+    {"command": "gauge", "description": "ส่งรูปมิเตอร์ไฟจราจรความเสี่ยงตลาด PNG"},
+    {"command": "equity", "description": "ส่งกราฟพอร์ตจำลอง 10,000 บาท PNG"},
+    {"command": "lbchart", "description": "ส่งกราฟแท่งจัดอันดับอินดิเคเตอร์ PNG"},
+    {"command": "hourly", "description": "สรุปรายชั่วโมง H1 10 สินทรัพย์ (ปิดแท่งแล้ว)"},
+    {"command": "h1audit", "description": "ผลตรวจความแม่นยำกราฟ H1 1h/4h/24h"},
     {"command": "status", "description": "สภาวะตลาดวันนี้ VIX/DIX/GEX"},
-    {"command": "consensus", "description": "ผลโหวต 3 สาย 20 อินดิเคเตอร์"},
+    {"command": "consensus", "description": "ผลโหวต 3 สาย + Regime + Grade A/B/C"},
     {"command": "ind", "description": "ดูสัญญาณรายตัว (เช่น /ind BTC)"},
     {"command": "famous", "description": "8 อินดิเคเตอร์ TV ดัง เทียบ 20 ตัว"},
     {"command": "paper", "description": "พอร์ตจำลอง Position-to-Flip"},
+    {"command": "size", "description": "คำนวณขนาดไม้ตามงบ+ATR (เช่น /size BTC 10000 1)"},
+    {"command": "stress", "description": "ผลทดสอบวิกฤต 2020/2022 + Stop Loss 2xATR"},
+    {"command": "corr", "description": "เช็กสินทรัพย์วิ่งซ้ำกัน (Correlation)"},
+    {"command": "alert", "description": "ตั้งเตือนราคาถึงเป้า (เช่น /alert BTC 100000)"},
+    {"command": "alerts", "description": "ดูรายการเตือนราคาที่ตั้งไว้ทั้งหมด"},
+    {"command": "delalert", "description": "ลบการแจ้งเตือนราคา (เช่น /delalert A1)"},
+    {"command": "note", "description": "จดบันทึกการเทรดส่วนตัว (เช่น /note GOLD รอย่อ)"},
+    {"command": "notes", "description": "เปิดดูสมุดบันทึกเทรดย้อนหลัง"},
     {"command": "scorecard", "description": "ผลตรวจความแม่นยำ 1d / 5d / 21d"},
     {"command": "lb", "description": "อันดับ Historical 20 อินดิเคเตอร์"},
     {"command": "recap", "description": "สรุปรีแคปสัปดาห์/เดือน"},
@@ -75,21 +101,28 @@ BOT_COMMANDS: list[dict[str, str]] = [
     {"command": "risk", "description": "ตรวจ Daily Risk Radar"},
     {"command": "health", "description": "ตรวจสุขภาพระบบและข้อมูล"},
     {"command": "levels", "description": "แนวรับ-ต้านวัดจากสถิติ (เช่น /levels SPY)"},
+    {"command": "web", "description": "ลิงก์เปิดเว็บกราฟมือถือ GitHub Pages"},
 ]
 
 MAIN_REPLY_KEYBOARD: dict[str, Any] = {
     "keyboard": [
+        ["🧸 อธิบายง่าย ๆ", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
         ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
         ["📈 สัญญาณวันนี้", "🌟 8 ตัว TV ดัง", "💼 พอร์ตจำลอง"],
-        ["🎯 ผลแม่นยำ", "🏆 อันดับ 20 ตัว", "🛡️ Risk Radar"],
+        ["💰 คำนวณเงินลง", "🎯 ผลแม่นยำ", "🌐 เปิดเว็บกราฟ"],
         ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
-    "input_field_placeholder": "แตะปุ่มด้านล่าง หรือพิมพ์คำสั่ง...",
+    "input_field_placeholder": "แตะปุ่มด้านล่าง หรือพิมพ์ /chart BTC /simple /alert ...",
 }
 
 BUTTON_TEXT_MAP: dict[str, str] = {
+    "🧸 อธิบายง่าย ๆ": "/simple",
+    "🕯️ กราฟ BTC": "/chart BTC",
+    "🚦 มิเตอร์เสี่ยง": "/gauge",
+    "💰 คำนวณเงินลง": "/size",
+    "🌐 เปิดเว็บกราฟ": "/web",
     "⏱️ อัปเดต H1": "/hourly",
     "📊 สภาวะตลาด": "/status",
     "🧭 โหวต 20 ตัว": "/consensus",
@@ -109,8 +142,24 @@ BUTTON_TEXT_MAP: dict[str, str] = {
 MAIN_INLINE_MENU: dict[str, Any] = {
     "inline_keyboard": [
         [
-            {"text": "⏱️ เช็ก H1 ล่าสุด", "callback_data": "cmd:/hourly"},
-            {"text": "🧭 โหวต 20 ตัว", "callback_data": "cmd:/consensus"},
+            {"text": "🌐 เปิดเว็บกราฟมือถือ (Live)", "url": chart_renderer.WEB_DASHBOARD_URL},
+        ],
+        [
+            {"text": "🧸 ภาษาคนเข้าใจง่าย", "callback_data": "cmd:/simple"},
+            {"text": "🚦 รูปมิเตอร์เสี่ยง", "callback_data": "cmd:/gauge"},
+        ],
+        [
+            {"text": "🕯️ กราฟ BTC", "callback_data": "cmd:/chart BTC"},
+            {"text": "🕯️ กราฟ GOLD", "callback_data": "cmd:/chart GOLD"},
+            {"text": "🕯️ กราฟ SPY", "callback_data": "cmd:/chart SPY"},
+        ],
+        [
+            {"text": "📈 พอร์ต 10k PNG", "callback_data": "cmd:/equity"},
+            {"text": "🏆 กราฟอันดับ PNG", "callback_data": "cmd:/lbchart"},
+        ],
+        [
+            {"text": "⏱️ เช็ก H1 (10 ตัว)", "callback_data": "cmd:/hourly"},
+            {"text": "📊 ความแม่น H1", "callback_data": "cmd:/h1audit"},
         ],
         [
             {"text": "SPY", "callback_data": "cmd:/ind SPY"},
@@ -120,17 +169,19 @@ MAIN_INLINE_MENU: dict[str, Any] = {
             {"text": "GOLD", "callback_data": "cmd:/ind GOLD"},
         ],
         [
+            {"text": "🧭 โหวต 20 ตัว", "callback_data": "cmd:/consensus"},
             {"text": "🌟 8 ตัว TV ดัง", "callback_data": "cmd:/famous"},
+            {"text": "🧪 Stress & Stop", "callback_data": "cmd:/stress"},
+        ],
+        [
             {"text": "💼 พอร์ตจำลอง", "callback_data": "cmd:/paper"},
-            {"text": "🎯 ผลแม่นยำ", "callback_data": "cmd:/scorecard"},
+            {"text": "🔔 เตือนราคา", "callback_data": "cmd:/alerts"},
+            {"text": "📒 บันทึกเทรด", "callback_data": "cmd:/notes"},
         ],
         [
             {"text": "🗂 รีแคปสัปดาห์", "callback_data": "cmd:/recap week"},
             {"text": "📅 รีแคปเดือน", "callback_data": "cmd:/recap month"},
-        ],
-        [
-            {"text": "🗄 คลัง Archive", "callback_data": "cmd:/archive"},
-            {"text": "📦 โหลด .zip ล่าสุด", "callback_data": "cmd:/get latest"},
+            {"text": "📦 โหลด .zip", "callback_data": "cmd:/get latest"},
         ],
         [
             {"text": "🛡️ Risk Radar", "callback_data": "cmd:/risk"},
@@ -142,13 +193,13 @@ MAIN_INLINE_MENU: dict[str, Any] = {
 QUICK_FOLLOWUP_INLINE: dict[str, Any] = {
     "inline_keyboard": [
         [
-            {"text": "⏱️ H1 ล่าสุด", "callback_data": "cmd:/hourly"},
-            {"text": "🧭 โหวต 20 ตัว", "callback_data": "cmd:/consensus"},
-            {"text": "🌟 8 ตัว TV", "callback_data": "cmd:/famous"},
+            {"text": "🧸 อธิบายง่าย ๆ", "callback_data": "cmd:/simple"},
+            {"text": "🕯️ กราฟ BTC", "callback_data": "cmd:/chart BTC"},
+            {"text": "🚦 มิเตอร์เสี่ยง", "callback_data": "cmd:/gauge"},
         ],
         [
-            {"text": "💼 พอร์ตจำลอง", "callback_data": "cmd:/paper"},
-            {"text": "📦 โหลด .zip", "callback_data": "cmd:/get latest"},
+            {"text": "⏱️ H1 ล่าสุด", "callback_data": "cmd:/hourly"},
+            {"text": "📈 พอร์ต 10k", "callback_data": "cmd:/equity"},
             {"text": "📋 เมนูทั้งหมด", "callback_data": "cmd:/menu"},
         ],
     ]
@@ -193,8 +244,8 @@ def _split_chunks(text: str, limit: int = 3900) -> list[str]:
 def cmd_menu() -> str:
     return (
         "📋 แผงปุ่มกดลัด ALINA Market Lab (0 บาท — ไม่ต้องใช้ AI Key)\n"
-        "• แตะปุ่มด้านล่างข้อความนี้เพื่อดูรายชั่วโมง / รายตัว 5 สินทรัพย์ได้เลย\n"
-        "• แผงปุ่มคีย์บอร์ดด้านล่างจอจะค้างไว้ให้กดซ้ำได้ตลอดเวลา (รอบตอบอัตโนมัติ ~5 นาที)"
+        "• แตะปุ่ม 🌐 เปิดเว็บกราฟมือถือ เพื่อดูกราฟเต็มจอ หรือกด /simple /chart BTC /gauge /equity เพื่อรับรูปในแชต\n"
+        "• ระบบฟังคำสั่งต่อเนื่อง 4 นาทีในทุกรอบ 5 นาที (~ตอบทันที 1 วินาทีเมื่อรอบทำงานอยู่)"
     )
 
 
@@ -209,22 +260,33 @@ def cmd_hourly(root: Path = ROOT) -> str:
 def cmd_help() -> str:
     return (
         "คำสั่ง ALINA Lab (โหมด 0 บาท — กดปุ่มล่างจอ หรือพิมพ์ /menu ได้ทันที):\n"
-        "/menu — เปิดแผงปุ่มกดคำสั่งลัดทั้งหมด\n"
-        "/hourly — สรุปรายชั่วโมง H1 (เฉพาะแท่งปิดแล้ว 20+8 ตัว)\n"
-        "/status — สภาวะตลาดวันนี้ + ธงเตือน + ยอดทดลอง\n"
-        "/risk — รายงาน Daily Risk Radar (Freshness SLA + Macro + Crypto + Warnings)\n"
-        "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจย้อนหลังของตัวเอง (เช่น /ind BTC)\n"
-        "/scorecard — สรุปคะแนนความแม่นยำย้อนหลัง 1d / 5d / 21d + MAE/MFE\n"
-        "/leaderboard — อันดับ Historical 20 Indicators (Long/Short vs Long-Only + Ensemble)\n"
-        "/famous — ผลจับผิด 6 ด่าน 8 อินดิเคเตอร์ดัง TradingView เทียบ 20 ตัวเดิม\n"
-        "/consensus — สรุปผลโหวต 3 สาย (Trend/Momentum/Oscillator) + Divergence\n"
-        "/paper — พอร์ตจำลอง Position-to-Flip (ขาเปิด/ขาปิดหักต้นทุนจริง)\n"
-        "/recap [week|month|รหัส] — สรุปรีแคปรายสัปดาห์ / รายเดือน\n"
-        "/archive — ดูรายชื่อชุดไฟล์สำรองใน Telegram Cloud Vault\n"
-        "/get [latest|รหัส] — ดึงไฟล์สำรอง .zip เก่ากลับมาส่งในแชตทันที\n"
-        "/health — ตรวจสุขภาพ Pipeline, COT, FX H1 และความสะอาด Journal\n"
-        "/set — สถานะ SET64 Equal-Weight + หุ้นไทยขยับแรง\n"
-        "/levels SPY — แนวรับ-แนวต้านวัดจากสถิติ (เช่น SPY, EURUSD, BTC, GOLD)"
+        "🖼️ รูปภาพ & ภาษาคนเข้าใจง่าย:\n"
+        "/simple — สรุปภาษาคนเข้าใจง่าย + ไฟจราจรความปลอดภัยตลาด\n"
+        "/chart [SYMBOL] — ส่งรูปกราฟแท่งเทียน PNG + เส้นรับ/ต้าน (เช่น /chart BTC)\n"
+        "/gauge — ส่งรูปมิเตอร์ไฟจราจรความเสี่ยงตลาด 0–100\n"
+        "/lbchart — ส่งกราฟแท่งจัดอันดับอินดิเคเตอร์\n"
+        "/equity — ส่งกราฟพอร์ตจำลอง 10,000 บาท\n"
+        "/web — ลิงก์เปิดเว็บกราฟมือถือ GitHub Pages\n\n"
+        "⏱️ สัญญาณ H1 & เตือนราคา & สมุดเทรด:\n"
+        "/hourly — สรุปรายชั่วโมง H1 10 สินทรัพย์ (ปิดแท่งแล้ว)\n"
+        "/h1audit — ผลตรวจความแม่นยำกราฟ H1 (1h / 4h / 24h)\n"
+        "/alert BTC 100000 — ตั้งเตือนราคา (/alerts ดู, /delalert A1 ลบ)\n"
+        "/note [SYM] ข้อความ — จดบันทึกเทรดส่วนตัว (/notes ดูย้อนหลัง)\n\n"
+        "🧮 บริหารความเสี่ยง & วิเคราะห์เชิงลึก:\n"
+        "/size [SYM งบ ความเสี่ยง%] — คำนวณขนาดไม้+จุดหนี 2xATR (เช่น /size BTC 10000 1)\n"
+        "/stress — ผลทดสอบวิกฤต 2020/2022 + Stop Loss 2xATR\n"
+        "/corr — เช็กสินทรัพย์วิ่งซ้ำกัน (Correlation Crowding)\n"
+        "/status — สภาวะตลาดวันนี้ VIX/DIX/GEX\n"
+        "/risk — รายงาน Daily Risk Radar\n"
+        "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจตัวเอง\n"
+        "/scorecard — คะแนนความแม่นยำ 1d / 5d / 21d + MAE/MFE\n"
+        "/leaderboard — อันดับ Historical 20 Indicators\n"
+        "/famous — 8 อินดิเคเตอร์ดัง TradingView เทียบ 20 ตัว\n"
+        "/consensus — ผลโหวต 3 สาย + Divergence\n"
+        "/paper — พอร์ตจำลอง Position-to-Flip\n"
+        "/recap [week|month|รหัส] — รีแคปสัปดาห์/เดือน\n"
+        "/archive และ /get [latest] — คลังไฟล์สำรอง Telegram Vault (.zip)\n"
+        "/health / /set / /levels SPY — ตรวจสุขภาพ, หุ้นไทย, แนวรับ-ต้าน"
     )
 
 
@@ -479,13 +541,434 @@ def deliver_vault_archive(token: str, chat_id: str, text: str, root: Path = ROOT
     return True
 
 
+def _load_json_safe(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:                                            # noqa: BLE001
+        return {}
+
+
+def cmd_simple(root: Path = ROOT) -> str:
+    return chart_renderer.format_simple_thai_report(root=root)
+
+
+def cmd_web() -> str:
+    return (
+        "🌐 แดชบอร์ดกราฟมือถือ ALINA (อัปเดตล่าสุด · ดูบนมือถือได้เลย)\n"
+        f"• เปิดเว็บ: {chart_renderer.WEB_DASHBOARD_URL}\n"
+        "• มีกราฟ SVG, ไฟจราจรความเสี่ยง, ภาษาคนเข้าใจง่าย, ทดสอบวิกฤต 2020/2022, H1 10 สินทรัพย์\n"
+        "• หรือพิมพ์ /chart BTC /gauge /equity เพื่อรับรูป PNG ในแชตนี้ทันที"
+    )
+
+
+def cmd_h1audit(root: Path = ROOT) -> str:
+    return hourly_pulse.format_telegram_h1_audit(root=root)
+
+
+def cmd_corr(root: Path = ROOT) -> str:
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    if not intel:
+        return "ยังไม่มีไฟล์ intelligence_latest.json (รอ Daily Pipeline หรือรัน scripts/quant_intelligence.py)"
+    return quant_intelligence.format_telegram_correlation(intel)
+
+
+def cmd_stress(root: Path = ROOT) -> str:
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    if not intel:
+        return "ยังไม่มีไฟล์ intelligence_latest.json (รอ Daily Pipeline หรือรัน scripts/quant_intelligence.py)"
+    return quant_intelligence.format_telegram_stress_and_stops(intel)
+
+
+def cmd_size(arg: str = "", root: Path = ROOT) -> str:
+    parts = [x for x in arg.strip().split() if x]
+    sym = "BTC"
+    budget = 10000.0
+    risk_pct = 1.0
+    if parts:
+        sym = parts[0].upper()
+    try:
+        if len(parts) >= 2:
+            budget = float(parts[1].replace(",", ""))
+        if len(parts) >= 3:
+            risk_pct = float(parts[2].replace("%", ""))
+    except ValueError:
+        return "รูปแบบคำสั่ง: /size [SYMBOL] [งบบาท] [ความเสี่ยง%]\nตัวอย่าง: /size BTC 10000 1 หรือ /size GOLD 20000 1.5"
+    if budget <= 0 or risk_pct <= 0 or risk_pct > 25:
+        return "ระบุงบ > 0 บาท และความเสี่ยง 0.1–25% (ตัวอย่าง: /size BTC 10000 1)"
+    try:
+        res = quant_intelligence.compute_position_size(sym, budget, risk_pct=risk_pct, root=root)
+    except ValueError as exc:
+        return f"{exc} (ลอง BTC, ETH, SPY, EURUSD, GOLD)"
+    return quant_intelligence.format_telegram_position_size(res)
+
+
+def _alerts_path(root: Path = ROOT) -> Path:
+    return root / "data" / "collect" / "price_alerts.json"
+
+
+def _notes_path(root: Path = ROOT) -> Path:
+    return root / "data" / "collect" / "trade_notes.jsonl"
+
+
+def _current_asset_price(sym: str, root: Path = ROOT) -> float | None:
+    hr = _load_json_safe(root / "data" / "indicator_alerts" / "hourly_snapshot.json")
+    hrow = (hr.get("symbols") or {}).get(sym)
+    if hrow:
+        px = hrow.get("live_price") or hrow.get("close")
+        if px is not None:
+            return float(px)
+    dl = _load_json_safe(root / "data" / "indicator_alerts" / "latest_snapshot.json")
+    drow = (dl.get("scan_by_symbol") or {}).get(sym)
+    if drow and drow.get("close") is not None:
+        return float(drow["close"])
+    return None
+
+
+def cmd_alert(arg: str = "", root: Path = ROOT) -> str:
+    parts = [x for x in arg.strip().split() if x]
+    if len(parts) < 2:
+        return (
+            "🔔 ตั้งเตือนราคาถึงเป้า (ตรวจทุกชั่วโมงตอนปิดแท่ง H1):\n"
+            "• ตัวอย่าง: /alert BTC 100000  (ระบบเดาทิศทางอัตโนมัติเทียบราคาปัจจุบัน)\n"
+            "• หรือระบุทิศทาง: /alert GOLD above 2750 หรือ /alert SPY below 580\n"
+            "• ดูทั้งหมด: /alerts | ลบ: /delalert A1"
+        )
+    sym = parts[0].upper()
+    dir_in: str | None = None
+    price_tok = parts[1]
+    if len(parts) >= 3:
+        d_raw = parts[1].lower()
+        if d_raw in ("above", "up", ">", ">=", "สูงกว่า"):
+            dir_in = "above"
+        elif d_raw in ("below", "down", "<", "<=", "ต่ำกว่า"):
+            dir_in = "below"
+        price_tok = parts[2]
+    try:
+        target = float(price_tok.replace(",", ""))
+    except ValueError:
+        return f"ราคาเป้าหมาย '{price_tok}' ไม่ใช่ตัวเลข (ตัวอย่าง: /alert BTC 100000)"
+    if target <= 0:
+        return "ราคาเป้าหมายต้องมากกว่า 0"
+
+    cur_px = _current_asset_price(sym, root=root)
+    if dir_in is None:
+        dir_in = "above" if (cur_px is None or target >= cur_px) else "below"
+
+    pa_path = _alerts_path(root=root)
+    pa_path.parent.mkdir(parents=True, exist_ok=True)
+    data = _load_json_safe(pa_path) or {"alerts": []}
+    alerts = list(data.get("alerts") or [])
+    max_num = 0
+    for a in alerts:
+        m = re.match(r"^A(\d+)$", str(a.get("id") or ""), re.IGNORECASE)
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+    aid = f"A{max_num + 1}"
+    now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    alerts.append({
+        "id": aid,
+        "symbol": sym,
+        "direction": dir_in,
+        "target_price": round(target, 6),
+        "created_utc": now_iso,
+        "triggered_utc": None,
+    })
+    pa_path.write_text(json.dumps({"updated_utc": now_iso, "alerts": alerts}, indent=2, ensure_ascii=False), encoding="utf-8")
+    dir_th = "ทะลุขึ้น >=" if dir_in == "above" else "ร่วงลง <="
+    cur_note = f" (ราคาล่าสุด ~{cur_px:,.4g})" if cur_px is not None else ""
+    return f"🔔 บันทึกแจ้งเตือน [{aid}] {sym} {dir_th} {target:,.4g}{cur_note} เรียบร้อย (ลบ: /delalert {aid})"
+
+
+def cmd_alerts(root: Path = ROOT) -> str:
+    data = _load_json_safe(_alerts_path(root=root))
+    alerts = data.get("alerts") or []
+    if not alerts:
+        return "🔔 ยังไม่มีรายการเตือนราคา (ตั้งใหม่เช่น /alert BTC 100000 หรือ /alert GOLD below 2550)"
+    active = [a for a in alerts if not a.get("triggered_utc")]
+    trig = [a for a in alerts if a.get("triggered_utc")]
+    lines = [f"🔔 รายการแจ้งเตือนราคา (รอทำงาน {len(active)} · แจ้งไปแล้ว {len(trig)}):"]
+    for a in active[-12:]:
+        dir_th = "≥" if a.get("direction") == "above" else "≤"
+        lines.append(f"• [{a['id']}] {a['symbol']} {dir_th} {a['target_price']:,.4g}")
+    for a in trig[-4:]:
+        lines.append(f"• ✅ [{a['id']}] {a['symbol']} ถึงเป้า {a.get('triggered_price', a['target_price']):,.4g} แล้ว")
+    lines.append("• ลบรายการ: /delalert A1 หรือ /delalert all")
+    return "\n".join(lines)
+
+
+def cmd_delalert(arg: str = "", root: Path = ROOT) -> str:
+    q = arg.strip()
+    if not q:
+        return "ระบุรหัสที่ต้องการลบ เช่น /delalert A1 หรือ /delalert all"
+    pa_path = _alerts_path(root=root)
+    data = _load_json_safe(pa_path)
+    alerts = list(data.get("alerts") or [])
+    if q.lower() == "all":
+        pa_path.parent.mkdir(parents=True, exist_ok=True)
+        pa_path.write_text(json.dumps({"updated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "alerts": []}, indent=2), encoding="utf-8")
+        return f"🗑️ ลบการแจ้งเตือนราคาทั้งหมด ({len(alerts)} รายการ) แล้ว"
+    kept = [a for a in alerts if str(a.get("id") or "").lower() != q.lower()]
+    if len(kept) == len(alerts):
+        return f"ไม่พบรหัสเตือนราคา '{q}' (ดูรายการด้วย /alerts)"
+    pa_path.write_text(json.dumps({"updated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "alerts": kept}, indent=2, ensure_ascii=False), encoding="utf-8")
+    return f"🗑️ ลบการแจ้งเตือนราคา [{q.upper()}] แล้ว (คงเหลือ {len(kept)} รายการ)"
+
+
+def cmd_note(arg: str = "", root: Path = ROOT) -> str:
+    txt = arg.strip()
+    if not txt:
+        return (
+            "📒 บันทึกการเทรดส่วนตัว (Trade Diary):\n"
+            "• ตัวอย่าง: /note BTC รอย่อแถว 95000 ค่อยดูจังหวะ\n"
+            "• หรือจดทั่วไป: /note วันนี้ตลาดผันผวนสูงลดขนาดไม้เหลือ 50%\n"
+            "• ดูย้อนหลัง: /notes"
+        )
+    parts = txt.split(maxsplit=1)
+    known_syms = {"SPY", "BTC", "ETH", "EURUSD", "GOLD", "USDTHB", "NVDA", "AAPL", "TSLA", "SET_TH", "SET", "QQQ"}
+    sym = "GENERAL"
+    body = txt
+    if len(parts) == 2 and parts[0].upper() in known_syms:
+        sym = parts[0].upper()
+        body = parts[1].strip()
+    np_path = _notes_path(root=root)
+    np_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = []
+    if np_path.exists():
+        existing = [ln for ln in np_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    nid = f"N{len(existing) + 1}"
+    now_utc = datetime.now(timezone.utc)
+    entry = {
+        "id": nid,
+        "ts_utc": now_utc.isoformat(timespec="seconds"),
+        "ts_th": now_utc.astimezone(ICT_TZ).strftime("%d/%m %H:%M น."),
+        "symbol": sym,
+        "text": body,
+    }
+    with np_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return f"📒 บันทึกเข้าสมุด [{nid}] ({sym}) แล้ว: {body[:120]}\nดูทั้งหมดด้วย /notes (รวม {len(existing) + 1} บันทึก)"
+
+
+def cmd_notes(arg: str = "", root: Path = ROOT) -> str:
+    limit = 8
+    if arg.strip().isdigit():
+        limit = max(1, min(30, int(arg.strip())))
+    np_path = _notes_path(root=root)
+    if not np_path.exists():
+        return "📒 ยังไม่มีบันทึกในสมุดเทรด (เริ่มจดได้ด้วย: /note BTC รอดูจังหวะหลัง FOMC)"
+    rows = []
+    for raw in np_path.read_text(encoding="utf-8").splitlines():
+        s = raw.strip()
+        if s:
+            try:
+                rows.append(json.loads(s))
+            except Exception:                                    # noqa: BLE001
+                continue
+    if not rows:
+        return "📒 ยังไม่มีบันทึกในสมุดเทรด"
+    lines = [f"📒 สมุดบันทึกเทรดส่วนตัว (ล่าสุด {min(limit, len(rows))}/{len(rows)}):"]
+    for r in reversed(rows[-limit:]):
+        lines.append(f"• [{r.get('id', '?')}] {r.get('ts_th', '?')} · {r.get('symbol', 'GENERAL')}: {r.get('text', '')}")
+    return "\n".join(lines)
+
+
+def _load_chart_ohlc(sym: str, root: Path = ROOT) -> pd.DataFrame:
+    sym_u = sym.upper()
+    cache = _load_json_safe(root / "data" / "indicator_alerts" / "hourly_bars_cache.json")
+    recs = (cache.get("symbols") or {}).get(sym_u) or []
+    if recs:
+        df = pd.DataFrame(recs)
+        df["ts"] = pd.to_datetime(df["t"], utc=True)
+        return df.rename(columns={"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}).set_index("ts")[
+            ["open", "high", "low", "close", "volume"]
+        ]
+    u_csv = root / "data" / "universe" / f"{sym_u}.csv"
+    if u_csv.exists():
+        df = pd.read_csv(u_csv)
+        dcol = "date" if "date" in df.columns else df.columns[0]
+        df["ts"] = pd.to_datetime(df[dcol], utc=True)
+        df = df.set_index("ts")
+        if "volume" not in df.columns:
+            df["volume"] = 0.0
+        return df[["open", "high", "low", "close", "volume"]].tail(80)
+    return pd.DataFrame()
+
+
+def _load_symbol_levels(sym: str, root: Path = ROOT) -> dict[str, Any] | None:
+    lv_p = root / "data" / "levels" / "levels_latest.csv"
+    if not lv_p.exists():
+        return None
+    try:
+        df = pd.read_csv(lv_p)
+        hit = df[df["instrument"].astype(str).str.upper() == sym.upper()]
+        if hit.empty:
+            return None
+        r = hit.iloc[0]
+        return {
+            "pdh": float(r["pdh"]) if pd.notna(r.get("pdh")) else None,
+            "pdl": float(r["pdl"]) if pd.notna(r.get("pdl")) else None,
+            "pivot": float(r["pivot"]) if pd.notna(r.get("pivot")) else None,
+            "pivot_r1": float(r["pivot_r1"]) if pd.notna(r.get("pivot_r1")) else None,
+            "pivot_s1": float(r["pivot_s1"]) if pd.notna(r.get("pivot_s1")) else None,
+        }
+    except Exception:                                            # noqa: BLE001
+        return None
+
+
+def cmd_chart(arg: str = "", root: Path = ROOT) -> str:
+    sym = (arg.strip().split()[0].upper() if arg.strip() else "BTC")
+    df = _load_chart_ohlc(sym, root=root)
+    if df.empty:
+        return f"ไม่พบข้อมูลราคาสำหรับวาดกราฟ {sym} (ลอง BTC, ETH, SPY, EURUSD, GOLD, USDTHB, NVDA, AAPL, TSLA, SET_TH)"
+    c_last = float(df["close"].iloc[-1])
+    hr = _load_json_safe(root / "data" / "indicator_alerts" / "hourly_snapshot.json")
+    hrow = (hr.get("symbols") or {}).get(sym) or {}
+    bias = hrow.get("bias", "?")
+    nv = hrow.get("net_vote_pct")
+    nv_s = f" ({nv:+.0f}%)" if isinstance(nv, (int, float)) else ""
+    return (
+        f"🕯️ กราฟแท่งเทียน {sym} @ {c_last:,.4g} | ทิศทาง H1: {bias}{nv_s}\n"
+        f"⚠️ PAPER / OBSERVATION ONLY | ดูทุกตัวบนเว็บ: {chart_renderer.WEB_DASHBOARD_URL}"
+    )
+
+
+def cmd_gauge(root: Path = ROOT) -> str:
+    brief = _load_json_safe(root / "briefs" / "latest.json")
+    rr = _load_json_safe(root / "data" / "risk_radar" / "latest.json")
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    score, zone, _ = chart_renderer.compute_risk_score(brief, rr, intel)
+    return (
+        f"🚦 มิเตอร์ความปลอดภัยตลาด: {score}/100 ({zone})\n"
+        f"• Overall Risk: {rr.get('overall_risk_classification', '?')} | VIX: {(brief.get('state') or {}).get('vix', '?')}\n"
+        f"• PAPER / OBSERVATION ONLY"
+    )
+
+
+def cmd_lbchart(root: Path = ROOT) -> str:
+    lb = _load_json_safe(root / "data" / "indicator_alerts" / "historical_leaderboard.json")
+    if not lb:
+        return "ยังไม่มีไฟล์ historical_leaderboard.json"
+    top = (lb.get("leaderboard") or [])[:3]
+    top_s = ", ".join(f"{r['indicator']}({r['mean_oos_sharpe']:+.2f})" for r in top)
+    return f"🏆 กราฟอันดับ Indicator OOS Sharpe | Top3: {top_s}\n⚠️ PAPER / OBSERVATION ONLY"
+
+
+def cmd_equity(root: Path = ROOT) -> str:
+    pp = _load_json_safe(root / "data" / "indicator_alerts" / "paper_equity.json")
+    intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+    curve = (intel.get("oos_equity_curve_10k") or {}).get("strategy_thb") or []
+    end_s = f" | Top5 10,000฿ OOS → {curve[-1]:,.0f}฿" if curve else ""
+    return (
+        f"📈 กราฟพอร์ตจำลอง 10,000 บาท (Closed Trades: {pp.get('n_closed_trades', 0)}, "
+        f"Sum {pp.get('cum_closed_net_pct', 0.0):+.2f}%{end_s})\n⚠️ PAPER / OBSERVATION ONLY"
+    )
+
+
+def deliver_visual_photo(
+    token: str,
+    chat_id: str,
+    norm_cmd: str,
+    root: Path = ROOT,
+    reply_markup: dict[str, Any] | None = None,
+) -> bool:
+    """Render and send PNG visual chart into live Telegram chat for /chart, /gauge, /lbchart, /equity."""
+    parts = norm_cmd.strip().split(maxsplit=1)
+    low_c = parts[0].lower()
+    arg = parts[1].strip() if len(parts) > 1 else ""
+
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        if low_c.startswith("/chart"):
+            sym = (arg.split()[0].upper() if arg else "BTC")
+            df = _load_chart_ohlc(sym, root=root)
+            if df.empty:
+                return False
+            hr = _load_json_safe(root / "data" / "indicator_alerts" / "hourly_snapshot.json")
+            hrow = (hr.get("symbols") or {}).get(sym) or {}
+            levels = _load_symbol_levels(sym, root=root)
+            out_png = chart_renderer.render_candlestick_png(
+                sym, df, td_path / f"chart_{sym}.png", levels=levels, flips=hrow.get("flips") or []
+            )
+            chart_renderer.send_telegram_photo(
+                token, chat_id, out_png, caption=cmd_chart(sym, root=root), reply_markup=reply_markup
+            )
+            return True
+
+        if low_c.startswith("/gauge"):
+            brief = _load_json_safe(root / "briefs" / "latest.json")
+            rr = _load_json_safe(root / "data" / "risk_radar" / "latest.json")
+            intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+            out_png = chart_renderer.render_risk_gauge_png(brief, rr, intel, td_path / "risk_gauge.png")
+            chart_renderer.send_telegram_photo(
+                token, chat_id, out_png, caption=cmd_gauge(root=root), reply_markup=reply_markup
+            )
+            return True
+
+        if low_c.startswith("/lbchart"):
+            lb = _load_json_safe(root / "data" / "indicator_alerts" / "historical_leaderboard.json")
+            if not lb:
+                return False
+            fam = _load_json_safe(root / "data" / "indicator_alerts" / "famous_tv_benchmark.json") or None
+            out_png = chart_renderer.render_leaderboard_png(lb, fam, td_path / "leaderboard.png")
+            chart_renderer.send_telegram_photo(
+                token, chat_id, out_png, caption=cmd_lbchart(root=root), reply_markup=reply_markup
+            )
+            return True
+
+        if low_c.startswith("/equity"):
+            pp = _load_json_safe(root / "data" / "indicator_alerts" / "paper_equity.json")
+            intel = _load_json_safe(root / "data" / "indicator_alerts" / "intelligence_latest.json")
+            if not pp and not intel:
+                return False
+            out_png = chart_renderer.render_paper_equity_png(pp, intel, td_path / "paper_equity.png")
+            chart_renderer.send_telegram_photo(
+                token, chat_id, out_png, caption=cmd_equity(root=root), reply_markup=reply_markup
+            )
+            return True
+
+    return False
+
+
 def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     t = normalize_command(text)
     low = t.lower()
+    arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
     if low.startswith("/menu"):
         return cmd_menu()
+    if low.startswith("/simple") or low.startswith("/eli5"):
+        return cmd_simple(root=root)
+    if low.startswith("/web"):
+        return cmd_web()
+    if low.startswith("/chart"):
+        return cmd_chart(arg, root=root)
+    if low.startswith("/gauge"):
+        return cmd_gauge(root=root)
+    if low.startswith("/lbchart"):
+        return cmd_lbchart(root=root)
+    if low.startswith("/equity"):
+        return cmd_equity(root=root)
+    if low.startswith("/h1audit"):
+        return cmd_h1audit(root=root)
     if low.startswith("/hourly") or low == "/h1":
         return cmd_hourly(root=root)
+    if low.startswith("/size"):
+        return cmd_size(arg, root=root)
+    if low.startswith("/corr"):
+        return cmd_corr(root=root)
+    if low.startswith("/stress"):
+        return cmd_stress(root=root)
+    if low.startswith("/delalert"):
+        return cmd_delalert(arg, root=root)
+    if low.startswith("/alerts"):
+        return cmd_alerts(root=root)
+    if low.startswith("/alert"):
+        return cmd_alert(arg, root=root)
+    if low.startswith("/notes"):
+        return cmd_notes(arg, root=root)
+    if low.startswith("/note"):
+        return cmd_note(arg, root=root)
     if low in ("/start", "/help", "help"):
         return cmd_help()
     if low.startswith("/status"):
@@ -493,7 +976,6 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     if low.startswith("/risk"):
         return cmd_risk()
     if low.startswith("/indicators") or low.startswith("/ind") or low.startswith("/signals"):
-        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
         return cmd_indicators(arg)
     if low.startswith("/scorecard") or low.startswith("/audit"):
         return cmd_scorecard()
@@ -506,25 +988,22 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     if low.startswith("/paper") or low.startswith("/pnl"):
         return cmd_paper()
     if low.startswith("/recap") or low.startswith("/summary"):
-        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
         return cmd_recap(arg, root=root)
     if low.startswith("/archive") or low.startswith("/vault") or low.startswith("/history"):
         return cmd_archive(root=root)
     if low.startswith("/get"):
-        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else "latest"
-        return cmd_get(arg, root=root)
+        return cmd_get(arg or "latest", root=root)
     if low.startswith("/health") or low.startswith("/check"):
         return cmd_health()
     if low.startswith("/set"):
         return cmd_set()
     if low.startswith("/levels"):
-        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
         return cmd_levels(arg)
 
     if provider == "none":
         return (
             "🤖 บอททำงานในโหมด 0 บาท (ไม่ใช้ AI API Key)\n"
-            "แตะปุ่มด้านล่าง หรือพิมพ์ /menu /hourly /ind [SYMBOL] /famous /recap /get /consensus /paper"
+            "แตะปุ่มด้านล่าง หรือพิมพ์ /simple /chart BTC /gauge /hourly /ind [SYMBOL] /size /alert /note /menu"
         )
 
     ctx = ask.build_context(with_catalog=False, max_pack_chars=18000)
@@ -567,8 +1046,9 @@ def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
         tg_call(token, "sendMessage", {
             "chat_id": chat_id,
             "text": (
-                "🔘 เปิดใช้งานแผงปุ่มกดถาวรแล้ว! แตะปุ่มลัดด้านล่างจอได้ทันที "
-                "(และอัปเดต H1 รายชั่วโมงอัตโนมัติทุกชั่วโมง :05 น. — งดเสียง 23:00–06:59 น.)"
+                "🔘 อัปเดตแผงปุ่มกดถาวร + กราฟรูปภาพ + โหมดภาษาคนแล้ว!\n"
+                "• แตะปุ่มด้านล่าง หรือเปิดเว็บกราฟมือถือได้ที่เมนูด้านล่างนี้\n"
+                "• เปิดระบบฟังคำสั่งต่อเนื่อง 4 นาทีในทุกรอบ 5 นาที (~ตอบทันที 1 วินาที)"
             ),
             "reply_markup": MAIN_REPLY_KEYBOARD,
         })
@@ -582,14 +1062,20 @@ def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
     return {"set_commands_ok": bool(cmd_res.get("ok", True)), "sent_messages": sent_messages}
 
 
-def poll_once(token: str, allowed_chat: str, provider: str, root: Path = ROOT) -> int:
+def poll_once(
+    token: str,
+    allowed_chat: str,
+    provider: str,
+    root: Path = ROOT,
+    poll_timeout: int = 5,
+) -> int:
     offset = 0
     if OFFSET_FILE.exists():
         offset = int(json.loads(OFFSET_FILE.read_text()).get("offset", 0))
     res = tg_call(
         token,
         "getUpdates",
-        {"offset": offset, "timeout": 5, "allowed_updates": ["message", "callback_query"]},
+        {"offset": offset, "timeout": int(poll_timeout), "allowed_updates": ["message", "callback_query"]},
     )
     updates = res.get("result", [])
     handled = 0
@@ -627,12 +1113,24 @@ def poll_once(token: str, allowed_chat: str, provider: str, root: Path = ROOT) -
         else:
             markup = MAIN_REPLY_KEYBOARD
 
-        chunks = _split_chunks(reply, limit=3900)
-        for idx, chunk in enumerate(chunks):
-            payload: dict[str, Any] = {"chat_id": chat_id, "text": chunk}
-            if idx == len(chunks) - 1:
-                payload["reply_markup"] = markup
-            tg_call(token, "sendMessage", payload)
+        is_photo_cmd = any(
+            low_n.startswith(p) for p in ("/chart", "/gauge", "/lbchart", "/equity")
+        )
+        photo_sent = False
+        if is_photo_cmd:
+            try:
+                photo_sent = deliver_visual_photo(token, chat_id, norm, root=root, reply_markup=markup)
+            except Exception as exc:                                # noqa: BLE001
+                photo_sent = False
+                reply = f"{reply}\n(แนบรูปไม่สำเร็จชั่วคราว: {type(exc).__name__})"
+
+        if not photo_sent:
+            chunks = _split_chunks(reply, limit=3900)
+            for idx, chunk in enumerate(chunks):
+                payload: dict[str, Any] = {"chat_id": chat_id, "text": chunk}
+                if idx == len(chunks) - 1:
+                    payload["reply_markup"] = markup
+                tg_call(token, "sendMessage", payload)
 
         if low_n.startswith("/get"):
             try:
@@ -643,9 +1141,40 @@ def poll_once(token: str, allowed_chat: str, provider: str, root: Path = ROOT) -
                     "text": f"⚠️ ดึงไฟล์ไม่สำเร็จชั่วคราว: {type(exc).__name__}",
                 })
         handled += 1
-    OFFSET_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OFFSET_FILE.write_text(json.dumps({"offset": offset}))
+
+    if updates or not OFFSET_FILE.exists():
+        OFFSET_FILE.parent.mkdir(parents=True, exist_ok=True)
+        OFFSET_FILE.write_text(json.dumps({"offset": offset}))
     return handled
+
+
+def listen_loop(
+    token: str,
+    allowed_chat: str,
+    provider: str,
+    duration_sec: int = 240,
+    root: Path = ROOT,
+) -> int:
+    """Hold Telegram long-polling open for `duration_sec` so button taps answer in ~1s."""
+    deadline = time.monotonic() + max(1, int(duration_sec))
+    total_handled = 0
+    while True:
+        remaining = int(deadline - time.monotonic())
+        if remaining <= 0:
+            break
+        timeout_s = min(20, max(1, remaining))
+        try:
+            total_handled += poll_once(token, allowed_chat, provider, root=root, poll_timeout=timeout_s)
+        except urllib.error.HTTPError as exc:
+            if getattr(exc, "code", None) == 409:
+                print("Telegram getUpdates 409 conflict (another poller/webhook active) — stopping cleanly.")
+                break
+            print("listen_loop HTTP error:", exc)
+            time.sleep(2)
+        except Exception as exc:                                    # noqa: BLE001
+            print("listen_loop error:", exc)
+            time.sleep(2)
+    return total_handled
 
 
 def main() -> None:
@@ -654,6 +1183,7 @@ def main() -> None:
     ap.add_argument("--mock-text", default="/status")
     ap.add_argument("--provider", choices=["none", "dry-run", "gemini", "groq"], default="none")
     ap.add_argument("--setup-menu", action="store_true", help="Register Menu commands and push button keypad")
+    ap.add_argument("--listen-seconds", type=int, default=0, help="Long-poll continuously for N seconds")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--sleep", type=int, default=5)
     args = ap.parse_args()
@@ -671,6 +1201,11 @@ def main() -> None:
     if args.setup_menu:
         info = setup_bot_menu(token, chat_id or None)
         print(f"TELEGRAM MENU SETUP OK: {info}")
+        return
+
+    if args.listen_seconds > 0:
+        n = listen_loop(token, chat_id, args.provider, duration_sec=args.listen_seconds)
+        print(f"listen_loop finished: handled {n} message(s)")
         return
 
     if args.loop:

@@ -19,13 +19,14 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy
+        run: pip install --no-cache-dir pandas numpy scipy pillow
       - name: Refresh universe prices
         run: python3 scripts/fetch_universe.py
       - name: Run 20-Indicator + 8 Famous TV Historical Benchmarks
         run: |
           python3 scripts/benchmark_indicators.py
           python3 scripts/benchmark_famous_tv.py
+          python3 scripts/quant_intelligence.py || true
           python3 scripts/pipeline_health.py
           python3 scripts/build_dashboard.py
       - name: Generate & Push Weekly Recap + Telegram Vault Snapshot
@@ -37,7 +38,7 @@ jobs:
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add reports/INDICATOR_LEADERBOARD.md data/indicator_alerts/historical_leaderboard.json data/indicator_alerts/famous_tv_benchmark.json reports/FAMOUS_TV_INDICATORS_AUDIT.md dashboard/alina_today.html data/collect/pipeline_health.json data/recaps/
+          git add index.html reports/INDICATOR_LEADERBOARD.md reports/QUANT_INTELLIGENCE_LATEST.md data/indicator_alerts/historical_leaderboard.json data/indicator_alerts/famous_tv_benchmark.json data/indicator_alerts/intelligence_latest.json reports/FAMOUS_TV_INDICATORS_AUDIT.md dashboard/alina_today.html data/collect/pipeline_health.json data/recaps/
           if ! git diff --cached --quiet; then
             git commit -m "auto: weekly indicator benchmark + recap archive [skip ci]"
             pushed=false

@@ -31,12 +31,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ARCHIVE_SOURCE_FILES = (
     "data/indicator_alerts/journal.jsonl",
+    "data/indicator_alerts/h1_journal.jsonl",
     "data/indicator_alerts/latest_snapshot.json",
+    "data/indicator_alerts/hourly_snapshot.json",
+    "data/indicator_alerts/intelligence_latest.json",
     "data/indicator_alerts/paper_equity.json",
     "data/indicator_alerts/historical_leaderboard.json",
     "data/indicator_alerts/famous_tv_benchmark.json",
     "data/risk_radar/latest.json",
     "data/collect/pipeline_health.json",
+    "data/collect/price_alerts.json",
+    "data/collect/trade_notes.jsonl",
     "briefs/latest.json",
     "dashboard/alina_today.html",
     "reports/INDICATOR_LEADERBOARD.md",
@@ -341,6 +346,20 @@ def build_recap(
             if (cur_cnt is not None and prev_cnt is not None) else None,
         }
 
+    notes_raw = _read_jsonl(root / "data" / "collect" / "trade_notes.jsonl")
+    win_notes = [
+        n for n in notes_raw
+        if start_str <= str(n.get("ts_utc") or "")[:10] <= end_str
+    ]
+    trade_notes_summary = {
+        "total": len(notes_raw),
+        "window_count": len(win_notes),
+        "recent": [
+            {"id": n.get("id"), "ts_th": n.get("ts_th"), "symbol": n.get("symbol"), "text": str(n.get("text", ""))[:100]}
+            for n in notes_raw[-3:]
+        ],
+    }
+
     return {
         "schema_version": "1.0",
         "period": p,
@@ -356,6 +375,7 @@ def build_recap(
         "paper": paper_summary,
         "consensus": consensus,
         "benchmarks": benchmarks,
+        "trade_notes": trade_notes_summary,
         "delta_vs_prev": delta_vs_prev,
     }
 
@@ -496,6 +516,12 @@ def format_telegram_recap(recap: dict[str, Any]) -> str:
             f"\n↕️ เทียบรอบก่อน ({dv.get('prev_key')}): Journal +{dv.get('journal_total_delta')}, "
             f"VIX Δ={dv.get('vix_delta')}, Paper Closed Δ={dv.get('paper_cum_net_delta')}%"
         )
+
+    tn = recap.get("trade_notes") or {}
+    if tn.get("total", 0) > 0:
+        rec = (tn.get("recent") or [{}])[-1]
+        snip = f" (ล่าสุด: {rec.get('symbol', '')} {rec.get('text', '')[:50]})" if rec.get("text") else ""
+        lines.append(f"📒 บันทึกเทรดส่วนตัว: รอบนี้ +{tn.get('window_count', 0)} · สะสม {tn.get('total', 0)}{snip}")
 
     lines.append(f"\n💾 ดึงไฟล์สำรองรอบนี้คืนได้ทุกเมื่อด้วยคำสั่ง: /get {recap['key']}")
     return "\n".join(lines)

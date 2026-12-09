@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy
+        run: pip install --no-cache-dir pandas numpy scipy pillow
       - name: Generate & Push Monthly Recap + Telegram Vault Snapshot
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

@@ -80,6 +80,18 @@ def format_message() -> str:
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
         lines.extend(["", "--------------------", format_telegram_indicator_summary(snap)])
 
+    intl_path = ROOT / "data" / "indicator_alerts" / "intelligence_latest.json"
+    if intl_path.exists():
+        try:
+            intel = json.loads(intl_path.read_text(encoding="utf-8"))
+            blk = intel.get("blackout") or {}
+            if blk.get("status") in ("RED_BLACKOUT_24H", "YELLOW_CAUTION_72H"):
+                lines.append(f"🛑 {blk.get('thai_note', '')}")
+        except Exception:                                        # noqa: BLE001
+            pass
+
+    lines.append("🌐 เว็บกราฟมือถือ (Live): https://peacezila0700-lab.github.io/alina-market-lab/")
+
     health_path = ROOT / "data" / "collect" / "pipeline_health.json"
     if health_path.exists():
         hd = json.loads(health_path.read_text(encoding="utf-8"))
@@ -184,6 +196,29 @@ def main() -> None:
     except Exception:                                            # noqa: BLE001
         quick_markup = None
     send_text(token, chat_id, msg, reply_markup=quick_markup)
+    try:
+        import tempfile
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import chart_renderer  # noqa: E402
+
+        def _rj(rel: str) -> dict:
+            p = ROOT / rel
+            return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+        with tempfile.TemporaryDirectory() as td:
+            png = chart_renderer.render_risk_gauge_png(
+                _rj("briefs/latest.json"),
+                _rj("data/risk_radar/latest.json"),
+                _rj("data/indicator_alerts/intelligence_latest.json"),
+                Path(td) / "daily_risk_gauge.png",
+            )
+            chart_renderer.send_telegram_photo(
+                token, chat_id, png,
+                caption="🚦 มิเตอร์ความปลอดภัยตลาด ALINA วันนี้ (กด /simple เพื่อดูภาษาคน)",
+                reply_markup=quick_markup,
+            )
+    except Exception as exc:                                    # noqa: BLE001
+        print("Risk gauge PNG skip:", exc)
     if dash.exists():
         send_document(token, chat_id, dash, caption="ALINA offline mobile dashboard")
 
