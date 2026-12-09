@@ -1,4 +1,4 @@
-# Brief 2026-12-09 (generated 2026-12-09T08:22:37Z)
+# Brief 2026-12-09 (generated 2026-12-09T08:58:23Z)
 
 ## State
 | key | value |
@@ -25,7 +25,7 @@
 | btc_long_short_ratio | 1.4 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 180 |
+| news_volume_today | 204 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
@@ -69,36 +69,36 @@
 
 | inst | close | pdh | pdl | pivot | r1 | s1 | poc | swing_hi | swing_lo | atr |
 |---|---|---|---|---|---|---|---|---|---|---|
-| AUDUSD | 0.658848 | 0.658198 | 0.65522 | 0.658821 | 0.660093 | 0.657576 | 0.701754 | 0.70678 | 0.65598 | 0.004757 |
-| BTC | 48241.289062 | 48131.644531 | 46182.972656 | 47801.091146 | 48764.447916 | 47277.932291 | 80808.9028 | 81079.789062 | 55149.566406 | 3698.229632 |
-| DXY | 104.764999 | 104.940002 | 104.610001 | 104.770668 | 104.863334 | 104.672332 | 101.896083 | 102.489998 | 101.099998 | 0.507928 |
-| EURUSD | 1.086602 | 1.087784 | 1.083682 | 1.086406 | 1.087389 | 1.085619 | 1.120943 | 1.127523 | 1.110951 | 0.005537 |
-| GBPUSD | 1.302524 | 1.301236 | 1.298044 | 1.301841 | 1.303428 | 1.300938 | 1.32257 | 1.350238 | 1.301321 | 0.00601 |
-| GOLD | 3792.800049 | 3826.300049 | 3778.899902 | 3787.533366 | 3814.566732 | 3765.766683 | 4177.694843 | 4157.700195 | 3425.199951 | 115.835728 |
+| AUDUSD | 0.659196 | 0.658198 | 0.65522 | 0.658937 | 0.660325 | 0.657808 | 0.701754 | 0.70678 | 0.65598 | 0.004757 |
+| BTC | 48483.140625 | 48131.644531 | 46182.972656 | 47938.688802 | 49039.643229 | 47382.186198 | 80808.9028 | 81079.789062 | 55149.566406 | 3710.439732 |
+| DXY | 104.761002 | 104.940002 | 104.610001 | 104.769335 | 104.86067 | 104.669668 | 101.896083 | 102.489998 | 101.099998 | 0.507928 |
+| EURUSD | 1.086838 | 1.087784 | 1.083682 | 1.086485 | 1.087546 | 1.085776 | 1.120943 | 1.127523 | 1.110951 | 0.005537 |
+| GBPUSD | 1.302575 | 1.301236 | 1.298044 | 1.301921 | 1.303586 | 1.300909 | 1.32257 | 1.350238 | 1.301321 | 0.006024 |
+| GOLD | 3797.0 | 3826.300049 | 3778.899902 | 3788.93335 | 3817.366699 | 3768.56665 | 4177.694843 | 4157.700195 | 3425.199951 | 115.835728 |
 | SPY | 724.359985 | 725.640015 | 718.919983 | 723.179992 | 727.0 | 720.539978 | 766.598912 | 775.640015 | 686.75 | 12.111428 |
 | TLT | 80.379997 | 80.699997 | 80.290001 | 80.606667 | 80.853332 | 80.133331 | 81.587165 | 82.809998 | 79.110001 | 0.612855 |
-| USDJPY | 161.207001 | 160.839996 | 160.147003 | 161.075668 | 161.461335 | 160.821335 | 157.839 | 161.460007 | 158.544998 | 0.735431 |
+| USDJPY | 161.199005 | 160.839996 | 160.147003 | 161.073003 | 161.456004 | 160.816004 | 157.839 | 161.460007 | 158.544998 | 0.735431 |
 
 ## Headlines (last 48h, entity-tagged)
 
-- [BangkokPost_Biz] US Fed expected to raise rates in battle against sustained inflation  `RATES`
-- [Investing_Markets] KKR, Blackstone lead race to become Tepco’s strategic partner - Reuters  `nan`
-- [AlJazeera] Photos: Roads blocked in Beirut as Hezbollah calls for nationwide shutdown  `nan`
-- [Investing_Markets] European shares tread water ahead of Fed dot-plot and ECB’s comments  `EUR|EQUITY|RATES`
-- [FT_Home] The tax scheme that funded a coal baron’s private jets  `nan`
-- [AlJazeera] Hezbollah calls for nationwide strike as Lebanon protests escalate  `WAR`
-- [AlJazeera] Syrians mark second anniversary of revolution, but huge challenges remain  `nan`
-- [AlJazeera] Eisenkot vows to establish October 7 inquiry commission  `nan`
-- [AlJazeera] Deaf Pakistani squash player aiming to be world number one  `nan`
-- [AlJazeera] Mamdani unveils plan to tax the super rich  `nan`
-- [Investing_Markets] Boeing prepares to issue layoff notices amid 737 production problems  `nan`
-- [AlJazeera] North Korea fires possible ballistic missile into the sea  `WAR`
-- [BBC_World] Iran in public shutdown over flu outbreak and gas shortages  `nan`
-- [BBC_World] Houthi projectile hits Riyadh skyscraper injuring at least 13, Saudi officials say  `WAR`
-- [BBC_World] Nurses, rescuers and a librarian: Tracing the dozens killed in a Russian attack in Ukraine  `WAR`
-- [AlJazeera] Cyberattacks hit Australia’s top grocer as AI-enabled hacks mount  `nan`
-- [BangkokPost_Biz] PTT Group to buy 100 tonnes of longan to ease oversupply  `nan`
-- [BBC_Business] JCB boss called before MPs over claims its diggers are being sold to Russia  `WAR`
+- [SeekingAlpha] TUI AG reports FY results; gives FY2027 outlook  `nan`
+- [FT_Home] US tech stocks under pressure ahead of Fed decision  `EQUITY|RATES`
+- [Investing_Markets] Volkswagen shares rise after reaching ’restructuring milestone’ in job cuts drive  `EQUITY`
+- [Investing_Markets] Why is Volkswagen stock gaining today?  `EQUITY`
+- [Investing_Economy] Explainer-Israel’s Netanyahu closer to losing power but rival Eisenkot still faces hurdles  `nan`
+- [SeekingAlpha] European stocks rise on sector gains as traders eye Fed policy; Lindt, Nestle among cuts at Bernstein  `EQUITY|RATES`
+- [SeekingAlpha] Groupe Dynamite Non-GAAP EPS of C$1.03, revenue of C$462.5M; updates FY2026 outlook  `nan`
+- [SeekingAlpha] Inventiva plunges 82% after delaying Phase 3 MASH trial results  `nan`
+- [SeekingAlpha] Morgan Stanley China A Share Fund Inc declares CAD 0.0732 dividend  `CNY`
+- [Investing_Markets] Deutsche Bank sees inflation, not volumes, driving auto earnings in 2027  `RATES|BANK`
+- [Investing_Economy] European shares open higher on strength in defence, banks; Fed in focus  `EQUITY|RATES`
+- [Investing_Markets] Nexans shares slump 20% on $4.4 billion deal for cable maker Viakable  `EQUITY`
+- [Investing_Economy] BOJ seen raising rates to 2% by September, ex-central bank executive says  `JPY|BANK`
+- [Investing_Markets] Deutsche Bank upgrades BNP Paribas as earnings strength offsets risks  `BANK`
+- [AlJazeera] British Palestinian filmmaker dedicates Best British Short award to Gaza  `nan`
+- [Investing_Markets] IP Group books £24m portfolio gain from new funding round  `nan`
+- [Investing_Markets] Inventiva shares halted, down more than 70% after delaying MASH trial results  `EQUITY`
+- [SeekingAlpha] US lawmakers propose $12.5B to overhaul aging FAA systems  `nan`
 
 ## Flags
 
@@ -112,9 +112,9 @@
 
 ## Data age (days)
 
-- vix: 1.35
-- dix_gex: 1.35
-- vol_term_structure: 1.35
-- ofr_fsi: 5.35
-- cot: 26.35
-- news: 0.35
+- vix: 1.37
+- dix_gex: 1.37
+- vol_term_structure: 1.37
+- ofr_fsi: 5.37
+- cot: 26.37
+- news: 0.37

@@ -1,5 +1,5 @@
 {
-  "fetched_utc": "2026-12-09T08:21:53+00:00",
+  "fetched_utc": "2026-12-09T08:57:58+00:00",
   "jobs": [
     {
       "kind": "topic",
@@ -11,7 +11,7 @@
       "kind": "topic",
       "label": "central bank",
       "status": "OK",
-      "items": 104
+      "items": 102
     },
     {
       "kind": "topic",
@@ -95,7 +95,7 @@
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 41
+      "items": 42
     },
     {
       "kind": "country",
@@ -119,31 +119,31 @@
       "kind": "country",
       "label": "TH",
       "status": "OK",
-      "items": 78
+      "items": 79
     },
     {
       "kind": "country",
       "label": "VN",
       "status": "OK",
-      "items": 78
+      "items": 77
     },
     {
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 83
+      "items": 82
     },
     {
       "kind": "country",
       "label": "TR",
       "status": "OK",
-      "items": 79
+      "items": 78
     },
     {
       "kind": "country",
       "label": "MX",
       "status": "OK",
-      "items": 95
+      "items": 91
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 2025,
+  "unique_headlines": 2015,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }

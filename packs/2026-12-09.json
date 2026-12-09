@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "generated_utc": "2026-12-09T08:22:38+00:00",
+ "generated_utc": "2026-12-09T08:58:23+00:00",
  "how_to_read": "units are stated per field; percent values are in percent, prices in quote units",
  "caveats": [
   "All market series are daily closes; a decision on this date can only use data up to the prior close (see leak_rule per dataset in catalog.json).",
@@ -61,84 +61,84 @@
    "vs_ma200_pct": -20.44
   },
   "DXY": {
-   "close": 104.765,
-   "ret_1d_pct": 0.024,
-   "ret_5d_pct": -0.072,
-   "ret_21d_pct": 3.064,
+   "close": 104.761,
+   "ret_1d_pct": 0.02,
+   "ret_5d_pct": -0.075,
+   "ret_21d_pct": 3.061,
    "rv20_ann_pct": 4.3,
-   "atr14": 0.2275,
-   "vs_ma50_pct": 1.89,
-   "vs_ma200_pct": 4.31
+   "atr14": 0.2272,
+   "vs_ma50_pct": 1.88,
+   "vs_ma200_pct": 4.3
   },
   "EURUSD": {
-   "close": 1.0866,
-   "ret_1d_pct": -0.05,
-   "ret_5d_pct": 0.07,
-   "ret_21d_pct": -3.176,
+   "close": 1.0868,
+   "ret_1d_pct": -0.028,
+   "ret_5d_pct": 0.091,
+   "ret_21d_pct": -3.155,
    "rv20_ann_pct": 4.71,
    "atr14": 0.0025,
-   "vs_ma50_pct": -2.11,
-   "vs_ma200_pct": -5.09
+   "vs_ma50_pct": -2.09,
+   "vs_ma200_pct": -5.07
   },
   "USDJPY": {
-   "close": 161.207,
-   "ret_1d_pct": 0.546,
-   "ret_5d_pct": 0.309,
-   "ret_21d_pct": 2.041,
-   "rv20_ann_pct": 4.59,
-   "atr14": 0.353,
+   "close": 161.199,
+   "ret_1d_pct": 0.541,
+   "ret_5d_pct": 0.304,
+   "ret_21d_pct": 2.036,
+   "rv20_ann_pct": 4.58,
+   "atr14": 0.3524,
    "vs_ma50_pct": 1.57,
-   "vs_ma200_pct": 1.3
+   "vs_ma200_pct": 1.29
   },
   "GBPUSD": {
-   "close": 1.3025,
-   "ret_1d_pct": 0.207,
-   "ret_5d_pct": 0.077,
-   "ret_21d_pct": -3.099,
+   "close": 1.3026,
+   "ret_1d_pct": 0.211,
+   "ret_5d_pct": 0.081,
+   "ret_21d_pct": -3.095,
    "rv20_ann_pct": 4.65,
    "atr14": 0.003,
    "vs_ma50_pct": -1.57,
    "vs_ma200_pct": -2.6
   },
   "WTI": {
-   "close": 82.72,
-   "ret_1d_pct": 0.523,
-   "ret_5d_pct": -4.909,
-   "ret_21d_pct": -4.755,
-   "rv20_ann_pct": 36.21,
-   "atr14": 1.4671,
-   "vs_ma50_pct": -8.96,
-   "vs_ma200_pct": -7.49
+   "close": 82.68,
+   "ret_1d_pct": 0.474,
+   "ret_5d_pct": -4.955,
+   "ret_21d_pct": -4.801,
+   "rv20_ann_pct": 36.2,
+   "atr14": 1.4643,
+   "vs_ma50_pct": -9.0,
+   "vs_ma200_pct": -7.53
   },
   "NATGAS": {
-   "close": 3.576,
-   "ret_1d_pct": -0.859,
-   "ret_5d_pct": 0.676,
-   "ret_21d_pct": 11.125,
-   "rv20_ann_pct": 60.11,
-   "atr14": 0.1154,
-   "vs_ma50_pct": 13.21,
-   "vs_ma200_pct": 19.69
+   "close": 3.595,
+   "ret_1d_pct": -0.333,
+   "ret_5d_pct": 1.211,
+   "ret_21d_pct": 11.715,
+   "rv20_ann_pct": 59.98,
+   "atr14": 0.1141,
+   "vs_ma50_pct": 13.8,
+   "vs_ma200_pct": 20.32
   },
   "BTC": {
-   "close": 48241.2891,
-   "ret_1d_pct": 1.995,
-   "ret_5d_pct": 6.356,
-   "ret_21d_pct": -23.411,
-   "rv20_ann_pct": 74.78,
-   "atr14": 1748.2598,
-   "vs_ma50_pct": -28.05,
-   "vs_ma200_pct": -31.35
+   "close": 48483.1406,
+   "ret_1d_pct": 2.507,
+   "ret_5d_pct": 6.889,
+   "ret_21d_pct": -23.027,
+   "rv20_ann_pct": 75.08,
+   "atr14": 1765.5349,
+   "vs_ma50_pct": -27.7,
+   "vs_ma200_pct": -31.0
   },
   "ETH": {
-   "close": 1437.3,
-   "ret_1d_pct": 0.593,
-   "ret_5d_pct": 1.767,
-   "ret_21d_pct": -19.014,
-   "rv20_ann_pct": 65.9,
-   "atr14": 38.0716,
-   "vs_ma50_pct": -25.53,
-   "vs_ma200_pct": -30.5
+   "close": 1442.79,
+   "ret_1d_pct": 0.977,
+   "ret_5d_pct": 2.155,
+   "ret_21d_pct": -18.705,
+   "rv20_ann_pct": 66.03,
+   "atr14": 38.4637,
+   "vs_ma50_pct": -25.25,
+   "vs_ma200_pct": -30.23
   },
   "NASDAQ100": {
    "close": 26691.3809,
@@ -171,38 +171,48 @@
    "vs_ma200_pct": -13.38
   },
   "COPPER": {
-   "close": 5.6275,
-   "ret_1d_pct": 2.272,
-   "ret_5d_pct": 0.689,
-   "ret_21d_pct": -11.077,
-   "rv20_ann_pct": 35.4,
-   "atr14": 0.095,
-   "vs_ma50_pct": -8.82,
-   "vs_ma200_pct": -9.31
+   "close": 5.6285,
+   "ret_1d_pct": 2.29,
+   "ret_5d_pct": 0.707,
+   "ret_21d_pct": -11.061,
+   "rv20_ann_pct": 35.42,
+   "atr14": 0.0951,
+   "vs_ma50_pct": -8.81,
+   "vs_ma200_pct": -9.29
   },
   "SILVER": {
-   "close": 45.415,
-   "ret_1d_pct": 1.093,
-   "ret_5d_pct": 2.663,
-   "ret_21d_pct": -13.601,
-   "rv20_ann_pct": 59.93,
-   "atr14": 1.2754,
-   "vs_ma50_pct": -11.78,
-   "vs_ma200_pct": -30.48
+   "close": 45.325,
+   "ret_1d_pct": 0.893,
+   "ret_5d_pct": 2.459,
+   "ret_21d_pct": -13.772,
+   "rv20_ann_pct": 59.86,
+   "atr14": 1.269,
+   "vs_ma50_pct": -11.95,
+   "vs_ma200_pct": -30.61
   }
  },
  "levels": {
   "as_of": "2026-12-09",
   "rows": [
    {
-    "instrument": "DXY",
-    "close": 104.764999,
-    "pdh": 104.940002,
-    "pdl": 104.610001,
-    "pdc": 104.739998,
-    "pmh": 105.309998,
-    "pml": 103.940002,
-    "atr14": 0.5079275714285723
+    "instrument": "DAX",
+    "close": 25907.080078,
+    "pdh": 25984.539062,
+    "pdl": 25683.140625,
+    "pdc": 25758.990234,
+    "pmh": 25996.25,
+    "pml": 25359.509766,
+    "atr14": 275.96498328571477
+   },
+   {
+    "instrument": "GBPUSD",
+    "close": 1.302575,
+    "pdh": 1.301236,
+    "pdl": 1.298044,
+    "pdc": 1.299832,
+    "pmh": 1.309535,
+    "pml": 1.29199,
+    "atr14": 0.0060236428571429
    },
    {
     "instrument": "CORN",
@@ -215,68 +225,8 @@
     "atr14": 7.267857142857143
    },
    {
-    "instrument": "GBPUSD",
-    "close": 1.302524,
-    "pdh": 1.301236,
-    "pdl": 1.298044,
-    "pdc": 1.299832,
-    "pmh": 1.309535,
-    "pml": 1.29199,
-    "atr14": 0.006010285714285761
-   },
-   {
-    "instrument": "GOLD",
-    "close": 3792.800049,
-    "pdh": 3826.300049,
-    "pdl": 3778.899902,
-    "pdc": 3797.100098,
-    "pmh": 3821.800049,
-    "pml": 3594.800049,
-    "atr14": 115.83572828571427
-   },
-   {
-    "instrument": "BTC",
-    "close": 48241.289062,
-    "pdh": 48131.644531,
-    "pdl": 46182.972656,
-    "pdc": 47297.519531,
-    "pmh": 61417.125,
-    "pml": 40863.929688,
-    "atr14": 3698.2296317142864
-   },
-   {
-    "instrument": "COPPER",
-    "close": 5.6275,
-    "pdh": 5.5545,
-    "pdl": 5.4965,
-    "pdc": 5.5025,
-    "pmh": 5.6375,
-    "pml": 5.4285,
-    "atr14": 0.0905000000000001
-   },
-   {
-    "instrument": "HSI",
-    "close": 22419.949219,
-    "pdh": 22612.599609,
-    "pdl": 22315.630859,
-    "pdc": 22552.779297,
-    "pmh": 22949.089844,
-    "pml": 22223.080078,
-    "atr14": 340.868303714285
-   },
-   {
-    "instrument": "AUDUSD",
-    "close": 0.658848,
-    "pdh": 0.658198,
-    "pdl": 0.65522,
-    "pdc": 0.658,
-    "pmh": 0.66616,
-    "pml": 0.65543,
-    "atr14": 0.004757357142857165
-   },
-   {
     "instrument": "EURUSD",
-    "close": 1.086602,
+    "close": 1.086838,
     "pdh": 1.087784,
     "pdl": 1.083682,
     "pdc": 1.087146,
@@ -285,14 +235,84 @@
     "atr14": 0.005536642857142837
    },
    {
+    "instrument": "GOLD",
+    "close": 3797.0,
+    "pdh": 3826.300049,
+    "pdl": 3778.899902,
+    "pdc": 3797.100098,
+    "pmh": 3821.800049,
+    "pml": 3594.800049,
+    "atr14": 115.83572828571427
+   },
+   {
     "instrument": "ETH",
-    "close": 1437.300049,
+    "close": 1442.790039,
     "pdh": 1464.810425,
     "pdl": 1406.127319,
     "pdc": 1428.831421,
     "pmh": 1722.6073,
     "pml": 1245.521851,
-    "atr14": 105.71432942857145
+    "atr14": 106.02975907142859
+   },
+   {
+    "instrument": "FTSE",
+    "close": 10994.089844,
+    "pdh": 11025.599609,
+    "pdl": 10930.099609,
+    "pdc": 10951.700195,
+    "pmh": 11021.599609,
+    "pml": 10689.799805,
+    "atr14": 107.65429685714285
+   },
+   {
+    "instrument": "HSI",
+    "close": 22443.289062,
+    "pdh": 22612.599609,
+    "pdl": 22315.630859,
+    "pdc": 22552.779297,
+    "pmh": 22949.089844,
+    "pml": 22223.080078,
+    "atr14": 340.868303714285
+   },
+   {
+    "instrument": "DXY",
+    "close": 104.761002,
+    "pdh": 104.940002,
+    "pdl": 104.610001,
+    "pdc": 104.739998,
+    "pmh": 105.309998,
+    "pml": 103.940002,
+    "atr14": 0.5079275714285723
+   },
+   {
+    "instrument": "AUDUSD",
+    "close": 0.659196,
+    "pdh": 0.658198,
+    "pdl": 0.65522,
+    "pdc": 0.658,
+    "pmh": 0.66616,
+    "pml": 0.65543,
+    "atr14": 0.004757357142857165
+   },
+   {
+    "instrument": "BTC",
+    "close": 48483.140625,
+    "pdh": 48131.644531,
+    "pdl": 46182.972656,
+    "pdc": 47297.519531,
+    "pmh": 61417.125,
+    "pml": 40863.929688,
+    "atr14": 3710.439732142858
+   },
+   {
+    "instrument": "COPPER",
+    "close": 5.6285,
+    "pdh": 5.5545,
+    "pdl": 5.4965,
+    "pdc": 5.5025,
+    "pmh": 5.6375,
+    "pml": 5.4285,
+    "atr14": 0.09135714285714298
    }
   ]
  },
@@ -361,327 +381,15 @@
  },
  "news": {
   "window_days": 3,
-  "count": 349,
+  "count": 373,
   "headlines": [
    {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 06:42:33",
-    "title": "BOJ\u2019s Ueda vows to keep raising rates to hit 2% inflation target",
-    "entities": "JPY|RATES",
-    "hash": "585bd0b3b0b0ba02",
-    "link": "https://www.investing.com/news/economy-news/bojs-ueda-vows-to-keep-raising-rates-to-hit-2-inflation-target-5075466"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 04:42:00 +0700",
-    "title": "Industry calls for measures to improve access to lending",
-    "summary": "The Federation of Thai Industries (FTI) is calling on the government to introduce measures to improve access to auto loans alongside its proposed old car trade-in scheme, saying ti",
-    "hash": "b73906b5ce8c580a",
-    "link": "https://www.bangkokpost.com/business/motoring/3368984/industry-calls-for-measures-to-improve-access-to-lending"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 01:36:34 -0500",
-    "title": "WisdomTree Efficient Long/Short U.S. Equity Fund declares combined annual distribution of $3.6617",
-    "entities": "EQUITY",
-    "hash": "cac63d2508b73816",
-    "link": "https://seekingalpha.com/news/4680615-wisdomtree-efficient-longshort-us-equity-fund-declares-combined-annual-distribution-of-36617?utm_source=feed_news_all&utm_medium=referral&feed"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 04:54:00 +0700",
-    "title": "Policy overhaul to unlock independent power vendors",
-    "summary": "Thailand is moving to accelerate renewable energy adoption by liberalising electricity trading among independent power supply (IPS) operators, a move expected to reduce dependence ",
-    "entities": "GAS",
-    "hash": "30c15dccb53d341f",
-    "link": "https://www.bangkokpost.com/business/general/3369114/policy-overhaul-to-unlock-independent-power-vendors"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 01:22:46 -0500",
-    "title": "Asia markets retreat ahead of Fed rate decision; China inflation eases to 0.6%",
-    "entities": "CNY|RATES",
-    "hash": "dcd971c3784a86d6",
-    "link": "https://seekingalpha.com/news/4680605-asia-markets-retreat-ahead-of-fed-rate-decision-china-inflation-eases-to-06?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 06:36:27",
-    "title": "Morning Bid: Poised for 25 basis points",
-    "hash": "ff0e9ca487bd3447",
-    "link": "https://www.investing.com/news/economy-news/morning-bid-poised-for-25-basis-points-5075465"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 06:24:23",
-    "title": "Wall Street sees the Fed walking a tightrope on rates after hikes",
-    "entities": "RATES",
-    "hash": "72d1daca62e70848",
-    "link": "https://www.investing.com/news/economy-news/wall-street-sees-the-fed-walking-a-tightrope-on-rates-after-hikes-5075437"
-   },
-   {
-    "source": "MarketWatch",
-    "published": "Wed, 09 Dec 2026 04:08:00 GMT",
-    "title": "How to stop money anxiety from ruining your holidays",
-    "summary": "Even if your own financial house is in order, volatile swings in the stock market can sour your holiday mood.",
-    "entities": "EQUITY",
-    "hash": "d8dd59090596616e",
-    "link": "https://www.marketwatch.com/story/how-to-stop-money-anxiety-from-ruining-your-holidays-without-ignoring-your-finances-b76bae95?mod=mw_rss_topstories"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 01:00:00 +0700",
-    "title": "TAT sees no impact from temporary halt of SpiceJet",
-    "summary": "The temporary suspension of Indian low-cost carrier SpiceJet should not impact the inbound market, as it already halted services to the kingdom earlier this year and the Indian mar",
-    "hash": "0bf8b2a8c1abcf7c",
-    "link": "https://www.bangkokpost.com/business/general/3368909/tat-sees-no-impact-from-temporary-halt-of-spicejet"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 01:00:00 +0700",
-    "title": "Study calls for revision  of the inflation basket",
-    "summary": "The Bank of Thailand and the Commerce Ministry are studying the inclusion of electric vehicles (EVs), e-commerce purchases and condo rentals in the consumer price index (CPI) baske",
-    "entities": "RATES|BANK",
-    "hash": "5a5a37d835b2a402",
-    "link": "https://www.bangkokpost.com/business/general/3368889/study-calls-for-revision-of-the-inflation-basket"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 01:00:00 +0700",
-    "title": "Banpu expands in US and Australia with acquisitions",
-    "summary": "Energy conglomerate Banpu Plc is expanding its energy supply and strengthening its clean energy transition through two new acquisitions: a grid-scale battery storage project in Aus",
-    "hash": "734ab2b746e57218",
-    "link": "https://www.bangkokpost.com/business/general/3368919/banpu-expands-in-us-and-australia-with-acquisitions"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 01:00:00 +0700",
-    "title": "Recent NBTC vote causes second rift",
-    "summary": "A fresh rift is emerging within the National Broadcasting and Telecommunications Commission (NBTC) board over the appointment of acting chairman AM Thanapant Raichaoren, following ",
-    "hash": "f1690d1ee0dd1f1d",
-    "link": "https://www.bangkokpost.com/business/general/3368959/recent-nbtc-vote-causes-second-rift"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 01:00:00 +0700",
-    "title": "Thais ranked among world's top 20 for ChatGPT usage",
-    "summary": "Thailand ranks among the world's top 20 countries by weekly active ChatGPT users, according to OpenAI.",
-    "hash": "535741466f00d941",
-    "link": "https://www.bangkokpost.com/business/general/3369024/thais-ranked-among-worlds-top-20-for-chatgpt-usage"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 04:07:00 +0700",
-    "title": "Call for more solar incentives for households",
-    "summary": "The government's proposed revision of its \"People's Solar\" programme still risks missing its September 2027 target unless the administration addresses key financial and regulatory ",
-    "hash": "6ba518bdba9aa32e",
-    "link": "https://www.bangkokpost.com/business/general/3368954/call-for-more-solar-incentives-for-households"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 13:45:00 +0700",
-    "title": "Africa looks to AI to supercharge mining sector",
-    "summary": "ABIDJAN - Artificial intelligence is transforming the mining industry, revolutionising exploration and production -- with vast potential and pitfalls for resource-rich Africa, insi",
-    "hash": "88251e71f4b3d08d",
-    "link": "https://www.bangkokpost.com/world/3369285/africa-looks-to-ai-to-supercharge-mining-sector"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 11:45:00 +0700",
-    "title": "In Haiti, armed civilians defend their neighbourhoods against gangs",
-    "summary": "PORT-AU-PRINCE &mdash; Rifle in hand, Gerard patrols the dilapidated, debris-strewn streets of his Port-au-Prince neighborhood to hold the ground against Haitian gangs that control",
-    "hash": "66b7fa9274f5fc7c",
-    "link": "https://www.bangkokpost.com/world/3369249/in-haiti-armed-civilians-defend-their-neighbourhoods-against-gangs"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 13:45:00 +0700",
-    "title": "US indicts Megaspeed intermediary in Chinese Nvidia chip scam",
-    "summary": "NEW YORK - The US Justice Department has announced charges against a Chinese national who allegedly coordinated the illegal shipment of Nvidia chips to China using front firms on b",
-    "entities": "CNY",
-    "hash": "26ed9b4f1cd150c0",
-    "link": "https://www.bangkokpost.com/world/3369280/us-indicts-megaspeed-intermediary-in-chinese-nvidia-chip-scam"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 08:45:00 +0700",
-    "title": "Largest tropical marine forest documented off Brazil: study",
-    "summary": "RIO DE JANEIRO (BRAZIL) - Brazilian researchers have documented what they say is the world's largest tropical marine forest, a vast ecosystem of algae that plays an important role ",
-    "hash": "cacb85543122c9a4",
-    "link": "https://www.bangkokpost.com/world/3369160/largest-tropical-marine-forest-documented-off-brazil-study"
-   },
-   {
-    "source": "CNBC_Top",
-    "published": "Tue, 08 Dec 2026 23:58:53 GMT",
-    "title": "GM CEO Mary Barra downplays retirement, says she has no immediate plans to leave",
-    "summary": "General Motors CEO and Chair Mary Barra on Tuesday said she has no immediate plans to retire from the Detroit automaker.",
-    "hash": "3ce71f3ec68442c7",
-    "link": "https://www.cnbc.com/2026/12/08/mary-barra-gm-succession-retirement.html"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 04:34:00 +0700",
-    "title": "ThaiBev to invest B7.5bn next year",
-    "summary": "Thai Beverage Plc (ThaiBev) plans to invest 7.5 billion baht in 2027, with the bulk of the investment going to expanding production capacity for non-alcoholic beverages (NAB), whil",
-    "hash": "963008ca6ce73c32",
-    "link": "https://www.bangkokpost.com/business/general/3368824/thaibev-to-invest-b75bn-next-year"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 11:45:00 +0700",
-    "title": "UK manufacturing boss summoned to face lawmakers over Russia allegations",
-    "summary": "LONDON &mdash; The head of a top British manufacturing firm has been summoned to appear before lawmakers, a member of parliament said on Tuesday, after a media report alleging its ",
-    "entities": "WAR",
-    "hash": "a7104c19bf80108c",
-    "link": "https://www.bangkokpost.com/world/3369254/uk-manufacturing-boss-summoned-to-face-lawmakers-over-russia-allegations"
-   },
-   {
-    "source": "CNBC_Top",
-    "published": "Tue, 08 Dec 2026 20:26:50 GMT",
-    "title": "Why we're raising our J&J price target \u2014 plus, Boeing's latest deliveries",
-    "summary": "Every weekday, the Investing Club releases the Homestretch; an actionable afternoon update just in time for the last hour of trading.",
-    "hash": "ab16aaa3466b228d",
-    "link": "https://www.cnbc.com/investingclub/2026/12/08/were-raising-our-jj-price-target-plus-boeing-deliveries.html"
-   },
-   {
-    "source": "BangkokPost_Biz",
-    "published": "Wed, 09 Dec 2026 07:15:00 +0700",
-    "title": "BDMS tightens security after data leak",
-    "summary": "Bangkok Dusit Medical Services Plc (BDMS) is stepping up measures to safeguard its patient database and coordinating with state agencies, following reports of a partial leak of hos",
-    "hash": "e5db15b828460d06",
-    "link": "https://www.bangkokpost.com/business/general/3369039/bdms-tightens-security-after-data-leak"
-   },
-   {
-    "source": "BangkokPost_World",
-    "published": "Wed, 09 Dec 2026 09:45:00 +0700",
-    "title": "Houthis hit Saudi landmark after warning",
-    "summary": "RIYADH &mdash; Yemen's Houthis struck an iconic tower in the Saudi capital Riyadh on Wednesday after the fighters threatened to target the landmark.",
-    "hash": "2a45d64fc22a41cf",
-    "link": "https://www.bangkokpost.com/world/3369170/houthis-hit-saudi-landmark-after-warning"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 08:02:06",
-    "title": "Richemont reviews De Beers bid role, clouding Anglo\u2019s year-end sale - report",
-    "hash": "6f7063f8c5586f63",
-    "link": "https://www.investing.com/news/stock-market-news/richemont-reviews-de-beers-bid-role-clouding-anglos-yearend-sale--report-5075558"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 08:00:16",
-    "title": "Yuan seen extending gains into 2027, though appreciation pace to slow, analysts say",
-    "entities": "CNY",
-    "hash": "b6f389071980d796",
-    "link": "https://www.investing.com/news/economy-news/yuan-seen-extending-gains-into-2027-though-appreciation-pace-to-slow-analysts-say-5075521"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 07:18:35",
-    "title": "Only half of euro zone workers find AI useful, ECB poll shows",
-    "entities": "EUR",
-    "hash": "bc80abea877944c9",
-    "link": "https://www.investing.com/news/economy-news/only-half-of-euro-zone-workers-find-ai-useful-ecb-poll-shows-5075507"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:24:26",
-    "title": "Spotify cuts 5% of its jobs",
-    "hash": "36769c255ed172c5",
-    "link": "https://www.investing.com/news/stock-market-news/spotify-cuts-5-of-its-jobs-5075513"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:05:04",
-    "title": "Japan stocks lower at close of trade; Nikkei 225 down 1.07%",
-    "entities": "EQUITY",
-    "hash": "c86e77e007135d56",
-    "link": "https://www.investing.com/news/stock-market-news/japan-stocks-lower-at-close-of-trade-nikkei-225-down-107-5075498"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:02:23",
-    "title": "TUI forecasts higher 2027 profit, proposes 80% dividend increase after FY26 result",
-    "hash": "cd5beb033c010647",
-    "link": "https://www.investing.com/news/stock-market-news/tui-forecasts-higher-2027-profit-proposes-80-dividend-increase-after-fy26-result-5075492"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 07:12:46",
-    "title": "German exports fall more than expected in October",
-    "hash": "d873dbbbc3de0938",
-    "link": "https://www.investing.com/news/economy-news/german-exports-fall-more-than-expected-in-october-5075501"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:52:59",
-    "title": "+113%, +82%: Fed hike ahead \u2014 these 5 AI-picked stocks are built for higher rates",
-    "entities": "EQUITY|RATES",
-    "hash": "86a147921aa2c435",
-    "link": "https://www.investing.com/news/stock-market-news/113-82-fed-hike-ahead--these-5-aipicked-stocks-are-built-for-higher-rates-5075547"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 03:06:23 -0500",
-    "title": "Upland Software stock tumbles on plan to exit Nasdaq and move to OTCQB market",
-    "entities": "EQUITY",
-    "hash": "1e9086e9fb8967ba",
-    "link": "https://seekingalpha.com/news/4680635-upland-software-stock-tumbles-on-plan-to-exit-nasdaq-and-move-to-otcqb-market?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 03:04:23 -0500",
-    "title": "ASE Technology November revenue surges 61.6% Y/Y to NT$95.03B",
-    "hash": "13b0df28b4a2fc72",
-    "link": "https://seekingalpha.com/news/4680633-ase-technology-november-revenue-surges-616-yy-to-nt9503b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 02:56:11 -0500",
-    "title": "AeroVironment raises FY2027 outlook to $2.175B-$2.275B revenue as funded backlog reaches $2B",
-    "hash": "b544d971acace65f",
-    "link": "https://seekingalpha.com/news/4680634-aerovironment-raises-fy2027-outlook-to-2_175b-2_275b-revenue-as-funded-backlog-reaches-2b?utm_source=feed_news_all&utm_medium=referral&feed_it"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 02:51:29 -0500",
-    "title": "Spotify to cut workforce by 5%, shut Netherlands office",
-    "hash": "3d60b329814376d1",
-    "link": "https://seekingalpha.com/news/4680627-spotify-to-cut-workforce-by-5-shut-netherlands-office?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 02:50:59 -0500",
-    "title": "North West Company declares CAD 0.42 dividend",
-    "hash": "cc5708eb271cf834",
-    "link": "https://seekingalpha.com/news/4680632-north-west-company-declares-cad-042-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 02:48:12 -0500",
-    "title": "Accor launches \u20ac250M first tranche of share buyback program",
-    "hash": "129b91f6779e8703",
-    "link": "https://seekingalpha.com/news/4680628-accor-launches-250m-first-tranche-of-share-buyback-program?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
-   },
-   {
-    "source": "Investing_Economy",
-    "published": "2026-12-09 07:06:19",
-    "title": "Vietnam says talks on trade deal with US are completed",
-    "hash": "3016f898b83b1fe2",
-    "link": "https://www.investing.com/news/economy-news/vietnam-says-talks-on-trade-deal-with-us-are-completed-5075489"
-   },
-   {
-    "source": "SeekingAlpha",
-    "published": "Wed, 09 Dec 2026 02:45:17 -0500",
-    "title": "Why Boeing is struggling to keep 737 MAX production on track amid wing delays - report",
-    "hash": "a3c59afa3055d1e6",
-    "link": "https://seekingalpha.com/news/4680626-why-boeing-is-struggling-to-keep-737-max-production-on-track-amid-wing-delays---report?utm_source=feed_news_all&utm_medium=referral&feed_item_"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:49:53",
-    "title": "KKR, Blackstone lead race to become Tepco\u2019s strategic partner - Reuters",
-    "hash": "a8f915a16c404a8a",
-    "link": "https://www.investing.com/news/stock-market-news/kkr-blackstone-lead-race-to-become-tepcos-strategic-partner--reuters-5075542"
+    "source": "BBC_World",
+    "published": "Wed, 09 Dec 2026 07:55:55 GMT",
+    "title": "Iran in public shutdown over flu outbreak and gas shortages",
+    "summary": "This comes ahead of a winter Iran says will be worse because of attacks on its gas infrastructure.",
+    "hash": "304fa6f3a74b0866",
+    "link": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss"
    },
    {
     "source": "BangkokPost_Biz",
@@ -693,34 +401,11 @@
    },
    {
     "source": "AlJazeera",
-    "published": "Wed, 09 Dec 2026 07:37:51 +0000",
-    "title": "Photos: Roads blocked in Beirut as Hezbollah calls for nationwide shutdown",
-    "summary": "Roads in Beirut paralysed as the group protests against judicial scrutiny, prompting fears of wider unrest in Lebanon.",
-    "hash": "ba752d28db39640f",
-    "link": "https://www.aljazeera.com/gallery/2026/12/9/photos-roads-blocked-in-beirut-as-hezbollah-calls-nationwide-shutdown?traffic_source=rss"
-   },
-   {
-    "source": "Investing_Markets",
-    "published": "2026-12-09 07:56:53",
-    "title": "VINCI signs 35-year motorway concession deal with French state",
-    "hash": "780edf837d4c9ec1",
-    "link": "https://www.investing.com/news/stock-market-news/vinci-signs-35year-motorway-concession-deal-with-french-state-93CH-5075548"
-   },
-   {
-    "source": "AlJazeera",
     "published": "Wed, 09 Dec 2026 07:58:31 +0000",
     "title": "Cyberattacks hit Australia\u2019s top grocer as AI-enabled hacks mount",
     "summary": "Woolworths shuts online shopping after hackers breached a customer database with 14 million customer records.",
     "hash": "505fd00ef660886a",
     "link": "https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount?traffic_source=rss"
-   },
-   {
-    "source": "BBC_Business",
-    "published": "Wed, 09 Dec 2026 07:55:27 GMT",
-    "title": "Living wage campaign sets higher rate for 2027",
-    "summary": "The Jersey Living Wage Campaign has decided what minimum income is needed to meet basic needs.",
-    "hash": "02f2820acc1470b5",
-    "link": "https://www.bbc.co.uk/news/articles/ck79248w3077o?at_medium=RSS&at_campaign=rss"
    },
    {
     "source": "BBC_World",
@@ -741,12 +426,11 @@
     "link": "https://www.bbc.co.uk/news/articles/cr782q4gv2glo?at_medium=RSS&at_campaign=rss"
    },
    {
-    "source": "BBC_World",
-    "published": "Wed, 09 Dec 2026 07:55:55 GMT",
-    "title": "Iran in public shutdown over flu outbreak and gas shortages",
-    "summary": "This comes ahead of a winter Iran says will be worse because of attacks on its gas infrastructure.",
-    "hash": "304fa6f3a74b0866",
-    "link": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss"
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:49:53",
+    "title": "KKR, Blackstone lead race to become Tepco\u2019s strategic partner - Reuters",
+    "hash": "a8f915a16c404a8a",
+    "link": "https://www.investing.com/news/stock-market-news/kkr-blackstone-lead-race-to-become-tepcos-strategic-partner--reuters-5075542"
    },
    {
     "source": "AlJazeera",
@@ -797,15 +481,6 @@
     "link": "https://www.aljazeera.com/news/2026/12/9/syrians-mark-second-anniversary-of-revolution-but-huge-challenges-remain?traffic_source=rss"
    },
    {
-    "source": "AlJazeera",
-    "published": "Wed, 09 Dec 2026 07:15:33 +0000",
-    "title": "Hezbollah calls for nationwide strike as Lebanon protests escalate",
-    "summary": "Hezbollah is calling for a general shutdown and mass demonstrations starting at 07:00 GMT on December 9.",
-    "entities": "WAR",
-    "hash": "26a3a74ad90217e9",
-    "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/hezbollah-calls-for-nationwide-strike-as-lebanon-protests-escalate-3?traffic_source=rss"
-   },
-   {
     "source": "FT_Home",
     "published": "Wed, 09 Dec 2026 07:59:01 GMT",
     "title": "The tax scheme that funded a coal baron\u2019s private jets",
@@ -822,6 +497,14 @@
     "link": "https://www.investing.com/news/stock-market-news/european-shares-tread-water-ahead-of-fed-dotplot-and-ecbs-comments-5075560"
    },
    {
+    "source": "AlJazeera",
+    "published": "Wed, 09 Dec 2026 07:37:51 +0000",
+    "title": "Photos: Roads blocked in Beirut as Hezbollah calls for nationwide shutdown",
+    "summary": "Roads in Beirut paralysed as the group protests against judicial scrutiny, prompting fears of wider unrest in Lebanon.",
+    "hash": "ba752d28db39640f",
+    "link": "https://www.aljazeera.com/gallery/2026/12/9/photos-roads-blocked-in-beirut-as-hezbollah-calls-nationwide-shutdown?traffic_source=rss"
+   },
+   {
     "source": "BBC_Business",
     "published": "Wed, 09 Dec 2026 07:34:38 GMT",
     "title": "JCB boss called before MPs over claims its diggers are being sold to Russia",
@@ -831,6 +514,133 @@
     "link": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss"
    },
    {
+    "source": "BBC_Business",
+    "published": "Wed, 09 Dec 2026 07:55:27 GMT",
+    "title": "Living wage campaign sets higher rate for 2027",
+    "summary": "The Jersey Living Wage Campaign has decided what minimum income is needed to meet basic needs.",
+    "hash": "02f2820acc1470b5",
+    "link": "https://www.bbc.co.uk/news/articles/ck79248w3077o?at_medium=RSS&at_campaign=rss"
+   },
+   {
+    "source": "AlJazeera",
+    "published": "Wed, 09 Dec 2026 07:15:33 +0000",
+    "title": "Hezbollah calls for nationwide strike as Lebanon protests escalate",
+    "summary": "Hezbollah is calling for a general shutdown and mass demonstrations starting at 07:00 GMT on December 9.",
+    "entities": "WAR",
+    "hash": "26a3a74ad90217e9",
+    "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/hezbollah-calls-for-nationwide-strike-as-lebanon-protests-escalate-3?traffic_source=rss"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 02:48:12 -0500",
+    "title": "Accor launches \u20ac250M first tranche of share buyback program",
+    "hash": "129b91f6779e8703",
+    "link": "https://seekingalpha.com/news/4680628-accor-launches-250m-first-tranche-of-share-buyback-program?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:06:23 -0500",
+    "title": "Upland Software stock tumbles on plan to exit Nasdaq and move to OTCQB market",
+    "entities": "EQUITY",
+    "hash": "1e9086e9fb8967ba",
+    "link": "https://seekingalpha.com/news/4680635-upland-software-stock-tumbles-on-plan-to-exit-nasdaq-and-move-to-otcqb-market?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 07:06:19",
+    "title": "Vietnam says talks on trade deal with US are completed",
+    "hash": "3016f898b83b1fe2",
+    "link": "https://www.investing.com/news/economy-news/vietnam-says-talks-on-trade-deal-with-us-are-completed-5075489"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 07:12:46",
+    "title": "German exports fall more than expected in October",
+    "hash": "d873dbbbc3de0938",
+    "link": "https://www.investing.com/news/economy-news/german-exports-fall-more-than-expected-in-october-5075501"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:24:26",
+    "title": "Spotify cuts 5% of its jobs",
+    "hash": "36769c255ed172c5",
+    "link": "https://www.investing.com/news/stock-market-news/spotify-cuts-5-of-its-jobs-5075513"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:02:23",
+    "title": "TUI forecasts higher 2027 profit, proposes 80% dividend increase after FY26 result",
+    "hash": "cd5beb033c010647",
+    "link": "https://www.investing.com/news/stock-market-news/tui-forecasts-higher-2027-profit-proposes-80-dividend-increase-after-fy26-result-5075492"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 08:00:16",
+    "title": "Yuan seen extending gains into 2027, though appreciation pace to slow, analysts say",
+    "entities": "CNY",
+    "hash": "b6f389071980d796",
+    "link": "https://www.investing.com/news/economy-news/yuan-seen-extending-gains-into-2027-though-appreciation-pace-to-slow-analysts-say-5075521"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 07:18:35",
+    "title": "Only half of euro zone workers find AI useful, ECB poll shows",
+    "entities": "EUR",
+    "hash": "bc80abea877944c9",
+    "link": "https://www.investing.com/news/economy-news/only-half-of-euro-zone-workers-find-ai-useful-ecb-poll-shows-5075507"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 02:45:17 -0500",
+    "title": "Why Boeing is struggling to keep 737 MAX production on track amid wing delays - report",
+    "hash": "a3c59afa3055d1e6",
+    "link": "https://seekingalpha.com/news/4680626-why-boeing-is-struggling-to-keep-737-max-production-on-track-amid-wing-delays---report?utm_source=feed_news_all&utm_medium=referral&feed_item_"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:05:04",
+    "title": "Japan stocks lower at close of trade; Nikkei 225 down 1.07%",
+    "entities": "EQUITY",
+    "hash": "c86e77e007135d56",
+    "link": "https://www.investing.com/news/stock-market-news/japan-stocks-lower-at-close-of-trade-nikkei-225-down-107-5075498"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:04:23 -0500",
+    "title": "ASE Technology November revenue surges 61.6% Y/Y to NT$95.03B",
+    "hash": "13b0df28b4a2fc72",
+    "link": "https://seekingalpha.com/news/4680633-ase-technology-november-revenue-surges-616-yy-to-nt9503b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 02:56:11 -0500",
+    "title": "AeroVironment raises FY2027 outlook to $2.175B-$2.275B revenue as funded backlog reaches $2B",
+    "hash": "b544d971acace65f",
+    "link": "https://seekingalpha.com/news/4680634-aerovironment-raises-fy2027-outlook-to-2_175b-2_275b-revenue-as-funded-backlog-reaches-2b?utm_source=feed_news_all&utm_medium=referral&feed_it"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 02:51:29 -0500",
+    "title": "Spotify to cut workforce by 5%, shut Netherlands office",
+    "hash": "3d60b329814376d1",
+    "link": "https://seekingalpha.com/news/4680627-spotify-to-cut-workforce-by-5-shut-netherlands-office?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 02:50:59 -0500",
+    "title": "North West Company declares CAD 0.42 dividend",
+    "hash": "cc5708eb271cf834",
+    "link": "https://seekingalpha.com/news/4680632-north-west-company-declares-cad-042-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:52:59",
+    "title": "+113%, +82%: Fed hike ahead \u2014 these 5 AI-picked stocks are built for higher rates",
+    "entities": "EQUITY|RATES",
+    "hash": "86a147921aa2c435",
+    "link": "https://www.investing.com/news/stock-market-news/113-82-fed-hike-ahead--these-5-aipicked-stocks-are-built-for-higher-rates-5075547"
+   },
+   {
     "source": "BangkokPost_Biz",
     "published": "Wed, 09 Dec 2026 14:45:00 +0700",
     "title": "US Fed expected to raise rates in battle against sustained inflation",
@@ -838,6 +648,209 @@
     "entities": "RATES",
     "hash": "06c366991a889854",
     "link": "https://www.bangkokpost.com/business/general/3369314/us-fed-expected-to-raise-rates-in-battle-against-sustained-inflation"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 07:56:53",
+    "title": "VINCI signs 35-year motorway concession deal with French state",
+    "hash": "780edf837d4c9ec1",
+    "link": "https://www.investing.com/news/stock-market-news/vinci-signs-35year-motorway-concession-deal-with-french-state-93CH-5075548"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:02:06",
+    "title": "Richemont reviews De Beers bid role, clouding Anglo\u2019s year-end sale - report",
+    "hash": "6f7063f8c5586f63",
+    "link": "https://www.investing.com/news/stock-market-news/richemont-reviews-de-beers-bid-role-clouding-anglos-yearend-sale--report-5075558"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:51:33",
+    "title": "IP Group books \u00a324m portfolio gain from new funding round",
+    "hash": "3b960f152547fb11",
+    "link": "https://www.investing.com/news/stock-market-news/ip-group-books-24m-portfolio-gain-from-new-funding-round-93CH-5075619"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:51:47",
+    "title": "ECB survey: Half of euro zone AI users say it boosts work",
+    "entities": "EUR",
+    "hash": "f11a182aff3392ab",
+    "link": "https://www.investing.com/news/stock-market-news/ecb-survey-half-of-euro-zone-ai-users-say-it-boosts-work-93CH-5075620"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:55:07",
+    "title": "Why is Nexans stock plunging today?",
+    "entities": "EQUITY",
+    "hash": "25f6dce78bd31904",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-nexans-stock-plunging-today-93CH-5075621"
+   },
+   {
+    "source": "CNBC_Top",
+    "published": "Wed, 09 Dec 2026 08:49:21 GMT",
+    "title": "Auto giant Stellantis shares hit lowest level since 2021 merger as investors question its comeback",
+    "summary": "Moody\u2019s recently lowered its outlook on Stellantis\u2019 bond ratings to negative, warning that continued cash burn in 2027 could strain its balance sheet.",
+    "entities": "EQUITY|BONDS",
+    "hash": "6f0a9c07fa471632",
+    "link": "https://www.cnbc.com/2026/12/09/stellantis-shares-turnaround-plan.html"
+   },
+   {
+    "source": "AlJazeera",
+    "published": "Wed, 09 Dec 2026 08:26:31 +0000",
+    "title": "Netanyahu\u2019s toxic legacy will haunt Israel for years to come",
+    "summary": "From the rise of the far right to the genocide inflicted on Gaza, Netanyahu leaves behind a country profoundly changed",
+    "hash": "5ad7abeb7fd174fe",
+    "link": "https://www.aljazeera.com/news/2026/12/9/netanyahus-toxic-legacy-will-haunt-israel-for-years-to-come?traffic_source=rss"
+   },
+   {
+    "source": "AlJazeera",
+    "published": "Wed, 09 Dec 2026 08:09:37 +0000",
+    "title": "British Palestinian filmmaker dedicates Best British Short award to Gaza",
+    "summary": "British Palestinian filmmaker Said Zagha dedicated the Best British Short Film award for Coyotes at the BIFA.",
+    "hash": "99485b2510d9702d",
+    "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/9-12-clip-bifa-award-to-children-of-gaza?traffic_source=rss"
+   },
+   {
+    "source": "AlJazeera",
+    "published": "Wed, 09 Dec 2026 08:35:14 +0000",
+    "title": "India quarantines over 400 people after Nipah outbreak deaths",
+    "summary": "Health officials in southern India have stepped up testing and sanitation drives after the virus killed four people.",
+    "hash": "e963458094c1cdc9",
+    "link": "https://www.aljazeera.com/news/2026/12/9/india-quarantines-over-400-people-after-nipah-outbreak-deaths?traffic_source=rss"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:37:37 -0500",
+    "title": "US lawmakers propose $12.5B to overhaul aging FAA systems",
+    "hash": "64de1647edad4150",
+    "link": "https://seekingalpha.com/news/4680624-us-lawmakers-propose-125b-to-overhaul-aging-faa-systems?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:50:28",
+    "title": "Deutsche Bank upgrades BNP Paribas as earnings strength offsets risks",
+    "entities": "BANK",
+    "hash": "583ad1d2262cd6fd",
+    "link": "https://www.investing.com/news/stock-market-news/deutsche-bank-upgrades-bnp-paribas-as-earnings-strength-offsets-risks-5075618"
+   },
+   {
+    "source": "CNBC_Top",
+    "published": "Wed, 09 Dec 2026 08:47:51 GMT",
+    "title": "Hackers can now strike in under three hours as AI speeds up attacks, FBI warns",
+    "summary": "\"Being able to defend at machine speed is extremely important,\" the FBI's Cyber Division's Deputy Assistant Director Jason Bilnoski told CNBC.",
+    "entities": "WAR",
+    "hash": "9fe289e1310ffcda",
+    "link": "https://www.cnbc.com/2026/12/09/fbi-ai-cyberattacks-machine-speed.html"
+   },
+   {
+    "source": "FT_Home",
+    "published": "Wed, 09 Dec 2026 08:29:30 GMT",
+    "title": "US tech stocks under pressure ahead of Fed decision",
+    "summary": "Nasdaq futures fall as investors await deadline for Nvidia\u2019s delayed quarterly report",
+    "entities": "EQUITY|RATES",
+    "hash": "26d5932a40990897",
+    "link": "https://www.ft.com/content/24157239-3d14-41c1-920e-e845786f4f5c?syn-25a6b1a6=1"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 08:36:42",
+    "title": "BOJ seen raising rates to 2% by September, ex-central bank executive says",
+    "entities": "JPY|BANK",
+    "hash": "a4410ff30371c607",
+    "link": "https://www.investing.com/news/economy-news/boj-seen-raising-rates-to-2-by-september-excentral-bank-executive-says-5075605"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 08:31:03",
+    "title": "European shares open higher on strength in defence, banks; Fed in focus",
+    "entities": "EQUITY|RATES",
+    "hash": "dbe1aae93cf3baa6",
+    "link": "https://www.investing.com/news/economy-news/european-shares-open-higher-on-strength-in-defence-banks-fed-in-focus-5075601"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:43:21",
+    "title": "Deutsche Bank sees inflation, not volumes, driving auto earnings in 2027",
+    "entities": "RATES|BANK",
+    "hash": "c30968d925d79b68",
+    "link": "https://www.investing.com/news/stock-market-news/deutsche-bank-sees-inflation-not-volumes-driving-auto-earnings-in-2027-5075608"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:45:02 -0500",
+    "title": "Morgan Stanley China A Share Fund Inc declares CAD 0.0732 dividend",
+    "entities": "CNY",
+    "hash": "cb74b01f4f051e24",
+    "link": "https://seekingalpha.com/news/4680657-morgan-stanley-china-a-share-fund-inc-declares-cad-0_0732-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:48:21 -0500",
+    "title": "Inventiva plunges 82% after delaying Phase 3 MASH trial results",
+    "hash": "a96775d3fa4b26f4",
+    "link": "https://seekingalpha.com/news/4680636-inventiva-plunges-82-after-delaying-phase-3-mash-trial-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:55:31 -0500",
+    "title": "Groupe Dynamite Non-GAAP EPS of C$1.03, revenue of C$462.5M; updates FY2026 outlook",
+    "hash": "2e3817e2ef05b30c",
+    "link": "https://seekingalpha.com/news/4680662-groupe-dynamite-non-gaap-eps-of-c103-revenue-of-c4625m-updates-fy2026-outlook?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:49:49 -0500",
+    "title": "European stocks rise on sector gains as traders eye Fed policy; Lindt, Nestle among cuts at Bernstein",
+    "entities": "EQUITY|RATES",
+    "hash": "d3b0595d8b6e8915",
+    "link": "https://seekingalpha.com/news/4680638-european-stocks-rise-on-sector-gains-as-traders-eye-fed-policy-lindt-nestle-among-cuts-at-bernstein?utm_source=feed_news_all&utm_medium=referr"
+   },
+   {
+    "source": "Investing_Economy",
+    "published": "2026-12-09 08:43:02",
+    "title": "Explainer-Israel\u2019s Netanyahu closer to losing power but rival Eisenkot still faces hurdles",
+    "hash": "5de39082286185e0",
+    "link": "https://www.investing.com/news/economy-news/explainerisraels-netanyahu-closer-to-losing-power-but-rival-eisenkot-still-faces-hurdles-5075602"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:41:01",
+    "title": "Why is Volkswagen stock gaining today?",
+    "entities": "EQUITY",
+    "hash": "ac0f150e2a8f023c",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-volkswagen-stock-gaining-today-93CH-5075607"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:42:45",
+    "title": "Volkswagen shares rise after reaching \u2019restructuring milestone\u2019 in job cuts drive",
+    "entities": "EQUITY",
+    "hash": "80c48682ba98b688",
+    "link": "https://www.investing.com/news/stock-market-news/volkswagen-shares-gain-after-group-flags-38-billion-job-cut-costs-5075598"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:50:21",
+    "title": "Inventiva shares halted, down more than 70% after delaying MASH trial results",
+    "entities": "EQUITY",
+    "hash": "f6d23b7e6e28a97a",
+    "link": "https://www.investing.com/news/stock-market-news/inventiva-shares-halted-down-more-than-70-after-delaying-mash-trial-results-5075617"
+   },
+   {
+    "source": "Investing_Markets",
+    "published": "2026-12-09 08:45:39",
+    "title": "Nexans shares slump 20% on $4.4 billion deal for cable maker Viakable",
+    "entities": "EQUITY",
+    "hash": "ade1f810494b899d",
+    "link": "https://www.investing.com/news/stock-market-news/nexans-shares-slump-20-on-44-billion-deal-for-cable-maker-viakable-5075613"
+   },
+   {
+    "source": "SeekingAlpha",
+    "published": "Wed, 09 Dec 2026 03:29:20 -0500",
+    "title": "TUI AG reports FY results; gives FY2027 outlook",
+    "hash": "b31f25f39f3dce5c",
+    "link": "https://seekingalpha.com/news/4680637-tui-ag-reports-fy-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
    }
   ]
  },

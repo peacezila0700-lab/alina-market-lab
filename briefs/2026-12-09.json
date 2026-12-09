@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-09T08:22:37Z",
+ "generated_utc": "2026-12-09T08:58:23Z",
  "as_of": "2026-12-09",
  "state": {
   "vix": 21.83,
@@ -55,7 +55,7 @@
     "side": "crowded_short"
    }
   ],
-  "news_volume_today": 180
+  "news_volume_today": 204
  },
  "scheduled_events": [
   {
@@ -474,15 +474,15 @@
  "levels": [
   {
    "instrument": "AUDUSD",
-   "close": 0.658848,
+   "close": 0.659196,
    "atr14": 0.004757,
    "pdh": 0.658198,
    "pdl": 0.65522,
    "pmh": 0.66616,
    "pml": 0.65543,
-   "pivot": 0.658821,
-   "pivot_r1": 0.660093,
-   "pivot_s1": 0.657576,
+   "pivot": 0.658937,
+   "pivot_r1": 0.660325,
+   "pivot_s1": 0.657808,
    "swing_hi": 0.70678,
    "swing_lo": 0.65598,
    "vp_poc": 0.701754,
@@ -493,15 +493,15 @@
   },
   {
    "instrument": "BTC",
-   "close": 48241.289062,
-   "atr14": 3698.229632,
+   "close": 48483.140625,
+   "atr14": 3710.439732,
    "pdh": 48131.644531,
    "pdl": 46182.972656,
    "pmh": 61417.125,
    "pml": 40863.929688,
-   "pivot": 47801.091146,
-   "pivot_r1": 48764.447916,
-   "pivot_s1": 47277.932291,
+   "pivot": 47938.688802,
+   "pivot_r1": 49039.643229,
+   "pivot_s1": 47382.186198,
    "swing_hi": 81079.789062,
    "swing_lo": 55149.566406,
    "vp_poc": 80808.9028,
@@ -512,15 +512,15 @@
   },
   {
    "instrument": "DXY",
-   "close": 104.764999,
+   "close": 104.761002,
    "atr14": 0.507928,
    "pdh": 104.940002,
    "pdl": 104.610001,
    "pmh": 105.309998,
    "pml": 103.940002,
-   "pivot": 104.770668,
-   "pivot_r1": 104.863334,
-   "pivot_s1": 104.672332,
+   "pivot": 104.769335,
+   "pivot_r1": 104.86067,
+   "pivot_s1": 104.669668,
    "swing_hi": 102.489998,
    "swing_lo": 101.099998,
    "vp_poc": 101.896083,
@@ -531,15 +531,15 @@
   },
   {
    "instrument": "EURUSD",
-   "close": 1.086602,
+   "close": 1.086838,
    "atr14": 0.005537,
    "pdh": 1.087784,
    "pdl": 1.083682,
    "pmh": 1.093243,
    "pml": 1.079156,
-   "pivot": 1.086406,
-   "pivot_r1": 1.087389,
-   "pivot_s1": 1.085619,
+   "pivot": 1.086485,
+   "pivot_r1": 1.087546,
+   "pivot_s1": 1.085776,
    "swing_hi": 1.127523,
    "swing_lo": 1.110951,
    "vp_poc": 1.120943,
@@ -550,15 +550,15 @@
   },
   {
    "instrument": "GBPUSD",
-   "close": 1.302524,
-   "atr14": 0.00601,
+   "close": 1.302575,
+   "atr14": 0.006024,
    "pdh": 1.301236,
    "pdl": 1.298044,
    "pmh": 1.309535,
    "pml": 1.29199,
-   "pivot": 1.301841,
-   "pivot_r1": 1.303428,
-   "pivot_s1": 1.300938,
+   "pivot": 1.301921,
+   "pivot_r1": 1.303586,
+   "pivot_s1": 1.300909,
    "swing_hi": 1.350238,
    "swing_lo": 1.301321,
    "vp_poc": 1.32257,
@@ -569,15 +569,15 @@
   },
   {
    "instrument": "GOLD",
-   "close": 3792.800049,
+   "close": 3797.0,
    "atr14": 115.835728,
    "pdh": 3826.300049,
    "pdl": 3778.899902,
    "pmh": 3821.800049,
    "pml": 3594.800049,
-   "pivot": 3787.533366,
-   "pivot_r1": 3814.566732,
-   "pivot_s1": 3765.766683,
+   "pivot": 3788.93335,
+   "pivot_r1": 3817.366699,
+   "pivot_s1": 3768.56665,
    "swing_hi": 4157.700195,
    "swing_lo": 3425.199951,
    "vp_poc": 4177.694843,
@@ -626,15 +626,15 @@
   },
   {
    "instrument": "USDJPY",
-   "close": 161.207001,
+   "close": 161.199005,
    "atr14": 0.735431,
    "pdh": 160.839996,
    "pdl": 160.147003,
    "pmh": 161.460007,
    "pml": 159.384995,
-   "pivot": 161.075668,
-   "pivot_r1": 161.461335,
-   "pivot_s1": 160.821335,
+   "pivot": 161.073003,
+   "pivot_r1": 161.456004,
+   "pivot_s1": 160.816004,
    "swing_hi": 161.460007,
    "swing_lo": 158.544998,
    "vp_poc": 157.839,
@@ -646,124 +646,148 @@
  ],
  "news": [
   {
-   "source": "BangkokPost_Biz",
-   "title": "US Fed expected to raise rates in battle against sustained inflation",
-   "entities": "RATES",
-   "link": "https://www.bangkokpost.com/business/general/3369314/us-fed-expected-to-raise-rates-in-battle-against-sustained-inflation"
-  },
-  {
-   "source": "Investing_Markets",
-   "title": "KKR, Blackstone lead race to become Tepco\u2019s strategic partner - Reuters",
+   "source": "SeekingAlpha",
+   "title": "TUI AG reports FY results; gives FY2027 outlook",
    "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/kkr-blackstone-lead-race-to-become-tepcos-strategic-partner--reuters-5075542"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Photos: Roads blocked in Beirut as Hezbollah calls for nationwide shutdown",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/gallery/2026/12/9/photos-roads-blocked-in-beirut-as-hezbollah-calls-nationwide-shutdown?traffic_source=rss"
-  },
-  {
-   "source": "Investing_Markets",
-   "title": "European shares tread water ahead of Fed dot-plot and ECB\u2019s comments",
-   "entities": "EUR|EQUITY|RATES",
-   "link": "https://www.investing.com/news/stock-market-news/european-shares-tread-water-ahead-of-fed-dotplot-and-ecbs-comments-5075560"
+   "link": "https://seekingalpha.com/news/4680637-tui-ag-reports-fy-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "FT_Home",
-   "title": "The tax scheme that funded a coal baron\u2019s private jets",
-   "entities": NaN,
-   "link": "https://www.ft.com/content/b07b7109-424e-4886-a457-f5fe7e4db576?syn-25a6b1a6=1"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Hezbollah calls for nationwide strike as Lebanon protests escalate",
-   "entities": "WAR",
-   "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/hezbollah-calls-for-nationwide-strike-as-lebanon-protests-escalate-3?traffic_source=rss"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Syrians mark second anniversary of revolution, but huge challenges remain",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/news/2026/12/9/syrians-mark-second-anniversary-of-revolution-but-huge-challenges-remain?traffic_source=rss"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Eisenkot vows to establish October 7 inquiry commission",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/eisenkot-vows-to-establish-october-7-inquiry-commission?traffic_source=rss"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Deaf Pakistani squash player aiming to be world number one",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/sports/2026/12/9/deaf-pakistani-squash-player-sana-bahadar-aiming-to-be-world-no-1?traffic_source=rss"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Mamdani unveils plan to tax the super rich",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/mamdani-unveils-plan-to-tax-the-super-rich?traffic_source=rss"
+   "title": "US tech stocks under pressure ahead of Fed decision",
+   "entities": "EQUITY|RATES",
+   "link": "https://www.ft.com/content/24157239-3d14-41c1-920e-e845786f4f5c?syn-25a6b1a6=1"
   },
   {
    "source": "Investing_Markets",
-   "title": "Boeing prepares to issue layoff notices amid 737 production problems",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/boeing-prepares-to-issue-layoff-notices-amid-737-production-problems-5075561"
+   "title": "Volkswagen shares rise after reaching \u2019restructuring milestone\u2019 in job cuts drive",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/volkswagen-shares-gain-after-group-flags-38-billion-job-cut-costs-5075598"
   },
   {
-   "source": "AlJazeera",
-   "title": "North Korea fires possible ballistic missile into the sea",
-   "entities": "WAR",
-   "link": "https://www.aljazeera.com/news/2026/12/9/north-korea-fires-possible-ballistic-missile-into-the-sea?traffic_source=rss"
-  },
-  {
-   "source": "BBC_World",
-   "title": "Iran in public shutdown over flu outbreak and gas shortages",
-   "entities": NaN,
-   "link": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss"
-  },
-  {
-   "source": "BBC_World",
-   "title": "Houthi projectile hits Riyadh skyscraper injuring at least 13, Saudi officials say",
-   "entities": "WAR",
-   "link": "https://www.bbc.co.uk/news/articles/cr782q4gv2glo?at_medium=RSS&at_campaign=rss"
-  },
-  {
-   "source": "BBC_World",
-   "title": "Nurses, rescuers and a librarian: Tracing the dozens killed in a Russian attack in Ukraine",
-   "entities": "WAR",
-   "link": "https://www.bbc.co.uk/news/articles/cqj9mrgmmyw8o?at_medium=RSS&at_campaign=rss"
-  },
-  {
-   "source": "AlJazeera",
-   "title": "Cyberattacks hit Australia\u2019s top grocer as AI-enabled hacks mount",
-   "entities": NaN,
-   "link": "https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount?traffic_source=rss"
-  },
-  {
-   "source": "BangkokPost_Biz",
-   "title": "PTT Group to buy 100 tonnes of longan to ease oversupply",
-   "entities": NaN,
-   "link": "https://www.bangkokpost.com/business/general/3369290/ptt-group-to-buy-100-tonnes-of-longan-to-ease-oversupply"
-  },
-  {
-   "source": "BBC_Business",
-   "title": "JCB boss called before MPs over claims its diggers are being sold to Russia",
-   "entities": "WAR",
-   "link": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss"
-  },
-  {
-   "source": "BBC_Business",
-   "title": "Living wage campaign sets higher rate for 2027",
-   "entities": NaN,
-   "link": "https://www.bbc.co.uk/news/articles/ck79248w3077o?at_medium=RSS&at_campaign=rss"
+   "source": "Investing_Markets",
+   "title": "Why is Volkswagen stock gaining today?",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/why-is-volkswagen-stock-gaining-today-93CH-5075607"
   },
   {
    "source": "Investing_Economy",
-   "title": "Vietnam says talks on trade deal with US are completed",
+   "title": "Explainer-Israel\u2019s Netanyahu closer to losing power but rival Eisenkot still faces hurdles",
    "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/vietnam-says-talks-on-trade-deal-with-us-are-completed-5075489"
+   "link": "https://www.investing.com/news/economy-news/explainerisraels-netanyahu-closer-to-losing-power-but-rival-eisenkot-still-faces-hurdles-5075602"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "European stocks rise on sector gains as traders eye Fed policy; Lindt, Nestle among cuts at Bernstein",
+   "entities": "EQUITY|RATES",
+   "link": "https://seekingalpha.com/news/4680638-european-stocks-rise-on-sector-gains-as-traders-eye-fed-policy-lindt-nestle-among-cuts-at-bernstein?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Groupe Dynamite Non-GAAP EPS of C$1.03, revenue of C$462.5M; updates FY2026 outlook",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4680662-groupe-dynamite-non-gaap-eps-of-c103-revenue-of-c4625m-updates-fy2026-outlook?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Inventiva plunges 82% after delaying Phase 3 MASH trial results",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4680636-inventiva-plunges-82-after-delaying-phase-3-mash-trial-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "Morgan Stanley China A Share Fund Inc declares CAD 0.0732 dividend",
+   "entities": "CNY",
+   "link": "https://seekingalpha.com/news/4680657-morgan-stanley-china-a-share-fund-inc-declares-cad-0_0732-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Deutsche Bank sees inflation, not volumes, driving auto earnings in 2027",
+   "entities": "RATES|BANK",
+   "link": "https://www.investing.com/news/stock-market-news/deutsche-bank-sees-inflation-not-volumes-driving-auto-earnings-in-2027-5075608"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "European shares open higher on strength in defence, banks; Fed in focus",
+   "entities": "EQUITY|RATES",
+   "link": "https://www.investing.com/news/economy-news/european-shares-open-higher-on-strength-in-defence-banks-fed-in-focus-5075601"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Nexans shares slump 20% on $4.4 billion deal for cable maker Viakable",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/nexans-shares-slump-20-on-44-billion-deal-for-cable-maker-viakable-5075613"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "BOJ seen raising rates to 2% by September, ex-central bank executive says",
+   "entities": "JPY|BANK",
+   "link": "https://www.investing.com/news/economy-news/boj-seen-raising-rates-to-2-by-september-excentral-bank-executive-says-5075605"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Deutsche Bank upgrades BNP Paribas as earnings strength offsets risks",
+   "entities": "BANK",
+   "link": "https://www.investing.com/news/stock-market-news/deutsche-bank-upgrades-bnp-paribas-as-earnings-strength-offsets-risks-5075618"
+  },
+  {
+   "source": "AlJazeera",
+   "title": "British Palestinian filmmaker dedicates Best British Short award to Gaza",
+   "entities": NaN,
+   "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/9-12-clip-bifa-award-to-children-of-gaza?traffic_source=rss"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "IP Group books \u00a324m portfolio gain from new funding round",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/stock-market-news/ip-group-books-24m-portfolio-gain-from-new-funding-round-93CH-5075619"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Inventiva shares halted, down more than 70% after delaying MASH trial results",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/inventiva-shares-halted-down-more-than-70-after-delaying-mash-trial-results-5075617"
+  },
+  {
+   "source": "SeekingAlpha",
+   "title": "US lawmakers propose $12.5B to overhaul aging FAA systems",
+   "entities": NaN,
+   "link": "https://seekingalpha.com/news/4680624-us-lawmakers-propose-125b-to-overhaul-aging-faa-systems?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "AlJazeera",
+   "title": "Netanyahu\u2019s toxic legacy will haunt Israel for years to come",
+   "entities": NaN,
+   "link": "https://www.aljazeera.com/news/2026/12/9/netanyahus-toxic-legacy-will-haunt-israel-for-years-to-come?traffic_source=rss"
+  },
+  {
+   "source": "AlJazeera",
+   "title": "India quarantines over 400 people after Nipah outbreak deaths",
+   "entities": NaN,
+   "link": "https://www.aljazeera.com/news/2026/12/9/india-quarantines-over-400-people-after-nipah-outbreak-deaths?traffic_source=rss"
+  },
+  {
+   "source": "CNBC_Top",
+   "title": "Hackers can now strike in under three hours as AI speeds up attacks, FBI warns",
+   "entities": "WAR",
+   "link": "https://www.cnbc.com/2026/12/09/fbi-ai-cyberattacks-machine-speed.html"
+  },
+  {
+   "source": "CNBC_Top",
+   "title": "Auto giant Stellantis shares hit lowest level since 2021 merger as investors question its comeback",
+   "entities": "EQUITY|BONDS",
+   "link": "https://www.cnbc.com/2026/12/09/stellantis-shares-turnaround-plan.html"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "Why is Nexans stock plunging today?",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/why-is-nexans-stock-plunging-today-93CH-5075621"
+  },
+  {
+   "source": "Investing_Markets",
+   "title": "ECB survey: Half of euro zone AI users say it boosts work",
+   "entities": "EUR",
+   "link": "https://www.investing.com/news/stock-market-news/ecb-survey-half-of-euro-zone-ai-users-say-it-boosts-work-93CH-5075620"
   },
   {
    "source": "SeekingAlpha",
@@ -772,16 +796,22 @@
    "link": "https://seekingalpha.com/news/4680635-upland-software-stock-tumbles-on-plan-to-exit-nasdaq-and-move-to-otcqb-market?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
-   "source": "Investing_Markets",
-   "title": "Richemont reviews De Beers bid role, clouding Anglo\u2019s year-end sale - report",
+   "source": "SeekingAlpha",
+   "title": "ASE Technology November revenue surges 61.6% Y/Y to NT$95.03B",
    "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/richemont-reviews-de-beers-bid-role-clouding-anglos-yearend-sale--report-5075558"
+   "link": "https://seekingalpha.com/news/4680633-ase-technology-november-revenue-surges-616-yy-to-nt9503b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "BangkokPost_Biz",
+   "title": "US Fed expected to raise rates in battle against sustained inflation",
+   "entities": "RATES",
+   "link": "https://www.bangkokpost.com/business/general/3369314/us-fed-expected-to-raise-rates-in-battle-against-sustained-inflation"
   },
   {
    "source": "Investing_Markets",
-   "title": "VINCI signs 35-year motorway concession deal with French state",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/stock-market-news/vinci-signs-35year-motorway-concession-deal-with-french-state-93CH-5075548"
+   "title": "+113%, +82%: Fed hike ahead \u2014 these 5 AI-picked stocks are built for higher rates",
+   "entities": "EQUITY|RATES",
+   "link": "https://www.investing.com/news/stock-market-news/113-82-fed-hike-ahead--these-5-aipicked-stocks-are-built-for-higher-rates-5075547"
   },
   {
    "source": "SeekingAlpha",
@@ -808,22 +838,28 @@
    "link": "https://seekingalpha.com/news/4680634-aerovironment-raises-fy2027-outlook-to-2_175b-2_275b-revenue-as-funded-backlog-reaches-2b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
-   "source": "SeekingAlpha",
-   "title": "ASE Technology November revenue surges 61.6% Y/Y to NT$95.03B",
-   "entities": NaN,
-   "link": "https://seekingalpha.com/news/4680633-ase-technology-november-revenue-surges-616-yy-to-nt9503b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+   "source": "Investing_Markets",
+   "title": "Japan stocks lower at close of trade; Nikkei 225 down 1.07%",
+   "entities": "EQUITY",
+   "link": "https://www.investing.com/news/stock-market-news/japan-stocks-lower-at-close-of-trade-nikkei-225-down-107-5075498"
   },
   {
    "source": "Investing_Markets",
-   "title": "+113%, +82%: Fed hike ahead \u2014 these 5 AI-picked stocks are built for higher rates",
-   "entities": "EQUITY|RATES",
-   "link": "https://www.investing.com/news/stock-market-news/113-82-fed-hike-ahead--these-5-aipicked-stocks-are-built-for-higher-rates-5075547"
+   "title": "VINCI signs 35-year motorway concession deal with French state",
+   "entities": NaN,
+   "link": "https://www.investing.com/news/stock-market-news/vinci-signs-35year-motorway-concession-deal-with-french-state-93CH-5075548"
   },
   {
    "source": "SeekingAlpha",
    "title": "Why Boeing is struggling to keep 737 MAX production on track amid wing delays - report",
    "entities": NaN,
    "link": "https://seekingalpha.com/news/4680626-why-boeing-is-struggling-to-keep-737-max-production-on-track-amid-wing-delays---report?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
+  },
+  {
+   "source": "Investing_Economy",
+   "title": "Only half of euro zone workers find AI useful, ECB poll shows",
+   "entities": "EUR",
+   "link": "https://www.investing.com/news/economy-news/only-half-of-euro-zone-workers-find-ai-useful-ecb-poll-shows-5075507"
   },
   {
    "source": "Investing_Economy",
@@ -839,12 +875,6 @@
   },
   {
    "source": "Investing_Markets",
-   "title": "Japan stocks lower at close of trade; Nikkei 225 down 1.07%",
-   "entities": "EQUITY",
-   "link": "https://www.investing.com/news/stock-market-news/japan-stocks-lower-at-close-of-trade-nikkei-225-down-107-5075498"
-  },
-  {
-   "source": "Investing_Markets",
    "title": "Spotify cuts 5% of its jobs",
    "entities": NaN,
    "link": "https://www.investing.com/news/stock-market-news/spotify-cuts-5-of-its-jobs-5075513"
@@ -854,48 +884,18 @@
    "title": "German exports fall more than expected in October",
    "entities": NaN,
    "link": "https://www.investing.com/news/economy-news/german-exports-fall-more-than-expected-in-october-5075501"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Only half of euro zone workers find AI useful, ECB poll shows",
-   "entities": "EUR",
-   "link": "https://www.investing.com/news/economy-news/only-half-of-euro-zone-workers-find-ai-useful-ecb-poll-shows-5075507"
-  },
-  {
-   "source": "CNBC_Top",
-   "title": "Why we're raising our J&J price target \u2014 plus, Boeing's latest deliveries",
-   "entities": NaN,
-   "link": "https://www.cnbc.com/investingclub/2026/12/08/were-raising-our-jj-price-target-plus-boeing-deliveries.html"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Dollar at 21-month peak before Fed, kiwi firms after RBNZ hike",
-   "entities": "USD|RATES",
-   "link": "https://www.investing.com/news/economy-news/dollar-near-21month-high-ahead-of-fed-decision-kiwi-jumps-after-rbnz-hike-5075190"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Exclusive-KKR, Blackstone lead race for Tepco assets in landmark foreign-backed power deal, people say",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/exclusivekkr-blackstone-lead-race-for-tepco-assets-in-landmark-foreignbacked-power-deal-people-say-5075327"
-  },
-  {
-   "source": "Investing_Economy",
-   "title": "Morning Bid: Poised for 25 basis points",
-   "entities": NaN,
-   "link": "https://www.investing.com/news/economy-news/morning-bid-poised-for-25-basis-points-5075465"
   }
  ],
  "flags": [
   "scheduled high-attention event inside 7 days: pre-write the scenario, do not enter naked risk the session before"
  ],
  "data_age_days": {
-  "vix": 1.35,
-  "dix_gex": 1.35,
-  "vol_term_structure": 1.35,
-  "ofr_fsi": 5.35,
-  "cot": 26.35,
-  "news": 0.35
+  "vix": 1.37,
+  "dix_gex": 1.37,
+  "vol_term_structure": 1.37,
+  "ofr_fsi": 5.37,
+  "cot": 26.37,
+  "news": 0.37
  },
  "scenarios": [
   {

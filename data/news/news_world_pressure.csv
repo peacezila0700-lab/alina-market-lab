@@ -1,5 +1,4 @@
 day,kind,query,headlines
-2003-05-30,country,MX,1
 2006-07-11,country,VN,1
 2009-06-02,country,SA,1
 2011-06-06,country,BR,1
@@ -15,9 +14,12 @@ day,kind,query,headlines
 2015-10-28,topic,currency crisis,1
 2016-01-14,country,JP,1
 2016-01-17,country,RU,1
-2016-03-07,country,MX,1
+2016-02-23,country,MX,1
+2016-02-29,country,MX,1
+2016-03-11,country,MX,1
 2016-03-25,country,JP,1
 2016-05-10,country,MX,1
+2016-06-07,country,MX,1
 2016-12-19,country,RU,1
 2017-01-06,country,ID,1
 2017-01-09,country,ID,1
@@ -26,7 +28,6 @@ day,kind,query,headlines
 2017-03-25,country,FR,1
 2017-04-12,country,SA,1
 2017-04-14,country,JP,1
-2017-05-21,country,TR,1
 2017-05-23,country,TR,1
 2017-06-10,country,TR,1
 2017-07-18,country,VN,1
@@ -43,9 +44,7 @@ day,kind,query,headlines
 2017-10-20,country,ID,1
 2017-12-07,country,BR,1
 2018-01-02,country,VN,1
-2018-02-01,country,TR,1
 2018-02-03,country,TH,1
-2018-02-09,country,MX,1
 2018-02-18,country,ID,1
 2018-02-19,country,ID,1
 2018-03-01,country,ID,1
@@ -57,7 +56,6 @@ day,kind,query,headlines
 2018-09-03,country,FR,1
 2018-09-08,country,TH,1
 2018-09-17,country,DE,1
-2018-09-27,country,MX,1
 2018-09-27,country,TR,1
 2018-10-11,country,JP,1
 2018-10-11,country,MX,1
@@ -65,17 +63,14 @@ day,kind,query,headlines
 2018-12-12,country,VN,1
 2018-12-30,country,TR,1
 2019-03-13,country,SA,1
-2019-05-28,country,TR,1
 2019-07-10,country,JP,1
-2019-07-31,country,SA,1
-2019-08-21,country,MX,1
 2019-09-25,country,BR,1
 2019-09-27,country,ID,1
 2019-11-19,country,TH,1
 2019-12-03,country,DE,1
+2019-12-06,country,MX,1
 2019-12-12,country,ID,1
 2019-12-12,country,RU,1
-2020-02-01,country,MX,1
 2020-02-20,country,TR,1
 2020-03-02,country,JP,1
 2020-04-10,country,BR,1
@@ -85,20 +80,17 @@ day,kind,query,headlines
 2020-07-28,country,DE,1
 2020-08-18,country,DE,1
 2020-08-18,country,FR,1
-2020-08-18,country,MX,1
-2020-09-07,country,MX,1
 2020-09-11,country,MX,1
 2020-09-25,country,JP,1
 2020-10-15,country,RU,1
 2020-11-05,topic,currency crisis,1
 2020-11-10,country,TR,1
-2020-12-04,country,TR,1
+2020-11-14,country,SA,1
 2020-12-16,country,FR,1
 2020-12-20,country,ID,1
 2021-01-29,country,VN,1
 2021-02-18,country,FR,1
 2021-03-24,country,FR,1
-2021-04-03,country,MX,1
 2021-04-07,country,VN,1
 2021-05-06,country,RU,1
 2021-05-17,country,TH,1
@@ -122,19 +114,17 @@ day,kind,query,headlines
 2022-03-18,country,RU,1
 2022-03-21,country,VN,1
 2022-03-30,country,FR,1
-2022-04-01,country,MX,1
-2022-04-04,country,MX,1
 2022-04-12,country,MX,1
 2022-04-25,country,TH,1
 2022-05-10,country,TH,1
 2022-05-16,topic,currency crisis,1
 2022-06-10,country,RU,1
-2022-06-24,country,MX,1
 2022-06-28,country,MX,1
 2022-07-13,country,RU,1
 2022-08-04,country,RU,1
 2022-10-15,country,VN,1
 2022-11-10,country,TH,1
+2022-12-02,country,TH,1
 2022-12-08,country,SA,1
 2023-01-05,country,SA,1
 2023-02-15,country,VN,1
@@ -143,11 +133,14 @@ day,kind,query,headlines
 2023-03-13,country,MX,1
 2023-03-14,country,TH,1
 2023-03-21,country,TH,1
+2023-03-22,topic,banking stress,1
+2023-04-04,topic,banking stress,1
 2023-04-13,country,VN,1
 2023-04-19,country,VN,1
 2023-04-29,country,SA,1
 2023-05-09,country,JP,1
 2023-05-13,country,TH,1
+2023-05-16,topic,banking stress,1
 2023-05-17,country,MX,1
 2023-05-19,country,DE,1
 2023-05-23,topic,banking stress,1
@@ -169,7 +162,6 @@ day,kind,query,headlines
 2024-01-04,country,TH,1
 2024-02-02,country,TR,1
 2024-02-03,country,TR,1
-2024-02-04,country,SA,1
 2024-02-04,country,TR,1
 2024-02-05,country,TH,1
 2024-02-09,country,DE,1
@@ -179,11 +171,9 @@ day,kind,query,headlines
 2024-03-05,country,TH,1
 2024-03-07,country,FR,1
 2024-03-12,country,TH,2
-2024-03-24,country,MX,1
 2024-04-11,country,JP,1
 2024-05-09,country,RU,1
 2024-05-10,country,BR,1
-2024-05-14,country,TH,1
 2024-05-15,country,JP,1
 2024-06-06,country,BR,1
 2024-06-14,country,JP,1
@@ -195,13 +185,14 @@ day,kind,query,headlines
 2024-07-09,country,JP,1
 2024-07-10,topic,banking stress,1
 2024-07-11,country,RU,1
-2024-07-29,country,MX,1
 2024-08-06,country,FR,1
 2024-08-09,country,DE,1
+2024-08-09,country,MX,1
 2024-08-10,country,MX,1
 2024-08-15,country,JP,1
 2024-08-15,country,VN,1
 2024-08-26,country,TH,1
+2024-08-27,country,MX,1
 2024-08-29,country,CN,1
 2024-09-02,country,BR,1
 2024-09-16,country,RU,1
@@ -212,6 +203,7 @@ day,kind,query,headlines
 2024-09-30,country,TR,1
 2024-10-03,country,ID,1
 2024-10-11,country,JP,1
+2024-10-15,country,MX,1
 2024-10-17,country,SA,1
 2024-10-19,country,CN,1
 2024-10-19,country,TH,1
@@ -230,6 +222,7 @@ day,kind,query,headlines
 2024-12-23,country,CN,1
 2024-12-23,country,TR,1
 2024-12-24,topic,banking stress,1
+2025-01-02,topic,banking stress,1
 2025-01-03,country,CN,1
 2025-01-05,country,BR,1
 2025-01-09,country,RU,1
@@ -243,9 +236,9 @@ day,kind,query,headlines
 2025-02-13,country,BR,1
 2025-02-14,country,SA,1
 2025-02-17,country,JP,1
+2025-02-20,country,MX,1
 2025-02-24,country,VN,1
 2025-02-26,topic,banking stress,1
-2025-02-27,country,MX,1
 2025-03-04,topic,banking stress,1
 2025-03-06,country,DE,1
 2025-03-08,country,VN,1
@@ -255,13 +248,14 @@ day,kind,query,headlines
 2025-03-25,country,TR,1
 2025-03-28,country,JP,1
 2025-04-04,country,DE,1
+2025-04-08,country,CN,1
 2025-04-09,country,CN,1
 2025-04-09,country,RU,1
 2025-04-10,country,CN,1
 2025-04-17,country,SA,1
 2025-04-23,country,FR,1
 2025-04-24,country,DE,1
-2025-04-28,country,MX,1
+2025-05-07,country,MX,1
 2025-05-13,country,FR,2
 2025-05-21,country,CN,1
 2025-05-23,topic,banking stress,1
@@ -281,7 +275,6 @@ day,kind,query,headlines
 2025-07-07,country,FR,1
 2025-07-07,country,RU,1
 2025-07-14,country,ID,1
-2025-07-16,country,MX,1
 2025-07-19,country,VN,1
 2025-08-01,country,RU,1
 2025-08-01,topic,banking stress,1
@@ -290,7 +283,6 @@ day,kind,query,headlines
 2025-08-08,country,MX,1
 2025-08-15,country,JP,1
 2025-08-18,country,JP,1
-2025-08-20,country,MX,1
 2025-08-20,country,VN,1
 2025-08-22,country,FR,1
 2025-08-23,country,TR,1
@@ -302,9 +294,9 @@ day,kind,query,headlines
 2025-09-09,country,ID,2
 2025-09-10,country,ID,1
 2025-09-15,country,CN,1
-2025-09-15,country,MX,1
 2025-09-17,country,BR,1
 2025-09-19,country,RU,1
+2025-09-22,country,MX,1
 2025-09-23,country,CN,1
 2025-09-23,country,DE,1
 2025-09-26,country,DE,1
@@ -317,6 +309,7 @@ day,kind,query,headlines
 2025-10-08,country,ID,1
 2025-10-08,country,JP,2
 2025-10-09,country,BR,1
+2025-10-10,country,MX,1
 2025-10-15,country,BR,1
 2025-10-15,country,DE,1
 2025-10-16,country,MX,2
@@ -329,6 +322,7 @@ day,kind,query,headlines
 2025-10-22,country,MX,1
 2025-10-23,country,ID,1
 2025-10-24,country,ID,1
+2025-10-25,topic,banking stress,1
 2025-10-28,country,JP,1
 2025-10-30,country,TR,1
 2025-10-31,country,FR,1
@@ -342,15 +336,14 @@ day,kind,query,headlines
 2025-11-17,topic,banking stress,1
 2025-11-18,country,BR,1
 2025-11-18,country,ID,1
-2025-11-21,country,BR,1
 2025-11-21,country,ID,1
 2025-11-30,country,SA,1
 2025-12-01,topic,banking stress,1
 2025-12-03,country,TR,1
 2025-12-09,country,BR,1
 2025-12-12,country,RU,1
-2025-12-13,country,MX,1
 2025-12-15,country,ID,1
+2025-12-15,country,MX,1
 2025-12-17,country,MX,1
 2025-12-19,country,ID,1
 2025-12-22,country,BR,1
@@ -365,12 +358,11 @@ day,kind,query,headlines
 2026-01-04,topic,currency crisis,1
 2026-01-08,country,MX,1
 2026-01-14,country,MX,1
-2026-01-16,topic,banking stress,1
 2026-01-18,country,TH,1
+2026-01-20,country,MX,1
 2026-01-21,country,BR,3
 2026-01-21,country,FR,1
 2026-01-21,country,TH,1
-2026-01-22,country,TH,1
 2026-01-23,country,MX,1
 2026-01-24,country,JP,1
 2026-01-26,topic,currency crisis,1
@@ -388,7 +380,6 @@ day,kind,query,headlines
 2026-02-08,topic,currency crisis,1
 2026-02-10,country,CN,1
 2026-02-10,country,SA,1
-2026-02-10,topic,banking stress,1
 2026-02-11,country,SA,1
 2026-02-11,country,VN,1
 2026-02-13,country,BR,2
@@ -399,43 +390,33 @@ day,kind,query,headlines
 2026-02-19,country,VN,1
 2026-02-20,country,ID,1
 2026-02-20,country,MX,1
-2026-02-20,topic,banking stress,2
-2026-02-21,country,ID,1
+2026-02-20,topic,banking stress,1
 2026-02-24,country,CN,1
 2026-02-25,country,TR,1
 2026-02-27,country,RU,1
 2026-02-27,country,VN,1
 2026-03-01,topic,currency crisis,2
-2026-03-04,topic,banking stress,1
 2026-03-04,topic,currency crisis,1
-2026-03-05,country,MX,1
 2026-03-07,topic,currency crisis,1
 2026-03-10,country,RU,1
 2026-03-10,topic,currency crisis,1
-2026-03-12,country,DE,1
 2026-03-13,country,RU,1
-2026-03-13,topic,recession risk,1
 2026-03-14,country,TR,1
 2026-03-16,country,VN,1
 2026-03-17,topic,currency crisis,1
-2026-03-17,topic,recession risk,1
 2026-03-18,country,RU,1
 2026-03-18,topic,currency crisis,1
 2026-03-20,topic,currency crisis,1
 2026-03-21,country,ID,1
+2026-03-23,country,MX,3
 2026-03-23,country,RU,1
 2026-03-23,country,UK,1
-2026-03-25,topic,recession risk,3
 2026-03-26,country,DE,1
 2026-03-26,country,RU,1
-2026-03-26,topic,recession risk,1
 2026-03-27,country,RU,1
 2026-03-27,topic,currency crisis,2
-2026-03-27,topic,recession risk,1
 2026-03-30,country,TH,1
-2026-03-30,topic,recession risk,3
 2026-03-31,country,RU,1
-2026-03-31,topic,recession risk,1
 2026-04-01,topic,currency crisis,1
 2026-04-02,country,VN,1
 2026-04-02,topic,currency crisis,1
@@ -447,54 +428,38 @@ day,kind,query,headlines
 2026-04-09,country,RU,1
 2026-04-09,country,VN,1
 2026-04-09,topic,earnings surprise,1
-2026-04-09,topic,recession risk,1
-2026-04-10,topic,recession risk,1
 2026-04-12,country,CN,1
 2026-04-13,country,ZA,1
-2026-04-13,topic,recession risk,1
 2026-04-14,country,JP,1
-2026-04-14,topic,recession risk,1
 2026-04-16,topic,banking stress,1
 2026-04-17,country,RU,1
 2026-04-17,topic,banking stress,2
-2026-04-17,topic,recession risk,1
-2026-04-18,topic,recession risk,1
 2026-04-19,country,ID,1
 2026-04-19,topic,currency crisis,1
 2026-04-21,country,RU,1
 2026-04-21,country,TR,1
-2026-04-21,topic,recession risk,2
 2026-04-22,country,UK,1
 2026-04-22,country,US,1
-2026-04-23,topic,banking stress,1
-2026-04-23,topic,recession risk,2
 2026-04-24,country,MX,1
 2026-04-24,country,RU,1
 2026-04-24,country,UK,2
 2026-04-24,country,US,1
 2026-04-24,topic,earnings surprise,1
-2026-04-24,topic,recession risk,1
 2026-04-27,country,RU,1
-2026-04-27,topic,recession risk,3
 2026-04-28,country,TH,1
-2026-04-28,topic,recession risk,2
 2026-04-29,country,ID,1
 2026-04-29,topic,banking stress,1
 2026-05-01,topic,currency crisis,1
 2026-05-01,topic,earnings surprise,1
 2026-05-02,country,RU,1
 2026-05-03,country,SA,1
-2026-05-04,country,MX,1
-2026-05-04,topic,banking stress,1
-2026-05-04,topic,recession risk,1
 2026-05-05,country,ZA,1
-2026-05-05,topic,banking stress,1
 2026-05-05,topic,currency crisis,1
 2026-05-06,country,FR,1
 2026-05-06,country,ID,1
 2026-05-06,country,MX,1
-2026-05-06,topic,banking stress,1
 2026-05-07,country,ID,1
+2026-05-07,country,MX,1
 2026-05-07,country,UK,1
 2026-05-07,country,ZA,1
 2026-05-08,topic,banking stress,1
@@ -502,7 +467,6 @@ day,kind,query,headlines
 2026-05-11,country,FR,1
 2026-05-11,country,ID,1
 2026-05-11,topic,earnings surprise,1
-2026-05-11,topic,recession risk,1
 2026-05-12,country,DE,1
 2026-05-12,country,JP,1
 2026-05-12,country,VN,1
@@ -510,27 +474,21 @@ day,kind,query,headlines
 2026-05-14,country,MX,1
 2026-05-14,topic,currency crisis,1
 2026-05-15,country,BR,1
-2026-05-15,topic,trade war,1
 2026-05-16,country,FR,1
 2026-05-17,country,RU,1
 2026-05-18,country,ID,3
 2026-05-18,country,RU,1
 2026-05-18,topic,currency crisis,1
+2026-05-19,country,MX,1
 2026-05-19,country,UK,1
 2026-05-20,topic,earnings surprise,1
-2026-05-20,topic,recession risk,1
 2026-05-21,topic,banking stress,1
 2026-05-21,topic,earnings surprise,1
-2026-05-21,topic,recession risk,1
 2026-05-22,country,DE,1
 2026-05-22,country,SA,1
-2026-05-22,topic,banking stress,1
 2026-05-25,topic,currency crisis,1
 2026-05-26,country,TH,1
 2026-05-26,country,VN,1
-2026-05-26,topic,recession risk,1
-2026-05-28,country,BR,1
-2026-05-28,topic,recession risk,1
 2026-05-29,country,IN,1
 2026-05-29,country,SA,1
 2026-06-01,country,FR,1
@@ -538,10 +496,8 @@ day,kind,query,headlines
 2026-06-02,country,TR,1
 2026-06-02,topic,banking stress,1
 2026-06-03,topic,currency crisis,1
-2026-06-03,topic,recession risk,1
 2026-06-04,country,VN,1
 2026-06-04,topic,currency crisis,1
-2026-06-04,topic,recession risk,1
 2026-06-05,country,RU,2
 2026-06-05,country,SA,1
 2026-06-05,topic,currency crisis,1
@@ -551,17 +507,14 @@ day,kind,query,headlines
 2026-06-08,country,BR,1
 2026-06-08,country,FR,1
 2026-06-08,topic,currency crisis,1
-2026-06-08,topic,recession risk,1
 2026-06-09,country,JP,1
 2026-06-09,country,US,1
 2026-06-09,topic,banking stress,1
 2026-06-09,topic,currency crisis,2
 2026-06-10,country,ID,1
 2026-06-10,country,MX,1
-2026-06-10,topic,recession risk,1
 2026-06-11,country,JP,1
 2026-06-11,topic,banking stress,1
-2026-06-12,country,MX,1
 2026-06-13,country,MX,1
 2026-06-15,country,CN,1
 2026-06-15,topic,currency crisis,1
@@ -574,6 +527,7 @@ day,kind,query,headlines
 2026-06-18,country,SA,1
 2026-06-18,country,UK,1
 2026-06-18,topic,currency crisis,1
+2026-06-19,country,MX,1
 2026-06-21,topic,banking stress,1
 2026-06-22,country,MX,1
 2026-06-23,country,BR,1
@@ -587,12 +541,13 @@ day,kind,query,headlines
 2026-06-29,country,SA,1
 2026-06-29,country,VN,1
 2026-06-29,topic,banking stress,1
+2026-06-30,country,MX,1
 2026-06-30,country,TR,1
-2026-06-30,topic,banking stress,1
+2026-06-30,topic,banking stress,2
 2026-06-30,topic,currency crisis,1
 2026-07-01,country,BR,1
 2026-07-01,country,RU,1
-2026-07-01,topic,banking stress,3
+2026-07-01,topic,banking stress,4
 2026-07-01,topic,earnings surprise,1
 2026-07-02,country,VN,1
 2026-07-02,topic,banking stress,1
@@ -605,7 +560,6 @@ day,kind,query,headlines
 2026-07-06,country,TR,1
 2026-07-06,topic,recession risk,1
 2026-07-07,country,FR,1
-2026-07-07,country,UK,1
 2026-07-07,topic,recession risk,2
 2026-07-08,country,FR,1
 2026-07-08,country,RU,1
@@ -614,11 +568,12 @@ day,kind,query,headlines
 2026-07-08,topic,currency crisis,1
 2026-07-08,topic,earnings surprise,1
 2026-07-10,country,DE,1
-2026-07-10,country,MX,1
 2026-07-11,topic,earnings surprise,2
+2026-07-12,topic,recession risk,1
 2026-07-13,country,TH,1
 2026-07-13,country,US,1
 2026-07-13,topic,earnings surprise,1
+2026-07-13,topic,recession risk,1
 2026-07-14,country,JP,2
 2026-07-14,topic,currency crisis,1
 2026-07-15,country,TH,1
@@ -640,8 +595,7 @@ day,kind,query,headlines
 2026-07-22,topic,currency crisis,1
 2026-07-22,topic,earnings surprise,1
 2026-07-23,country,SA,1
-2026-07-23,country,VN,1
-2026-07-24,topic,earnings surprise,3
+2026-07-24,topic,earnings surprise,4
 2026-07-25,topic,currency crisis,1
 2026-07-27,country,CN,1
 2026-07-27,country,ID,1
@@ -649,20 +603,18 @@ day,kind,query,headlines
 2026-07-27,country,RU,1
 2026-07-27,country,UK,1
 2026-07-27,topic,recession risk,1
-2026-07-28,topic,earnings surprise,2
+2026-07-28,topic,earnings surprise,1
 2026-07-29,country,VN,1
 2026-07-29,country,ZA,1
 2026-07-30,country,BR,1
-2026-07-30,country,FR,1
 2026-07-30,topic,earnings surprise,1
 2026-07-30,topic,trade war,1
 2026-07-31,country,FR,1
 2026-07-31,topic,banking stress,1
-2026-07-31,topic,earnings surprise,1
-2026-08-02,country,MX,1
+2026-07-31,topic,recession risk,1
 2026-08-03,topic,banking stress,1
 2026-08-03,topic,earnings surprise,1
-2026-08-03,topic,recession risk,2
+2026-08-03,topic,recession risk,3
 2026-08-04,country,RU,1
 2026-08-05,country,BR,2
 2026-08-05,country,ID,2
@@ -679,6 +631,7 @@ day,kind,query,headlines
 2026-08-10,topic,recession risk,1
 2026-08-11,country,RU,1
 2026-08-11,topic,currency crisis,1
+2026-08-12,country,MX,1
 2026-08-12,country,TR,1
 2026-08-12,topic,currency crisis,1
 2026-08-14,country,FR,1
@@ -695,12 +648,11 @@ day,kind,query,headlines
 2026-08-18,country,ID,1
 2026-08-18,country,JP,1
 2026-08-18,country,US,1
-2026-08-18,topic,earnings surprise,2
+2026-08-18,topic,earnings surprise,3
 2026-08-19,country,US,1
 2026-08-19,topic,currency crisis,1
 2026-08-19,topic,recession risk,1
 2026-08-20,country,JP,1
-2026-08-20,country,MX,1
 2026-08-20,country,RU,1
 2026-08-20,topic,bond yields,1
 2026-08-20,topic,earnings surprise,2
@@ -708,29 +660,29 @@ day,kind,query,headlines
 2026-08-21,country,DE,1
 2026-08-21,country,TR,1
 2026-08-21,country,VN,1
-2026-08-23,topic,trade war,1
 2026-08-24,topic,currency crisis,2
 2026-08-24,topic,earnings surprise,1
 2026-08-24,topic,recession risk,1
 2026-08-24,topic,trade war,1
 2026-08-25,country,JP,1
 2026-08-25,topic,currency crisis,2
-2026-08-25,topic,trade war,2
+2026-08-25,topic,trade war,1
 2026-08-26,country,FR,1
 2026-08-26,country,MX,1
 2026-08-26,country,TH,2
 2026-08-26,country,UK,1
-2026-08-26,topic,trade war,3
+2026-08-26,topic,recession risk,1
+2026-08-26,topic,trade war,2
 2026-08-27,country,BR,1
 2026-08-27,country,TR,1
 2026-08-27,country,US,1
 2026-08-27,topic,currency crisis,1
 2026-08-27,topic,earnings surprise,1
-2026-08-27,topic,trade war,1
 2026-08-28,country,CN,1
 2026-08-28,country,IN,1
 2026-08-28,country,RU,2
 2026-08-28,country,UK,1
+2026-08-28,country,US,1
 2026-08-28,topic,earnings surprise,1
 2026-08-29,country,MX,1
 2026-08-30,topic,earnings surprise,1
@@ -747,7 +699,7 @@ day,kind,query,headlines
 2026-09-02,country,FR,1
 2026-09-02,country,IN,1
 2026-09-02,country,US,1
-2026-09-02,topic,recession risk,1
+2026-09-02,topic,recession risk,2
 2026-09-02,topic,trade war,2
 2026-09-03,country,ID,4
 2026-09-03,country,JP,2
@@ -760,28 +712,26 @@ day,kind,query,headlines
 2026-09-06,topic,currency crisis,1
 2026-09-07,country,FR,1
 2026-09-07,country,TH,1
-2026-09-07,country,UK,1
 2026-09-08,country,BR,2
 2026-09-08,country,FR,1
-2026-09-08,topic,trade war,5
+2026-09-08,topic,trade war,4
 2026-09-09,country,ID,1
 2026-09-09,country,JP,1
-2026-09-09,topic,bond yields,1
 2026-09-09,topic,inflation data,1
-2026-09-09,topic,trade war,4
+2026-09-09,topic,recession risk,1
+2026-09-09,topic,trade war,2
 2026-09-10,country,BR,1
 2026-09-10,country,DE,2
-2026-09-10,country,US,1
 2026-09-10,topic,bond yields,1
-2026-09-10,topic,recession risk,2
-2026-09-10,topic,trade war,2
+2026-09-10,topic,recession risk,3
+2026-09-10,topic,trade war,1
 2026-09-11,country,BR,1
 2026-09-11,country,CN,1
 2026-09-11,country,TH,1
 2026-09-11,topic,earnings surprise,1
 2026-09-11,topic,inflation data,2
 2026-09-12,country,JP,1
-2026-09-12,topic,trade war,1
+2026-09-13,topic,banking stress,1
 2026-09-14,country,BR,1
 2026-09-14,country,ID,1
 2026-09-14,country,JP,1
@@ -793,7 +743,7 @@ day,kind,query,headlines
 2026-09-15,topic,trade war,1
 2026-09-16,country,FR,1
 2026-09-16,country,JP,1
-2026-09-16,country,MX,2
+2026-09-16,country,MX,1
 2026-09-16,country,US,1
 2026-09-16,topic,trade war,1
 2026-09-17,country,BR,1
@@ -814,19 +764,20 @@ day,kind,query,headlines
 2026-09-19,topic,banking stress,1
 2026-09-19,topic,recession risk,1
 2026-09-20,country,UK,1
-2026-09-20,topic,recession risk,1
+2026-09-20,topic,recession risk,2
 2026-09-20,topic,trade war,1
 2026-09-21,country,DE,1
 2026-09-21,country,FR,1
 2026-09-21,country,ID,1
+2026-09-21,country,SA,1
 2026-09-21,country,TH,1
-2026-09-21,country,UK,1
+2026-09-21,country,ZA,1
 2026-09-21,topic,bond yields,1
 2026-09-21,topic,currency crisis,1
 2026-09-21,topic,trade war,1
 2026-09-22,country,DE,1
 2026-09-22,country,SA,1
-2026-09-22,topic,trade war,1
+2026-09-22,topic,trade war,2
 2026-09-23,country,BR,1
 2026-09-23,country,TR,1
 2026-09-23,country,VN,1
@@ -834,7 +785,7 @@ day,kind,query,headlines
 2026-09-23,topic,trade war,3
 2026-09-24,country,BR,1
 2026-09-24,country,JP,1
-2026-09-24,country,MX,3
+2026-09-24,country,MX,1
 2026-09-24,country,RU,1
 2026-09-24,country,UK,1
 2026-09-24,topic,earnings surprise,1
@@ -842,12 +793,14 @@ day,kind,query,headlines
 2026-09-25,country,FR,1
 2026-09-25,country,IN,1
 2026-09-25,country,JP,1
-2026-09-25,country,MX,1
+2026-09-25,country,MX,2
 2026-09-25,topic,currency crisis,1
 2026-09-25,topic,trade war,1
 2026-09-26,country,FR,1
 2026-09-26,country,JP,1
+2026-09-26,country,MX,1
 2026-09-27,country,FR,2
+2026-09-27,topic,recession risk,1
 2026-09-27,topic,trade war,2
 2026-09-28,country,CN,1
 2026-09-28,country,TR,1
@@ -856,10 +809,9 @@ day,kind,query,headlines
 2026-09-29,country,BR,1
 2026-09-29,country,TH,3
 2026-09-29,country,TR,1
-2026-09-29,topic,inflation data,1
 2026-09-30,country,ID,1
 2026-09-30,country,JP,1
-2026-09-30,country,MX,1
+2026-09-30,country,MX,2
 2026-09-30,country,TH,1
 2026-09-30,country,VN,1
 2026-09-30,topic,banking stress,6
@@ -870,7 +822,7 @@ day,kind,query,headlines
 2026-10-01,country,US,3
 2026-10-01,topic,banking stress,2
 2026-10-01,topic,bond yields,3
-2026-10-01,topic,recession risk,1
+2026-10-01,topic,recession risk,2
 2026-10-02,country,SA,1
 2026-10-02,country,US,1
 2026-10-02,topic,bond yields,2
@@ -881,6 +833,7 @@ day,kind,query,headlines
 2026-10-05,country,MX,1
 2026-10-05,country,SA,1
 2026-10-05,topic,banking stress,1
+2026-10-05,topic,bond yields,1
 2026-10-05,topic,currency crisis,1
 2026-10-05,topic,earnings surprise,1
 2026-10-05,topic,recession risk,1
@@ -905,7 +858,6 @@ day,kind,query,headlines
 2026-10-09,country,US,1
 2026-10-09,topic,currency crisis,1
 2026-10-09,topic,inflation data,1
-2026-10-11,country,IN,1
 2026-10-11,country,TH,2
 2026-10-11,topic,currency crisis,1
 2026-10-12,topic,bond yields,2
@@ -923,11 +875,14 @@ day,kind,query,headlines
 2026-10-14,country,CN,1
 2026-10-14,country,DE,1
 2026-10-14,country,JP,1
+2026-10-14,country,MX,1
 2026-10-14,country,US,2
 2026-10-14,country,ZA,1
 2026-10-14,topic,bond yields,1
-2026-10-14,topic,inflation data,3
+2026-10-14,topic,inflation data,2
+2026-10-14,topic,recession risk,2
 2026-10-15,country,TH,1
+2026-10-15,topic,banking stress,1
 2026-10-15,topic,earnings surprise,1
 2026-10-15,topic,trade war,1
 2026-10-16,country,DE,2
@@ -937,38 +892,40 @@ day,kind,query,headlines
 2026-10-17,country,SA,1
 2026-10-17,topic,currency crisis,1
 2026-10-18,country,JP,1
+2026-10-18,country,MX,1
 2026-10-19,country,ID,2
 2026-10-19,country,IN,1
 2026-10-19,topic,bond yields,2
-2026-10-20,country,MX,1
 2026-10-21,country,CN,1
+2026-10-21,country,ID,1
 2026-10-21,country,JP,1
 2026-10-21,country,VN,1
 2026-10-21,topic,banking stress,1
 2026-10-21,topic,earnings surprise,1
 2026-10-21,topic,recession risk,1
 2026-10-22,country,DE,1
-2026-10-22,country,ID,3
-2026-10-22,country,MX,1
+2026-10-22,country,ID,2
+2026-10-22,country,MX,2
 2026-10-22,country,TH,1
 2026-10-22,topic,bond yields,1
 2026-10-23,country,RU,1
-2026-10-23,topic,bond yields,1
 2026-10-23,topic,earnings surprise,1
 2026-10-24,topic,banking stress,1
 2026-10-25,topic,trade war,1
 2026-10-26,country,BR,1
 2026-10-26,country,ID,1
+2026-10-26,country,MX,1
 2026-10-26,country,TH,1
 2026-10-26,country,ZA,2
 2026-10-26,topic,currency crisis,1
 2026-10-26,topic,earnings surprise,2
+2026-10-26,topic,recession risk,1
 2026-10-27,country,DE,1
 2026-10-27,country,TR,1
 2026-10-27,topic,banking stress,1
 2026-10-27,topic,earnings surprise,3
+2026-10-27,topic,recession risk,1
 2026-10-28,country,MX,1
-2026-10-28,country,SA,1
 2026-10-28,country,VN,1
 2026-10-28,topic,banking stress,1
 2026-10-28,topic,earnings surprise,1
@@ -989,6 +946,7 @@ day,kind,query,headlines
 2026-11-01,topic,earnings surprise,1
 2026-11-01,topic,trade war,1
 2026-11-02,country,FR,1
+2026-11-02,country,IN,1
 2026-11-02,country,MX,1
 2026-11-02,country,SA,1
 2026-11-02,country,TR,1
@@ -996,11 +954,12 @@ day,kind,query,headlines
 2026-11-02,country,US,2
 2026-11-02,topic,banking stress,1
 2026-11-02,topic,currency crisis,1
-2026-11-02,topic,earnings surprise,3
+2026-11-02,topic,earnings surprise,4
 2026-11-03,country,CN,1
 2026-11-03,country,FR,1
 2026-11-03,topic,bond yields,1
 2026-11-03,topic,earnings surprise,1
+2026-11-03,topic,recession risk,1
 2026-11-04,country,CN,1
 2026-11-04,country,FR,1
 2026-11-04,topic,trade war,1
@@ -1022,7 +981,7 @@ day,kind,query,headlines
 2026-11-09,country,JP,1
 2026-11-09,country,TR,1
 2026-11-09,topic,earnings surprise,2
-2026-11-09,topic,recession risk,1
+2026-11-09,topic,recession risk,2
 2026-11-09,topic,trade war,1
 2026-11-10,country,DE,1
 2026-11-10,country,FR,2
@@ -1031,7 +990,7 @@ day,kind,query,headlines
 2026-11-10,country,TR,1
 2026-11-10,country,VN,1
 2026-11-10,topic,currency crisis,1
-2026-11-10,topic,inflation data,9
+2026-11-10,topic,inflation data,7
 2026-11-10,topic,recession risk,1
 2026-11-11,country,RU,1
 2026-11-11,country,SA,1
@@ -1043,12 +1002,14 @@ day,kind,query,headlines
 2026-11-12,topic,banking stress,1
 2026-11-12,topic,bond yields,1
 2026-11-12,topic,currency crisis,1
+2026-11-12,topic,recession risk,1
 2026-11-13,country,DE,1
 2026-11-13,country,FR,1
 2026-11-13,country,US,1
 2026-11-13,topic,bond yields,1
 2026-11-13,topic,currency crisis,1
 2026-11-13,topic,inflation data,1
+2026-11-13,topic,recession risk,1
 2026-11-13,topic,trade war,1
 2026-11-14,country,US,1
 2026-11-14,topic,currency crisis,2
@@ -1059,8 +1020,9 @@ day,kind,query,headlines
 2026-11-15,topic,trade war,1
 2026-11-16,country,BR,1
 2026-11-16,country,DE,1
+2026-11-16,country,IN,1
 2026-11-16,country,TR,1
-2026-11-16,country,US,3
+2026-11-16,country,US,2
 2026-11-16,topic,currency crisis,1
 2026-11-16,topic,earnings surprise,4
 2026-11-16,topic,inflation data,1
@@ -1068,7 +1030,7 @@ day,kind,query,headlines
 2026-11-16,topic,trade war,1
 2026-11-17,country,ID,1
 2026-11-17,country,JP,1
-2026-11-17,country,SA,2
+2026-11-17,country,SA,1
 2026-11-17,country,TR,1
 2026-11-17,country,US,1
 2026-11-17,topic,bond yields,2
@@ -1080,8 +1042,7 @@ day,kind,query,headlines
 2026-11-18,country,TR,2
 2026-11-18,country,US,2
 2026-11-18,country,VN,1
-2026-11-18,topic,bond yields,1
-2026-11-18,topic,central bank,2
+2026-11-18,topic,central bank,1
 2026-11-18,topic,earnings surprise,3
 2026-11-18,topic,inflation data,1
 2026-11-18,topic,recession risk,1
@@ -1094,7 +1055,7 @@ day,kind,query,headlines
 2026-11-19,topic,earnings surprise,2
 2026-11-19,topic,inflation data,1
 2026-11-19,topic,oil price,1
-2026-11-19,topic,recession risk,1
+2026-11-19,topic,recession risk,4
 2026-11-19,topic,trade war,1
 2026-11-20,country,DE,2
 2026-11-20,country,RU,1
@@ -1104,13 +1065,15 @@ day,kind,query,headlines
 2026-11-20,topic,bond yields,2
 2026-11-20,topic,currency crisis,1
 2026-11-20,topic,inflation data,1
+2026-11-20,topic,oil price,1
 2026-11-20,topic,recession risk,2
-2026-11-20,topic,trade war,1
+2026-11-20,topic,trade war,2
 2026-11-21,country,DE,1
 2026-11-21,topic,currency crisis,1
 2026-11-21,topic,inflation data,2
+2026-11-21,topic,recession risk,1
 2026-11-22,country,VN,1
-2026-11-22,topic,recession risk,4
+2026-11-22,topic,recession risk,6
 2026-11-23,country,DE,1
 2026-11-23,country,SA,1
 2026-11-23,country,TR,1
@@ -1120,29 +1083,29 @@ day,kind,query,headlines
 2026-11-23,topic,currency crisis,1
 2026-11-23,topic,inflation data,1
 2026-11-23,topic,oil price,1
-2026-11-23,topic,recession risk,2
+2026-11-23,topic,recession risk,6
 2026-11-23,topic,trade war,1
-2026-11-24,country,FR,2
+2026-11-24,country,FR,1
 2026-11-24,country,SA,1
 2026-11-24,topic,central bank,1
 2026-11-24,topic,currency crisis,1
 2026-11-24,topic,inflation data,4
 2026-11-24,topic,oil price,1
-2026-11-24,topic,recession risk,1
+2026-11-24,topic,recession risk,4
 2026-11-25,country,US,2
 2026-11-25,topic,currency crisis,1
 2026-11-25,topic,inflation data,12
 2026-11-25,topic,oil price,1
-2026-11-25,topic,recession risk,1
+2026-11-25,topic,recession risk,4
 2026-11-25,topic,trade war,1
 2026-11-26,country,DE,1
 2026-11-26,country,SA,1
-2026-11-26,country,UK,2
-2026-11-26,country,US,2
-2026-11-26,topic,central bank,3
-2026-11-26,topic,earnings surprise,2
+2026-11-26,country,UK,1
+2026-11-26,country,US,3
+2026-11-26,topic,central bank,2
+2026-11-26,topic,earnings surprise,1
 2026-11-26,topic,inflation data,1
-2026-11-26,topic,trade war,3
+2026-11-26,topic,trade war,4
 2026-11-27,country,SA,1
 2026-11-27,topic,central bank,2
 2026-11-27,topic,currency crisis,1
@@ -1167,23 +1130,25 @@ day,kind,query,headlines
 2026-12-01,country,SA,1
 2026-12-01,country,TH,1
 2026-12-01,country,TR,1
+2026-12-01,country,UK,1
 2026-12-01,country,US,2
 2026-12-01,country,VN,1
-2026-12-01,country,ZA,2
+2026-12-01,country,ZA,1
 2026-12-01,topic,banking stress,1
 2026-12-01,topic,bond yields,1
 2026-12-01,topic,recession risk,2
 2026-12-01,topic,trade war,2
 2026-12-02,country,TH,1
-2026-12-02,country,TR,1
+2026-12-02,country,TR,2
 2026-12-02,country,US,2
 2026-12-02,topic,bond yields,2
 2026-12-02,topic,central bank,1
+2026-12-02,topic,trade war,1
 2026-12-03,country,BR,2
 2026-12-03,country,DE,1
 2026-12-03,country,FR,2
 2026-12-03,country,JP,1
-2026-12-03,country,MX,2
+2026-12-03,country,MX,1
 2026-12-03,country,RU,1
 2026-12-03,country,TH,1
 2026-12-03,country,UK,1
@@ -1192,27 +1157,26 @@ day,kind,query,headlines
 2026-12-03,topic,central bank,3
 2026-12-03,topic,earnings surprise,1
 2026-12-03,topic,oil price,3
-2026-12-03,topic,recession risk,1
+2026-12-03,topic,recession risk,2
 2026-12-03,topic,stock market,2
 2026-12-03,topic,trade war,1
-2026-12-04,country,BR,4
+2026-12-04,country,BR,5
 2026-12-04,country,CN,2
 2026-12-04,country,DE,1
 2026-12-04,country,FR,3
 2026-12-04,country,JP,1
 2026-12-04,country,RU,1
 2026-12-04,country,TH,3
-2026-12-04,country,TR,1
-2026-12-04,country,US,1
+2026-12-04,country,TR,2
 2026-12-04,country,VN,3
 2026-12-04,topic,banking stress,3
 2026-12-04,topic,bond yields,5
-2026-12-04,topic,central bank,4
+2026-12-04,topic,central bank,5
 2026-12-04,topic,currency crisis,2
 2026-12-04,topic,earnings surprise,4
 2026-12-04,topic,inflation data,1
 2026-12-04,topic,oil price,3
-2026-12-04,topic,recession risk,1
+2026-12-04,topic,recession risk,2
 2026-12-04,topic,stock market,1
 2026-12-05,country,BR,1
 2026-12-05,country,CN,1
@@ -1230,8 +1194,8 @@ day,kind,query,headlines
 2026-12-06,topic,banking stress,1
 2026-12-06,topic,bond yields,1
 2026-12-06,topic,central bank,1
-2026-12-06,topic,currency crisis,3
-2026-12-06,topic,inflation data,2
+2026-12-06,topic,currency crisis,4
+2026-12-06,topic,inflation data,1
 2026-12-06,topic,oil price,5
 2026-12-06,topic,stock market,5
 2026-12-06,topic,trade war,1
@@ -1240,52 +1204,56 @@ day,kind,query,headlines
 2026-12-07,country,DE,2
 2026-12-07,country,FR,4
 2026-12-07,country,ID,1
-2026-12-07,country,IN,2
+2026-12-07,country,IN,1
 2026-12-07,country,MX,1
 2026-12-07,country,RU,1
 2026-12-07,country,SA,7
 2026-12-07,country,TH,1
 2026-12-07,country,UK,1
-2026-12-07,country,US,8
+2026-12-07,country,US,6
 2026-12-07,country,VN,3
-2026-12-07,country,ZA,1
+2026-12-07,country,ZA,2
 2026-12-07,topic,bond yields,11
-2026-12-07,topic,central bank,14
+2026-12-07,topic,central bank,11
 2026-12-07,topic,currency crisis,5
 2026-12-07,topic,earnings surprise,3
 2026-12-07,topic,inflation data,15
-2026-12-07,topic,oil price,24
+2026-12-07,topic,oil price,23
 2026-12-07,topic,recession risk,5
-2026-12-07,topic,stock market,11
-2026-12-07,topic,trade war,2
+2026-12-07,topic,stock market,10
+2026-12-07,topic,trade war,5
 2026-12-08,country,CN,1
 2026-12-08,country,DE,3
-2026-12-08,country,FR,1
-2026-12-08,country,IN,7
+2026-12-08,country,FR,2
+2026-12-08,country,IN,5
 2026-12-08,country,JP,1
 2026-12-08,country,RU,2
 2026-12-08,country,SA,2
 2026-12-08,country,TH,2
 2026-12-08,country,TR,3
 2026-12-08,country,UK,4
-2026-12-08,country,US,13
+2026-12-08,country,US,11
 2026-12-08,country,VN,6
 2026-12-08,country,ZA,1
-2026-12-08,topic,bond yields,34
-2026-12-08,topic,central bank,36
-2026-12-08,topic,currency crisis,2
+2026-12-08,topic,bond yields,33
+2026-12-08,topic,central bank,34
+2026-12-08,topic,currency crisis,1
 2026-12-08,topic,earnings surprise,3
-2026-12-08,topic,inflation data,14
+2026-12-08,topic,inflation data,18
 2026-12-08,topic,oil price,44
 2026-12-08,topic,recession risk,3
-2026-12-08,topic,stock market,62
-2026-12-08,topic,trade war,7
-2026-12-09,country,IN,3
-2026-12-09,country,US,10
-2026-12-09,topic,bond yields,7
-2026-12-09,topic,central bank,34
-2026-12-09,topic,inflation data,13
-2026-12-09,topic,oil price,14
+2026-12-08,topic,stock market,61
+2026-12-08,topic,trade war,10
+2026-12-09,country,DE,1
+2026-12-09,country,IN,4
+2026-12-09,country,SA,2
+2026-12-09,country,TH,2
+2026-12-09,country,TR,1
+2026-12-09,country,US,15
+2026-12-09,topic,bond yields,10
+2026-12-09,topic,central bank,38
+2026-12-09,topic,inflation data,14
+2026-12-09,topic,oil price,15
 2026-12-09,topic,recession risk,2
-2026-12-09,topic,stock market,19
-2026-12-09,topic,trade war,9
+2026-12-09,topic,stock market,21
+2026-12-09,topic,trade war,8

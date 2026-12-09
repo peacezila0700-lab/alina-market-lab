@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-09T08:24:33+00:00",
+  "generated_utc": "2026-12-09T08:59:04+00:00",
   "run_date": "2026-12-09",
   "disclaimer": "RISK MONITORING TOOL ONLY \u2014 Not a buy/sell signal generator or proof of trading edge. Phase C Kill Point remains active (0 validated directional edges across 54 experiments).",
   "overall_risk_classification": "ELEVATED",
@@ -90,27 +90,27 @@
         "instruments": [
           {
             "instrument": "BTC",
-            "close": 48241.2891,
-            "s1": 47277.9323,
-            "r1": 48764.4479,
-            "dist_s1_atr": 0.26,
-            "dist_r1_atr": 0.14
+            "close": 48483.1406,
+            "s1": 47382.1862,
+            "r1": 49039.6432,
+            "dist_s1_atr": 0.3,
+            "dist_r1_atr": 0.15
           },
           {
             "instrument": "EURUSD",
-            "close": 1.0866,
-            "s1": 1.0856,
-            "r1": 1.0874,
-            "dist_s1_atr": 0.18,
-            "dist_r1_atr": 0.14
+            "close": 1.0868,
+            "s1": 1.0858,
+            "r1": 1.0875,
+            "dist_s1_atr": 0.19,
+            "dist_r1_atr": 0.13
           },
           {
             "instrument": "GOLD",
-            "close": 3792.8,
-            "s1": 3765.7667,
-            "r1": 3814.5667,
-            "dist_s1_atr": 0.23,
-            "dist_r1_atr": 0.19
+            "close": 3797.0,
+            "s1": 3768.5667,
+            "r1": 3817.3667,
+            "dist_s1_atr": 0.25,
+            "dist_r1_atr": 0.18
           },
           {
             "instrument": "SPY",
@@ -165,7 +165,7 @@
     },
     "news_stress": {
       "data_source": "data/news/feed_status.json + headlines.csv (16 RSS feeds)",
-      "last_updated": "2026-12-09T08:21:18",
+      "last_updated": "2026-12-09T08:57:19",
       "age_days": 0,
       "freshness_status": "FRESH",
       "risk_classification": "ELEVATED",
@@ -176,8 +176,8 @@
       "metrics": {
         "feeds_ok": 16,
         "feeds_total": 16,
-        "unique_headlines": 2338,
-        "stress_keyword_hits": 227
+        "unique_headlines": 2362,
+        "stress_keyword_hits": 230
       },
       "missing_data_warning": null
     },
@@ -256,12 +256,12 @@
   },
   "crypto_trend_overlay": {
     "as_of_date": "2026-12-09",
-    "btc_close": 48241.29,
-    "btc_sma50": 67050.35,
+    "btc_close": 48483.14,
+    "btc_sma50": 67055.19,
     "above_sma50": false,
     "trend_ens_vote_20_40_60_90_120": 0.0,
-    "rv21_ann_pct": 87.75,
-    "vt25_scalar": 0.285,
+    "rv21_ann_pct": 88.11,
+    "vt25_scalar": 0.284,
     "suggested_btc_ens_vt25_pct": 0.0,
     "suggested_btc_sma50_vt25_pct": 0.0,
     "suggested_cash_pct": 100.0,
