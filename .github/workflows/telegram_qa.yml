@@ -36,12 +36,12 @@ jobs:
             PROV="groq"
           fi
           python3 scripts/telegram_bot.py --provider "$PROV"
-      - name: Persist offset if updated
+      - name: Persist offset and archive index if updated
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add data/collect/telegram_offset.json 2>/dev/null || true
+          git add data/collect/telegram_offset.json data/recaps/telegram_archive_index.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -m "auto: telegram offset [skip ci]"
+            git commit -m "auto: telegram offset + archive index [skip ci]"
             git push
           fi

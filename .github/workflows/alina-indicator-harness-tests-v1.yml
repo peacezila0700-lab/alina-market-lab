@@ -12,6 +12,7 @@ on:
       - "scripts/import_indicator_check.py"
       - "scripts/indicator_alerts.py"
       - "scripts/benchmark_indicators.py"
+      - "scripts/benchmark_famous_tv.py"
       - "scripts/pipeline_health.py"
       - "scripts/build_dashboard.py"
       - "scripts/fetch_news.py"
@@ -20,9 +21,11 @@ on:
       - "scripts/backup_gdrive.py"
       - "scripts/notify_telegram.py"
       - "scripts/telegram_bot.py"
+      - "scripts/telegram_recap_vault.py"
       - "tests/test_indicator_harness.py"
       - "tests/test_indicator_alerts.py"
       - "tests/test_pipeline_fixes.py"
+      - "tests/test_recap_and_famous_tv.py"
 
 permissions:
   contents: read
@@ -38,5 +41,5 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pytest
-      - name: Run indicator harness & pipeline fix tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py
+      - name: Run indicator harness, pipeline & recap tests
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py

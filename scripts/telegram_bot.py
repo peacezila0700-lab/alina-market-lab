@@ -9,8 +9,12 @@ Commands handled locally (0 AI API key required, 100% deterministic from repo fi
   /indicators [SYM]  20-indicator signals & recent self-audit
   /scorecard       Forward self-audit accuracy across 1d / 5d / 21d
   /leaderboard     Historical 20-indicator ranking (Long/Short vs Long-Only + Ensemble)
+  /famous          8 Famous Open-Source TradingView indicators 6-gate audit vs Built-in 20
   /consensus       3-family directional vote & divergence monitor per asset
   /paper           Position-to-Flip live/closed paper equity
+  /recap [period]  Weekly/Monthly recap summary (/recap week, /recap month, /recap 2026-W50)
+  /archive         List stored Weekly/Monthly Telegram Cloud Vault archives
+  /get [key]       Retrieve archived .zip snapshot back into Telegram chat
   /health          Pipeline freshness & journal integrity audit
   /set             Thai SET64 Equal-Weight summary
   /levels SYMBOL   Measured support/resistance (close, pivot, R1/S1, PDH/PDL, VP POC, ATR14)
@@ -25,7 +29,9 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -38,6 +44,7 @@ if str(ROOT) not in sys.path:
 sys.path.insert(0, str(ROOT / "scripts"))
 import ask  # noqa: E402
 import pipeline_health  # noqa: E402
+import telegram_recap_vault  # noqa: E402
 from alina_indicator_harness.watcher import (  # noqa: E402
     format_telegram_consensus,
     format_telegram_indicator_summary,
@@ -84,8 +91,12 @@ def cmd_help() -> str:
         "/indicators [SYMBOL] — สัญญาณ indicator ล่าสุด + ผลตรวจย้อนหลังของตัวเอง (เช่น /ind BTC)\n"
         "/scorecard — สรุปคะแนนความแม่นยำย้อนหลัง 1d / 5d / 21d + MAE/MFE\n"
         "/leaderboard — อันดับ Historical 20 Indicators (Long/Short vs Long-Only + Ensemble)\n"
+        "/famous — ผลจับผิด 6 ด่าน 8 อินดิเคเตอร์ดัง TradingView เทียบ 20 ตัวเดิม\n"
         "/consensus — สรุปผลโหวต 3 สาย (Trend/Momentum/Oscillator) + Divergence\n"
         "/paper — พอร์ตจำลอง Position-to-Flip (ขาเปิด/ขาปิดหักต้นทุนจริง)\n"
+        "/recap [week|month|รหัส] — สรุปรีแคปรายสัปดาห์ / รายเดือน\n"
+        "/archive — ดูรายชื่อชุดไฟล์สำรองใน Telegram Cloud Vault\n"
+        "/get [latest|รหัส] — ดึงไฟล์สำรอง .zip เก่ากลับมาส่งในแชตทันที\n"
         "/health — ตรวจสุขภาพ Pipeline, COT, FX H1 และความสะอาด Journal\n"
         "/set — สถานะ SET64 Equal-Weight + หุ้นไทยขยับแรง\n"
         "/levels SPY — แนวรับ-แนวต้านวัดจากสถิติ (เช่น SPY, EURUSD, BTC, GOLD)"
@@ -230,7 +241,120 @@ def cmd_health() -> str:
     return pipeline_health.format_telegram_health(health)
 
 
-def handle_text(text: str, provider: str = "dry-run") -> str:
+def cmd_famous(root: Path = ROOT) -> str:
+    return telegram_recap_vault.format_telegram_famous_tv(root=root)
+
+
+def cmd_recap(arg: str = "", root: Path = ROOT) -> str:
+    a = arg.strip()
+    al = a.lower().lstrip("#")
+    period = "weekly"
+    pk: str | None = None
+    if al in ("", "week", "weekly"):
+        period = "weekly"
+    elif al in ("month", "monthly"):
+        period = "monthly"
+    elif re.match(r"^(\d{4})-?w(\d{1,2})$", al):
+        m = re.match(r"^(\d{4})-?w(\d{1,2})$", al)
+        assert m is not None
+        period = "weekly"
+        pk = f"{int(m.group(1)):04d}-W{int(m.group(2)):02d}"
+    elif re.match(r"^(\d{4})[-_](\d{1,2})$", al):
+        m = re.match(r"^(\d{4})[-_](\d{1,2})$", al)
+        assert m is not None
+        period = "monthly"
+        pk = f"{int(m.group(1)):04d}-{int(m.group(2)):02d}"
+    else:
+        hit = telegram_recap_vault.find_archive_entry(al, root=root)
+        if not hit:
+            return "ระบุรอบเช่น /recap week, /recap month, /recap 2026-W50 หรือ /recap 2026-12"
+        period = str(hit["period"])
+        pk = str(hit["key"])
+
+    if pk is not None:
+        saved_p = root / "data" / "recaps" / period / f"{pk}.json"
+        if saved_p.exists():
+            recap = json.loads(saved_p.read_text(encoding="utf-8"))
+            return telegram_recap_vault.format_telegram_recap(recap)
+
+    try:
+        recap = telegram_recap_vault.build_recap(period, root=root, period_key=pk)
+    except ValueError as exc:
+        return f"รูปแบบรอบไม่ถูกต้อง: {exc}"
+    return telegram_recap_vault.format_telegram_recap(recap)
+
+
+def cmd_archive(root: Path = ROOT) -> str:
+    return telegram_recap_vault.format_telegram_archive_list(root=root)
+
+
+def cmd_get(arg: str = "", root: Path = ROOT) -> str:
+    q = arg.strip() or "latest"
+    entry = telegram_recap_vault.find_archive_entry(q, root=root)
+    if not entry:
+        return f"ไม่พบไฟล์ Archive ที่ตรงกับ '{q}' (พิมพ์ /archive เพื่อดูรหัสที่มีทั้งหมด)"
+    kb = round(float(entry.get("zip_bytes", 0)) / 1024.0, 1)
+    has_id = bool((entry.get("telegram") or {}).get("file_id"))
+    mode_s = "พร้อมดึงจากคลาวด์ Telegram (file_id)" if has_id else "แพ็กใหม่จากไฟล์ใน repo พร้อมแนบส่ง"
+    return (
+        f"📦 พบชุดสำรอง {entry['period']} {entry['key']} ({entry['window_start']} → {entry['window_end']})\n"
+        f"• ไฟล์: {entry['zip_filename']} ({kb:.1f} KB, {entry.get('n_files', 0)} ไฟล์, sha={entry.get('zip_sha16')})\n"
+        f"• สถานะ: {mode_s}\n"
+        f"• ดูสรุปข้อความรอบนี้: /recap {entry['key']}"
+    )
+
+
+def deliver_vault_archive(token: str, chat_id: str, text: str, root: Path = ROOT) -> bool:
+    """When `/get` is invoked in live Telegram, send the matching `.zip` snapshot into chat."""
+    parts = text.strip().split(maxsplit=1)
+    q = parts[1] if len(parts) > 1 else "latest"
+    entry = telegram_recap_vault.find_archive_entry(q, root=root)
+    if not entry:
+        return False
+
+    caption = f"#vault {entry.get('hashtag', '')} — ALINA {entry['period']} {entry['key']}"
+    file_id = (entry.get("telegram") or {}).get("file_id")
+    if file_id:
+        tg_call(token, "sendDocument", {
+            "chat_id": chat_id,
+            "document": file_id,
+            "caption": caption[:950],
+        })
+        return True
+
+    recap_p = root / str(entry.get("recap_json") or "")
+    if recap_p.exists():
+        recap = json.loads(recap_p.read_text(encoding="utf-8"))
+    else:
+        recap = telegram_recap_vault.build_recap(entry["period"], root=root, period_key=entry["key"])
+
+    with tempfile.TemporaryDirectory() as td:
+        zip_p = Path(td) / entry.get("zip_filename", f"alina_{entry['period']}_{entry['key']}.zip")
+        zip_meta = telegram_recap_vault.pack_vault_zip(recap, zip_p, root=root)
+        doc_res = telegram_recap_vault._tg_send_zip_multipart(
+            token, chat_id, zip_p, upload_name=zip_meta["zip_filename"], caption=caption
+        )
+        doc_msg = doc_res.get("result") or {}
+        doc_obj = doc_msg.get("document") or {}
+        if doc_obj.get("file_id"):
+            telegram_recap_vault.upsert_archive_index(
+                recap,
+                zip_meta,
+                telegram_meta={
+                    "sent_utc": telegram_recap_vault.datetime.now(
+                        telegram_recap_vault.timezone.utc
+                    ).isoformat(timespec="seconds"),
+                    "doc_message_id": doc_msg.get("message_id"),
+                    "file_id": doc_obj.get("file_id"),
+                    "file_unique_id": doc_obj.get("file_unique_id"),
+                    "pinned": False,
+                },
+                root=root,
+            )
+    return True
+
+
+def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
     t = text.strip()
     low = t.lower()
     if low in ("/start", "/help", "help"):
@@ -246,10 +370,20 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
         return cmd_scorecard()
     if low.startswith("/leaderboard") or low.startswith("/lb"):
         return cmd_leaderboard()
+    if low.startswith("/famous") or low.startswith("/tv") or low.startswith("/opensource"):
+        return cmd_famous(root=root)
     if low.startswith("/consensus") or low.startswith("/vote"):
         return cmd_consensus()
     if low.startswith("/paper") or low.startswith("/pnl"):
         return cmd_paper()
+    if low.startswith("/recap") or low.startswith("/summary"):
+        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else ""
+        return cmd_recap(arg, root=root)
+    if low.startswith("/archive") or low.startswith("/vault") or low.startswith("/history"):
+        return cmd_archive(root=root)
+    if low.startswith("/get"):
+        arg = t.split(maxsplit=1)[1] if len(t.split(maxsplit=1)) > 1 else "latest"
+        return cmd_get(arg, root=root)
     if low.startswith("/health") or low.startswith("/check"):
         return cmd_health()
     if low.startswith("/set"):
@@ -262,7 +396,7 @@ def handle_text(text: str, provider: str = "dry-run") -> str:
         return (
             "🤖 บอททำงานในโหมด 0 บาท (ไม่ใช้ AI API Key)\n"
             "พิมพ์คำสั่งด้านล่างเพื่อดูข้อมูลจริงจาก repo ได้ทันที:\n"
-            "/ind [SYMBOL] | /consensus | /scorecard | /paper | /leaderboard | /risk | /health | /levels SPY"
+            "/ind [SYMBOL] | /famous | /recap | /archive | /get latest | /consensus | /scorecard | /paper | /lb | /risk | /health"
         )
 
     ctx = ask.build_context(with_catalog=False, max_pack_chars=18000)
@@ -297,7 +431,7 @@ def tg_call(token: str, method: str, payload: dict | None = None) -> dict:
         return json.loads(r.read().decode())
 
 
-def poll_once(token: str, allowed_chat: str, provider: str) -> int:
+def poll_once(token: str, allowed_chat: str, provider: str, root: Path = ROOT) -> int:
     offset = 0
     if OFFSET_FILE.exists():
         offset = int(json.loads(OFFSET_FILE.read_text()).get("offset", 0))
@@ -311,9 +445,17 @@ def poll_once(token: str, allowed_chat: str, provider: str) -> int:
         text = msg.get("text") or ""
         if not text or (allowed_chat and chat_id != allowed_chat):
             continue
-        reply = handle_text(text, provider=provider)
+        reply = handle_text(text, provider=provider, root=root)
         for chunk in _split_chunks(reply, limit=3900):
             tg_call(token, "sendMessage", {"chat_id": chat_id, "text": chunk})
+        if text.strip().lower().startswith("/get"):
+            try:
+                deliver_vault_archive(token, chat_id, text, root=root)
+            except Exception as exc:                                # noqa: BLE001
+                tg_call(token, "sendMessage", {
+                    "chat_id": chat_id,
+                    "text": f"⚠️ ดึงไฟล์ไม่สำเร็จชั่วคราว: {type(exc).__name__}",
+                })
         handled += 1
     OFFSET_FILE.parent.mkdir(parents=True, exist_ok=True)
     OFFSET_FILE.write_text(json.dumps({"offset": offset}))

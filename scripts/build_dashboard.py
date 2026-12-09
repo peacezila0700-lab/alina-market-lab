@@ -99,6 +99,8 @@ def main() -> None:
     snap = _load_json_opt(ROOT / "data" / "indicator_alerts" / "latest_snapshot.json")
     paper_eq = _load_json_opt(ROOT / "data" / "indicator_alerts" / "paper_equity.json")
     lb_data = _load_json_opt(ROOT / "data" / "indicator_alerts" / "historical_leaderboard.json")
+    famous_data = _load_json_opt(ROOT / "data" / "indicator_alerts" / "famous_tv_benchmark.json")
+    archive_idx = _load_json_opt(ROOT / "data" / "recaps" / "telegram_archive_index.json")
     health_data = _load_json_opt(ROOT / "data" / "collect" / "pipeline_health.json")
     rr_path = ROOT / "data" / "risk_radar" / "latest.json"
     rr = _load_json_opt(rr_path)
@@ -119,6 +121,7 @@ def main() -> None:
         "<a class='pill' href='#sec-ind'>20 Indicators</a>"
         "<a class='pill' href='#sec-audit'>Self-Audit</a>"
         "<a class='pill' href='#sec-lb'>Leaderboard</a>"
+        "<a class='pill' href='#sec-famous'>Famous TV</a>"
         "<a class='pill' href='#sec-radar'>Risk Radar</a>"
         "<a class='pill' href='#sec-health'>Health</a>"
         "</nav>",
@@ -303,6 +306,44 @@ def main() -> None:
                     f"<td>{esc(er['verdict'])}</td></tr>"
                 )
             h.append("</table>")
+        h.append("</div>")
+
+    # ---- Section C2: 8 Famous Open-Source TV Indicators (6-Gate Audit vs Built-in 20)
+    if famous_data and famous_data.get("leaderboard"):
+        f_corr = famous_data.get("correlation_audit") or {}
+        f_ls = famous_data["leaderboard"]
+        h2h_map = {x["indicator"]: x.get("combined_rank") for x in (famous_data.get("head_to_head_all") or [])}
+        lo_map = {x["indicator"]: x.get("mean_oos_sharpe") for x in (famous_data.get("leaderboard_long_only") or [])}
+        h.append("<h2 id='sec-famous'>8 Famous Open-Source TV Indicators — 6-Gate Audit</h2><div class='card'>")
+        h.append(
+            f"<div class='sub'>Anti-Repaint G2 Pass: {'8/8' if famous_data.get('all_g2_pass') else 'CHECK'} · "
+            f"N_eff: {f_corr.get('mean_n_eff', '?')}/{famous_data.get('n_indicators', 8)} · "
+            f"Ported strictly causally (No Heikin-Ashi cheat / No offset=-2 / No future k-NN labels)</div>"
+        )
+        h.append("<table><tr><th>#</th><th>Indicator</th><th>G2</th><th>LS Sh</th><th>LO Sh</th><th>WF%</th><th>DSR</th><th>H2H</th><th>Best</th></tr>")
+        for idx_f, fr in enumerate(f_ls, 1):
+            c_ls = pct_class(fr["mean_oos_sharpe"])
+            lo_v = lo_map.get(fr["indicator"])
+            lo_s = f"{lo_v:+.3f}" if lo_v is not None else "—"
+            c_lo = pct_class(lo_v) if lo_v is not None else ""
+            rk_s = f"#{h2h_map[fr['indicator']]}" if h2h_map.get(fr["indicator"]) else "—"
+            h.append(
+                f"<tr><td>{idx_f}</td><td>{esc(fr['indicator'])}</td>"
+                f"<td class='{'up' if fr.get('g2_all_pass') else 'down'}'>{'PASS' if fr.get('g2_all_pass') else 'FAIL'}</td>"
+                f"<td class='{c_ls}'>{fr['mean_oos_sharpe']:+.3f}</td>"
+                f"<td class='{c_lo}'>{lo_s}</td>"
+                f"<td>{fr.get('mean_wf_pos_pct', 0.0):.0f}%</td>"
+                f"<td>{fr['max_dsr']:.2f}</td>"
+                f"<td>{rk_s}</td>"
+                f"<td>{esc(fr['best_asset'])}({fr['best_oos_sharpe']:+.2f})</td></tr>"
+            )
+        h.append("</table>")
+        if archive_idx and archive_idx.get("entries"):
+            top_ar = archive_idx["entries"][0]
+            h.append(
+                f"<div class='sub' style='margin-top:8px'>💾 Telegram Cloud Archive: {len(archive_idx['entries'])} ชุด · "
+                f"ล่าสุด [{esc(top_ar.get('period'))}] {esc(top_ar.get('key'))} · ใช้คำสั่ง /recap หรือ /get {esc(top_ar.get('key'))}</div>"
+            )
         h.append("</div>")
 
     # ---- base rates & similar days

@@ -40,8 +40,8 @@ summary{cursor:pointer;font-weight:600}
 .hide{display:none}
 </style>
 <h1>ALINA Market Lab — 2026-12-09</h1>
-<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต 2026-12-09 09:51 UTC · ใช้งานแบบออฟไลน์ได้ทันที</div>
-<nav class='nav'><a class='pill' href='#sec-state'>ตลาด</a><a class='pill' href='#sec-ind'>20 Indicators</a><a class='pill' href='#sec-audit'>Self-Audit</a><a class='pill' href='#sec-lb'>Leaderboard</a><a class='pill' href='#sec-radar'>Risk Radar</a><a class='pill' href='#sec-health'>Health</a></nav>
+<div class='sub'>PAPER / OBSERVATION ONLY · อัปเดต 2026-12-09 10:20 UTC · ใช้งานแบบออฟไลน์ได้ทันที</div>
+<nav class='nav'><a class='pill' href='#sec-state'>ตลาด</a><a class='pill' href='#sec-ind'>20 Indicators</a><a class='pill' href='#sec-audit'>Self-Audit</a><a class='pill' href='#sec-lb'>Leaderboard</a><a class='pill' href='#sec-famous'>Famous TV</a><a class='pill' href='#sec-radar'>Risk Radar</a><a class='pill' href='#sec-health'>Health</a></nav>
 <h2 id='sec-state'>สถานะตอนนี้</h2><div class='card'>
 <div class="kv"><span class="k">VIX</span><span class="v">21.83  (percentile 71.6)</span></div>
 <div class="kv"><span class="k">VIX/VIX3M</span><span class="v">0.9566  (&gt;1 = inverted = stress now)</span></div>
@@ -119,6 +119,20 @@ summary{cursor:pointer;font-weight:600}
 <tr><td>SPY</td><td>Top5_Consensus_LO</td><td class='up'>+0.39</td><td>+0.66</td><td>-16.2%</td><td>REJECT_NO_EDGE</td></tr>
 <tr><td>EURUSD</td><td>Top5_Consensus_LS</td><td class='up'>+0.37</td><td>+0.13</td><td>-9.2%</td><td>REJECT_NO_EDGE</td></tr>
 </table>
+</div>
+<h2 id='sec-famous'>8 Famous Open-Source TV Indicators — 6-Gate Audit</h2><div class='card'>
+<div class='sub'>Anti-Repaint G2 Pass: 8/8 · N_eff: 3.59/8 · Ported strictly causally (No Heikin-Ashi cheat / No offset=-2 / No future k-NN labels)</div>
+<table><tr><th>#</th><th>Indicator</th><th>G2</th><th>LS Sh</th><th>LO Sh</th><th>WF%</th><th>DSR</th><th>H2H</th><th>Best</th></tr>
+<tr><td>1</td><td>range_filter</td><td class='up'>PASS</td><td class='up'>+0.247</td><td class='up'>+0.408</td><td>52%</td><td>0.23</td><td>#8</td><td>ETH(+0.54)</td></tr>
+<tr><td>2</td><td>supertrend_ai</td><td class='up'>PASS</td><td class='up'>+0.178</td><td class='up'>+0.361</td><td>56%</td><td>0.34</td><td>#10</td><td>BTC(+0.68)</td></tr>
+<tr><td>3</td><td>cm_williams_vix_fix</td><td class='up'>PASS</td><td class='up'>+0.174</td><td class='up'>+0.174</td><td>52%</td><td>0.59</td><td>#11</td><td>GOLD(+0.73)</td></tr>
+<tr><td>4</td><td>ssl_channel</td><td class='up'>PASS</td><td class='up'>+0.170</td><td class='up'>+0.367</td><td>56%</td><td>0.32</td><td>#12</td><td>BTC(+0.64)</td></tr>
+<tr><td>5</td><td>ut_bot_alerts</td><td class='up'>PASS</td><td class='up'>+0.075</td><td class='up'>+0.291</td><td>60%</td><td>0.35</td><td>#15</td><td>ETH(+0.80)</td></tr>
+<tr><td>6</td><td>lorentzian_knn</td><td class='up'>PASS</td><td class='down'>-0.114</td><td class='up'>+0.081</td><td>32%</td><td>0.59</td><td>#21</td><td>BTC(+1.08)</td></tr>
+<tr><td>7</td><td>qqe_mod</td><td class='up'>PASS</td><td class='down'>-0.116</td><td class='up'>+0.308</td><td>52%</td><td>0.17</td><td>#22</td><td>BTC(+0.31)</td></tr>
+<tr><td>8</td><td>wavetrend_lazybear</td><td class='up'>PASS</td><td class='down'>-0.131</td><td class='up'>+0.128</td><td>48%</td><td>0.27</td><td>#23</td><td>BTC(+0.54)</td></tr>
+</table>
+<div class='sub' style='margin-top:8px'>💾 Telegram Cloud Archive: 2 ชุด · ล่าสุด [monthly] 2026-12 · ใช้คำสั่ง /recap หรือ /get 2026-12</div>
 </div>
 <h2>สถิติย้อนหลังตามสภาวะนี้</h2><div class='card'><div class='sub'>VIX/VIX3M slope = 0.957 (0.85-1.00)</div><table><tr><th>horizon</th><th>median %</th><th>%pos</th><th>n_eff</th></tr>
 <tr><td>5d</td><td class='up'>+0.53</td><td>61%</td><td>551</td></tr>
@@ -198,5 +212,5 @@ summary{cursor:pointer;font-weight:600}
 <div class="kv"><span class="k">Watcher Forward Journal</span><span class="v">90 entries (dups=0)</span></div>
 </div>
 <details><summary>สิ่งที่ไฟล์นี้ไม่บอก (อ่านก่อนใช้)</summary><div class='sub'>1) ไม่มีคำแนะนำซื้อขาย — 54 การทดลองในโปรเจกต์นี้พบ 0 edge ที่ผ่านเกณฑ์ 2) ตัวเลข base rate เป็นค่ากลางของการกระจายที่กว้าง อ่าน n_eff ก่อนเชื่อ 3) ข้อมูลหน่วงตามแหล่ง (VIX ปิดวัน, GEX รายวัน, ข่าว real-time) 4) ทั้งหมดมาจาก briefs/latest.json, packs/&lt;date&gt;.json, data/risk_radar/latest.json และ data/indicator_alerts/latest_snapshot.json</div></details>
-<div class='foot'>ALINA Market Lab · generated 2026-12-09T09:51Z · self-contained offline HTML (zero external network calls)</div>
+<div class='foot'>ALINA Market Lab · generated 2026-12-09T10:20Z · self-contained offline HTML (zero external network calls)</div>
 </html>

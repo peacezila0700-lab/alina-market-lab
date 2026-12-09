@@ -1,0 +1,200 @@
+{
+  "schema_version": "1.0",
+  "period": "monthly",
+  "key": "2026-12",
+  "hashtag": "#monthly #2026_12",
+  "as_of_date": "2026-12-09",
+  "window_start": "2026-12-01",
+  "window_end": "2026-12-31",
+  "generated_utc": "2026-12-09T10:21:44+00:00",
+  "disclaimer": "PAPER / OBSERVATION ONLY — Phase C Kill Point Active",
+  "market_risk": {
+    "as_of": "2026-12-09",
+    "vix": 21.83,
+    "vix_slope_3m": 0.9566,
+    "dix": 0.442,
+    "gex_usd_bn": 2.7,
+    "risk_classification": "ELEVATED",
+    "fresh_panels": 9,
+    "total_panels": 9,
+    "active_alerts": 2,
+    "pipeline_health_status": "HEALTHY"
+  },
+  "journal": {
+    "total_entries": 90,
+    "window_entries_count": 90,
+    "window_by_event": {
+      "INIT_OBS": 86,
+      "TRIGGER": 4
+    },
+    "window_by_symbol": {
+      "SPY": 16,
+      "BTC": 19,
+      "ETH": 19,
+      "EURUSD": 19,
+      "GOLD": 17
+    },
+    "all_time_by_horizon": {
+      "1d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      },
+      "5d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      },
+      "21d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      }
+    },
+    "window_by_horizon": {
+      "1d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      },
+      "5d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      },
+      "21d": {
+        "n_graded": 0,
+        "hit_rate_pct": null,
+        "avg_net_ret_pct": null,
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
+      }
+    },
+    "top_audited_indicators": [],
+    "bottom_audited_indicators": []
+  },
+  "paper": {
+    "n_pairs_tracked": 90,
+    "n_open_positions": 0,
+    "n_pending_next_open": 90,
+    "n_closed_trades": 0,
+    "closed_win_rate_pct": null,
+    "cum_closed_net_pct": 0.0,
+    "avg_open_unrealized_pct": null,
+    "best_open": null,
+    "worst_open": null,
+    "window_closed_count": 0,
+    "window_closed_net_pct": 0.0
+  },
+  "consensus": {
+    "SPY": {
+      "bar_date": "2026-12-08",
+      "close": 724.359985,
+      "bias": "BEAR",
+      "net_vote_pct": -20.0,
+      "long": 6,
+      "short": 10,
+      "flat": 4,
+      "divergence_note": null
+    },
+    "BTC": {
+      "bar_date": "2026-12-09",
+      "close": 48241.289062,
+      "bias": "BEAR",
+      "net_vote_pct": -45.0,
+      "long": 5,
+      "short": 14,
+      "flat": 1,
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)"
+    },
+    "ETH": {
+      "bar_date": "2026-12-09",
+      "close": 1437.300049,
+      "bias": "BEAR",
+      "net_vote_pct": -55.0,
+      "long": 4,
+      "short": 15,
+      "flat": 1,
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)"
+    },
+    "EURUSD": {
+      "bar_date": "2026-12-09",
+      "close": 1.086602,
+      "bias": "BEAR",
+      "net_vote_pct": -25.0,
+      "long": 7,
+      "short": 12,
+      "flat": 1,
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)"
+    },
+    "GOLD": {
+      "bar_date": "2026-12-09",
+      "close": 3792.800049,
+      "bias": "MIXED",
+      "net_vote_pct": 5.0,
+      "long": 9,
+      "short": 8,
+      "flat": 3,
+      "divergence_note": null
+    }
+  },
+  "benchmarks": {
+    "builtin_top3_ls": [
+      {
+        "indicator": "ema_ribbon",
+        "mean_oos_sharpe": 0.679,
+        "best_asset": "ETH",
+        "best_oos_sharpe": 1.453
+      },
+      {
+        "indicator": "causal_swing_bos",
+        "mean_oos_sharpe": 0.567,
+        "best_asset": "ETH",
+        "best_oos_sharpe": 1.759
+      },
+      {
+        "indicator": "ichimoku",
+        "mean_oos_sharpe": 0.552,
+        "best_asset": "ETH",
+        "best_oos_sharpe": 1.329
+      }
+    ],
+    "famous_tv_top3_ls": [
+      {
+        "indicator": "range_filter",
+        "mean_oos_sharpe": 0.247,
+        "best_asset": "ETH",
+        "best_oos_sharpe": 0.544
+      },
+      {
+        "indicator": "supertrend_ai",
+        "mean_oos_sharpe": 0.178,
+        "best_asset": "BTC",
+        "best_oos_sharpe": 0.68
+      },
+      {
+        "indicator": "cm_williams_vix_fix",
+        "mean_oos_sharpe": 0.174,
+        "best_asset": "GOLD",
+        "best_oos_sharpe": 0.733
+      }
+    ]
+  },
+  "delta_vs_prev": null
+}
