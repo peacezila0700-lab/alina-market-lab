@@ -1116,9 +1116,18 @@ def tg_call(token: str, method: str, payload: dict | None = None) -> dict:
     url = f"https://api.telegram.org/bot{token}/{method}"
     data = json.dumps(payload).encode() if payload is not None else None
     headers = {"Content-Type": "application/json"} if data else {}
-    req = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(req, timeout=35) as r:
-        return json.loads(r.read().decode())
+    for attempt in range(1, 4):
+        req = urllib.request.Request(url, data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=35) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, ConnectionResetError, TimeoutError, OSError):
+            if attempt >= 3:
+                raise
+            time.sleep(0.8 * attempt)
+    return {"ok": False}
 
 
 def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
@@ -1131,7 +1140,7 @@ def setup_bot_menu(token: str, chat_id: str | None = None) -> dict[str, Any]:
             "text": (
                 "🔘 อัปเดตแผงปุ่มกดถาวร + กราฟรูปภาพ + โหมดภาษาคนแล้ว!\n"
                 "• แตะปุ่มด้านล่าง หรือเปิดเว็บกราฟมือถือได้ที่เมนูด้านล่างนี้\n"
-                "• เปิดระบบฟังคำสั่งต่อเนื่อง 4 นาทีในทุกรอบ 5 นาที (~ตอบทันที 1 วินาที)"
+                "• โหมด GitHub Actions ตอบตามรอบคิว — อยากให้ตอบใน 1 วิ ตลอด 24 ชม. ใช้ Google Apps Script (Code.gs)"
             ),
             "reply_markup": MAIN_REPLY_KEYBOARD,
         })

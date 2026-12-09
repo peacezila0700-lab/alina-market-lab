@@ -251,3 +251,50 @@ def test_debate_and_telegram_alpha_v2_wiring(tmp_path: Path, monkeypatch) -> Non
     assert bot.poll_once("TOK", "777", "none", root=tmp_path) == 2
     assert photos == ["cone_BTC.png"]
     assert any("Bull vs Bear Debate" in t for t in sent_msgs)
+
+
+def test_tg_call_retries_transient_reset_but_raises_409_immediately(monkeypatch) -> None:
+    import io
+
+    import pytest
+
+    bot = _load_script("telegram_bot")
+    monkeypatch.setattr(bot.time, "sleep", lambda _s: None)
+
+    class _FakeOk:
+        def read(self) -> bytes:
+            return b'{"ok": true, "result": []}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    calls_retry = 0
+
+    def _mock_reset_then_ok(req, timeout=35):
+        nonlocal calls_retry
+        calls_retry += 1
+        if calls_retry == 1:
+            raise ConnectionResetError(104, "Connection reset by peer")
+        return _FakeOk()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _mock_reset_then_ok)
+    res = bot.tg_call("TOK", "getUpdates", {"timeout": 1})
+    assert res["ok"] is True
+    assert calls_retry == 2
+
+    calls_409 = 0
+
+    def _mock_409(req, timeout=35):
+        nonlocal calls_409
+        calls_409 += 1
+        raise urllib.error.HTTPError(req.full_url, 409, "Conflict", {}, io.BytesIO(b"{}"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", _mock_409)
+    with pytest.raises(urllib.error.HTTPError) as exc_info:
+        bot.tg_call("TOK", "getUpdates", {"timeout": 1})
+    assert exc_info.value.code == 409
+    assert calls_409 == 1
+

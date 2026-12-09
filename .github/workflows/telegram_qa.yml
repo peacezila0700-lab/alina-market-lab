@@ -52,11 +52,7 @@ jobs:
           elif [ -n "$GROQ_API_KEY" ]; then
             PROV="groq"
           fi
-          if [ "${{ inputs.setup_menu }}" = "true" ]; then
-            python3 scripts/telegram_bot.py --provider "$PROV"
-          else
-            python3 scripts/telegram_bot.py --provider "$PROV" --listen-seconds 240
-          fi
+          python3 scripts/telegram_bot.py --provider "$PROV" --listen-seconds 240
       - name: Persist offset, alerts, notes and archive index if updated
         run: |
           git config user.name "ALINA Bot"
