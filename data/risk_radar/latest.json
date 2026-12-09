@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-08T07:51:53+00:00",
-  "run_date": "2026-12-08",
+  "generated_utc": "2026-12-09T06:59:53+00:00",
+  "run_date": "2026-12-09",
   "disclaimer": "RISK MONITORING TOOL ONLY \u2014 Not a buy/sell signal generator or proof of trading edge. Phase C Kill Point remains active (0 validated directional edges across 54 experiments).",
   "overall_risk_classification": "ELEVATED",
   "fresh_panels": 5,
@@ -15,7 +15,7 @@
     {
       "panel": "equity_vol_dd",
       "severity": "ELEVATED",
-      "msg": "SPY RV20=27.9%, 52w DD=-7.4%"
+      "msg": "SPY RV20=26.5%, 52w DD=-7.0%"
     },
     {
       "panel": "equity_short_insider_breadth",
@@ -24,18 +24,18 @@
     }
   ],
   "missing_data_warnings": [
-    "support_resistance: freshness=CRITICAL_STALE (age=17d)",
-    "macro_rates: freshness=CRITICAL_STALE (age=18d)",
-    "crypto_funding_basis: freshness=CRITICAL_STALE (age=17d)",
-    "equity_short_insider_breadth: freshness=CRITICAL_STALE (age=18d)"
+    "support_resistance: freshness=CRITICAL_STALE (age=18d)",
+    "macro_rates: freshness=CRITICAL_STALE (age=19d)",
+    "crypto_funding_basis: freshness=CRITICAL_STALE (age=18d)",
+    "equity_short_insider_breadth: freshness=CRITICAL_STALE (age=19d)"
   ],
   "panels": {
     "vol_term_structure": {
       "data_source": "data/collect/vol_stress_features.csv (CBOE VIX/VIX3M/VIX9D/VVIX)",
-      "last_updated": "2026-12-07",
+      "last_updated": "2026-12-08",
       "age_days": 1,
       "freshness_status": "FRESH",
-      "risk_classification": "ELEVATED",
+      "risk_classification": "LOW",
       "alert_thresholds": {
         "vix_elev": 22.0,
         "vix_high": 30.0,
@@ -43,16 +43,16 @@
         "vvix_pct_elev": 0.9
       },
       "metrics": {
-        "vix": 23.26,
-        "slope_3m": 0.977,
-        "slope_9d": 1.091,
-        "vvix_pct": 0.751
+        "vix": 21.83,
+        "slope_3m": 0.957,
+        "slope_9d": 1.071,
+        "vvix_pct": 0.637
       },
       "missing_data_warning": null
     },
     "ofr_fsi": {
       "data_source": "data/collect/ofr_fsi.csv (US Treasury OFR)",
-      "last_updated": "2026-12-03",
+      "last_updated": "2026-12-04",
       "age_days": 5,
       "freshness_status": "FRESH",
       "risk_classification": "LOW",
@@ -61,15 +61,15 @@
         "fsi_high": 2.0
       },
       "metrics": {
-        "ofr_fsi": -2.227,
-        "credit": -0.815,
-        "volatility_sub": -0.494
+        "ofr_fsi": -1.864,
+        "credit": -0.791,
+        "volatility_sub": -0.203
       },
       "missing_data_warning": null
     },
     "equity_vol_dd": {
       "data_source": "data/universe/SPY.csv (Yahoo Finance Daily)",
-      "last_updated": "2026-12-07",
+      "last_updated": "2026-12-08",
       "age_days": 1,
       "freshness_status": "FRESH",
       "risk_classification": "ELEVATED",
@@ -80,17 +80,17 @@
         "dd52_high": -15.0
       },
       "metrics": {
-        "spy_close": 721.14,
-        "rv20_pct": 27.94,
-        "rv63_pct": 20.06,
-        "dd_52w_pct": -7.44
+        "spy_close": 724.36,
+        "rv20_pct": 26.5,
+        "rv63_pct": 20.08,
+        "dd_52w_pct": -7.02
       },
       "missing_data_warning": null
     },
     "support_resistance": {
       "data_source": "data/levels/levels_latest.csv",
       "last_updated": "2026-11-21",
-      "age_days": 17,
+      "age_days": 18,
       "freshness_status": "CRITICAL_STALE",
       "risk_classification": "MODERATE",
       "alert_thresholds": {
@@ -132,11 +132,11 @@
           }
         ]
       },
-      "missing_data_warning": "Levels snapshot is 17d old (regenerate build_levels)"
+      "missing_data_warning": "Levels snapshot is 18d old (regenerate build_levels)"
     },
     "calendar_7d": {
       "data_source": "data/events/event_calendar_full.csv",
-      "last_updated": "2026-12-08",
+      "last_updated": "2026-12-09",
       "age_days": 0,
       "freshness_status": "FRESH",
       "risk_classification": "LOW",
@@ -152,7 +152,7 @@
     "macro_rates": {
       "data_source": "data/macro/central_bank_rates_daily.csv (ECB + BoE + NYFed EFFR)",
       "last_updated": "2026-11-20",
-      "age_days": 18,
+      "age_days": 19,
       "freshness_status": "CRITICAL_STALE",
       "risk_classification": "LOW",
       "alert_thresholds": {
@@ -165,11 +165,11 @@
         "diff_boe_ecb_dfr": 1.5,
         "diff_fed_ecb_dfr": 1.38
       },
-      "missing_data_warning": "CB rates stale (18d)"
+      "missing_data_warning": "CB rates stale (19d)"
     },
     "news_stress": {
       "data_source": "data/news/feed_status.json + headlines.csv (16 RSS feeds)",
-      "last_updated": "2026-12-08T07:50:30",
+      "last_updated": "2026-12-09T06:58:28",
       "age_days": 0,
       "freshness_status": "FRESH",
       "risk_classification": "ELEVATED",
@@ -180,15 +180,15 @@
       "metrics": {
         "feeds_ok": 16,
         "feeds_total": 16,
-        "unique_headlines": 2158,
-        "stress_keyword_hits": 213
+        "unique_headlines": 2302,
+        "stress_keyword_hits": 226
       },
       "missing_data_warning": null
     },
     "crypto_funding_basis": {
       "data_source": "data/microstructure/deribit_BTC_funding_1h.csv.gz + data/crypto_vision/ + okx_BTCUSDT_funding_deep.csv",
       "last_updated": "2026-11-21",
-      "age_days": 17,
+      "age_days": 18,
       "freshness_status": "CRITICAL_STALE",
       "risk_classification": "LOW",
       "alert_thresholds": {
@@ -204,7 +204,7 @@
     "equity_short_insider_breadth": {
       "data_source": "data/equities/finra_regsho_market_daily.csv (FINRA RegSHO CNMS, monitoring context only; EXP-0035)",
       "last_updated": "2026-11-20",
-      "age_days": 18,
+      "age_days": 19,
       "freshness_status": "CRITICAL_STALE",
       "risk_classification": "MODERATE",
       "alert_thresholds": {
@@ -219,26 +219,26 @@
         "n_nms_symbols": 12414,
         "sec_form4_archive_range": "2018q1..2026q1 (quarterly DERA; context only)"
       },
-      "missing_data_warning": "FINRA RegSHO stale (18d old)"
+      "missing_data_warning": "FINRA RegSHO stale (19d old)"
     }
   },
   "risk_meta_model": {
     "scope": "MONITORING_AND_OFFLINE_SIZING_ONLY_NOT_DIRECTIONAL_SIGNAL",
-    "as_of_date": "2026-12-07",
-    "train_cutoff_date": "2026-09-23",
+    "as_of_date": "2026-12-08",
+    "train_cutoff_date": "2026-09-24",
     "purge_plus_embargo_days": 31,
     "calibrated_probabilities": {
-      "p_vol_onset_21d": 0.1294,
-      "p_tail_stress_21d": 0.2995,
-      "p_tb_nondir_stress_21d": 0.2995
+      "p_vol_onset_21d": 0.1218,
+      "p_tail_stress_21d": 0.2337,
+      "p_tb_nondir_stress_21d": 0.2337
     },
     "stationary_drivers": {
-      "ofr_fsi_z252": -0.137,
-      "gpr_z252": -0.921,
+      "ofr_fsi_z252": 0.435,
+      "gpr_z252": -0.923,
       "d_fed_63": 0.25,
-      "vix": 23.26,
-      "slope_3m": 0.977,
-      "rv21_past_pct": 27.27
+      "vix": 21.83,
+      "slope_3m": 0.957,
+      "rv21_past_pct": 27.29
     },
     "defensive_sizing_reference": {
       "vol_target_12pct_exposure_pct": 44.0,
@@ -259,12 +259,12 @@
     "exp0030_gate_benchmark": "70pct VALID MetaGate cuts 6h shock 34.9% -> 16.1% & drag 2.21p -> 1.85p (net stays -2.10p < 0; Phase C locked)."
   },
   "crypto_trend_overlay": {
-    "as_of_date": "2026-12-08",
-    "btc_close": 47560.26,
-    "btc_sma50": 67749.6,
+    "as_of_date": "2026-12-09",
+    "btc_close": 47600.15,
+    "btc_sma50": 67750.4,
     "above_sma50": false,
     "trend_ens_vote_20_40_60_90_120": 0.0,
-    "rv21_ann_pct": 87.09,
+    "rv21_ann_pct": 87.12,
     "vt25_scalar": 0.287,
     "suggested_btc_ens_vt25_pct": 0.0,
     "suggested_btc_sma50_vt25_pct": 0.0,

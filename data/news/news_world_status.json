@@ -1,5 +1,5 @@
 {
-  "fetched_utc": "2026-12-08T07:51:09+00:00",
+  "fetched_utc": "2026-12-09T06:59:07+00:00",
   "jobs": [
     {
       "kind": "topic",
@@ -11,7 +11,7 @@
       "kind": "topic",
       "label": "central bank",
       "status": "OK",
-      "items": 102
+      "items": 104
     },
     {
       "kind": "topic",
@@ -77,13 +77,13 @@
       "kind": "country",
       "label": "DE",
       "status": "OK",
-      "items": 66
+      "items": 63
     },
     {
       "kind": "country",
       "label": "FR",
       "status": "OK",
-      "items": 78
+      "items": 75
     },
     {
       "kind": "country",
@@ -95,7 +95,7 @@
       "kind": "country",
       "label": "CN",
       "status": "OK",
-      "items": 44
+      "items": 42
     },
     {
       "kind": "country",
@@ -113,7 +113,7 @@
       "kind": "country",
       "label": "RU",
       "status": "OK",
-      "items": 58
+      "items": 75
     },
     {
       "kind": "country",
@@ -131,19 +131,19 @@
       "kind": "country",
       "label": "ID",
       "status": "OK",
-      "items": 85
+      "items": 83
     },
     {
       "kind": "country",
       "label": "TR",
       "status": "OK",
-      "items": 79
+      "items": 78
     },
     {
       "kind": "country",
       "label": "MX",
       "status": "OK",
-      "items": 91
+      "items": 95
     },
     {
       "kind": "country",
@@ -158,6 +158,6 @@
       "items": 100
     }
   ],
-  "unique_headlines": 2010,
+  "unique_headlines": 2025,
   "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."
 }

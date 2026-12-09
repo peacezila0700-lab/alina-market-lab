@@ -1,69 +1,69 @@
-# Brief 2026-12-08 (generated 2026-12-08T07:51:31Z)
+# Brief 2026-12-09 (generated 2026-12-09T06:59:29Z)
 
 ## State
 | key | value |
 |---|---|
-| vix | 23.26 |
-| vix_percentile_all_history | 77.1 |
-| skew | 146.93 |
+| vix | 21.83 |
+| vix_percentile_all_history | 71.6 |
+| skew | 145.27 |
 | skew_note | >145 = tail protection expensive; <115 = complacent |
-| dix | 0.4197 |
-| dix_percentile | 33.9 |
-| gex_usd_bn | 1.4 |
+| dix | 0.442 |
+| dix_percentile | 58.1 |
+| gex_usd_bn | 2.7 |
 | gex_regime | positive (dealers dampen moves) |
-| vix_slope_3m | 0.9773 |
+| vix_slope_3m | 0.9566 |
 | vix_slope_3m_note | >1 = inverted term structure = stress is NOW, not later |
-| vix_slope_9d | 1.0911 |
+| vix_slope_9d | 1.0705 |
 | vix_slope_9d_note | >1 = front-end panic (VIX9D above VIX) |
-| vvix_percentile | 0.751 |
+| vvix_percentile | 0.6367 |
 | vvix_note | vol-of-vol >0.9 means even the hedging market is unstable |
 | term_inversions_last_252d | 8 |
-| ofr_fsi | -2.23 |
-| ofr_fsi_4w_chg | -0.84 |
-| btc_funding_8h_pct | 0.00748 |
-| btc_funding_annualised_pct | 6.48 |
-| btc_long_short_ratio | 1.48 |
+| ofr_fsi | -1.86 |
+| ofr_fsi_4w_chg | -0.79 |
+| btc_funding_8h_pct | 0.00278 |
+| btc_funding_annualised_pct | 6.23 |
+| btc_long_short_ratio | 1.4 |
 | cot_as_of | 2026-11-13 |
 | cot_extremes | [{"instrument": "EURUSD", "noncomm_net_pct_oi_pct156": 0.01, "side": "crowded_short"}, {"instrument": "NATGAS", "noncomm_net_pct_oi_pct156": 0.0, "side": "crowded_short"}, {"instrument": "PLATINUM", "noncomm_net_pct_oi_p |
-| news_volume_today | 169 |
+| news_volume_today | 144 |
 
 ## Next 7 days (scheduled)
 | date | event | detail | confidence |
 |---|---|---|---|
-| 12-08-2026 | BRC Retail Sales Monitor y/y |  | Low |
-| 12-08-2026 | NAB Business Confidence |  | Low |
-| 12-08-2026 | Trade Balance |  | Low |
-| 12-08-2026 | USD-Denominated Trade Balance |  | Low |
-| 12-08-2026 | Cash Rate |  | High |
-| 12-08-2026 | RBA Rate Statement |  | High |
-| 12-08-2026 | 30-y Bond Auction |  | Low |
-| 12-08-2026 | RBA Press Conference |  | High |
-| 12-08-2026 | Economy Watchers Sentiment |  | Low |
-| 12-08-2026 | German Industrial Production m/m |  | Low |
-| 12-08-2026 | Italian Bank Holiday |  | Holiday |
-| 12-08-2026 | French Trade Balance |  | Low |
-| 12-08-2026 | 10-y Bond Auction |  | Low |
-| 12-08-2026 | NFIB Small Business Index |  | Low |
-| 12-08-2026 | ADP Weekly Employment Change |  | Low |
-| 12-08-2026 | ADP Weekly Employment Change |  | Low |
-| 12-08-2026 | Trade Balance |  | Low |
-| 12-08-2026 | Revised Nonfarm Productivity q/q |  | Low |
-| 12-08-2026 | Revised Unit Labor Costs q/q |  | Low |
-| 12-08-2026 | Trade Balance |  | Low |
-| 12-08-2026 | 10-y Bond Auction |  | Low |
-| 12-08-2026 | API Weekly Statistical Bulletin |  | Low |
-| 12-08-2026 | M2 Money Stock y/y |  | Low |
 | 12-09-2026 | Official Cash Rate |  | High |
 | 12-09-2026 | RBNZ Monetary Policy Statement |  | High |
+| 12-09-2026 | RBNZ Rate Statement |  | High |
+| 12-09-2026 | CPI y/y |  | Low |
+| 12-09-2026 | PPI y/y |  | Low |
+| 12-09-2026 | RBNZ Press Conference |  | High |
+| 12-09-2026 | Prelim Machine Tool Orders y/y |  | Low |
+| 12-09-2026 | German Trade Balance |  | Low |
+| 12-09-2026 | ECB President Lagarde Speaks |  | Medium |
+| 12-09-2026 | MPC Member Breeden Speaks |  | Low |
+| 12-09-2026 | BOC Rate Statement |  | High |
+| 12-09-2026 | Overnight Rate |  | High |
+| 12-09-2026 | Existing Home Sales |  | Low |
+| 12-09-2026 | Final Wholesale Inventories m/m |  | Low |
+| 12-09-2026 | BOC Press Conference |  | High |
+| 12-09-2026 | Crude Oil Inventories |  | Low |
+| 12-09-2026 | German Buba President Nagel Speaks |  | Low |
+| 12-09-2026 | Federal Funds Rate |  | High |
+| 12-09-2026 | FOMC Economic Projections |  | High |
+| 12-09-2026 | FOMC Statement |  | High |
+| 12-09-2026 | FOMC Press Conference |  | High |
+| 12-09-2026 | Visitor Arrivals m/m |  | Low |
+| 12-09-2026 | BSI Manufacturing Index |  | Low |
+| 12-09-2026 | PPI y/y |  | Low |
+| 12-10-2026 | RICS House Price Balance |  | Low |
 
 ## Base rates for the current state (measured, not forecast)
 
 | factor | value | bucket | horizon | median % | % positive | n_eff |
 |---|---|---|---|---|---|---|
-| VIX | 23.26 | 20-25 | 21d | +0.84 | 56 | 60 |
-| VIX | 23.26 | 20-25 | 252d | +6.26 | 56 | 4 |
-| OFR_FSI | -2.227 | <-0.5 | 21d | +1.20 | 66 | 185 |
-| OFR_FSI | -2.227 | <-0.5 | 252d | +11.44 | 84 | 14 |
+| VIX | 21.83 | 20-25 | 21d | +0.84 | 56 | 60 |
+| VIX | 21.83 | 20-25 | 252d | +6.26 | 56 | 4 |
+| OFR_FSI | -1.864 | <-0.5 | 21d | +1.20 | 66 | 185 |
+| OFR_FSI | -1.864 | <-0.5 | 252d | +11.44 | 84 | 14 |
 
 ## Levels (support/resistance, measured rules)
 
@@ -81,24 +81,24 @@
 
 ## Headlines (last 48h, entity-tagged)
 
-- [CNBC_Economy] China’s $3 trillion succession-planning test for Beijing’s ‘common prosperity’  `CNY`
-- [BBC_Business] Are you already spending too much? Here's how to stop  `nan`
-- [BBC_Business] Social media to be banned for under-16s from May  `nan`
-- [BBC_Business] Retail giant Woolworths websites down after new suspected cyberattack  `nan`
-- [BBC_Business] More than 10,000 homes built on flood-risk land this year  `nan`
-- [BBC_Business] Moment French billionaire is slapped in the face as he arrives at court  `nan`
-- [BBC_Business] Nvidia shares fall further as Huang's affair delays financial filing  `EQUITY`
-- [BBC_Business] Elon Musk's Tesla and SpaceX call off talks over mega-merger  `nan`
-- [BBC_World] What hurdles remain for Eisenkot to become Israel's next PM?  `nan`
-- [BBC_Business] Warning ticket prices will rise if more budget airlines collapse  `WAR`
-- [BBC_Business] OpenAI boss says US government wants closer ties with AI firms over security risks  `nan`
-- [BBC_Business] We earn $290,000 - how our seesaw marriage has helped our careers  `nan`
-- [BBC_Business] New 23-hour-a-day Wall Street trading kicks off  `EQUITY`
-- [BBC_Business] Jensen Huang's Senate grilling may be just a preview for what big tech has coming  `nan`
-- [BBC_Business] Business secretary warns against laws to slow AI development  `nan`
-- [BBC_Business] Do you need a back-up bank account? Why millions of people already have one  `BANK`
-- [BBC_Business] The powerful figures and detail behind Man City deception - over 958 pages  `nan`
-- [BBC_Business] Distilleries say tax rises forcing them to change how they work  `nan`
+- [BangkokPost_World] Greening Arctic signals climate alarm, says report cut by Trump  `nan`
+- [AlJazeera] EU set to unveil ‘kill switch’ in case of trade war with China  `CNY|WAR|TARIFF`
+- [BangkokPost_World] Two dead at Japan dental clinic after reports of gunfire  `nan`
+- [CNBC_Top] GM CEO Mary Barra downplays retirement, says she has no immediate plans to leave  `nan`
+- [BangkokPost_World] Largest tropical marine forest documented off Brazil: study  `nan`
+- [BangkokPost_World] US Supreme Court to weigh 'third-country' removals of migrants  `nan`
+- [BangkokPost_World] Houthis hit Saudi landmark after warning  `nan`
+- [BangkokPost_World] In Haiti, armed civilians defend their neighbourhoods against gangs  `nan`
+- [BangkokPost_World] UK manufacturing boss summoned to face lawmakers over Russia allegations  `WAR`
+- [BangkokPost_World] US indicts Megaspeed intermediary in Chinese Nvidia chip scam  `CNY`
+- [BangkokPost_Biz] Call for more solar incentives for households  `nan`
+- [BangkokPost_World] Africa looks to AI to supercharge mining sector  `nan`
+- [BangkokPost_Biz] Thais ranked among world's top 20 for ChatGPT usage  `nan`
+- [BangkokPost_Biz] Recent NBTC vote causes second rift  `nan`
+- [BangkokPost_Biz] Banpu expands in US and Australia with acquisitions  `nan`
+- [BangkokPost_Biz] TAT sees no impact from temporary halt of SpiceJet  `nan`
+- [BangkokPost_Biz] Study calls for revision  of the inflation basket  `RATES|BANK`
+- [BangkokPost_Biz] ThaiBev to invest B7.5bn next year  `nan`
 
 ## Flags
 
@@ -111,9 +111,9 @@
 
 ## Data age (days)
 
-- vix: 1.33
-- dix_gex: 1.33
-- vol_term_structure: 1.33
-- ofr_fsi: 5.33
-- cot: 25.33
-- news: 0.33
+- vix: 1.29
+- dix_gex: 1.29
+- vol_term_structure: 1.29
+- ofr_fsi: 5.29
+- cot: 26.29
+- news: 0.29
