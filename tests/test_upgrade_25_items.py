@@ -308,3 +308,63 @@ def test_dashboard_and_index_html_have_inline_svg_and_offline_invariants() -> No
         assert "Forward Self-Audit" in txt
         assert "Historical 20-Indicator Leaderboard" in txt
         assert "Pipeline Health" in txt
+
+
+def test_gemini_native_endpoint_header_and_fallback(monkeypatch, tmp_path: Path) -> None:
+    import io
+    import urllib.request
+
+    ask = _load_script("ask")
+    bot = _load_script("telegram_bot")
+
+    for rel in ("briefs", "data/indicator_alerts"):
+        (tmp_path / rel).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "briefs" / "latest.json").write_text(json.dumps({"as_of": "2026-12-09", "state": {"vix": 18.0}}))
+
+    class _FakeResp:
+        def __init__(self, data: dict) -> None:
+            self._raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    def _mock_urlopen_fallback(req, timeout=60):
+        headers_low = {k.lower(): v for k, v in req.header_items()}
+        seen.append((req.full_url, headers_low))
+        if len(seen) == 1:
+            raise urllib.error.HTTPError(req.full_url, 503, "Service Unavailable", {}, io.BytesIO(b'{"error":{"code":503}}'))
+        return _FakeResp({"candidates": [{"content": {"parts": [{"text": "ตลาด BTC แนวโน้มดีครับ"}]}}]})
+
+    monkeypatch.setattr(urllib.request, "urlopen", _mock_urlopen_fallback)
+    reply = ask.call_gemini_native("fake-gemini-key", user_msg="สรุปวันนี้ให้หน่อย")
+    assert reply == "ตลาด BTC แนวโน้มดีครับ"
+    assert len(seen) == 2
+    assert seen[0][0] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
+    assert seen[1][0] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    assert seen[0][1].get("x-goog-api-key") == "fake-gemini-key"
+    assert seen[1][1].get("x-goog-api-key") == "fake-gemini-key"
+
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-key")
+
+    def _mock_urlopen_ok(req, timeout=60):
+        return _FakeResp({"candidates": [{"content": {"parts": [{"text": "สรุปตลาดวันนี้ปกติดีครับ"}]}}]})
+
+    monkeypatch.setattr(urllib.request, "urlopen", _mock_urlopen_ok)
+    tg_ok = bot.handle_text("สรุปวันนี้ให้หน่อย", provider="gemini", root=tmp_path)
+    assert "สรุปตลาดวันนี้" in tg_ok
+
+    def _mock_urlopen_429(req, timeout=60):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b'{"error":{"code":429}}'))
+
+    monkeypatch.setattr(urllib.request, "urlopen", _mock_urlopen_429)
+    tg_429 = bot.handle_text("สรุปวันนี้ให้หน่อย", provider="gemini", root=tmp_path)
+    assert isinstance(tg_429, str) and len(tg_429) > 0
+

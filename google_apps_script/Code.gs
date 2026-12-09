@@ -12,6 +12,7 @@
 const BOT_TOKEN = "PASTE_BOT_TOKEN_HERE";
 const ALLOWED_CHAT_ID = "PASTE_CHAT_ID_OR_LEAVE_BLANK";
 const WEBAPP_URL = "PASTE_WEBAPP_URL_HERE";
+const GEMINI_API_KEY = "PASTE_GEMINI_KEY_OR_LEAVE_BLANK";
 
 const REPO_RAW = "https://raw.githubusercontent.com/peacezila0700-lab/alina-market-lab/main";
 const WEB_DASHBOARD_URL = "https://peacezila0700-lab.github.io/alina-market-lab/";
@@ -887,16 +888,103 @@ function handleTextCommand(rawText) {
     const ch = buildChartPayload(norm);
     return { text: ch.caption, photoUrl: ch.url };
   }
+  const hasGemini = Boolean(getGeminiKey_());
   if (low === "/start" || low === "/help" || low === "help") {
     return {
       text:
         "⚡ ALINA Bot โหมด 24 ชม. (ตอบทันที 0 บาท)\n" +
-        "• แตะปุ่มด้านล่าง หรือพิมพ์: /simple /chart BTC /gauge /equity /hourly /size BTC 10000 1 /stress /alert BTC 100000 /note ข้อความ /menu /web",
+        "• แตะปุ่มด้านล่าง หรือพิมพ์: /simple /chart BTC /gauge /equity /hourly /size BTC 10000 1 /stress /alert BTC 100000 /note ข้อความ /menu /web" +
+        (hasGemini ? "\n• หรือพิมพ์ถามภาษาไทยตรงๆ เพื่อให้ Gemini AI ตอบได้เลยครับ" : ""),
     };
+  }
+  if (hasGemini && !low.startsWith("/")) {
+    return { text: callGeminiAppsScript(norm) };
   }
   return {
     text: "🤖 โหมดตอบทันที 0 บาท — แตะปุ่มด้านล่างจอ หรือพิมพ์ /menu /simple /chart BTC /gauge /hourly /size /alert /note ได้เลยครับ",
   };
+}
+
+function getGeminiKey_() {
+  if (typeof GEMINI_API_KEY === "string" && GEMINI_API_KEY && GEMINI_API_KEY !== "PASTE_GEMINI_KEY_OR_LEAVE_BLANK") {
+    return GEMINI_API_KEY.trim();
+  }
+  if (typeof PropertiesService !== "undefined") {
+    try {
+      const pKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+      if (pKey) return pKey.trim();
+    } catch (e) {}
+  }
+  return "";
+}
+
+function callGeminiAppsScript(question) {
+  const apiKey = getGeminiKey_();
+  if (!apiKey) {
+    return "🤖 ยังไม่ได้ตั้งค่า GEMINI_API_KEY — กดปุ่มด้านล่างเพื่อดูข้อมูลทันทีได้ครับ";
+  }
+  const latest = fetchRepoJson("briefs/latest.json") || {};
+  const intel = fetchRepoJson("data/indicator_alerts/intelligence_latest.json") || {};
+  const hourly = fetchRepoJson("data/indicator_alerts/hourly_snapshot.json") || {};
+  const ctxLines = [];
+  if (latest.updated_at || latest.date) {
+    ctxLines.push("Snapshot: " + (latest.updated_at || latest.date));
+  }
+  if (latest.top_picks && Array.isArray(latest.top_picks)) {
+    const topStr = latest.top_picks
+      .slice(0, 5)
+      .map((p) => (p.symbol || p.name || "") + " (" + (p.score || p.win_rate || "") + ")")
+      .join(", ");
+    if (topStr) ctxLines.push("Top Picks: " + topStr);
+  }
+  if (intel.regime || intel.summary || intel.market_mood) {
+    ctxLines.push("Quant Intel: regime=" + (intel.regime || "-") + " mood=" + (intel.market_mood || "-") + " " + (intel.summary || ""));
+  }
+  if (hourly.updated_at || hourly.btc_price || hourly.summary) {
+    ctxLines.push("Hourly: " + (hourly.updated_at || "") + " BTC=" + (hourly.btc_price || "-") + " " + (hourly.summary || ""));
+  }
+  const sysPrompt =
+    "คุณคือผู้ช่วย Quant ประจำ ALINA Market Lab ตอบสั้น กระชับ เข้าใจง่าย เป็นภาษาไทย " +
+    "อธิบายให้คนไม่เคยเล่นหุ้นเข้าใจได้ง่าย อย่าแต่งตัวเลขเกินกว่าข้อมูลที่ให้ และเตือนความเสี่ยงสั้นๆ เสมอ\n\n" +
+    (ctxLines.length ? "ข้อมูลล่าสุดของระบบ:\n" + ctxLines.join("\n") : JSON.stringify(latest).slice(0, 1500));
+
+  const models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  let lastErr = "";
+  for (let i = 0; i < models.length; i++) {
+    const mdl = models[i];
+    try {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + mdl + ":generateContent";
+      const payload = {
+        systemInstruction: { parts: [{ text: sysPrompt }] },
+        contents: [{ role: "user", parts: [{ text: question }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+      };
+      const res = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        headers: { "X-goog-api-key": apiKey },
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true,
+      });
+      const code = res.getResponseCode();
+      const bodyText = res.getContentText();
+      if (code >= 200 && code < 300) {
+        const data = JSON.parse(bodyText);
+        const cands = data.candidates || [];
+        if (cands.length > 0 && cands[0].content && cands[0].content.parts) {
+          const reply = cands[0].content.parts.map((p) => p.text || "").join("").trim();
+          if (reply) return reply;
+        }
+      }
+      lastErr = "HTTP " + code;
+      if (code !== 429 && code !== 503 && code !== 500) {
+        break;
+      }
+    } catch (err) {
+      lastErr = String(err);
+    }
+  }
+  return "⏳ ตอนนี้เซิร์ฟเวอร์ Gemini AI กำลังหนาแน่น (" + (lastErr || "unavailable") + ") ลองถามใหม่อีกครั้ง หรือกดปุ่มด้านล่างเพื่อดูข้อมูลทันทีได้ครับ";
 }
 
 function sendArchiveByKey(chatId, qKey, markup) {

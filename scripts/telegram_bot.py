@@ -1014,10 +1014,12 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
         key = _cfg("GEMINI_API_KEY", "gemini_key")
         if not key:
             return "ยังไม่ได้ตั้ง GEMINI_API_KEY (ใช้ /menu หรือปุ่มกดลัดฟรีทั้งหมดได้ทันที)"
-        return ask.call_openai_compat(
-            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            key, "gemini-2.5-flash", ask.SYSTEM_RULES, user_msg,
-        )
+        try:
+            return ask.call_gemini_native(key, "gemini-flash-latest", ask.SYSTEM_RULES, user_msg)
+        except urllib.error.HTTPError as exc:
+            return f"⚠️ Gemini AI ติดคิวหนาแน่นชั่วคราว (HTTP {exc.code}) — ลองถามใหม่อีกครั้ง หรือกดปุ่มลัดด้านล่างใช้งานฟรี 0 บาทได้ทันที"
+        except Exception as exc:                                    # noqa: BLE001
+            return f"⚠️ Gemini AI ไม่ตอบสนองชั่วคราว ({type(exc).__name__}) — กดปุ่มลัดด้านล่างใช้งานได้ทันที"
     if provider == "groq":
         key = _cfg("GROQ_API_KEY", "groq_key")
         if not key:

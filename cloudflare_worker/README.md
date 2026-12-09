@@ -13,3 +13,6 @@
    `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<your-worker>.workers.dev`
 
 *(หมายเหตุ: เมื่อตั้ง Webhook แล้วให้ใช้ทางใดทางหนึ่งระหว่าง Webhook กับ GitHub Actions Poll — หากมี 409 conflict สคริปต์ GitHub Actions จะข้ามอย่างปลอดภัยอัตโนมัติ)*
+
+
+- **(ไม่บังคับ) เปิดโหมดคุย AI ภาษาไทยด้วย Gemini:** ในหน้า Cloudflare Worker ให้ไปที่ **Settings → Variables and Secrets → Add** ชื่อ `GEMINI_API_KEY` (เลือก Type: Secret) แล้ววาง Gemini API Key ระบบจะเปิดโหมดตอบคำถามภาษาไทยอัตโนมัติ ขณะที่ปุ่มลัดและคำสั่ง `/` ยังทำงานทันที 0 token เหมือนเดิม

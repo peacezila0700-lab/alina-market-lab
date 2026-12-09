@@ -24,6 +24,8 @@ import csv
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -79,6 +81,53 @@ def _experiment_tally() -> str:
     return "\n".join(lines)
 
 
+def _compact_quant_and_hourly_summary() -> str:
+    chunks: list[str] = []
+    intel_p = ROOT / "data" / "indicator_alerts" / "intelligence_latest.json"
+    if intel_p.exists():
+        try:
+            intel = json.loads(intel_p.read_text(encoding="utf-8"))
+            blk = intel.get("blackout") or {}
+            grades = intel.get("confidence_grades") or {}
+            crowd = (intel.get("cross_asset_correlation") or {}).get("crowded_pairs") or []
+            stops = (intel.get("stop_comparison") or {}).get("assets") or []
+            lines = [f"Event Blackout: {blk.get('status')} — {blk.get('headline_event', 'None')}"]
+            for s, g in grades.items():
+                lines.append(f"  * {s}: dir={g.get('direction')} grade={g.get('grade')}({g.get('score')}) regime={g.get('regime')}")
+            if crowd:
+                lines.append("  * Crowded Pairs: " + ", ".join(f"{c['a']}x{c['b']}({c['corr']})" for c in crowd[:4]))
+            if stops:
+                lines.append("  * 2xATR Stop DD Saved: " + ", ".join(f"{r['symbol']}({r['dd_saved_pct']:+.1f}%)" for r in stops))
+            chunks.append("=== QUANT INTELLIGENCE ===\n" + "\n".join(lines))
+        except Exception:                                        # noqa: BLE001
+            pass
+
+    hr_p = ROOT / "data" / "indicator_alerts" / "hourly_snapshot.json"
+    if hr_p.exists():
+        try:
+            hr = json.loads(hr_p.read_text(encoding="utf-8"))
+            hlines = [f"Generated: {hr.get('generated_th', '?')}"]
+            for s, r in (hr.get("symbols") or {}).items():
+                hlines.append(f"  * {s}: close={r.get('close')} 1h={r.get('ret_1h_pct')}% bias={r.get('bias')}({r.get('net_vote_pct')}%)")
+            chunks.append("=== HOURLY H1 SNAPSHOT ===\n" + "\n".join(hlines))
+        except Exception:                                        # noqa: BLE001
+            pass
+
+    dl_p = ROOT / "data" / "indicator_alerts" / "latest_snapshot.json"
+    if dl_p.exists():
+        try:
+            dl = json.loads(dl_p.read_text(encoding="utf-8"))
+            dlines = [f"As of: {str(dl.get('as_of_utc', ''))[:10]}"]
+            for s, r in (dl.get("scan_by_symbol") or {}).items():
+                dlines.append(
+                    f"  * {s} ({r.get('bar_date')} close={r.get('close')}): {r.get('consensus_label')} ({r.get('net_vote_pct')}%) L{r.get('long_count')}/S{r.get('short_count')}/F{r.get('flat_count')}"
+                )
+            chunks.append("=== DAILY 20-INDICATOR SNAPSHOT ===\n" + "\n".join(dlines))
+        except Exception:                                        # noqa: BLE001
+            pass
+    return "\n\n".join(chunks)
+
+
 def build_context(with_catalog: bool = False, max_pack_chars: int = 24000) -> str:
     parts = []
     brief_md = ROOT / "briefs" / "latest.md"
@@ -91,6 +140,10 @@ def build_context(with_catalog: bool = False, max_pack_chars: int = 24000) -> st
         if len(ptxt) > max_pack_chars:
             ptxt = ptxt[:max_pack_chars] + "\n... (truncated for prompt budget)"
         parts.append(f"=== {packs[-1].name} ===\n" + ptxt)
+
+    qh = _compact_quant_and_hourly_summary()
+    if qh:
+        parts.append(qh)
 
     parts.append("=== EXPERIMENT TALLY ===\n" + _experiment_tally())
     if with_catalog:
@@ -116,6 +169,51 @@ def call_openai_compat(url: str, key: str, model: str, system: str, user_msg: st
     with urllib.request.urlopen(req, timeout=90) as r:
         res = json.loads(r.read().decode())
     return res["choices"][0]["message"]["content"]
+
+
+def call_gemini_native(
+    key: str,
+    model: str = "gemini-flash-latest",
+    system: str = SYSTEM_RULES,
+    user_msg: str = "",
+    timeout: int = 60,
+    fallback_models: tuple[str, ...] = ("gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
+) -> str:
+    """Call Google Gemini native `generateContent` REST endpoint using `X-goog-api-key`."""
+    candidates = [model] + [m for m in fallback_models if m != model]
+    payload = json.dumps({
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": user_msg}]}],
+        "generationConfig": {"temperature": 0.2},
+    }).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "X-goog-api-key": key,
+    }
+    last_exc: Exception | None = None
+    for idx, mdl in enumerate(candidates):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent"
+        req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                res = json.loads(r.read().decode("utf-8"))
+            cands = res.get("candidates") or []
+            if not cands:
+                raise RuntimeError(f"Gemini returned empty candidates for {mdl}")
+            parts = ((cands[0].get("content") or {}).get("parts")) or []
+            texts = [str(p.get("text")) for p in parts if p.get("text")]
+            if texts:
+                return "\n".join(texts)
+            raise RuntimeError(f"Gemini returned empty text parts for {mdl}")
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if getattr(exc, "code", None) in (429, 503) and idx + 1 < len(candidates):
+                time.sleep(0.5)
+                continue
+            raise
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("Gemini request failed with no candidates")
 
 
 def main() -> None:
@@ -145,9 +243,8 @@ def main() -> None:
         key = args.key or _load_key("GEMINI_API_KEY", "gemini_key")
         if not key:
             raise SystemExit("Missing Gemini key: set GEMINI_API_KEY or save to ~/.alina/gemini_key")
-        model = args.model or "gemini-2.5-flash"
-        url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-        print(call_openai_compat(url, key, model, SYSTEM_RULES, user_msg))
+        model = args.model or "gemini-flash-latest"
+        print(call_gemini_native(key, model, SYSTEM_RULES, user_msg))
 
     elif args.provider == "groq":
         key = args.key or _load_key("GROQ_API_KEY", "groq_key")

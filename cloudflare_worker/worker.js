@@ -149,7 +149,7 @@ function quickChartUrl(cfg, w = 900, h = 500) {
   return `https://quickchart.io/chart?width=${w}&height=${h}&backgroundColor=%230b0f14&c=${encodeURIComponent(JSON.stringify(cfg))}`;
 }
 
-async function handleCommand(rawCmd) {
+async function handleCommand(rawCmd, env = {}) {
   const mapped = (BUTTON_MAP[String(rawCmd || "").trim()] || String(rawCmd || "").trim()).replace(/^cmd:/, "").trim();
   const low = mapped.toLowerCase();
   const sp = mapped.indexOf(" ");
@@ -461,7 +461,50 @@ async function handleCommand(rawCmd) {
     return { text: "📦 กำลังส่งไฟล์ .zip จาก Telegram Cloud Vault...", sendArchiveKey: arg || "latest" };
   }
 
+  if (env?.GEMINI_API_KEY && !low.startsWith("/")) {
+    const aiText = await callGeminiWorker(mapped, env.GEMINI_API_KEY);
+    if (aiText) return { text: aiText };
+  }
+
   return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /simple /chart BTC /gauge /equity /hourly /menu /web หรือเปิด ${WEB_URL}` };
+}
+
+async function callGeminiWorker(question, apiKey) {
+  const [brief, intel, hr] = await Promise.all([
+    fetchJson("briefs/latest.json"),
+    fetchJson("data/indicator_alerts/intelligence_latest.json"),
+    fetchJson("data/indicator_alerts/hourly_snapshot.json"),
+  ]);
+  const st = brief?.state || {};
+  const grades = intel?.confidence_grades || {};
+  const ctx = [
+    `Date: ${brief?.as_of || "?"} | VIX=${st.vix} DIX=${st.dix} GEX=${st.gex_usd_bn}bn`,
+    `Blackout: ${intel?.blackout?.status || "CLEAR"} (${intel?.blackout?.headline_event || "None"})`,
+    "Grades: " + Object.entries(grades).slice(0, 8).map(([s, g]) => `${s}:${g.direction}(${g.grade}/${g.score})`).join(", "),
+    "H1: " + Object.entries(hr?.symbols || {}).map(([s, r]) => `${s}@${r.close}(${r.bias})`).join(", "),
+  ].join("\n");
+  const sysPrompt = "You are ALINA Market Lab analyst. Reply concisely in Thai. Quote ONLY provided numbers. Never fabricate prices or give buy/sell financial advice.";
+  const body = JSON.stringify({
+    system_instruction: { parts: [{ text: sysPrompt }] },
+    contents: [{ role: "user", parts: [{ text: `${ctx}\n\nQuestion: ${question}` }] }],
+    generationConfig: { temperature: 0.2 },
+  });
+  for (const mdl of ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": apiKey },
+        body,
+      });
+      if (r.status === 429 || r.status === 503) continue;
+      if (!r.ok) return `⚠️ Gemini AI ชั่วคราว (HTTP ${r.status}) — กดปุ่มด้านล่างใช้งานฟรีได้ทันที`;
+      const data = await r.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const txt = parts.map((p) => p.text || "").filter(Boolean).join("\n");
+      if (txt) return txt;
+    } catch {}
+  }
+  return "⚠️ Gemini AI กำลังมีผู้ใช้งานหนาแน่นชั่วคราว — ลองใหม่อีกครั้ง หรือกดปุ่มด้านล่างใช้งานได้ทันที";
 }
 
 export default {
@@ -477,7 +520,7 @@ export default {
     if (env.TELEGRAM_CHAT_ID && chatId !== String(env.TELEGRAM_CHAT_ID)) return new Response("unauthorized chat", { status: 200 });
 
     if (cb?.id) await tgPost(env.TELEGRAM_BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cb.id });
-    const out = await handleCommand(raw);
+    const out = await handleCommand(raw, env);
     const markup = out.markup || (fromCb ? QUICK_FOLLOWUP_INLINE : MAIN_REPLY_KEYBOARD);
 
     if (out.photoUrl) {
