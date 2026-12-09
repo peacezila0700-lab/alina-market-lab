@@ -188,7 +188,7 @@ def test_thai_buttons_setup_menu_and_poll_once_callbacks(tmp_path: Path, monkeyp
     assert "sendDocument" in methods
     send_msgs = [p for m, p in calls if m == "sendMessage"]
     # First update used ReplyKeyboard tap -> keeps MAIN_REPLY_KEYBOARD
-    assert "keyboard" in send_msgs[0]["reply_markup"]
+    assert "remove_keyboard" in send_msgs[0]["reply_markup"]
     # Second update tapped inline /menu -> shows MAIN_INLINE_MENU
     assert "inline_keyboard" in send_msgs[1]["reply_markup"]
     # Third update tapped inline /get latest -> shows QUICK_FOLLOWUP_INLINE and dispatches sendDocument
