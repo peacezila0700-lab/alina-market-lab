@@ -29,9 +29,17 @@ def test_python_syntax_all_fixed_and_harness_files() -> None:
         ROOT / "scripts" / "build_event_db.py",
         ROOT / "scripts" / "risk_radar.py",
         ROOT / "scripts" / "verify_indicator.py",
+        ROOT / "scripts" / "indicator_alerts.py",
+        ROOT / "scripts" / "benchmark_indicators.py",
+        ROOT / "scripts" / "backup_gdrive.py",
     ] + sorted((ROOT / "alina_indicator_harness").glob("*.py"))
     for p in targets:
         compile(p.read_text(encoding="utf-8"), str(p), "exec")
+
+
+def test_backup_gdrive_dry_run_exits_cleanly() -> None:
+    bg = _load_script("backup_gdrive")
+    assert bg.main(["--dry-run"]) == 0
 
 
 def test_collect_daily_stable_merge_is_idempotent_and_preserves_order() -> None:

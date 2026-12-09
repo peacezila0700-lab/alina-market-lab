@@ -411,6 +411,15 @@ def _sig_word(sig: int) -> str:
     return "FLAT(0)"
 
 
+def _fmt_px(val: float) -> str:
+    av = abs(float(val))
+    if av >= 100.0:
+        return f"{val:,.2f}"
+    if av >= 1.0:
+        return f"{val:.4f}"
+    return f"{val:.5f}"
+
+
 def format_telegram_indicator_summary(
     snapshot: dict[str, Any],
     symbol_filter: str | None = None,
@@ -426,8 +435,9 @@ def format_telegram_indicator_summary(
     else:
         target_syms = list(scan.keys())
 
+    n_ind = len(snapshot.get("approved_indicators") or [])
     lines: list[str] = [
-        f"📡 ALINA Indicator Watcher ({snapshot.get('as_of_utc', '?')[:10]})",
+        f"📡 ALINA Indicator Watcher ({snapshot.get('as_of_utc', '?')[:10]} | {n_ind} ตัว)",
         "⚠️ PAPER / OBSERVATION ONLY — ไม่ใช่คำแนะนำซื้อขาย (Phase C Kill Point)",
     ]
 
@@ -438,11 +448,13 @@ def format_telegram_indicator_summary(
     if triggers:
         lines.append("")
         lines.append(f"🔔 สัญญาณเปลี่ยนฝั่งวันนี้ ({len(triggers)} รายการ):")
-        for t in triggers[:8]:
+        for t in triggers[:10]:
             lines.append(
                 f"• {t['symbol']} | {t['indicator']}: {_sig_word(t['prev_signal'])} → {_sig_word(t['signal'])} "
-                f"@ {t['close']:.4g}"
+                f"@ {_fmt_px(t['close'])}"
             )
+        if len(triggers) > 10:
+            lines.append(f"  ...และอีก {len(triggers) - 10} รายการ (ดูทั้งหมดใน GitHub reports)")
     else:
         lines.append("")
         lines.append("🔔 สัญญาณเปลี่ยนฝั่งวันนี้: ไม่มี (คงสถานะเดิม)")
@@ -451,14 +463,17 @@ def format_telegram_indicator_summary(
     lines.append("📊 สถานะล่าสุดรายสินทรัพย์:")
     for sym in target_syms:
         s = scan[sym]
-        tag_str = ", ".join(
-            f"{r['indicator']}:{'L' if r['signal'] > 0 else ('S' if r['signal'] < 0 else 'F')}"
-            for r in s["indicators"]
-        )
         lines.append(
-            f"• {sym} ({s['bar_date']} | {s['close']:.4g}) [{s['bias']}] "
-            f"L{s['long_count']}/S{s['short_count']}/F{s['flat_count']} → {tag_str}"
+            f"• {sym} ({s['bar_date']} | {_fmt_px(s['close'])}) [{s['bias']}] "
+            f"L{s['long_count']}/S{s['short_count']}/F{s['flat_count']}"
         )
+        if symbol_filter:
+            longs = [r["indicator"] for r in s["indicators"] if r["signal"] > 0]
+            shorts = [r["indicator"] for r in s["indicators"] if r["signal"] < 0]
+            flats = [r["indicator"] for r in s["indicators"] if r["signal"] == 0]
+            lines.append("  LONG: " + (", ".join(longs) if longs else "—"))
+            lines.append("  SHORT: " + (", ".join(shorts) if shorts else "—"))
+            lines.append("  FLAT: " + (", ".join(flats) if flats else "—"))
 
     newly_graded = [
         g for g in (snapshot.get("newly_graded") or [])
@@ -502,9 +517,10 @@ def format_telegram_scorecard(snapshot: dict[str, Any]) -> str:
     """Format a dedicated Thai /scorecard summary of forward self-evaluation results."""
     sc = snapshot.get("scorecard") or {}
     total = sc.get("total_journal_entries", 0)
+    by_ind = sc.get("by_indicator") or {}
     lines = [
         f"🧾 ALINA Indicator Self-Audit Scorecard ({snapshot.get('as_of_utc', '?')[:10]})",
-        f"• บันทึกสัญญาณสะสมทั้งหมด: {total} รายการ (หักต้นทุนจริงเมื่อครบกำหนดเท่านั้น)",
+        f"• ติดตาม {len(by_ind)} indicators | บันทึกสะสมทั้งหมด: {total} รายการ (หักต้นทุนจริงเมื่อครบกำหนดเท่านั้น)",
         "",
         "สรุปแยกตาม Horizon:",
     ]
@@ -518,20 +534,38 @@ def format_telegram_scorecard(snapshot: dict[str, Any]) -> str:
         else:
             lines.append(f"• {hk}: ตรวจแล้ว 0 (กำลังรอครบกำหนด {st['n_pending']} รายการ)")
 
-    by_ind = sc.get("by_indicator") or {}
     if by_ind:
-        lines.append("")
-        lines.append("สรุปแยกตาม Indicator:")
         p_hk = sc.get("primary_horizon", "1d")
+        graded_rows: list[tuple[float, str, dict[str, Any], int]] = []
+        pending_cnt = 0
         for tag, info in by_ind.items():
             st = (info.get("by_horizon") or {}).get(p_hk) or {}
             if st.get("n_graded", 0) > 0:
-                lines.append(
-                    f"• {tag} ({p_hk}): n={st['n_graded']}/{info['n_entries']} | "
-                    f"Hit {st['hit_rate_pct']:.0f}% | Avg {st['avg_net_ret_pct']:+.2f}%"
-                )
+                graded_rows.append((float(st["avg_net_ret_pct"]), tag, st, int(info["n_entries"])))
             else:
-                lines.append(f"• {tag}: บันทึกแล้ว {info['n_entries']} (รอผล {p_hk})")
+                pending_cnt += 1
+
+        lines.append("")
+        if graded_rows:
+            graded_rows.sort(key=lambda x: x[0], reverse=True)
+            lines.append(f"อันดับผลตอบแทนสุทธิ ({p_hk}) — Top 5:")
+            for _, tag, st, n_ent in graded_rows[:5]:
+                lines.append(
+                    f"• {tag}: n={st['n_graded']}/{n_ent} | Hit {st['hit_rate_pct']:.0f}% | "
+                    f"Avg {st['avg_net_ret_pct']:+.2f}%"
+                )
+            if len(graded_rows) > 5:
+                lines.append("")
+                lines.append(f"Bottom 5 ({p_hk}):")
+                for _, tag, st, n_ent in graded_rows[-5:]:
+                    lines.append(
+                        f"• {tag}: n={st['n_graded']}/{n_ent} | Hit {st['hit_rate_pct']:.0f}% | "
+                        f"Avg {st['avg_net_ret_pct']:+.2f}%"
+                    )
+            if pending_cnt > 0:
+                lines.append(f"• อีก {pending_cnt} ตัวกำลังรอผล {p_hk}")
+        else:
+            lines.append(f"• ทั้ง {len(by_ind)} indicators กำลังรอแท่งอนาคตปิดเพื่อประเมินรอบแรก ({p_hk})")
     return "\n".join(lines)
 
 

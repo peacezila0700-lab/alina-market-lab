@@ -72,9 +72,14 @@ def test_g1_contract_pass_and_rejects() -> None:
 
 # --------------------------------------------------------------------------- Gate 2: Causality / Repaint
 def test_g2_all_builtin_real_indicators_are_causal() -> None:
-    df = _make_ohlc(320)
+    assert len(BUILTIN_REAL) == 20
+    df = _make_ohlc(350)
     for name in BUILTIN_REAL:
-        res = audit_causality(REGISTRY[name](), df, n_probes=15)
+        ind = REGISTRY[name]()
+        g1 = audit_contract(ind, df)
+        assert g1["passed"] is True, f"{name} failed contract: {g1}"
+        assert g1["exposure_pct"] > 0.0, f"{name} emitted all-zero signals"
+        res = audit_causality(ind, df, n_probes=15)
         assert res["passed"] is True, f"{name} failed causality: {res}"
         assert res["truncation_mismatches"] == 0
         assert res["future_scramble_mismatches"] == 0
