@@ -6,8 +6,13 @@ on:
     branches: [main]
     paths:
       - "alina_indicator_harness/**"
+      - "configs/indicator_watch.json"
       - "scripts/verify_indicator.py"
+      - "scripts/indicator_alerts.py"
+      - "scripts/notify_telegram.py"
+      - "scripts/telegram_bot.py"
       - "tests/test_indicator_harness.py"
+      - "tests/test_indicator_alerts.py"
       - "tests/test_pipeline_fixes.py"
 
 permissions:
@@ -25,4 +30,4 @@ jobs:
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pytest
       - name: Run indicator harness & pipeline fix tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_pipeline_fixes.py
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py
