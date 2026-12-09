@@ -1,0 +1,52 @@
+{
+  "generated_utc": "2026-12-09T09:51:29+00:00",
+  "status": "HEALTHY",
+  "issues": [],
+  "warnings": [],
+  "checks": {
+    "risk_radar": {
+      "fresh_panels": 9,
+      "total_panels": 9,
+      "overall_risk": "ELEVATED",
+      "run_date": "2026-12-09",
+      "age_days": 0
+    },
+    "news_feeds": {
+      "ok": 16,
+      "total": 16,
+      "stamp": "2026-12-09T08:57:19Z"
+    },
+    "cftc_cot": {
+      "latest_available_from": "2026-12-04",
+      "latest_report_date": "2026-12-01",
+      "age_days": 5,
+      "duplicates": 0,
+      "rows": 35887
+    },
+    "eurgbp_h1": {
+      "latest_ts_utc": "2026-12-09 08:00:00",
+      "age_days": 0,
+      "crossed_spreads": 0,
+      "rows": 147599
+    },
+    "indicator_watcher": {
+      "approved_indicators": 20,
+      "blocked_indicators": 0,
+      "journal_entries": 90,
+      "journal_duplicate_ids": 0,
+      "graded_1d": 0,
+      "as_of_utc": "2026-12-09T09:50:31+00:00",
+      "age_days": 0
+    },
+    "historical_leaderboard": {
+      "generated_utc": "2026-12-09T09:51:13+00:00",
+      "assets": 5,
+      "indicators": 20,
+      "n_eff": 3.69
+    },
+    "collector_last_batch": {
+      "ok": 27,
+      "total": 27
+    }
+  }
+}

@@ -19,6 +19,7 @@ import json
 import os
 import time
 import urllib.request
+import warnings
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -219,9 +220,11 @@ def c_eia() -> None:
             rec(name, -1)
             continue
         try:
-            xl = pd.ExcelFile(io.BytesIO(raw), engine="xlrd")
-            sheet = [s for s in xl.sheet_names if "Data" in s][0]
-            df = pd.read_excel(xl, sheet_name=sheet, header=2)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                xl = pd.ExcelFile(io.BytesIO(raw), engine="xlrd")
+                sheet = [s for s in xl.sheet_names if "Data" in s][0]
+                df = pd.read_excel(xl, sheet_name=sheet, header=2)
             df.columns = ["date", "value"] + list(df.columns[2:])
             df["date"] = pd.to_datetime(df["date"], errors="coerce")
             df["value"] = pd.to_numeric(df["value"], errors="coerce")
@@ -235,16 +238,20 @@ def c_epu_gpr() -> None:
     raw = get("https://www.policyuncertainty.com/media/US_Historical_EPU_data.xlsx")
     if raw:
         try:
-            xl = pd.ExcelFile(io.BytesIO(raw))
-            sheet = "US Historical EPU Data" if "US Historical EPU Data" in xl.sheet_names else xl.sheet_names[0]
-            df = pd.read_excel(xl, sheet_name=sheet)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                xl = pd.ExcelFile(io.BytesIO(raw), engine="openpyxl")
+                sheet = "US Historical EPU Data" if "US Historical EPU Data" in xl.sheet_names else xl.sheet_names[0]
+                df = pd.read_excel(xl, sheet_name=sheet)
             rec("epu_us_monthly", upsert("epu_us_monthly", df.iloc[:, :4], ["Year", "Month"], mode="replace"))
         except Exception as e:                                    # noqa: BLE001
             print(f"    epu: {e}")
     raw = get("https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls")
     if raw:
         try:
-            df = pd.read_excel(io.BytesIO(raw))
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                df = pd.read_excel(io.BytesIO(raw), engine="xlrd")
             df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
             rec("gpr_monthly", upsert("gpr_monthly", df, ["month"], mode="replace"))
         except Exception as e:                                    # noqa: BLE001

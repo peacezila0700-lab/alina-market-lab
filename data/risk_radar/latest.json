@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-09T08:59:04+00:00",
+  "generated_utc": "2026-12-09T09:50:21+00:00",
   "run_date": "2026-12-09",
   "disclaimer": "RISK MONITORING TOOL ONLY \u2014 Not a buy/sell signal generator or proof of trading edge. Phase C Kill Point remains active (0 validated directional edges across 54 experiments).",
   "overall_risk_classification": "ELEVATED",
@@ -191,8 +191,8 @@
         "abs_funding_apr_elev": 25.0
       },
       "metrics": {
-        "deribit_btc_24h_apr_pct": -0.77,
-        "deribit_btc_index": 48229.43,
+        "deribit_btc_24h_apr_pct": -0.74,
+        "deribit_btc_index": 48505.3,
         "okx_btc_24h_apr_pct": 0.23
       },
       "missing_data_warning": null
@@ -246,22 +246,22 @@
   },
   "fx_execution_guard": {
     "pair": "EURGBP_H1_Dukascopy",
-    "last_bar_utc": "2026-11-20T18:00:00+00:00",
-    "latest_hour_utc": 18,
-    "latest_spread_pips": 0.8,
-    "spread_z72": -0.16,
+    "last_bar_utc": "2026-12-09T08:00:00+00:00",
+    "latest_hour_utc": 8,
+    "latest_spread_pips": 0.5,
+    "spread_z72": -0.43,
     "rollover_hazard_window_utc": "16:00-23:00 UTC (6h horizon touches 21-22 UTC rollover)",
-    "last_bar_in_rollover_hazard": true,
+    "last_bar_in_rollover_hazard": false,
     "exp0030_gate_benchmark": "70pct VALID MetaGate cuts 6h shock 34.9% -> 16.1% & drag 2.21p -> 1.85p (net stays -2.10p < 0; Phase C locked)."
   },
   "crypto_trend_overlay": {
     "as_of_date": "2026-12-09",
-    "btc_close": 48483.14,
-    "btc_sma50": 67055.19,
+    "btc_close": 48241.29,
+    "btc_sma50": 67050.35,
     "above_sma50": false,
     "trend_ens_vote_20_40_60_90_120": 0.0,
-    "rv21_ann_pct": 88.11,
-    "vt25_scalar": 0.284,
+    "rv21_ann_pct": 87.75,
+    "vt25_scalar": 0.285,
     "suggested_btc_ens_vt25_pct": 0.0,
     "suggested_btc_sma50_vt25_pct": 0.0,
     "suggested_cash_pct": 100.0,

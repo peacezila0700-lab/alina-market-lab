@@ -86,8 +86,8 @@ def compute_calibrated_risk_meta() -> dict:
     fsi = fsi.set_index("date")[["OFR FSI", "Credit", "Funding"]].sort_index()
     fsi = fsi[~fsi.index.duplicated(keep="last")]
 
-    gpr = pd.read_csv(ROOT / "data" / "collect" / "gpr_monthly.csv")
-    gpr["date"] = pd.to_datetime(gpr["month"]) + pd.offsets.MonthEnd(1) + pd.Timedelta(days=2)
+    gpr = pd.read_csv(ROOT / "data" / "collect" / "gpr_monthly.csv")[["month", "gpr"]].copy()
+    gpr["date"] = pd.to_datetime(gpr["month"]).dt.to_period("M").dt.to_timestamp("M") + pd.Timedelta(days=2)
     gpr = gpr.dropna(subset=["date", "gpr"]).set_index("date")[["gpr"]].sort_index()
     gpr = gpr[~gpr.index.duplicated(keep="last")]
 

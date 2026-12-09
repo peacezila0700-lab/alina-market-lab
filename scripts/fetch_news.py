@@ -73,14 +73,18 @@ ENTITIES = {
 NS = {"atom": "http://www.w3.org/2005/Atom"}
 
 
-def get(url: str, timeout: int = 20) -> bytes | None:
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read()
-    except Exception as e:                                        # noqa: BLE001
-        print(f"    {url.split('/')[2]}: {e}")
-        return None
+def get(url: str, timeout: int = 20, tries: int = 2) -> bytes | None:
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:                                    # noqa: BLE001
+            if attempt == tries - 1:
+                print(f"    {url.split('/')[2]}: {e}")
+                return None
+            time.sleep(1.5 * (attempt + 1))
+    return None
 
 
 def parse_feed(raw: bytes) -> list[dict]:
@@ -130,27 +134,35 @@ def main() -> None:
     if not rows:
         print("no headlines harvested")
         return
-    df = pd.DataFrame(rows)
+    new_df = pd.DataFrame(rows).drop_duplicates(subset=["hash"], keep="first")
     path = os.path.join(OUT, "headlines.csv")
     if os.path.exists(path):
         old = pd.read_csv(path)
-        df = pd.concat([old, df], ignore_index=True)
-    df = df.drop_duplicates(subset=["hash"], keep="first").sort_values("harvested_utc")
+        seen = set(old["hash"].dropna().astype(str))
+        unseen = new_df[~new_df["hash"].astype(str).isin(seen)].copy()
+        if not unseen.empty:
+            unseen = unseen.sort_values(["harvested_utc", "hash"], kind="mergesort")
+            df = pd.concat([old, unseen], ignore_index=True)
+        else:
+            df = old
+    else:
+        df = new_df.sort_values(["harvested_utc", "hash"], kind="mergesort").reset_index(drop=True)
     df.to_csv(path, index=False)
     print(f"headlines: {len(df)} total ({len(rows)} fetched, {df.hash.nunique()} unique)")
 
     # numeric pressure series per day per entity (counts, not sentiment)
-    df["day"] = pd.to_datetime(df.harvested_utc).dt.date.astype(str)
+    days = pd.to_datetime(df.harvested_utc).dt.date.astype(str)
+    ents = df.entities.fillna("")
     recs = []
     for ent in list(ENTITIES) + ["ALL"]:
         if ent == "ALL":
-            g = df.groupby("day").size()
+            g = days.value_counts()
         else:
-            g = df[df.entities.fillna("").str.contains(ent)].groupby("day").size()
+            g = days[ents.str.contains(ent)].value_counts()
         for day, n in g.items():
-            recs.append({"day": day, "entity": ent, "n_headlines": int(n)})
+            recs.append({"day": str(day), "entity": ent, "n_headlines": int(n)})
     np_path = os.path.join(OUT, "news_pressure.csv")
-    pd.DataFrame(recs).to_csv(np_path, index=False)
+    pd.DataFrame(recs).sort_values(["day", "entity"], kind="mergesort").to_csv(np_path, index=False)
     with open(os.path.join(OUT, "feed_status.json"), "w") as f:
         json.dump({"stamp": stamp, "feeds": status, "total_rows": int(len(df))}, f, indent=2)
     print("feeds:", {k: v for k, v in list(status.items())[:6]}, "…")

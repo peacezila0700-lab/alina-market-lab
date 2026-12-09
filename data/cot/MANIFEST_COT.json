@@ -1,7 +1,7 @@
 {
   "source": "https://publicreporting.cftc.gov/resource/6dca-aqww.json",
   "dataset": "Legacy Futures Only (6dca-aqww)",
-  "fetched_utc": "2026-11-20T18:48:03Z",
+  "fetched_utc": "2026-12-09T09:48:03Z",
   "lag_rule": "positions as of Tuesday; public Friday 15:30 ET -> use available_from",
   "contracts": {
     "EURO FX": {
@@ -149,7 +149,7 @@
       "last": "2026-11-10"
     }
   },
-  "total_rows": 35936,
+  "total_rows": 35887,
   "instruments": [
     "AUDUSD",
     "BTC",

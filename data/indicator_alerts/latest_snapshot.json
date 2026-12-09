@@ -1,5 +1,5 @@
 {
-  "as_of_utc": "2026-12-09T09:09:42+00:00",
+  "as_of_utc": "2026-12-09T09:50:31+00:00",
   "symbols": [
     "SPY",
     "BTC",
@@ -36,13 +36,41 @@
       "symbol": "SPY",
       "bar_date": "2026-12-08",
       "close": 724.359985,
+      "regime": {
+        "vol": "HIGH_VOL",
+        "trend": "DOWNTREND"
+      },
       "long_count": 6,
       "short_count": 10,
       "flat_count": 4,
+      "net_vote_pct": -20.0,
+      "consensus_label": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 3,
+          "short": 8,
+          "flat": 0,
+          "total": 11
+        },
+        "momentum": {
+          "long": 1,
+          "short": 2,
+          "flat": 1,
+          "total": 4
+        },
+        "mean_reversion": {
+          "long": 2,
+          "short": 0,
+          "flat": 3,
+          "total": 5
+        }
+      },
+      "divergence_note": null,
       "bias": "BEARISH",
       "indicators": [
         {
           "indicator": "sma_cross",
+          "family": "trend",
           "tag": "sma_cross(fast=20,slow=100)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -58,6 +86,7 @@
         },
         {
           "indicator": "ema_ribbon",
+          "family": "trend",
           "tag": "ema_ribbon(fast=8,mid=21,slow=55)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -74,6 +103,7 @@
         },
         {
           "indicator": "hma_slope",
+          "family": "trend",
           "tag": "hma_slope(n=21)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -88,6 +118,7 @@
         },
         {
           "indicator": "supertrend",
+          "family": "trend",
           "tag": "supertrend(mult=3.0,n=10)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -102,6 +133,7 @@
         },
         {
           "indicator": "ichimoku",
+          "family": "trend",
           "tag": "ichimoku(kijun=26,senkou_b=52,tenkan=9)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -118,6 +150,7 @@
         },
         {
           "indicator": "psar",
+          "family": "trend",
           "tag": "psar(af_max=0.2,af_step=0.02)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -132,6 +165,7 @@
         },
         {
           "indicator": "adx_di",
+          "family": "trend",
           "tag": "adx_di(adx_min=20.0,n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -148,6 +182,7 @@
         },
         {
           "indicator": "chandelier",
+          "family": "trend",
           "tag": "chandelier(mult=3.0,n=22)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -163,6 +198,7 @@
         },
         {
           "indicator": "donchian",
+          "family": "trend",
           "tag": "donchian(exit_n=20,n=55)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -178,6 +214,7 @@
         },
         {
           "indicator": "macd",
+          "family": "momentum",
           "tag": "macd(fast=12,sig=9,slow=26)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -193,6 +230,7 @@
         },
         {
           "indicator": "rsi50",
+          "family": "momentum",
           "tag": "rsi50(n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -207,6 +245,7 @@
         },
         {
           "indicator": "rsi_revert",
+          "family": "mean_reversion",
           "tag": "rsi_revert(exit_mid=50.0,high_th=70.0,low_th=30.0,n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -221,6 +260,7 @@
         },
         {
           "indicator": "cci_zero",
+          "family": "momentum",
           "tag": "cci_zero(n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -236,6 +276,7 @@
         },
         {
           "indicator": "bb_revert",
+          "family": "mean_reversion",
           "tag": "bb_revert(k=2.0,n=20)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -252,6 +293,7 @@
         },
         {
           "indicator": "stoch_cross",
+          "family": "mean_reversion",
           "tag": "stoch_cross(d=3,k=14,overbought=80.0,oversold=20.0)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -267,6 +309,7 @@
         },
         {
           "indicator": "williams_r",
+          "family": "mean_reversion",
           "tag": "williams_r(high_th=-20.0,low_th=-80.0,n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -281,6 +324,7 @@
         },
         {
           "indicator": "ttm_squeeze",
+          "family": "momentum",
           "tag": "ttm_squeeze(bb_mult=2.0,kc_mult=1.5,n=20)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -296,6 +340,7 @@
         },
         {
           "indicator": "heikin_ashi",
+          "family": "trend",
           "tag": "heikin_ashi(confirm=2)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -311,6 +356,7 @@
         },
         {
           "indicator": "causal_rsi_div",
+          "family": "mean_reversion",
           "tag": "causal_rsi_div(hold_bars=10,pivot_lr=3,rsi_n=14)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -326,6 +372,7 @@
         },
         {
           "indicator": "causal_swing_bos",
+          "family": "trend",
           "tag": "causal_swing_bos(pivot_lr=5)",
           "symbol": "SPY",
           "bar_date": "2026-12-08",
@@ -345,13 +392,41 @@
       "symbol": "BTC",
       "bar_date": "2026-12-09",
       "close": 48241.289062,
+      "regime": {
+        "vol": "HIGH_VOL",
+        "trend": "DOWNTREND"
+      },
       "long_count": 5,
       "short_count": 14,
       "flat_count": 1,
+      "net_vote_pct": -45.0,
+      "consensus_label": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 1,
+          "short": 10,
+          "flat": 0,
+          "total": 11
+        },
+        "momentum": {
+          "long": 0,
+          "short": 4,
+          "flat": 0,
+          "total": 4
+        },
+        "mean_reversion": {
+          "long": 4,
+          "short": 0,
+          "flat": 1,
+          "total": 5
+        }
+      },
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)",
       "bias": "BEARISH",
       "indicators": [
         {
           "indicator": "sma_cross",
+          "family": "trend",
           "tag": "sma_cross(fast=20,slow=100)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -367,6 +442,7 @@
         },
         {
           "indicator": "ema_ribbon",
+          "family": "trend",
           "tag": "ema_ribbon(fast=8,mid=21,slow=55)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -383,6 +459,7 @@
         },
         {
           "indicator": "hma_slope",
+          "family": "trend",
           "tag": "hma_slope(n=21)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -397,6 +474,7 @@
         },
         {
           "indicator": "supertrend",
+          "family": "trend",
           "tag": "supertrend(mult=3.0,n=10)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -411,6 +489,7 @@
         },
         {
           "indicator": "ichimoku",
+          "family": "trend",
           "tag": "ichimoku(kijun=26,senkou_b=52,tenkan=9)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -427,6 +506,7 @@
         },
         {
           "indicator": "psar",
+          "family": "trend",
           "tag": "psar(af_max=0.2,af_step=0.02)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -441,6 +521,7 @@
         },
         {
           "indicator": "adx_di",
+          "family": "trend",
           "tag": "adx_di(adx_min=20.0,n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -457,6 +538,7 @@
         },
         {
           "indicator": "chandelier",
+          "family": "trend",
           "tag": "chandelier(mult=3.0,n=22)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -472,6 +554,7 @@
         },
         {
           "indicator": "donchian",
+          "family": "trend",
           "tag": "donchian(exit_n=20,n=55)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -487,6 +570,7 @@
         },
         {
           "indicator": "macd",
+          "family": "momentum",
           "tag": "macd(fast=12,sig=9,slow=26)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -502,6 +586,7 @@
         },
         {
           "indicator": "rsi50",
+          "family": "momentum",
           "tag": "rsi50(n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -516,6 +601,7 @@
         },
         {
           "indicator": "rsi_revert",
+          "family": "mean_reversion",
           "tag": "rsi_revert(exit_mid=50.0,high_th=70.0,low_th=30.0,n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -530,6 +616,7 @@
         },
         {
           "indicator": "cci_zero",
+          "family": "momentum",
           "tag": "cci_zero(n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -545,6 +632,7 @@
         },
         {
           "indicator": "bb_revert",
+          "family": "mean_reversion",
           "tag": "bb_revert(k=2.0,n=20)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -561,6 +649,7 @@
         },
         {
           "indicator": "stoch_cross",
+          "family": "mean_reversion",
           "tag": "stoch_cross(d=3,k=14,overbought=80.0,oversold=20.0)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -576,6 +665,7 @@
         },
         {
           "indicator": "williams_r",
+          "family": "mean_reversion",
           "tag": "williams_r(high_th=-20.0,low_th=-80.0,n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -590,6 +680,7 @@
         },
         {
           "indicator": "ttm_squeeze",
+          "family": "momentum",
           "tag": "ttm_squeeze(bb_mult=2.0,kc_mult=1.5,n=20)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -605,6 +696,7 @@
         },
         {
           "indicator": "heikin_ashi",
+          "family": "trend",
           "tag": "heikin_ashi(confirm=2)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -620,6 +712,7 @@
         },
         {
           "indicator": "causal_rsi_div",
+          "family": "mean_reversion",
           "tag": "causal_rsi_div(hold_bars=10,pivot_lr=3,rsi_n=14)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -635,6 +728,7 @@
         },
         {
           "indicator": "causal_swing_bos",
+          "family": "trend",
           "tag": "causal_swing_bos(pivot_lr=5)",
           "symbol": "BTC",
           "bar_date": "2026-12-09",
@@ -654,13 +748,41 @@
       "symbol": "ETH",
       "bar_date": "2026-12-09",
       "close": 1437.300049,
+      "regime": {
+        "vol": "HIGH_VOL",
+        "trend": "DOWNTREND"
+      },
       "long_count": 4,
       "short_count": 15,
       "flat_count": 1,
+      "net_vote_pct": -55.0,
+      "consensus_label": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 0,
+          "short": 11,
+          "flat": 0,
+          "total": 11
+        },
+        "momentum": {
+          "long": 0,
+          "short": 4,
+          "flat": 0,
+          "total": 4
+        },
+        "mean_reversion": {
+          "long": 4,
+          "short": 0,
+          "flat": 1,
+          "total": 5
+        }
+      },
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)",
       "bias": "BEARISH",
       "indicators": [
         {
           "indicator": "sma_cross",
+          "family": "trend",
           "tag": "sma_cross(fast=20,slow=100)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -676,6 +798,7 @@
         },
         {
           "indicator": "ema_ribbon",
+          "family": "trend",
           "tag": "ema_ribbon(fast=8,mid=21,slow=55)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -692,6 +815,7 @@
         },
         {
           "indicator": "hma_slope",
+          "family": "trend",
           "tag": "hma_slope(n=21)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -706,6 +830,7 @@
         },
         {
           "indicator": "supertrend",
+          "family": "trend",
           "tag": "supertrend(mult=3.0,n=10)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -720,6 +845,7 @@
         },
         {
           "indicator": "ichimoku",
+          "family": "trend",
           "tag": "ichimoku(kijun=26,senkou_b=52,tenkan=9)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -736,6 +862,7 @@
         },
         {
           "indicator": "psar",
+          "family": "trend",
           "tag": "psar(af_max=0.2,af_step=0.02)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -750,6 +877,7 @@
         },
         {
           "indicator": "adx_di",
+          "family": "trend",
           "tag": "adx_di(adx_min=20.0,n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -766,6 +894,7 @@
         },
         {
           "indicator": "chandelier",
+          "family": "trend",
           "tag": "chandelier(mult=3.0,n=22)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -781,6 +910,7 @@
         },
         {
           "indicator": "donchian",
+          "family": "trend",
           "tag": "donchian(exit_n=20,n=55)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -796,6 +926,7 @@
         },
         {
           "indicator": "macd",
+          "family": "momentum",
           "tag": "macd(fast=12,sig=9,slow=26)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -811,6 +942,7 @@
         },
         {
           "indicator": "rsi50",
+          "family": "momentum",
           "tag": "rsi50(n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -825,6 +957,7 @@
         },
         {
           "indicator": "rsi_revert",
+          "family": "mean_reversion",
           "tag": "rsi_revert(exit_mid=50.0,high_th=70.0,low_th=30.0,n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -839,6 +972,7 @@
         },
         {
           "indicator": "cci_zero",
+          "family": "momentum",
           "tag": "cci_zero(n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -854,6 +988,7 @@
         },
         {
           "indicator": "bb_revert",
+          "family": "mean_reversion",
           "tag": "bb_revert(k=2.0,n=20)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -870,6 +1005,7 @@
         },
         {
           "indicator": "stoch_cross",
+          "family": "mean_reversion",
           "tag": "stoch_cross(d=3,k=14,overbought=80.0,oversold=20.0)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -885,6 +1021,7 @@
         },
         {
           "indicator": "williams_r",
+          "family": "mean_reversion",
           "tag": "williams_r(high_th=-20.0,low_th=-80.0,n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -899,6 +1036,7 @@
         },
         {
           "indicator": "ttm_squeeze",
+          "family": "momentum",
           "tag": "ttm_squeeze(bb_mult=2.0,kc_mult=1.5,n=20)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -914,6 +1052,7 @@
         },
         {
           "indicator": "heikin_ashi",
+          "family": "trend",
           "tag": "heikin_ashi(confirm=2)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -929,6 +1068,7 @@
         },
         {
           "indicator": "causal_rsi_div",
+          "family": "mean_reversion",
           "tag": "causal_rsi_div(hold_bars=10,pivot_lr=3,rsi_n=14)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -944,6 +1084,7 @@
         },
         {
           "indicator": "causal_swing_bos",
+          "family": "trend",
           "tag": "causal_swing_bos(pivot_lr=5)",
           "symbol": "ETH",
           "bar_date": "2026-12-09",
@@ -963,13 +1104,41 @@
       "symbol": "EURUSD",
       "bar_date": "2026-12-09",
       "close": 1.086602,
+      "regime": {
+        "vol": "LOW_VOL",
+        "trend": "DOWNTREND"
+      },
       "long_count": 7,
       "short_count": 12,
       "flat_count": 1,
+      "net_vote_pct": -25.0,
+      "consensus_label": "BEAR",
+      "family_votes": {
+        "trend": {
+          "long": 2,
+          "short": 9,
+          "flat": 0,
+          "total": 11
+        },
+        "momentum": {
+          "long": 1,
+          "short": 3,
+          "flat": 0,
+          "total": 4
+        },
+        "mean_reversion": {
+          "long": 4,
+          "short": 0,
+          "flat": 1,
+          "total": 5
+        }
+      },
+      "divergence_note": "Trend BEAR vs Oscillator BULL (oversold bounce risk)",
       "bias": "BEARISH",
       "indicators": [
         {
           "indicator": "sma_cross",
+          "family": "trend",
           "tag": "sma_cross(fast=20,slow=100)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -985,6 +1154,7 @@
         },
         {
           "indicator": "ema_ribbon",
+          "family": "trend",
           "tag": "ema_ribbon(fast=8,mid=21,slow=55)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1001,6 +1171,7 @@
         },
         {
           "indicator": "hma_slope",
+          "family": "trend",
           "tag": "hma_slope(n=21)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1015,6 +1186,7 @@
         },
         {
           "indicator": "supertrend",
+          "family": "trend",
           "tag": "supertrend(mult=3.0,n=10)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1029,6 +1201,7 @@
         },
         {
           "indicator": "ichimoku",
+          "family": "trend",
           "tag": "ichimoku(kijun=26,senkou_b=52,tenkan=9)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1045,6 +1218,7 @@
         },
         {
           "indicator": "psar",
+          "family": "trend",
           "tag": "psar(af_max=0.2,af_step=0.02)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1059,6 +1233,7 @@
         },
         {
           "indicator": "adx_di",
+          "family": "trend",
           "tag": "adx_di(adx_min=20.0,n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1075,6 +1250,7 @@
         },
         {
           "indicator": "chandelier",
+          "family": "trend",
           "tag": "chandelier(mult=3.0,n=22)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1090,6 +1266,7 @@
         },
         {
           "indicator": "donchian",
+          "family": "trend",
           "tag": "donchian(exit_n=20,n=55)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1105,6 +1282,7 @@
         },
         {
           "indicator": "macd",
+          "family": "momentum",
           "tag": "macd(fast=12,sig=9,slow=26)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1120,6 +1298,7 @@
         },
         {
           "indicator": "rsi50",
+          "family": "momentum",
           "tag": "rsi50(n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1134,6 +1313,7 @@
         },
         {
           "indicator": "rsi_revert",
+          "family": "mean_reversion",
           "tag": "rsi_revert(exit_mid=50.0,high_th=70.0,low_th=30.0,n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1148,6 +1328,7 @@
         },
         {
           "indicator": "cci_zero",
+          "family": "momentum",
           "tag": "cci_zero(n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1163,6 +1344,7 @@
         },
         {
           "indicator": "bb_revert",
+          "family": "mean_reversion",
           "tag": "bb_revert(k=2.0,n=20)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1179,6 +1361,7 @@
         },
         {
           "indicator": "stoch_cross",
+          "family": "mean_reversion",
           "tag": "stoch_cross(d=3,k=14,overbought=80.0,oversold=20.0)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1194,6 +1377,7 @@
         },
         {
           "indicator": "williams_r",
+          "family": "mean_reversion",
           "tag": "williams_r(high_th=-20.0,low_th=-80.0,n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1208,6 +1392,7 @@
         },
         {
           "indicator": "ttm_squeeze",
+          "family": "momentum",
           "tag": "ttm_squeeze(bb_mult=2.0,kc_mult=1.5,n=20)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1223,6 +1408,7 @@
         },
         {
           "indicator": "heikin_ashi",
+          "family": "trend",
           "tag": "heikin_ashi(confirm=2)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1238,6 +1424,7 @@
         },
         {
           "indicator": "causal_rsi_div",
+          "family": "mean_reversion",
           "tag": "causal_rsi_div(hold_bars=10,pivot_lr=3,rsi_n=14)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1253,6 +1440,7 @@
         },
         {
           "indicator": "causal_swing_bos",
+          "family": "trend",
           "tag": "causal_swing_bos(pivot_lr=5)",
           "symbol": "EURUSD",
           "bar_date": "2026-12-09",
@@ -1272,13 +1460,41 @@
       "symbol": "GOLD",
       "bar_date": "2026-12-09",
       "close": 3792.800049,
+      "regime": {
+        "vol": "HIGH_VOL",
+        "trend": "DOWNTREND"
+      },
       "long_count": 9,
       "short_count": 8,
       "flat_count": 3,
+      "net_vote_pct": 5.0,
+      "consensus_label": "MIXED",
+      "family_votes": {
+        "trend": {
+          "long": 4,
+          "short": 7,
+          "flat": 0,
+          "total": 11
+        },
+        "momentum": {
+          "long": 2,
+          "short": 1,
+          "flat": 1,
+          "total": 4
+        },
+        "mean_reversion": {
+          "long": 3,
+          "short": 0,
+          "flat": 2,
+          "total": 5
+        }
+      },
+      "divergence_note": null,
       "bias": "BULLISH",
       "indicators": [
         {
           "indicator": "sma_cross",
+          "family": "trend",
           "tag": "sma_cross(fast=20,slow=100)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1294,6 +1510,7 @@
         },
         {
           "indicator": "ema_ribbon",
+          "family": "trend",
           "tag": "ema_ribbon(fast=8,mid=21,slow=55)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1310,6 +1527,7 @@
         },
         {
           "indicator": "hma_slope",
+          "family": "trend",
           "tag": "hma_slope(n=21)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1324,6 +1542,7 @@
         },
         {
           "indicator": "supertrend",
+          "family": "trend",
           "tag": "supertrend(mult=3.0,n=10)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1338,6 +1557,7 @@
         },
         {
           "indicator": "ichimoku",
+          "family": "trend",
           "tag": "ichimoku(kijun=26,senkou_b=52,tenkan=9)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1354,6 +1574,7 @@
         },
         {
           "indicator": "psar",
+          "family": "trend",
           "tag": "psar(af_max=0.2,af_step=0.02)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1368,6 +1589,7 @@
         },
         {
           "indicator": "adx_di",
+          "family": "trend",
           "tag": "adx_di(adx_min=20.0,n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1384,6 +1606,7 @@
         },
         {
           "indicator": "chandelier",
+          "family": "trend",
           "tag": "chandelier(mult=3.0,n=22)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1399,6 +1622,7 @@
         },
         {
           "indicator": "donchian",
+          "family": "trend",
           "tag": "donchian(exit_n=20,n=55)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1414,6 +1638,7 @@
         },
         {
           "indicator": "macd",
+          "family": "momentum",
           "tag": "macd(fast=12,sig=9,slow=26)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1429,6 +1654,7 @@
         },
         {
           "indicator": "rsi50",
+          "family": "momentum",
           "tag": "rsi50(n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1443,6 +1669,7 @@
         },
         {
           "indicator": "rsi_revert",
+          "family": "mean_reversion",
           "tag": "rsi_revert(exit_mid=50.0,high_th=70.0,low_th=30.0,n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1457,6 +1684,7 @@
         },
         {
           "indicator": "cci_zero",
+          "family": "momentum",
           "tag": "cci_zero(n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1472,6 +1700,7 @@
         },
         {
           "indicator": "bb_revert",
+          "family": "mean_reversion",
           "tag": "bb_revert(k=2.0,n=20)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1488,6 +1717,7 @@
         },
         {
           "indicator": "stoch_cross",
+          "family": "mean_reversion",
           "tag": "stoch_cross(d=3,k=14,overbought=80.0,oversold=20.0)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1503,6 +1733,7 @@
         },
         {
           "indicator": "williams_r",
+          "family": "mean_reversion",
           "tag": "williams_r(high_th=-20.0,low_th=-80.0,n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1517,6 +1748,7 @@
         },
         {
           "indicator": "ttm_squeeze",
+          "family": "momentum",
           "tag": "ttm_squeeze(bb_mult=2.0,kc_mult=1.5,n=20)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1532,6 +1764,7 @@
         },
         {
           "indicator": "heikin_ashi",
+          "family": "trend",
           "tag": "heikin_ashi(confirm=2)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1547,6 +1780,7 @@
         },
         {
           "indicator": "causal_rsi_div",
+          "family": "mean_reversion",
           "tag": "causal_rsi_div(hold_bars=10,pivot_lr=3,rsi_n=14)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1562,6 +1796,7 @@
         },
         {
           "indicator": "causal_swing_bos",
+          "family": "trend",
           "tag": "causal_swing_bos(pivot_lr=5)",
           "symbol": "GOLD",
           "bar_date": "2026-12-09",
@@ -1581,6 +1816,7 @@
   "triggers": [
     {
       "indicator": "chandelier",
+      "family": "trend",
       "tag": "chandelier(mult=3.0,n=22)",
       "symbol": "SPY",
       "bar_date": "2026-12-08",
@@ -1596,6 +1832,7 @@
     },
     {
       "indicator": "macd",
+      "family": "momentum",
       "tag": "macd(fast=12,sig=9,slow=26)",
       "symbol": "EURUSD",
       "bar_date": "2026-12-09",
@@ -1611,6 +1848,7 @@
     },
     {
       "indicator": "heikin_ashi",
+      "family": "trend",
       "tag": "heikin_ashi(confirm=2)",
       "symbol": "EURUSD",
       "bar_date": "2026-12-09",
@@ -1626,6 +1864,7 @@
     },
     {
       "indicator": "chandelier",
+      "family": "trend",
       "tag": "chandelier(mult=3.0,n=22)",
       "symbol": "GOLD",
       "bar_date": "2026-12-09",
@@ -1652,7 +1891,9 @@
       "n_pending": 90,
       "hit_rate_pct": null,
       "avg_net_ret_pct": null,
-      "cum_net_ret_pct": null
+      "cum_net_ret_pct": null,
+      "avg_mae_pct": null,
+      "avg_mfe_pct": null
     },
     "overall_all_horizons": {
       "n_entries": 270,
@@ -1660,7 +1901,9 @@
       "n_pending": 270,
       "hit_rate_pct": null,
       "avg_net_ret_pct": null,
-      "cum_net_ret_pct": null
+      "cum_net_ret_pct": null,
+      "avg_mae_pct": null,
+      "avg_mfe_pct": null
     },
     "by_horizon": {
       "1d": {
@@ -1669,7 +1912,9 @@
         "n_pending": 90,
         "hit_rate_pct": null,
         "avg_net_ret_pct": null,
-        "cum_net_ret_pct": null
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
       },
       "5d": {
         "n_entries": 90,
@@ -1677,7 +1922,9 @@
         "n_pending": 90,
         "hit_rate_pct": null,
         "avg_net_ret_pct": null,
-        "cum_net_ret_pct": null
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
       },
       "21d": {
         "n_entries": 90,
@@ -1685,7 +1932,9 @@
         "n_pending": 90,
         "hit_rate_pct": null,
         "avg_net_ret_pct": null,
-        "cum_net_ret_pct": null
+        "cum_net_ret_pct": null,
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null
       }
     },
     "by_indicator": {
@@ -1698,7 +1947,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1706,7 +1957,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1714,7 +1967,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1727,7 +1982,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 3,
@@ -1735,7 +1992,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 3,
@@ -1743,7 +2002,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1756,7 +2017,9 @@
             "n_pending": 1,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 1,
@@ -1764,7 +2027,9 @@
             "n_pending": 1,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 1,
@@ -1772,7 +2037,9 @@
             "n_pending": 1,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1785,7 +2052,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1793,7 +2062,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1801,7 +2072,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1814,7 +2087,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1822,7 +2097,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1830,7 +2107,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1843,7 +2122,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1851,7 +2132,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1859,7 +2142,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1872,7 +2157,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1880,7 +2167,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1888,7 +2177,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1901,7 +2192,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1909,7 +2202,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1917,7 +2212,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1930,7 +2227,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1938,7 +2237,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1946,7 +2247,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1959,7 +2262,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1967,7 +2272,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -1975,7 +2282,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -1988,7 +2297,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -1996,7 +2307,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2004,7 +2317,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2017,7 +2332,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2025,7 +2342,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2033,7 +2352,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2046,7 +2367,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2054,7 +2377,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2062,7 +2387,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2075,7 +2402,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2083,7 +2412,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2091,7 +2422,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2104,7 +2437,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2112,7 +2447,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2120,7 +2457,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2133,7 +2472,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2141,7 +2482,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2149,7 +2492,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2162,7 +2507,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 3,
@@ -2170,7 +2517,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 3,
@@ -2178,7 +2527,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2191,7 +2542,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2199,7 +2552,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2207,7 +2562,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2220,7 +2577,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 3,
@@ -2228,7 +2587,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 3,
@@ -2236,7 +2597,9 @@
             "n_pending": 3,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       },
@@ -2249,7 +2612,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "5d": {
             "n_entries": 5,
@@ -2257,7 +2622,9 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           },
           "21d": {
             "n_entries": 5,
@@ -2265,10 +2632,234 @@
             "n_pending": 5,
             "hit_rate_pct": null,
             "avg_net_ret_pct": null,
-            "cum_net_ret_pct": null
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          }
+        }
+      }
+    },
+    "by_symbol": {
+      "BTC": {
+        "n_entries": 19,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "5d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "21d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          }
+        }
+      },
+      "ETH": {
+        "n_entries": 19,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "5d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "21d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          }
+        }
+      },
+      "EURUSD": {
+        "n_entries": 19,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "5d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "21d": {
+            "n_entries": 19,
+            "n_graded": 0,
+            "n_pending": 19,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          }
+        }
+      },
+      "GOLD": {
+        "n_entries": 17,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 17,
+            "n_graded": 0,
+            "n_pending": 17,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "5d": {
+            "n_entries": 17,
+            "n_graded": 0,
+            "n_pending": 17,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "21d": {
+            "n_entries": 17,
+            "n_graded": 0,
+            "n_pending": 17,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          }
+        }
+      },
+      "SPY": {
+        "n_entries": 16,
+        "by_horizon": {
+          "1d": {
+            "n_entries": 16,
+            "n_graded": 0,
+            "n_pending": 16,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "5d": {
+            "n_entries": 16,
+            "n_graded": 0,
+            "n_pending": 16,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
+          },
+          "21d": {
+            "n_entries": 16,
+            "n_graded": 0,
+            "n_pending": 16,
+            "hit_rate_pct": null,
+            "avg_net_ret_pct": null,
+            "cum_net_ret_pct": null,
+            "avg_mae_pct": null,
+            "avg_mfe_pct": null
           }
         }
       }
     }
+  },
+  "paper_portfolio": {
+    "n_pairs_tracked": 90,
+    "n_open_positions": 0,
+    "n_pending_next_open": 90,
+    "n_closed_trades": 0,
+    "closed_win_rate_pct": null,
+    "avg_closed_net_pct": null,
+    "cum_closed_net_pct": 0.0,
+    "avg_open_unrealized_pct": null,
+    "best_open": null,
+    "worst_open": null,
+    "by_symbol": {
+      "BTC": {
+        "n_open": 0,
+        "avg_open_unrealized_pct": null,
+        "n_closed": 0,
+        "cum_closed_net_pct": 0.0
+      },
+      "ETH": {
+        "n_open": 0,
+        "avg_open_unrealized_pct": null,
+        "n_closed": 0,
+        "cum_closed_net_pct": 0.0
+      },
+      "EURUSD": {
+        "n_open": 0,
+        "avg_open_unrealized_pct": null,
+        "n_closed": 0,
+        "cum_closed_net_pct": 0.0
+      },
+      "GOLD": {
+        "n_open": 0,
+        "avg_open_unrealized_pct": null,
+        "n_closed": 0,
+        "cum_closed_net_pct": 0.0
+      },
+      "SPY": {
+        "n_open": 0,
+        "avg_open_unrealized_pct": null,
+        "n_closed": 0,
+        "cum_closed_net_pct": 0.0
+      }
+    },
+    "recent_closed_trades": []
   }
 }

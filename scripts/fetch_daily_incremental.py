@@ -1,46 +1,53 @@
 #!/usr/bin/env python3
-"""Daily INCREMENTAL refresh for the Risk Radar inputs that had no daily updater.
+"""Daily INCREMENTAL refresh for Risk Radar inputs + COT weekly + EURGBP H1 Dukascopy.
 
-Before this script existed, three Risk Radar panels froze on 2026-11-20/21 because their source files
-were built once by one-off research scripts and never extended:
-
+Sources:
   panel 8  crypto_funding_basis          data/microstructure/deribit_{BTC,ETH}_funding_1h.csv.gz
                                          data/collect/okx_BTCUSDT_funding_deep.csv
   panel 9  equity_short_insider_breadth  data/equities/finra_regsho_market_daily.csv
+  fx_guard fx_execution_guard            data/intraday/EURGBP_H1_bidask.csv.gz (Dukascopy JSON3 H1)
+  macro    cot_weekly / cot_features     data/cot/cot_weekly.csv + data/cot/cot_features.csv (CFTC Socrata)
 
 Rules (same as collect_daily.py):
   * free, key-less, public endpoints only; no bypass of any block — a failed source is logged, not faked;
-  * append-only with de-duplication on the timestamp key; existing history is never rewritten;
+  * append-only with de-duplication on the timestamp/report key; existing history is never rewritten;
   * every source is independent: one failure never blocks the others;
   * exit code is 0 unless EVERY source failed (so the pipeline does not die on one flaky endpoint).
-
-Aggregation for FINRA RegSHO is identical to the original EXP-0035 build (verified on 2026-11-20:
-mkt_short_ratio 0.46124, med_sym_short_ratio 0.44902):
-  n_symbols = rows with numeric TotalVolume, mkt_short_vol = sum(ShortVolume), mkt_total_vol = sum(TotalVolume),
-  mkt_short_ratio = mkt_short_vol / mkt_total_vol, med_sym_short_ratio = median(ShortVolume/TotalVolume | TotalVolume>0).
 """
 from __future__ import annotations
 
+import csv
 import gzip
 import io
 import json
+import re
 import sys
 import time
+import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.fetch_cot import CONTRACTS, FIELDS, available_from, num  # noqa: E402
+
 UA = {"User-Agent": "Mozilla/5.0 (ALINA research collector; personal, non-commercial)"}
 RESULTS: dict[str, str] = {}
 
 
-def _get(url: str, timeout: int = 30) -> bytes | None:
+def _get(url: str, timeout: int = 30, extra_headers: dict[str, str] | None = None) -> bytes | None:
+    hdrs = dict(UA)
+    if extra_headers:
+        hdrs.update(extra_headers)
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:            # 404 = file not published (holiday) -> no retry
             if e.code == 404:
@@ -171,11 +178,236 @@ def finra_regsho(max_days: int = 60) -> None:
     RESULTS[name] = f"OK +{len(rows)} rows -> {rows[-1]['date']} ({missing} unpublished/holiday days)"
 
 
+# --------------------------------------------------------------------------- Dukascopy EURGBP H1 Bid/Ask
+def _fetch_duka_side(sym: str, side: str, ts_ms: int) -> dict[int, tuple[float, float, float, float, float]] | None:
+    inst = f"{sym[:3]}%2F{sym[3:]}"
+    url = (
+        "https://freeserv.dukascopy.com/2.0/index.php?path=chart%2Fjson3"
+        f"&instrument={inst}&offer_side={side}&interval=1HOUR&splits=true&stocks=true"
+        f"&time_direction=P&timestamp={ts_ms}&jsonp=cb"
+    )
+    raw = _get(url, timeout=45, extra_headers={"Referer": "https://freeserv.dukascopy.com/"})
+    if raw is None:
+        return None
+    txt = raw.decode("utf-8", "replace")
+    m = re.search(r"cb\((.*)\)\s*;?\s*$", txt, re.S)
+    if not m:
+        return None
+    data = json.loads(m.group(1))
+    out: dict[int, tuple[float, float, float, float, float]] = {}
+    for r in data:
+        out[int(r[0])] = (float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5]))
+    return out
+
+
+def dukascopy_eurgbp_h1() -> None:
+    name = "eurgbp_h1_bidask"
+    path = ROOT / "data" / "intraday" / "EURGBP_H1_bidask.csv.gz"
+    if not path.exists():
+        RESULTS[name] = "FAILED (missing base gzip)"
+        return
+    old = pd.read_csv(path)
+    max_old_ts = pd.to_datetime(old["ts_utc"], utc=True).max()
+    max_old_ms = int(max_old_ts.timestamp() * 1000)
+
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    bid = _fetch_duka_side("EURGBP", "B", now_ms)
+    time.sleep(0.35)
+    ask = _fetch_duka_side("EURGBP", "A", now_ms)
+    if bid is None or ask is None:
+        RESULTS[name] = "FAILED (network)"
+        return
+
+    pip = 0.0001
+    recs = []
+    for ts in sorted(set(bid) & set(ask)):
+        if ts <= max_old_ms:
+            continue
+        bo, bh, bl, bc, bv = bid[ts]
+        ao, ah, al, ac, av = ask[ts]
+        if bv <= 0:
+            continue
+        sp_close = round((ac - bc) / pip, 3)
+        if sp_close < 0.0:
+            continue  # guard against crossed-quote anomalies
+        sp_mean = round(((ah + al) / 2.0 - (bh + bl) / 2.0) / pip, 3)
+        recs.append({
+            "ts_utc": datetime.fromtimestamp(ts / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            "bid_o": bo,
+            "bid_h": bh,
+            "bid_l": bl,
+            "bid_c": bc,
+            "ask_o": ao,
+            "ask_h": ah,
+            "ask_l": al,
+            "ask_c": ac,
+            "spread_close_pips": sp_close,
+            "spread_mean_of_bar_pips": sp_mean,
+        })
+
+    if not recs:
+        RESULTS[name] = "OK +0 rows (up to date)"
+        return
+    new_df = pd.DataFrame(recs)
+    merged = pd.concat([old, new_df], ignore_index=True)
+    merged = merged.drop_duplicates("ts_utc", keep="first").sort_values("ts_utc").reset_index(drop=True)
+    _write_gz_csv(merged, path)
+    RESULTS[name] = f"OK +{len(merged) - len(old)} rows -> {merged['ts_utc'].iloc[-1]}"
+
+
+# --------------------------------------------------------------------------- CFTC COT Weekly Incremental
+def rebuild_cot_features(cw_df: pd.DataFrame) -> pd.DataFrame:
+    """Recompute cot_features.csv deterministically with 156-week trailing z-score & percentile rank."""
+    df = cw_df.drop_duplicates(["instrument", "report_date"], keep="last").sort_values(
+        ["instrument", "report_date"], kind="mergesort"
+    ).copy()
+    parts: list[pd.DataFrame] = []
+    for _, grp in df.groupby("instrument", sort=True):
+        g = grp.sort_values("report_date", kind="mergesort").copy()
+        oi = pd.to_numeric(g["open_interest"], errors="coerce")
+        cm_net = pd.to_numeric(g["comm_net"], errors="coerce")
+        nc_pct = pd.to_numeric(g["noncomm_net_pct_oi"], errors="coerce")
+        cm_pct = (cm_net / oi.replace(0.0, np.nan)) * 100.0
+
+        g["noncomm_net_pct_oi"] = nc_pct.round(4)
+        g["comm_net_pct_oi"] = cm_pct.round(4)
+        for col in ("noncomm_net_pct_oi", "comm_net_pct_oi"):
+            s = nc_pct if col == "noncomm_net_pct_oi" else cm_pct
+            roll = s.rolling(156, min_periods=52)
+            z = (s - roll.mean()) / roll.std().replace(0.0, np.nan)
+            pct = s.rolling(156, min_periods=52).apply(
+                lambda x: float(np.mean(x[:-1] < x[-1])) if len(x) > 1 else np.nan, raw=True
+            )
+            g[f"{col}_z156"] = z.round(4)
+            g[f"{col}_pct156"] = pct.round(4)
+
+        g["noncomm_net_chg_4w"] = nc_pct.diff(4).round(4)
+        g["oi_chg_4w_pct"] = (oi.pct_change(4) * 100.0).round(4)
+        g["open_interest"] = oi
+        parts.append(
+            g[[
+                "report_date",
+                "available_from",
+                "instrument",
+                "noncomm_net_pct_oi",
+                "noncomm_net_pct_oi_z156",
+                "noncomm_net_pct_oi_pct156",
+                "comm_net_pct_oi",
+                "comm_net_pct_oi_z156",
+                "comm_net_pct_oi_pct156",
+                "noncomm_net_chg_4w",
+                "oi_chg_4w_pct",
+                "open_interest",
+            ]]
+        )
+    out = pd.concat(parts, ignore_index=True).sort_values(["instrument", "report_date"], kind="mergesort")
+    return out
+
+
+def _fetch_cot_since(contract: str, since_iso: str) -> list[dict] | None:
+    q = {
+        "$select": ",".join(FIELDS),
+        "$where": f"contract_market_name='{contract}' AND report_date_as_yyyy_mm_dd > '{since_iso}T00:00:00.000'",
+        "$order": "report_date_as_yyyy_mm_dd",
+        "$limit": "5000",
+    }
+    url = "https://publicreporting.cftc.gov/resource/6dca-aqww.json?" + urllib.parse.urlencode(q)
+    raw = _get(url, timeout=45)
+    if raw is None:
+        return None
+    return json.loads(raw.decode("utf-8", "replace"))
+
+
+def cftc_cot_weekly() -> None:
+    name = "cftc_cot_weekly"
+    cw_path = ROOT / "data" / "cot" / "cot_weekly.csv"
+    cf_path = ROOT / "data" / "cot" / "cot_features.csv"
+    man_path = ROOT / "data" / "cot" / "MANIFEST_COT.json"
+    if not cw_path.exists():
+        RESULTS[name] = "FAILED (missing cot_weekly.csv)"
+        return
+
+    old = pd.read_csv(cw_path)
+    last_by_inst = old.groupby("instrument")["report_date"].max().to_dict()
+    default_since = str(old["report_date"].max())
+
+    new_rows: list[dict] = []
+    ok_calls = 0
+    for contract, label in CONTRACTS.items():
+        since_d = str(last_by_inst.get(label, default_since))[:10]
+        data = _fetch_cot_since(contract, since_d)
+        if data is None:
+            continue
+        ok_calls += 1
+        for r in data:
+            rep = (r.get("report_date_as_yyyy_mm_dd") or "")[:10]
+            if not rep or rep <= since_d:
+                continue
+            oi = num(r.get("open_interest_all"))
+            ncl, ncs = num(r.get("noncomm_positions_long_all")), num(r.get("noncomm_positions_short_all"))
+            cl, cs = num(r.get("comm_positions_long_all")), num(r.get("comm_positions_short_all"))
+            rl, rs = num(r.get("nonrept_positions_long_all")), num(r.get("nonrept_positions_short_all"))
+            nc_net = (ncl - ncs) if (ncl is not None and ncs is not None) else None
+            cm_net = (cl - cs) if (cl is not None and cs is not None) else None
+            nr_net = (rl - rs) if (rl is not None and rs is not None) else None
+            new_rows.append({
+                "report_date": rep,
+                "available_from": available_from(date.fromisoformat(rep)),
+                "instrument": label,
+                "contract": contract,
+                "open_interest": oi,
+                "noncomm_long": ncl,
+                "noncomm_short": ncs,
+                "noncomm_net": nc_net,
+                "noncomm_net_pct_oi": round(nc_net / oi * 100, 3) if (nc_net is not None and oi) else None,
+                "comm_long": cl,
+                "comm_short": cs,
+                "comm_net": cm_net,
+                "nonrept_net": nr_net,
+                "traders_total": num(r.get("traders_tot_all")),
+                "conc_net_top4_long_pct": num(r.get("conc_net_le_4_tdr_long_all")),
+                "conc_net_top4_short_pct": num(r.get("conc_net_le_4_tdr_short_all")),
+                "group": r.get("commodity_group_name"),
+                "subgroup": r.get("commodity_subgroup_name"),
+                "units": r.get("contract_units"),
+            })
+        time.sleep(0.15)
+
+    if ok_calls == 0:
+        RESULTS[name] = "FAILED (network)"
+        return
+    if not new_rows:
+        RESULTS[name] = f"OK +0 rows (up to date -> {old['report_date'].max()})"
+        return
+
+    merged = pd.concat([old, pd.DataFrame(new_rows)], ignore_index=True)
+    merged = merged.drop_duplicates(["instrument", "report_date"], keep="last").sort_values(
+        ["instrument", "report_date"], kind="mergesort"
+    )
+    added = max(0, len(merged) - len(old))
+    merged.to_csv(cw_path, index=False)
+
+    feat_df = rebuild_cot_features(merged)
+    feat_df.to_csv(cf_path, index=False)
+
+    if man_path.exists():
+        man = json.loads(man_path.read_text(encoding="utf-8"))
+        man["fetched_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        man["total_rows"] = int(len(merged))
+        man_path.write_text(json.dumps(man, indent=2), encoding="utf-8")
+
+    RESULTS[name] = f"OK +{added} rows -> {merged['report_date'].max()}"
+
+
 def main() -> int:
-    jobs = (("deribit_BTC_funding_1h", lambda: deribit_funding("BTC")),
-            ("deribit_ETH_funding_1h", lambda: deribit_funding("ETH")),
-            ("okx_BTCUSDT_funding_deep", okx_funding),
-            ("finra_regsho_market_daily", finra_regsho))
+    jobs = (
+        ("deribit_BTC_funding_1h", lambda: deribit_funding("BTC")),
+        ("deribit_ETH_funding_1h", lambda: deribit_funding("ETH")),
+        ("okx_BTCUSDT_funding_deep", okx_funding),
+        ("finra_regsho_market_daily", finra_regsho),
+        ("eurgbp_h1_bidask", dukascopy_eurgbp_h1),
+        ("cftc_cot_weekly", cftc_cot_weekly),
+    )
     for name, fn in jobs:
         try:
             fn()

@@ -26,6 +26,7 @@ Outputs
   data/technicals/history_wide.csv    close + the most-used 12 fields, wide format by date
   data/technicals/MANIFEST_TECH.json  column dictionary + coverage + sha256-free row counts
 """
+import gzip
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -169,9 +170,18 @@ def main():
 
     wide = pd.DataFrame({f"{k}|{sym}": s for k, dd in history.items() for sym, s in dd.items()})
     wide = wide.sort_index()
-    # 94 instruments x 12 fields x 8.7k dates is 111 MB as plain CSV -> gzip (the pack reads it the same
-    # way, pandas handles .gz transparently).
-    wide.round(4).to_csv(OUT / "history_wide.csv.gz", compression="gzip")
+    wide_path = OUT / "history_wide.csv.gz"
+    csv_bytes = wide.round(4).to_csv().encode("utf-8")
+    unchanged = False
+    if wide_path.exists():
+        try:
+            with gzip.open(wide_path, "rb") as gz_in:
+                unchanged = gz_in.read() == csv_bytes
+        except Exception:  # noqa: BLE001
+            unchanged = False
+    if not unchanged:
+        with open(wide_path, "wb") as fh, gzip.GzipFile(fileobj=fh, mode="wb", mtime=0) as gz_out:
+            gz_out.write(csv_bytes)
 
     cols = {c: ("price" if c == "close" else
                 "momentum" if c.startswith(("rsi", "macd", "ret", "zscore", "donch", "bb_pctb")) else

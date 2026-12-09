@@ -147,22 +147,47 @@ def main():
         print(f"  {kind:8} {label:<12} {len(items):>3} items")
         time.sleep(0.6)
 
-    df = pd.DataFrame(rows)
-    if len(df):
-        df = df.drop_duplicates(subset=["hash"]).sort_values("harvested_utc")
-        df["published_dt"] = pd.to_datetime(df["published"], errors="coerce", utc=True)
-        df.to_csv(OUT / "headlines_world.csv", index=False)
-        press = (df.dropna(subset=["published_dt"])
-                   .assign(day=lambda x: x["published_dt"].dt.date)
-                   .groupby(["day", "kind", "query"]).size().reset_index(name="headlines"))
+    new_df = pd.DataFrame(rows)
+    hw_path = OUT / "headlines_world.csv"
+    df_out = pd.DataFrame()
+    if len(new_df):
+        new_df = new_df.drop_duplicates(subset=["hash"], keep="first").copy()
+        new_df["published_dt"] = pd.to_datetime(new_df["published"], errors="coerce", utc=True).astype(str)
+        if hw_path.exists():
+            old = pd.read_csv(hw_path)
+            seen = set(old["hash"].dropna().astype(str))
+            unseen = new_df[~new_df["hash"].astype(str).isin(seen)].copy()
+            if not unseen.empty:
+                unseen = unseen.sort_values(["harvested_utc", "hash"], kind="mergesort")
+                df_out = pd.concat([old, unseen], ignore_index=True)
+            else:
+                df_out = old
+        else:
+            df_out = new_df.sort_values(["harvested_utc", "hash"], kind="mergesort").reset_index(drop=True)
+        df_out.to_csv(hw_path, index=False)
+        pub_dt = pd.to_datetime(df_out["published"], errors="coerce", utc=True)
+        press = (
+            df_out.assign(_pub_dt=pub_dt)
+            .dropna(subset=["_pub_dt"])
+            .assign(day=lambda x: x["_pub_dt"].dt.date.astype(str))
+            .groupby(["day", "kind", "query"])
+            .size()
+            .reset_index(name="headlines")
+            .sort_values(["day", "kind", "query"], kind="mergesort")
+        )
         press.to_csv(OUT / "news_world_pressure.csv", index=False)
-        print(f"\n  world news: {len(df)} unique headlines from {df['source'].nunique()} outlets, "
-              f"{df['query'].nunique()} queries")
-        top = df["entities"].str.split("|").explode().value_counts().head(8)
+        print(
+            f"\n  world news: {len(df_out)} unique headlines from {df_out['source'].nunique()} outlets, "
+            f"{df_out['query'].nunique()} queries"
+        )
+        top = df_out["entities"].fillna("").str.split("|").explode().value_counts().head(8)
         print("  entity hits:", dict(top))
+    elif hw_path.exists():
+        df_out = pd.read_csv(hw_path)
+
     (OUT / "news_world_status.json").write_text(json.dumps(
         {"fetched_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-         "jobs": status, "unique_headlines": int(len(df)) if len(df) else 0,
+         "jobs": status, "unique_headlines": int(len(df_out)) if len(df_out) else 0,
          "note": "Google News RSS is unofficial; every query status is recorded so failures stay visible."},
         indent=2))
 
