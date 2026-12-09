@@ -165,3 +165,125 @@ class TrialLedger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def walk_forward_folds(
+    df: pd.DataFrame,
+    signal: pd.Series,
+    cost_model: CostModel,
+    ppy: float,
+    n_folds: int = 5,
+    min_fold_bars: int = 120,
+) -> dict[str, Any]:
+    """Evaluate signal stability across contiguous chronological rolling OOS folds."""
+    from .backtest import run_backtest
+
+    n = len(df)
+    if n < max(30, min_fold_bars + 40):
+        return {
+            "n_folds": 0,
+            "folds": [],
+            "frac_positive": 0.0,
+            "median_sharpe": 0.0,
+            "worst_sharpe": 0.0,
+        }
+
+    first_start = max(min_fold_bars, n // (n_folds + 1))
+    if first_start >= n - 20:
+        first_start = max(20, n // 2)
+    edges = np.linspace(first_start, n, num=n_folds + 1, dtype=int)
+    folds: list[dict[str, Any]] = []
+    for idx in range(len(edges) - 1):
+        s_i, e_i = int(edges[idx]), int(edges[idx + 1])
+        if e_i - s_i < 10:
+            continue
+        sub_df = df.iloc[s_i:e_i]
+        sub_sig = signal.iloc[s_i:e_i]
+        bt = run_backtest(sub_df, sub_sig, cost_model=cost_model, ppy=ppy)
+        m = bt["metrics"]
+        folds.append({
+            "fold": len(folds) + 1,
+            "start": str(sub_df.index[0]),
+            "end": str(sub_df.index[-1]),
+            "n_bars": int(m["n_bars"]),
+            "net_sharpe": float(m["net_sharpe"]),
+            "net_cagr_pct": float(m["net_cagr_pct"]),
+            "max_dd_pct": float(m["max_dd_pct"]),
+        })
+
+    if not folds:
+        return {
+            "n_folds": 0,
+            "folds": [],
+            "frac_positive": 0.0,
+            "median_sharpe": 0.0,
+            "worst_sharpe": 0.0,
+        }
+
+    srs = np.array([f["net_sharpe"] for f in folds], dtype=float)
+    return {
+        "n_folds": int(len(folds)),
+        "folds": folds,
+        "frac_positive": round(float(np.mean(srs > 0.0)), 4),
+        "median_sharpe": round(float(np.median(srs)), 4),
+        "worst_sharpe": round(float(np.min(srs)), 4),
+    }
+
+
+def signal_correlation_matrix(
+    signals_by_name: dict[str, pd.Series],
+    redundant_threshold: float = 0.80,
+) -> dict[str, Any]:
+    """Compute pairwise signal correlation, effective independent factor count N_eff, and redundant pairs."""
+    if not signals_by_name:
+        return {"names": [], "n_indicators": 0, "n_eff": 0.0, "redundant_pairs": [], "corr_matrix": {}}
+
+    frame = pd.DataFrame({
+        name: pd.to_numeric(s, errors="coerce") for name, s in signals_by_name.items()
+    }).dropna(how="all").fillna(0.0)
+    names = list(frame.columns)
+    m = len(names)
+    if m == 0 or len(frame) < 5:
+        return {"names": names, "n_indicators": m, "n_eff": float(m), "redundant_pairs": [], "corr_matrix": {}}
+
+    arr = frame.to_numpy(dtype=float)
+    corr = np.eye(m, dtype=float)
+    stds = np.std(arr, axis=0)
+    for i in range(m):
+        for j in range(i + 1, m):
+            if stds[i] <= 1e-12 or stds[j] <= 1e-12:
+                val = 0.0
+            else:
+                c = float(np.corrcoef(arr[:, i], arr[:, j])[0, 1])
+                val = c if np.isfinite(c) else 0.0
+            corr[i, j] = corr[j, i] = val
+
+    eigs = np.linalg.eigvalsh(corr)
+    pos_eigs = np.clip(eigs, 0.0, None)
+    s1 = float(np.sum(pos_eigs))
+    s2 = float(np.sum(pos_eigs ** 2))
+    n_eff = float((s1 ** 2) / s2) if s2 > 1e-12 else float(m)
+
+    redundant: list[dict[str, Any]] = []
+    for i in range(m):
+        for j in range(i + 1, m):
+            if abs(corr[i, j]) >= redundant_threshold:
+                redundant.append({
+                    "a": names[i],
+                    "b": names[j],
+                    "corr": round(float(corr[i, j]), 4),
+                })
+    redundant.sort(key=lambda x: abs(x["corr"]), reverse=True)
+
+    corr_dict = {
+        names[i]: {names[j]: round(float(corr[i, j]), 3) for j in range(m)}
+        for i in range(m)
+    }
+    return {
+        "names": names,
+        "n_indicators": m,
+        "n_eff": round(n_eff, 2),
+        "redundant_threshold": float(redundant_threshold),
+        "redundant_pairs": redundant,
+        "corr_matrix": corr_dict,
+    }

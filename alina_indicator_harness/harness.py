@@ -12,7 +12,14 @@ from .audits import audit_causality, audit_contract, audit_equivalence
 from .backtest import CostModel, run_backtest
 from .core import Indicator, frame_hash, periods_per_year
 from .robustness import parameter_stability, regime_breakdown
-from .stats import TrialLedger, bh_fdr, circular_shift_permutation, deflated_sharpe_ratio, make_splits
+from .stats import (
+    TrialLedger,
+    bh_fdr,
+    circular_shift_permutation,
+    deflated_sharpe_ratio,
+    make_splits,
+    walk_forward_folds,
+)
 
 
 @dataclass
@@ -31,6 +38,7 @@ class HarnessConfig:
     column_map: dict[str, str] | None = None
     ledger_path: str | Path | None = None
     n_trials_override: int | None = None
+    g2_n_probes: int = 25
 
 
 def _dataset_meta(df: pd.DataFrame, ppy: float) -> dict[str, Any]:
@@ -49,6 +57,7 @@ def evaluate(
     ind: Indicator,
     df: pd.DataFrame,
     config: HarnessConfig | None = None,
+    preverified: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run Gates 1-6 on a single Indicator and return a structured verdict dict."""
     cfg = config or HarnessConfig()
@@ -73,7 +82,7 @@ def evaluate(
     }
 
     # Gate 1: Contract
-    g1 = audit_contract(ind, df)
+    g1 = preverified["G1"] if (preverified and "G1" in preverified) else audit_contract(ind, df)
     result["gates"]["G1"] = g1
     if not g1["passed"]:
         result["verdict"] = "REJECT_CONTRACT"
@@ -82,7 +91,9 @@ def evaluate(
         return result
 
     # Gate 2: Causality / Repaint (hard fail)
-    g2 = audit_causality(ind, df, seed=cfg.seed)
+    g2 = preverified["G2"] if (preverified and "G2" in preverified) else audit_causality(
+        ind, df, n_probes=cfg.g2_n_probes, seed=cfg.seed
+    )
     result["gates"]["G2"] = g2
     if not g2["passed"]:
         result["verdict"] = "REJECT_REPAINT"
@@ -104,7 +115,7 @@ def evaluate(
         return result
 
     # Compute full causal signal once (G2 proved truncation invariance)
-    full_out = ind.run(df.copy(deep=True))
+    full_out = preverified["full_out"] if (preverified and "full_out" in preverified) else ind.run(df.copy(deep=True))
     sig = full_out["signal"]
 
     # Gate 4: Chronological backtests with realistic friction costs
@@ -183,12 +194,15 @@ def evaluate(
         g5_passed = len(g5_reasons) == 0
         g5_status = "PASS" if g5_passed else "FAIL"
 
+    wf = walk_forward_folds(df, sig, cost_model=cfg.cost_model, ppy=ppy)
+
     result["gates"]["G5"] = {
         "gate": "G5_STATISTICS",
         "status": g5_status,
         "passed": g5_passed,
         "permutation": perm,
         "deflated_sharpe": dsr,
+        "walk_forward": wf,
         "reasons": g5_reasons,
     }
 
@@ -246,6 +260,7 @@ def evaluate_batch(
     indicators: list[Indicator],
     df: pd.DataFrame,
     config: HarnessConfig | None = None,
+    preverified_by_tag: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Evaluate a batch of indicators jointly, applying TrialLedger + BH-FDR multiple-testing guard."""
     cfg = config or HarnessConfig()
@@ -255,7 +270,8 @@ def evaluate_batch(
     )
     batch_cfg = replace(cfg, n_trials_override=n_trials)
 
-    results = [evaluate(ind, df, config=batch_cfg) for ind in indicators]
+    cache = preverified_by_tag or {}
+    results = [evaluate(ind, df, config=batch_cfg, preverified=cache.get(ind.tag)) for ind in indicators]
 
     # Collect p-values across all non-repainting indicators that ran OOS permutation
     fdr_indices: list[int] = []
@@ -349,15 +365,15 @@ def render_markdown_report(batch_or_single: dict[str, Any]) -> str:
     lines += [
         "",
         "## Split Performance & Statistical Tests (Causal Indicators Only)",
-        "| Indicator | IS Sharpe | VAL Sharpe | OOS Sharpe | OOS 2x-Cost | OOS Trips | OOS DD% | Perm p | BH q | DSR | Regime/Note |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+        "| Indicator | IS Sharpe | VAL Sharpe | OOS Sharpe | OOS 2x-Cost | WF Pos | OOS Trips | OOS DD% | Perm p | BH q | DSR | Regime/Note |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
 
     for r in results:
         sp = r.get("splits") or {}
         if not sp:
             reason = "; ".join(r.get("reasons") or [])[:70]
-            lines.append(f"| `{r['tag']}` | — | — | — | — | — | — | — | — | — | {r['verdict']}: {reason} |")
+            lines.append(f"| `{r['tag']}` | — | — | — | — | — | — | — | — | — | — | {r['verdict']}: {reason} |")
             continue
         is_m = sp["IS"]["metrics"]
         val_m = sp["VAL"]["metrics"]
@@ -365,6 +381,12 @@ def render_markdown_report(batch_or_single: dict[str, Any]) -> str:
         g5 = r["gates"]["G5"]
         perm = g5["permutation"]
         dsr = g5["deflated_sharpe"]
+        wf_g = g5.get("walk_forward") or {}
+        wf_str = (
+            f"{wf_g['frac_positive']*100:.0f}%({wf_g['n_folds']})"
+            if wf_g.get("n_folds", 0) > 0
+            else "—"
+        )
         bh = g5.get("bh_fdr")
         bh_str = f"{bh['q_value']:.4f}" if bh else "—"
         hint = (r["gates"]["G6"]["regime_breakdown"].get("filter_hint") or "")[:65]
@@ -372,7 +394,7 @@ def render_markdown_report(batch_or_single: dict[str, Any]) -> str:
             hint = "; ".join(r.get("reasons") or [])[:65]
         lines.append(
             f"| `{r['tag']}` | {is_m['net_sharpe']:+.2f} | {val_m['net_sharpe']:+.2f} | "
-            f"{oos_m['net_sharpe']:+.2f} | {oos_m['net_sharpe_2x_cost']:+.2f} | "
+            f"{oos_m['net_sharpe']:+.2f} | {oos_m['net_sharpe_2x_cost']:+.2f} | {wf_str} | "
             f"{oos_m['n_round_trips']:.0f} | {oos_m['max_dd_pct']:.1f}% | "
             f"{perm['p_value']:.4f} | {bh_str} | {dsr['dsr']:.3f} | {hint} |"
         )
@@ -382,6 +404,8 @@ def render_markdown_report(batch_or_single: dict[str, Any]) -> str:
         if "G6" not in r["gates"]:
             continue
         g6 = r["gates"]["G6"]
+        g5 = r["gates"].get("G5") or {}
+        wf_g = g5.get("walk_forward") or {}
         ps = g6["parameter_stability"]
         rb = g6["regime_breakdown"]
         lines.append(f"### `{r['tag']}` — `{r['verdict']}`")
@@ -391,6 +415,11 @@ def render_markdown_report(batch_or_single: dict[str, Any]) -> str:
             lines.append(
                 f"- **Param Stability (IS+VAL only):** `{ps['status']}` — `{ps['n_configs']}` configs, "
                 f"positive fraction `{ps['frac_positive']*100:.0f}%`, median Sharpe `{ps['median_sharpe']:+.3f}`"
+            )
+        if wf_g.get("n_folds", 0) > 0:
+            lines.append(
+                f"- **Rolling Walk-Forward ({wf_g['n_folds']} folds):** positive `{wf_g['frac_positive']*100:.0f}%`, "
+                f"median Sharpe `{wf_g['median_sharpe']:+.3f}`, worst `{wf_g['worst_sharpe']:+.3f}`"
             )
         vol = rb.get("vol_regime") or {}
         tr = rb.get("trend_regime") or {}

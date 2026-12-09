@@ -293,27 +293,31 @@ class DonchianBreakout(Indicator):
 
     def compute(self, df):
         n, m = int(self.params["n"]), int(self.params["exit_n"])
-        hi = df.high.rolling(n).max().shift(1)
-        lo = df.low.rolling(n).min().shift(1)
-        xhi = df.high.rolling(m).max().shift(1)
-        xlo = df.low.rolling(m).min().shift(1)
+        hi_s = df.high.rolling(n).max().shift(1)
+        lo_s = df.low.rolling(n).min().shift(1)
+        xhi_s = df.high.rolling(m).max().shift(1)
+        xlo_s = df.low.rolling(m).min().shift(1)
+        hi = hi_s.to_numpy(dtype=float)
+        lo = lo_s.to_numpy(dtype=float)
+        xhi = xhi_s.to_numpy(dtype=float)
+        xlo = xlo_s.to_numpy(dtype=float)
         pos = np.zeros(len(df))
-        c = df.close.values
+        c = df.close.to_numpy(dtype=float)
         for i in range(len(df)):
             p = pos[i - 1] if i else 0.0
-            if np.isnan(hi.iat[i]) or np.isnan(xlo.iat[i]):
+            if np.isnan(hi[i]) or np.isnan(xlo[i]):
                 pos[i] = 0.0
                 continue
-            if p == 1 and c[i] < xlo.iat[i]:
+            if p == 1 and c[i] < xlo[i]:
                 p = 0.0
-            elif p == -1 and c[i] > xhi.iat[i]:
+            elif p == -1 and c[i] > xhi[i]:
                 p = 0.0
-            if c[i] > hi.iat[i]:
+            if c[i] > hi[i]:
                 p = 1.0
-            elif c[i] < lo.iat[i]:
+            elif c[i] < lo[i]:
                 p = -1.0
             pos[i] = p
-        return pd.DataFrame({"upper": hi, "lower": lo, "signal": pos}, index=df.index)
+        return pd.DataFrame({"upper": hi_s, "lower": lo_s, "signal": pos}, index=df.index)
 
 
 # ================================================================== Momentum, Oscillators & Reversion
@@ -394,26 +398,29 @@ class BollingerReversion(Indicator):
 
     def compute(self, df):
         n, k = int(self.params["n"]), float(self.params["k"])
-        mid = df.close.rolling(n).mean()
-        sd = df.close.rolling(n).std()
-        up, dn = mid + k * sd, mid - k * sd
+        mid_s = df.close.rolling(n).mean()
+        sd_s = df.close.rolling(n).std()
+        up_s, dn_s = mid_s + k * sd_s, mid_s - k * sd_s
+        mid = mid_s.to_numpy(dtype=float)
+        up = up_s.to_numpy(dtype=float)
+        dn = dn_s.to_numpy(dtype=float)
         pos = np.zeros(len(df))
-        c = df.close.values
+        c = df.close.to_numpy(dtype=float)
         for i in range(len(df)):
             p = pos[i - 1] if i else 0.0
-            if np.isnan(mid.iat[i]):
+            if np.isnan(mid[i]):
                 pos[i] = 0.0
                 continue
-            if p == 1 and c[i] >= mid.iat[i]:
+            if p == 1 and c[i] >= mid[i]:
                 p = 0.0
-            elif p == -1 and c[i] <= mid.iat[i]:
+            elif p == -1 and c[i] <= mid[i]:
                 p = 0.0
-            if c[i] < dn.iat[i]:
+            if c[i] < dn[i]:
                 p = 1.0
-            elif c[i] > up.iat[i]:
+            elif c[i] > up[i]:
                 p = -1.0
             pos[i] = p
-        return pd.DataFrame({"mid": mid, "upper": up, "lower": dn, "signal": pos}, index=df.index)
+        return pd.DataFrame({"mid": mid_s, "upper": up_s, "lower": dn_s, "signal": pos}, index=df.index)
 
 
 class StochasticOscillator(Indicator):

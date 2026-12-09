@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from .backtest import CostModel
+from .backtest import ASSET_COST_PRESETS, CostModel, cost_model_for_preset, cost_model_for_symbol
 from .core import Indicator, load_ohlc
 from .harness import HarnessConfig, evaluate_batch, render_markdown_report
 from .indicators import BUILTIN_REAL, REGISTRY
@@ -35,15 +35,21 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="ALINA 6-Gate Indicator Verification Harness")
     p.add_argument("--data", required=True, help="Path to OHLC CSV (e.g. data/universe/SPY.csv)")
     p.add_argument("--indicators", default="", help="Comma-separated built-in indicator names")
-    p.add_argument("--all-builtin", action="store_true", help="Run all 6 real built-in indicators")
+    p.add_argument("--all-builtin", action="store_true", help=f"Run all {len(BUILTIN_REAL)} real built-in indicators")
     p.add_argument("--include-demos", action="store_true", help="Include intentional repaint/look-ahead demos")
     p.add_argument("--module", action="append", default=[], help="Python file defining custom Indicator subclass(es)")
     p.add_argument("--ref-csv", default=None, help="Reference TradingView/MT5 CSV for Gate 3 equivalence audit")
-    p.add_argument("--spread-bps", type=float, default=2.0)
-    p.add_argument("--slippage-bps", type=float, default=1.0)
-    p.add_argument("--commission-bps", type=float, default=1.0)
-    p.add_argument("--funding-annual-bps", type=float, default=0.0)
-    p.add_argument("--short-borrow-bps", type=float, default=50.0)
+    p.add_argument(
+        "--asset-preset",
+        choices=["auto", *sorted(ASSET_COST_PRESETS.keys())],
+        default="default",
+        help="Asset cost preset ('auto' infers from --data filename)",
+    )
+    p.add_argument("--spread-bps", type=float, default=None)
+    p.add_argument("--slippage-bps", type=float, default=None)
+    p.add_argument("--commission-bps", type=float, default=None)
+    p.add_argument("--funding-annual-bps", type=float, default=None)
+    p.add_argument("--short-borrow-bps", type=float, default=None)
     p.add_argument("--long-only", action="store_true")
     p.add_argument("--n-perm", type=int, default=500)
     p.add_argument("--seed", type=int, default=42)
@@ -80,12 +86,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         for name in BUILTIN_REAL:
             indicators.append(REGISTRY[name]())
 
+    if args.asset_preset == "auto":
+        base_cm = cost_model_for_symbol(Path(args.data).stem, allow_short=not args.long_only)
+    else:
+        base_cm = cost_model_for_preset(args.asset_preset, allow_short=not args.long_only)
+
     cm = CostModel(
-        spread_bps=args.spread_bps,
-        slippage_bps_per_side=args.slippage_bps,
-        commission_bps_per_side=args.commission_bps,
-        funding_annual_bps=args.funding_annual_bps,
-        short_borrow_annual_bps=args.short_borrow_bps,
+        spread_bps=base_cm.spread_bps if args.spread_bps is None else args.spread_bps,
+        slippage_bps_per_side=base_cm.slippage_bps_per_side if args.slippage_bps is None else args.slippage_bps,
+        commission_bps_per_side=base_cm.commission_bps_per_side if args.commission_bps is None else args.commission_bps,
+        funding_annual_bps=base_cm.funding_annual_bps if args.funding_annual_bps is None else args.funding_annual_bps,
+        short_borrow_annual_bps=base_cm.short_borrow_annual_bps if args.short_borrow_bps is None else args.short_borrow_bps,
         allow_short=not args.long_only,
     )
     cfg = HarnessConfig(

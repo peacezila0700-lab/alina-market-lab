@@ -14,7 +14,9 @@ every time, so the verdict comes from the data and not from the author's screens
 Nothing in here places orders. A PASS means "survived falsification on this data", not "trade it";
 the project-wide Phase C Kill Point still applies.
 """
+from .backtest import CostModel, cost_model_for_preset, cost_model_for_symbol  # noqa: F401
 from .core import Indicator, load_ohlc  # noqa: F401
-from .harness import HarnessConfig, evaluate  # noqa: F401
+from .ensemble import INDICATOR_FAMILIES, VotingEnsembleIndicator  # noqa: F401
+from .harness import HarnessConfig, evaluate, evaluate_batch, render_markdown_report  # noqa: F401
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
