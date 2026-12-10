@@ -126,7 +126,7 @@ def test_dual_bot_league_init_daily_pnl_idempotency_and_liquidation(tmp_path: Pa
     last_ts = crash_h1.index[-1]
     prev_c = float(crash_h1["close"].iloc[-1])
     crash_row = pd.DataFrame(
-        {"open": [prev_c], "high": [prev_c], "low": [0.1], "close": [0.1], "volume": [1000.0]},
+        {"open": [0.1], "high": [prev_c], "low": [0.1], "close": [0.1], "volume": [1000.0]},
         index=[last_ts + pd.Timedelta(hours=1)],
     )
     crash_h1 = pd.concat([crash_h1, crash_row])

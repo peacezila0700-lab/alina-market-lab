@@ -197,11 +197,12 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 
 | Endpoint | URL | ข้อมูลข้างใน |
 |---|---|---|
-| **Overview** | `{base}/overview.json` | สภาวะตลาด, Risk Score 0-100, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
-| **Indicator Arena (50 ตัว)** | `{base}/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ |
-| **Live Dual-Mode Bots (50 บอท × 2 โหมด)** | `{base}/live_bots.json` | ลีกบอท 50 ตัว เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1 พร้อมกำไร-ขาดทุนรายวัน (Daily PnL), กำไรรวม, และแท็ก 🔥 เพิ่งมาดี / 🏆 ดีสม่ำเสมอ |
-| **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดขึ้น-ลงด้วย Gemini Search Grounding, คำพูด/ทวีตคนดัง, เช็กลิสต์ช้อนหรือรอ (`DIP_WATCH`/`WAIT`/`AVOID_KNIFE`), ตารางความแม่นยำคนดังและสำนักข่าว |
-| **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR, Crypto Fear & Greed, Top-3 Non-Redundant Ensemble |
+| **Overview** | `{base}/overview.json` | สภาวะตลาด, Risk Score 0-100, `pre_live_readiness`, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
+| **Indicator Arena (50 ตัว)** | `{base}/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), Elo, Tier S/A/B/C/FAIL, Block-Bootstrap MC DD, 60-run Monkey Baseline, ข้อดี/ข้อเสียภาษาไทย |
+| **Live Dual-Mode Bots Summary (เร็ว <60KB)** | `{base}/live_bots_summary.json` | สรุปตาราง 50 อันดับ × 2 โหมด + `ensemble_benchmarks` + metadata ราคาสำหรับโหลดเร็วบนมือถือ |
+| **Live Dual-Mode Bots Full (50 บอท × 2 โหมด)** | `{base}/live_bots.json` | ลีกบอท 50 ตัวเต็ม (เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1, next-bar-open + vol slippage + carry + wick liquidation) |
+| **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดด้วย Gemini 4-Model Fallback + XSS-safe Links + Cross-Source Verification + ตารางความแม่นยำคนดัง |
+| **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), `drift_monitor`, 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR |
 | **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
@@ -209,9 +210,177 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 - **Live Candlesticks REST:** `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=90`
 
 ## 3. Security Rule (สำคัญ)
-- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent` ด้วย header `X-goog-api-key`
+- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` (พร้อม fallback `gemini-flash-latest`) ด้วย header `X-goog-api-key`
 """
     out_path.write_text(spec, encoding="utf-8")
+
+
+def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
+    """Create a compact (<60 KB) summary payload for instant mobile/PWA initial rendering."""
+    modes_in = live_bots.get("modes") or {}
+    modes_out: dict[str, Any] = {}
+    for mk in ("short_h1", "long_d1"):
+        m = modes_in.get(mk) or {}
+        asset_meta: dict[str, Any] = {}
+        top5_by_asset: dict[str, Any] = {}
+        for sym, arec in (m.get("by_asset") or {}).items():
+            asset_meta[sym] = {
+                "symbol": sym,
+                "price_source": arec.get("price_source") or "",
+                "last_bar_utc": arec.get("last_bar_utc"),
+                "last_close": arec.get("last_close"),
+                "bh_start_price": arec.get("bh_start_price"),
+                "bh_equity": arec.get("bh_equity"),
+                "bh_ret_pct": arec.get("bh_ret_pct"),
+            }
+            top5_by_asset[sym] = [
+                {
+                    "indicator": b.get("indicator"),
+                    "group": b.get("group"),
+                    "position": b.get("position"),
+                    "equity": b.get("equity"),
+                    "cum_ret_pct": b.get("cum_ret_pct"),
+                    "today_ret_pct": b.get("today_ret_pct"),
+                    "trades": b.get("trades"),
+                    "has_closed_trades": bool(b.get("has_closed_trades", int(b.get("trades", 0)) > 0)),
+                    "win_rate_pct": b.get("win_rate_pct"),
+                    "momentum_tag_th": b.get("momentum_tag_th"),
+                }
+                for b in (arec.get("bots") or [])[:5]
+            ]
+
+        ens_compact: dict[str, Any] = {}
+        for e_key, e_val in (m.get("ensemble_benchmarks") or {}).items():
+            ens_compact[e_key] = {
+                "label_th": e_val.get("label_th"),
+                "avg_equity": e_val.get("avg_equity"),
+                "cum_ret_pct": e_val.get("cum_ret_pct"),
+                "today_ret_pct": e_val.get("today_ret_pct"),
+                "total_trades": e_val.get("total_trades"),
+                "win_rate_pct": e_val.get("win_rate_pct"),
+                "worst_dd_pct": e_val.get("worst_dd_pct"),
+                "blackout_active_now": bool(e_val.get("blackout_active_now", False)),
+            }
+
+        modes_out[mk] = {
+            "label_th": m.get("label_th"),
+            "timeframe": m.get("timeframe"),
+            "last_processed_bar_utc": m.get("last_processed_bar_utc") or {},
+            "overall_leaderboard": m.get("overall_leaderboard") or [],
+            "ensemble_benchmarks": ens_compact,
+            "asset_meta": asset_meta,
+            "top5_by_asset": top5_by_asset,
+        }
+
+    return {
+        "api_version": "1.0",
+        "summary_only": True,
+        "generated_utc": live_bots.get("updated_utc") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "execution_model": live_bots.get("execution_model", "next_bar_open_vol_slip_carry_v4"),
+        "start_capital": live_bots.get("start_capital", 10_000.0),
+        "currency": live_bots.get("currency", "THB"),
+        "live_forward_since_utc": live_bots.get("live_forward_since_utc"),
+        "updated_utc": live_bots.get("updated_utc"),
+        "n_indicators": live_bots.get("n_indicators", 50),
+        "assets": live_bots.get("assets") or [],
+        "modes": modes_out,
+    }
+
+
+def build_pre_live_readiness(
+    health: dict[str, Any],
+    hourly: dict[str, Any],
+    intel: dict[str, Any],
+    live_bots: dict[str, Any],
+) -> dict[str, Any]:
+    """Evaluate honest pre-live paper-trading readiness gates."""
+    h_syms = hourly.get("symbols") or {}
+    btc_h = h_syms.get("BTC") or {}
+    btc_ok = bool(btc_h.get("close")) and int(btc_h.get("n_bars") or 100) >= 60
+
+    modes = live_bots.get("modes") or {}
+    sh_assets = (modes.get("short_h1") or {}).get("by_asset") or {}
+    max_days = 0
+    for arec in sh_assets.values():
+        for b in (arec.get("bots") or [])[:5]:
+            max_days = max(max_days, len(b.get("daily_pnl") or []))
+
+    ens = (modes.get("short_h1") or {}).get("ensemble_benchmarks") or {}
+    guarded = ens.get("top5_blackout_guarded") or ens.get("top5_vote_ensemble") or {}
+    ens_ok = float(guarded.get("avg_equity") or 0.0) >= float(live_bots.get("start_capital") or 10_000.0)
+
+    blk = str(((intel.get("blackout") or {}).get("status")) or "CLEAR").upper()
+    blk_clear = blk not in ("RED_BLACKOUT_24H", "RED")
+    pipe_ok = str(health.get("status") or "").upper() == "HEALTHY"
+
+    gates = {
+        "pipeline_healthy": pipe_ok,
+        "btc_h1_available": btc_ok,
+        "forward_days_ge_7": max_days >= 7,
+        "forward_days_collected": max_days,
+        "ensemble_above_start_capital": ens_ok,
+        "macro_blackout_clear": blk_clear,
+    }
+    passed = sum(1 for k in ("pipeline_healthy", "btc_h1_available", "forward_days_ge_7", "ensemble_above_start_capital", "macro_blackout_clear") if gates[k])
+    score_pct = int(round(passed / 5.0 * 100.0))
+    ready = bool(passed == 5)
+    verdict_th = (
+        f"✅ ผ่านครบ 5/5 เกณฑ์ฝึกเทรด (พร้อมศึกษา/จำลองขนาดเล็ก)"
+        if ready
+        else f"⏳ PAPER VALIDATION — ผ่าน {passed}/5 เกณฑ์ (เก็บสถิติจริงไปแล้ว {max_days} วัน, ต้องรอสะสม & เช็กความเสถียรก่อน)"
+    )
+    return {
+        "ready": ready,
+        "score_pct": score_pct,
+        "passed_gates": passed,
+        "total_gates": 5,
+        "verdict_th": verdict_th,
+        "gates": gates,
+    }
+
+
+def build_drift_monitor(arena: dict[str, Any], live_bots: dict[str, Any]) -> dict[str, Any]:
+    """Compare live forward bot league behavior against Arena historical expectations to flag decay/drift."""
+    modes = live_bots.get("modes") or {}
+    sh_lb = (modes.get("short_h1") or {}).get("overall_leaderboard") or []
+    lg_lb = (modes.get("long_d1") or {}).get("overall_leaderboard") or []
+
+    sh_mean_ret = round(float(np.mean([float(r.get("cum_ret_pct", 0.0)) for r in sh_lb])), 2) if sh_lb else 0.0
+    lg_mean_ret = round(float(np.mean([float(r.get("cum_ret_pct", 0.0)) for r in lg_lb])), 2) if lg_lb else 0.0
+
+    arena_top10_names = {r["indicator"] for r in (arena.get("overall_leaderboard") or [])[:10]}
+    sh_map = {r["indicator"]: r for r in sh_lb}
+    decaying = [
+        name for name in sorted(arena_top10_names)
+        if name in sh_map and (
+            float(sh_map[name].get("ret_3d_pct", 0.0)) < -1.0
+            or "แผ่ว" in str(sh_map[name].get("momentum_tag_th", ""))
+            or "แพ้ต่อเนื่อง" in str(sh_map[name].get("momentum_tag_th", ""))
+        )
+    ]
+    surging = [
+        r["indicator"] for r in sh_lb
+        if "เพิ่งมาดี" in str(r.get("momentum_tag_th", ""))
+    ][:5]
+
+    if len(decaying) >= 4:
+        status = "WARNING_DECAY"
+        note_th = f"⚠️ ตัวท็อปย้อนหลัง {len(decaying)} ตัวเริ่มแผ่วในช่วงล่าสุด (อาจเกิด Regime Shift)"
+    elif len(decaying) >= 2 or surging:
+        status = "SHIFT_DETECTED"
+        note_th = f"🔄 ตลาดกำลังเปลี่ยนจังหวะ (ตัวแผ่ว {len(decaying)} / ตัวพุ่งใหม่ {len(surging)})"
+    else:
+        status = "NORMAL"
+        note_th = "✅ พฤติกรรมบอทยังสอดคล้องกับโครงสร้างตลาดปกติ"
+
+    return {
+        "status": status,
+        "short_h1_mean_cum_ret_pct": sh_mean_ret,
+        "long_d1_mean_cum_ret_pct": lg_mean_ret,
+        "arena_top10_decaying": decaying,
+        "live_surging_indicators": surging,
+        "note_th": note_th,
+    }
 
 
 def export_all_api_v1() -> dict[str, Any]:
@@ -233,6 +402,9 @@ def export_all_api_v1() -> dict[str, Any]:
     port_risk = compute_portfolio_risk_engine()
     mtf = compute_mtf_alignment(hourly, daily)
     ensemble = pick_non_redundant_ensemble(arena)
+    readiness = build_pre_live_readiness(health, hourly, intel, live_bots)
+    drift_monitor = build_drift_monitor(arena, live_bots)
+    live_bots_summary = build_live_bots_summary(live_bots)
 
     overview = {
         "api_version": "1.0",
@@ -243,6 +415,7 @@ def export_all_api_v1() -> dict[str, Any]:
         "confidence_grades": intel.get("confidence_grades") or {},
         "hourly_symbols": hourly.get("symbols") or {},
         "pipeline_health": health.get("status"),
+        "pre_live_readiness": readiness,
         "paper_summary": {
             "n_open": paper.get("n_open_positions"),
             "n_closed": paper.get("n_closed_trades"),
@@ -256,6 +429,7 @@ def export_all_api_v1() -> dict[str, Any]:
         "api_version": "1.0",
         "generated_utc": now_iso,
         "mtf_alignment": mtf,
+        "drift_monitor": drift_monitor,
         "portfolio_risk_engine": port_risk,
         "derivatives_and_sentiment": derivs,
         "top_non_redundant_ensemble": ensemble,
@@ -277,6 +451,8 @@ def export_all_api_v1() -> dict[str, Any]:
         "generated_utc": now_iso,
         "market_pulse_th": catalysts.get("market_pulse_th"),
         "fear_greed": derivs.get("fear_greed"),
+        "pre_live_readiness": readiness,
+        "drift_monitor": drift_monitor,
         "dip_or_wait": catalysts.get("dip_or_wait") or {},
         "mtf_alignment": mtf,
         "portfolio_var95_1d_pct": port_risk.get("portfolio_ew_var_95_1d_pct"),
@@ -284,8 +460,10 @@ def export_all_api_v1() -> dict[str, Any]:
         "arena_bottom3": (arena.get("overall_leaderboard") or [])[-3:],
         "live_bots_short_h1_top5": sh_lb[:5],
         "live_bots_short_h1_hot3": sh_hot3,
+        "live_bots_short_h1_ensemble": (modes.get("short_h1") or {}).get("ensemble_benchmarks") or {},
         "live_bots_long_d1_top5": lg_lb[:5],
         "live_bots_long_d1_hot3": lg_hot3,
+        "live_bots_long_d1_ensemble": (modes.get("long_d1") or {}).get("ensemble_benchmarks") or {},
         "top_non_redundant_ensemble": ensemble,
         "vip_source_accuracy": (catalysts.get("source_accuracy_leaderboard") or [])[:8],
     }
@@ -293,13 +471,22 @@ def export_all_api_v1() -> dict[str, Any]:
     (API_DIR / "overview.json").write_text(json.dumps(overview, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "arena.json").write_text(json.dumps(arena, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "live_bots.json").write_text(json.dumps(live_bots, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "live_bots_summary.json").write_text(json.dumps(live_bots_summary, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     write_ai_studio_spec(ROOT / "AI_STUDIO_API_SPEC.md")
 
     return {
-        "endpoints": ["overview.json", "arena.json", "live_bots.json", "catalysts.json", "quant_alpha.json", "ai_context.json"],
+        "endpoints": [
+            "overview.json",
+            "arena.json",
+            "live_bots_summary.json",
+            "live_bots.json",
+            "catalysts.json",
+            "quant_alpha.json",
+            "ai_context.json",
+        ],
         "n_arena_indicators": arena.get("n_indicators", 0),
         "fear_greed": derivs.get("fear_greed"),
         "port_var95": port_risk.get("portfolio_ew_var_95_1d_pct"),

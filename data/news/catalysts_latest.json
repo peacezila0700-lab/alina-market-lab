@@ -1,8 +1,9 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-10T04:55:44Z",
+  "generated_utc": "2026-12-10T05:42:37Z",
   "gemini_grounded": false,
   "gemini_model": null,
+  "gemini_status_note": "no_api_key (offline RSS mode)",
   "market_pulse_th": "ดึงข่าวล่าสุด 48 หัวข้อจากสำนักข่าวหลักแล้ว (เชื่อม GEMINI_API_KEY ใน GitHub Secrets เพื่อเปิดโหมดค้นข่าวสด + ทวีตคนดังอัตโนมัติ)",
   "dip_or_wait": {
     "BTC": {
@@ -84,6 +85,38 @@
     }
   },
   "recent_claims": [
+    {
+      "id": "8016f0549aca",
+      "logged_utc": "2026-12-10T05:42:37Z",
+      "source_name": "Michael Saylor",
+      "source_type": "VIP",
+      "source_url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOWUxiNS1JMFI3cUlPUVlONVlzajRqek5OX2hZNjlsZmZQYW1qMnJyb1JjQldiRms1VUs3UTBwMG04b0dyZ0pOQVJqNjY4UlhjRVJJOFUtcGYxcGVUSkU1Q1lLeWNkTXdVZXByWnlUV0h5U2RfNnJiUG5POXpMWWgzTkZmNXU0YWhMNUZGY0RNQWF5anRoa3dYWjdiVGVmcUdIVENFNG9XVG1KTE1ZQU1UcnluRkI?oc=5",
+      "verification_status": "SINGLE_SOURCE",
+      "asset": "BTC",
+      "direction": "BEAR",
+      "headline_th": "Michael Saylor Just Weighed In on Bitcoin's \"Quantum Leap.\" Here's What Investors Should Know. - Nasdaq",
+      "entry_price": 48241.2891,
+      "grade_1d": null,
+      "ret_1d_pct": null,
+      "grade_5d": null,
+      "ret_5d_pct": null
+    },
+    {
+      "id": "46c679ed81b1",
+      "logged_utc": "2026-12-10T05:42:37Z",
+      "source_name": "Elon Musk",
+      "source_type": "VIP",
+      "source_url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNUUtJaV8zckVEMm1mNnBxdFB1c2VrSDNqWlBPbEc2SzU5UTZIeTVrVENYdkluc2czdTdldzUxSFNKU3QzbXYzRlpnVWhublVUZEFWd0plaXhpQ1R4NTlOQWlCMmFYbVVEMWxKaDZjaVBEUFJ0WkRMQ2F1dUlzb2pJRVExbmwyaHlKa20yNm5Yd0hFQUxMemdUQXRNdl9rZ0VZRWItajlfWjE5czdhZDdFbTVWRQ?oc=5",
+      "verification_status": "SINGLE_SOURCE",
+      "asset": "BTC",
+      "direction": "BULL",
+      "headline_th": "Bitcoin, Ethereum, XRP, Dogecoin Rally as New Findings Calm Security Worries: Analyst Says This Major Cry - Benzinga",
+      "entry_price": 48241.2891,
+      "grade_1d": null,
+      "ret_1d_pct": null,
+      "grade_5d": null,
+      "ret_5d_pct": null
+    },
     {
       "id": "c7940fbe23bc",
       "logged_utc": "2026-12-10T04:55:44Z",
@@ -273,6 +306,15 @@
       "verdict_th": "⏳ กำลังเก็บสถิติ (รอครบ 24 ชม. เพื่อตรวจความแม่น)"
     },
     {
+      "source_name": "Michael Saylor",
+      "source_type": "VIP",
+      "n_claims": 2,
+      "n_graded_1d": 0,
+      "hit_rate_1d_pct": null,
+      "avg_move_1d_pct": null,
+      "verdict_th": "⏳ กำลังเก็บสถิติ (รอครบ 24 ชม. เพื่อตรวจความแม่น)"
+    },
+    {
       "source_name": "Cointelegraph",
       "source_type": "OUTLET",
       "n_claims": 1,
@@ -282,7 +324,7 @@
       "verdict_th": "⏳ กำลังเก็บสถิติ (รอครบ 24 ชม. เพื่อตรวจความแม่น)"
     },
     {
-      "source_name": "Michael Saylor",
+      "source_name": "Elon Musk",
       "source_type": "VIP",
       "n_claims": 1,
       "n_graded_1d": 0,

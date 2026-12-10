@@ -7,11 +7,12 @@
 
 | Endpoint | URL | ข้อมูลข้างใน |
 |---|---|---|
-| **Overview** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/overview.json` | สภาวะตลาด, Risk Score 0-100, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
-| **Indicator Arena (50 ตัว)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ |
-| **Live Dual-Mode Bots (50 บอท × 2 โหมด)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/live_bots.json` | ลีกบอท 50 ตัว เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1 พร้อมกำไร-ขาดทุนรายวัน (Daily PnL), กำไรรวม, และแท็ก 🔥 เพิ่งมาดี / 🏆 ดีสม่ำเสมอ |
-| **News, VIP & Dip-Watch** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/catalysts.json` | เจาะลึกสาเหตุตลาดขึ้น-ลงด้วย Gemini Search Grounding, คำพูด/ทวีตคนดัง, เช็กลิสต์ช้อนหรือรอ (`DIP_WATCH`/`WAIT`/`AVOID_KNIFE`), ตารางความแม่นยำคนดังและสำนักข่าว |
-| **Quant Alpha & Risk** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/quant_alpha.json` | MTF Alignment (H1+D1), 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR, Crypto Fear & Greed, Top-3 Non-Redundant Ensemble |
+| **Overview** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/overview.json` | สภาวะตลาด, Risk Score 0-100, `pre_live_readiness`, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
+| **Indicator Arena (50 ตัว)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), Elo, Tier S/A/B/C/FAIL, Block-Bootstrap MC DD, 60-run Monkey Baseline, ข้อดี/ข้อเสียภาษาไทย |
+| **Live Dual-Mode Bots Summary (เร็ว <60KB)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/live_bots_summary.json` | สรุปตาราง 50 อันดับ × 2 โหมด + `ensemble_benchmarks` + metadata ราคาสำหรับโหลดเร็วบนมือถือ |
+| **Live Dual-Mode Bots Full (50 บอท × 2 โหมด)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/live_bots.json` | ลีกบอท 50 ตัวเต็ม (เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1, next-bar-open + vol slippage + carry + wick liquidation) |
+| **News, VIP & Dip-Watch** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/catalysts.json` | เจาะลึกสาเหตุตลาดด้วย Gemini 4-Model Fallback + XSS-safe Links + Cross-Source Verification + ตารางความแม่นยำคนดัง |
+| **Quant Alpha & Risk** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/quant_alpha.json` | MTF Alignment (H1+D1), `drift_monitor`, 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR |
 | **Compact AI Context** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
@@ -19,4 +20,4 @@
 - **Live Candlesticks REST:** `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=90`
 
 ## 3. Security Rule (สำคัญ)
-- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent` ด้วย header `X-goog-api-key`
+- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` (พร้อม fallback `gemini-flash-latest`) ด้วย header `X-goog-api-key`

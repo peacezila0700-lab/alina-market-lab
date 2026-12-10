@@ -23,9 +23,15 @@ on:
       - "scripts/telegram_bot.py"
       - "scripts/telegram_recap_vault.py"
       - "scripts/hourly_pulse.py"
+      - "scripts/indicator_arena.py"
+      - "scripts/live_bot_league.py"
+      - "scripts/news_catalyst_tracker.py"
+      - "scripts/export_api_v1.py"
       - "scripts/chart_renderer.py"
       - "scripts/quant_intelligence.py"
       - "scripts/quant_alpha_v2.py"
+      - "index.html"
+      - "sw.js"
       - "tests/test_indicator_harness.py"
       - "tests/test_indicator_alerts.py"
       - "tests/test_pipeline_fixes.py"
@@ -33,6 +39,9 @@ on:
       - "tests/test_hourly_and_telegram_menu.py"
       - "tests/test_upgrade_25_items.py"
       - "tests/test_quant_alpha_v2.py"
+      - "tests/test_platform_v3_and_catalysts.py"
+      - "tests/test_live_bot_league.py"
+      - "tests/test_platform_v4_hardening.py"
 
 permissions:
   contents: read
@@ -48,5 +57,31 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pillow pytest
-      - name: Run indicator harness, pipeline & recap tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py
+      - name: Zero-Secret CI Scan
+        run: |
+          python3 -c '
+          import re, subprocess, sys
+          from pathlib import Path
+          pats = [
+              re.compile("AIza" + "Sy[A-Za-z0-9_-]{25,}"),
+              re.compile("AQ\\." + "Ab8RN[A-Za-z0-9_-]{20,}"),
+              re.compile(r"\b[0-9]{8,11}:AA[A-Za-z0-9_-]{30,}"),
+              re.compile("(?:ghp" + "_|github_pat" + "_)[A-Za-z0-9_]{20,}"),
+          ]
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          hits = []
+          for f in files:
+              p = Path(f)
+              if not p.is_file() or p.suffix in {".png", ".jpg", ".gz", ".zip"}:
+                  continue
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              for pat in pats:
+                  if pat.search(txt):
+                      hits.append(f"{f}: {pat.pattern}")
+          if hits:
+              print("SECRET LEAK DETECTED:", hits)
+              sys.exit(1)
+          print(f"Zero-Secret CI Scan OK ({len(files)} files)")
+          '
+      - name: Run indicator harness, pipeline & v4 hardening tests
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py

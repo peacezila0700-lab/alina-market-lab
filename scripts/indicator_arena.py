@@ -296,23 +296,58 @@ def _simulate_indicator_on_asset(
         avg_hold_bars=avg_hold,
     )
 
-    # Anti-BS validation metrics: Monte Carlo 300-run 95th worst DD, 2x cost stress, 3x leverage liquidation check
+    # Anti-BS validation metrics:
+    # 1) Block-bootstrap (block=2) 300-run 95th worst DD preserving serial losing-streak autocorrelation
     mc_worst_dd_95 = max_dd_pct
     if len(closed) >= 4:
         rng = np.random.default_rng(42)
         rets_arr = np.array([tr["net_pct"] / 100.0 for tr in closed], dtype=float)
+        m_tr = len(rets_arr)
+        block = 2
+        blocks = [rets_arr[i:i + block] for i in range(0, m_tr - block + 1)] or [rets_arr]
+        n_draw = max(1, math.ceil(m_tr / block))
         mc_dds = []
         for _ in range(300):
-            perm = rng.permutation(rets_arr)
-            eq_mc = np.cumprod(np.maximum(0.05, 1.0 + perm))
+            chosen_idxs = rng.integers(0, len(blocks), size=n_draw)
+            sample = np.concatenate([blocks[k] for k in chosen_idxs])[:m_tr]
+            eq_mc = np.cumprod(np.maximum(0.05, 1.0 + sample))
             pk_mc = np.maximum.accumulate(eq_mc)
             mc_dds.append(float(np.min((eq_mc / np.maximum(pk_mc, 1e-9) - 1.0) * 100.0)))
         mc_worst_dd_95 = float(np.percentile(mc_dds, 5))
 
+    # 2) Empirical 60-run permutation Monkey Baseline (preserves exact holding exposure & turnover cost)
+    monkey_median_ret_pct = 0.0
+    if n >= 10:
+        pos_active = pos[1:]
+        bar_rets_vec = (closes[1:] / np.maximum(closes[:-1], 1e-9)) - 1.0
+        if np.any(pos_active != 0.0):
+            rng_monkey = np.random.default_rng(77)
+            split_pts = np.where(pos_active[1:] != pos_active[:-1])[0] + 1
+            runs = np.split(pos_active, split_pts)
+            monkey_rets: list[float] = []
+            if len(runs) >= 3:
+                run_idxs = np.arange(len(runs))
+                for _ in range(60):
+                    rng_monkey.shuffle(run_idxs)
+                    perm_pos = np.concatenate([runs[k] for k in run_idxs])[:len(bar_rets_vec)]
+                    perm_turn = np.abs(np.diff(np.insert(perm_pos, 0, 0.0)))
+                    perm_net = perm_pos * bar_rets_vec - perm_turn * one_way_cost
+                    monkey_rets.append((float(np.prod(np.maximum(0.01, 1.0 + perm_net))) - 1.0) * 100.0)
+            else:
+                turn_static = np.abs(np.diff(np.insert(pos_active, 0, 0.0)))
+                blk = 5
+                ret_blocks = [bar_rets_vec[i:i + blk] for i in range(0, len(bar_rets_vec) - blk + 1)] or [bar_rets_vec]
+                n_rdraw = max(1, math.ceil(len(bar_rets_vec) / blk))
+                for _ in range(60):
+                    r_idxs = rng_monkey.integers(0, len(ret_blocks), size=n_rdraw)
+                    perm_r = np.concatenate([ret_blocks[k] for k in r_idxs])[:len(bar_rets_vec)]
+                    perm_net = pos_active * perm_r - turn_static * one_way_cost
+                    monkey_rets.append((float(np.prod(np.maximum(0.01, 1.0 + perm_net))) - 1.0) * 100.0)
+            monkey_median_ret_pct = round(float(np.median(monkey_rets)), 2)
+
     cost_2x_ret_pct = round(net_ret_pct - cost_drag_pct, 2)
     lev3x_liquidated = bool(max_dd_pct <= -33.0)
-    monkey_baseline = round(bh_ret_pct * 0.25, 2)
-    beats_monkey = bool(net_ret_pct > max(0.0, monkey_baseline))
+    beats_monkey = bool(net_ret_pct > monkey_median_ret_pct and net_ret_pct > 0.0)
 
     # Elo-like score (1000 baseline) and League Tier
     elo = 1000.0 + net_ret_pct * 4.5 + (win_rate_pct - 45.0) * 1.5 + max_dd_pct * 2.0 - cost_drag_pct * 3.0
@@ -345,6 +380,7 @@ def _simulate_indicator_on_asset(
         "max_dd_pct": round(max_dd_pct, 2),
         "mc_worst_dd_95_pct": round(mc_worst_dd_95, 2),
         "lev3x_liquidated": lev3x_liquidated,
+        "monkey_median_ret_pct": monkey_median_ret_pct,
         "beats_monkey": beats_monkey,
         "n_trades": n_trades,
         "win_rate_pct": round(win_rate_pct, 1),
@@ -358,8 +394,8 @@ def _simulate_indicator_on_asset(
         "cons_th": cons_th,
         "verdict_th": verdict_th,
         "equity_curve": [round(float(x), 0) for x in eq_net],
-        "markers": markers[-40:],
-        "recent_trades": trades[-12:][::-1],
+        "markers": markers[-24:],
+        "recent_trades": trades[-6:][::-1],
     }
 
 

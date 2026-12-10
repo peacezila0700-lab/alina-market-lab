@@ -2,8 +2,8 @@ name: ALINA Hourly H1 Pulse & Telegram Update
 
 on:
   schedule:
-    # Run hourly at :05 UTC (:05 past every hour Bangkok time) on strictly closed H1 bars
-    - cron: "5 * * * *"
+    # Run hourly at :17 UTC (:17 past every hour Bangkok time) on strictly closed H1 bars
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       force_send:

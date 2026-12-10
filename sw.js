@@ -1,5 +1,6 @@
-const CACHE_NAME = "alina-pwa-v1";
+const CACHE_NAME = "alina-pwa-v2";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./app-icon.svg"];
+const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -24,9 +25,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200 && (url.pathname.endsWith(".html") || url.pathname.endsWith(".svg") || url.pathname.endsWith(".json"))) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+        if (res && res.status === 200) {
+          const isJson = url.pathname.endsWith(".json");
+          const cLen = Number(res.headers.get("content-length") || "0");
+          const skipHeavy = isJson && (HEAVY_JSON_PAT.test(url.pathname) || cLen > 300000);
+          if (!skipHeavy && (url.pathname.endsWith(".html") || url.pathname.endsWith(".svg") || isJson)) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+          }
         }
         return res;
       })

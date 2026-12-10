@@ -139,12 +139,76 @@ def sanitize_h1_bars(df: pd.DataFrame, sym: str = "") -> tuple[pd.DataFrame, lis
     return out, warns
 
 
+_BINANCE_H1_FALLBACK_MAP: dict[str, str] = {
+    "BTC-USD": "BTCUSDT",
+    "ETH-USD": "ETHUSDT",
+    "GC=F": "PAXGUSDT",
+}
+
+
+def _fetch_binance_vision_h1(
+    yahoo_sym: str,
+    now_utc: datetime | None = None,
+) -> tuple[pd.DataFrame, float | None]:
+    """Fallback 1h OHLCV loader via Binance Vision public klines for key assets."""
+    pair = _BINANCE_H1_FALLBACK_MAP.get(yahoo_sym)
+    if not pair:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), None
+    url = f"https://data-api.binance.vision/api/v3/klines?symbol={pair}&interval=1h&limit=1000"
+    raw_bytes: bytes | None = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=15) as r:
+                raw_bytes = r.read()
+            break
+        except Exception:                                           # noqa: BLE001
+            if attempt == 0:
+                time.sleep(0.5)
+    if raw_bytes is None:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), None
+    try:
+        klines = json.loads(raw_bytes.decode("utf-8"))
+    except Exception:                                               # noqa: BLE001
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), None
+    if not isinstance(klines, list) or not klines:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), None
+
+    rows = []
+    live_price: float | None = None
+    for k in klines:
+        if not isinstance(k, list) or len(k) < 6:
+            continue
+        try:
+            ts_ms = int(k[0])
+            o_f, h_f, l_f, c_f, v_f = float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5])
+        except (TypeError, ValueError):
+            continue
+        if not (np.isfinite(o_f) and np.isfinite(h_f) and np.isfinite(l_f) and np.isfinite(c_f)) or c_f <= 0:
+            continue
+        live_price = c_f
+        rows.append({
+            "ts": pd.Timestamp(ts_ms, unit="ms", tz=timezone.utc),
+            "open": o_f,
+            "high": max(h_f, o_f, c_f),
+            "low": min(l_f, o_f, c_f),
+            "close": c_f,
+            "volume": float(v_f) if np.isfinite(v_f) else 0.0,
+        })
+    if not rows:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), live_price
+    df = pd.DataFrame(rows).set_index("ts")
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    closed_df = filter_closed_h1_bars(df, now_utc=now_utc)
+    return closed_df, live_price
+
+
 def fetch_hourly_ohlc(
     yahoo_sym: str,
     range_str: str = "60d",
     now_utc: datetime | None = None,
 ) -> tuple[pd.DataFrame, float | None]:
-    """Fetch 1h bars from Yahoo Finance and return `(closed_ohlc_df, live_price)`."""
+    """Fetch 1h bars from Yahoo Finance (with Binance Vision fallback) and return `(closed_ohlc_df, live_price)`."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yahoo_sym}?range={range_str}&interval=1h"
     raw_bytes: bytes | None = None
     last_err: Exception | None = None
@@ -158,53 +222,65 @@ def fetch_hourly_ohlc(
             last_err = exc
             if attempt < 2:
                 time.sleep(0.8 * (attempt + 1))
-    if raw_bytes is None:
-        raise RuntimeError(f"Yahoo 1h fetch failed for {yahoo_sym}: {last_err}")
 
-    payload = json.loads(raw_bytes.decode("utf-8"))
-    res_list = (payload.get("chart") or {}).get("result") or []
-    if not res_list:
+    closed_df = pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
+    live_price: float | None = None
+    yahoo_ok = False
+
+    if raw_bytes is not None:
+        payload = json.loads(raw_bytes.decode("utf-8"))
+        res_list = (payload.get("chart") or {}).get("result") or []
+        if res_list:
+            yahoo_ok = True
+            res0 = res_list[0]
+            meta = res0.get("meta") or {}
+            live_raw = meta.get("regularMarketPrice")
+            live_price = float(live_raw) if live_raw is not None and np.isfinite(float(live_raw)) else None
+
+            ts_list = res0.get("timestamp") or []
+            quote = ((res0.get("indicators") or {}).get("quote") or [{}])[0]
+            opens = quote.get("open") or []
+            highs = quote.get("high") or []
+            lows = quote.get("low") or []
+            closes = quote.get("close") or []
+            vols = quote.get("volume") or []
+
+            rows = []
+            for i, ts_val in enumerate(ts_list):
+                o = opens[i] if i < len(opens) else None
+                h = highs[i] if i < len(highs) else None
+                l = lows[i] if i < len(lows) else None
+                c = closes[i] if i < len(closes) else None
+                v = vols[i] if i < len(vols) else 0.0
+                if None in (o, h, l, c):
+                    continue
+                o_f, h_f, l_f, c_f = float(o), float(h), float(l), float(c)
+                if not (np.isfinite(o_f) and np.isfinite(h_f) and np.isfinite(l_f) and np.isfinite(c_f)) or c_f <= 0:
+                    continue
+                rows.append({
+                    "ts": pd.Timestamp(int(ts_val), unit="s", tz=timezone.utc),
+                    "open": o_f,
+                    "high": max(h_f, o_f, c_f),
+                    "low": min(l_f, o_f, c_f),
+                    "close": c_f,
+                    "volume": float(v) if (v is not None and np.isfinite(float(v))) else 0.0,
+                })
+
+            if rows:
+                df = pd.DataFrame(rows).set_index("ts")
+                df = df[~df.index.duplicated(keep="last")].sort_index()
+                closed_df = filter_closed_h1_bars(df, now_utc=now_utc)
+
+    if len(closed_df) < 30 and yahoo_sym in _BINANCE_H1_FALLBACK_MAP:
+        b_df, b_live = _fetch_binance_vision_h1(yahoo_sym, now_utc=now_utc)
+        if len(b_df) > len(closed_df):
+            return b_df, (live_price if live_price is not None else b_live)
+
+    if not yahoo_ok:
+        if raw_bytes is None:
+            raise RuntimeError(f"Yahoo 1h fetch failed for {yahoo_sym}: {last_err}")
         raise RuntimeError(f"Yahoo 1h empty chart result for {yahoo_sym}")
-    res0 = res_list[0]
-    meta = res0.get("meta") or {}
-    live_raw = meta.get("regularMarketPrice")
-    live_price = float(live_raw) if live_raw is not None and np.isfinite(float(live_raw)) else None
 
-    ts_list = res0.get("timestamp") or []
-    quote = ((res0.get("indicators") or {}).get("quote") or [{}])[0]
-    opens = quote.get("open") or []
-    highs = quote.get("high") or []
-    lows = quote.get("low") or []
-    closes = quote.get("close") or []
-    vols = quote.get("volume") or []
-
-    rows = []
-    for i, ts_val in enumerate(ts_list):
-        o = opens[i] if i < len(opens) else None
-        h = highs[i] if i < len(highs) else None
-        l = lows[i] if i < len(lows) else None
-        c = closes[i] if i < len(closes) else None
-        v = vols[i] if i < len(vols) else 0.0
-        if None in (o, h, l, c):
-            continue
-        o_f, h_f, l_f, c_f = float(o), float(h), float(l), float(c)
-        if not (np.isfinite(o_f) and np.isfinite(h_f) and np.isfinite(l_f) and np.isfinite(c_f)) or c_f <= 0:
-            continue
-        rows.append({
-            "ts": pd.Timestamp(int(ts_val), unit="s", tz=timezone.utc),
-            "open": o_f,
-            "high": max(h_f, o_f, c_f),
-            "low": min(l_f, o_f, c_f),
-            "close": c_f,
-            "volume": float(v) if (v is not None and np.isfinite(float(v))) else 0.0,
-        })
-
-    if not rows:
-        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"]), live_price
-
-    df = pd.DataFrame(rows).set_index("ts")
-    df = df[~df.index.duplicated(keep="last")].sort_index()
-    closed_df = filter_closed_h1_bars(df, now_utc=now_utc)
     return closed_df, live_price
 
 
