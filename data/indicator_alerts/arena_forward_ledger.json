@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "days": [
+    {
+      "date_utc": "2026-12-10",
+      "top5": [
+        {
+          "indicator": "supertrend",
+          "tier": "S",
+          "elo": 1143.8,
+          "mean_equity_thb": 13708.1,
+          "mean_net_ret_pct": 37.08
+        },
+        {
+          "indicator": "ttm_squeeze",
+          "tier": "A",
+          "elo": 1106.0,
+          "mean_equity_thb": 12478.9,
+          "mean_net_ret_pct": 24.79
+        },
+        {
+          "indicator": "range_filter",
+          "tier": "A",
+          "elo": 1095.7,
+          "mean_equity_thb": 13208.0,
+          "mean_net_ret_pct": 32.08
+        },
+        {
+          "indicator": "ema_ribbon",
+          "tier": "A",
+          "elo": 1082.7,
+          "mean_equity_thb": 12662.9,
+          "mean_net_ret_pct": 26.63
+        },
+        {
+          "indicator": "chandelier",
+          "tier": "A",
+          "elo": 1064.7,
+          "mean_equity_thb": 12456.7,
+          "mean_net_ret_pct": 24.57
+        }
+      ],
+      "btc_positions": {
+        "range_filter": "SHORT",
+        "supertrend": "SHORT",
+        "ttm_squeeze": "SHORT",
+        "chandelier": "SHORT",
+        "smc_order_block": "SHORT",
+        "regime_filtered_top5": "SHORT",
+        "ichimoku": "SHORT",
+        "adx_di": "SHORT",
+        "supertrend_ai": "SHORT",
+        "ema_ribbon": "SHORT",
+        "choppiness_trend": "SHORT",
+        "heikin_ashi": "LONG",
+        "donchian": "SHORT",
+        "lorentzian_knn": "SHORT",
+        "rolling_vwap": "SHORT"
+      }
+    }
+  ],
+  "total_forward_days": 1
+}

@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""ALINA Live News, VIP & Catalyst Root-Cause Tracker + Source Accuracy Self-Audit.
+
+Runs on GitHub Actions (Zero VPS) using GEMINI_API_KEY (from GitHub Secrets) with
+Gemini Google Search Grounding + live RSS feeds:
+  1. Investigates WHY BTC / ETH / GOLD / SPY / EURUSD / USDTHB moved (rumors, hacks,
+     macro shocks, VIP tweets/statements by Powell, Trump, Elon Musk, Saylor, Vitalik, etc.).
+  2. Computes an objective "Buy-the-Dip vs Wait" checklist (DIP_WATCH / WAIT / AVOID_KNIFE)
+     combining catalyst type (rumor panic vs structural shock) + OOD Guard + Conformal Cone.
+  3. Logs every VIP / News Outlet directional claim into an append-only ledger
+     (`data/news/catalyst_ledger.json`) and automatically grades their 1d and 5d accuracy
+     against real price movement to build a VIP & News Accuracy Leaderboard!
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+OUT_LATEST = ROOT / "data" / "news" / "catalysts_latest.json"
+OUT_LEDGER = ROOT / "data" / "news" / "catalyst_ledger.json"
+
+RSS_FEEDS = [
+    ("CoinDesk", "OUTLET", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
+    ("Cointelegraph", "OUTLET", "https://cointelegraph.com/rss"),
+    ("CNBC Markets", "OUTLET", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"),
+    ("Yahoo Finance", "OUTLET", "https://finance.yahoo.com/news/rssindex"),
+    ("Google News BTC/Crypto", "OUTLET", "https://news.google.com/rss/search?q=Bitcoin+OR+BTC+crash+OR+rally+OR+hack+OR+ETF&hl=en-US&gl=US&ceid=US:en"),
+    ("Google News VIPs", "OUTLET", "https://news.google.com/rss/search?q=%22Jerome+Powell%22+OR+%22Donald+Trump%22+OR+%22Elon+Musk%22+OR+%22Michael+Saylor%22+markets+OR+bitcoin&hl=en-US&gl=US&ceid=US:en"),
+    ("Google News Gold/Macro", "OUTLET", "https://news.google.com/rss/search?q=Gold+price+OR+Federal+Reserve+OR+inflation+markets&hl=en-US&gl=US&ceid=US:en"),
+]
+
+VIP_ENTITIES = [
+    ("Jerome Powell / Fed", ["powell", "federal reserve", "fomc", "fed chair"]),
+    ("Donald Trump", ["trump", "tariff", "white house"]),
+    ("Elon Musk", ["elon musk", "musk", "tesla", "doge"]),
+    ("Michael Saylor", ["saylor", "microstrategy", "strategy"]),
+    ("Vitalik Buterin", ["vitalik", "buterin"]),
+    ("CZ / Binance", ["changpeng zhao", "binance", "cz"]),
+    ("Christine Lagarde / ECB", ["lagarde", "ecb"]),
+    ("SEC / Regulators", ["sec ", "gensler", "etf approval", "regulator"]),
+]
+
+ASSET_KEYWORDS = {
+    "BTC": ["bitcoin", "btc", "crypto", "satoshi", "quantum", "hack", "etf"],
+    "ETH": ["ethereum", "eth", "vitalik", "defi"],
+    "GOLD": ["gold", "bullion", "xau", "safe haven", "central bank gold"],
+    "SPY": ["s&p", "spy", "nasdaq", "stocks", "wall street", "fed", "inflation", "cpi", "tariff"],
+    "EURUSD": ["euro", "eur", "ecb", "dollar", "dxy"],
+}
+
+BULL_WORDS = ("surge", "rally", "soar", "breakout", "approve", "inflow", "cut rate", "bullish", "record high", "buy", "adopt")
+BEAR_WORDS = ("crash", "plunge", "drop", "hack", "exploit", "quantum", "lawsuit", "outflow", "hawkish", "tariff", "ban", "bearish", "dump", "liquidation", "fear", "rumor")
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _current_prices() -> dict[str, dict[str, float]]:
+    """Collect latest price & 24h % change from hourly_snapshot + latest_snapshot."""
+    out: dict[str, dict[str, float]] = {}
+    hr = _load_json(ROOT / "data" / "indicator_alerts" / "hourly_snapshot.json")
+    for sym, info in (hr.get("symbols") or {}).items():
+        px = info.get("close")
+        if isinstance(px, (int, float)) and px > 0:
+            out[sym] = {
+                "price": float(px),
+                "ret_1h_pct": float(info.get("ret_1h_pct") or 0.0),
+                "ret_24h_pct": float(info.get("ret_24h_pct") or 0.0),
+            }
+    dl = _load_json(ROOT / "data" / "indicator_alerts" / "latest_snapshot.json")
+    for sym, info in (dl.get("scan_by_symbol") or {}).items():
+        if sym not in out and isinstance(info.get("close"), (int, float)):
+            out[sym] = {"price": float(info["close"]), "ret_1h_pct": 0.0, "ret_24h_pct": 0.0}
+    return out
+
+
+def fetch_rss_headlines(max_per_feed: int = 8) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for outlet, stype, url in RSS_FEEDS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ALINA-Market-Lab/3.0"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw = resp.read()
+            root = ET.fromstring(raw)
+            count = 0
+            for elem in root.iter():
+                if elem.tag.endswith("item") or elem.tag.endswith("entry"):
+                    title = ""
+                    pub = ""
+                    for ch in elem:
+                        t = ch.tag.lower()
+                        if t.endswith("title") and ch.text:
+                            title = ch.text.strip()
+                        elif (t.endswith("pubdate") or t.endswith("updated")) and ch.text:
+                            pub = ch.text.strip()
+                    if not title:
+                        continue
+                    key = re.sub(r"\W+", "", title.lower())[:50]
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    items.append({"outlet": outlet, "source_type": stype, "title": title, "published": pub})
+                    count += 1
+                    if count >= max_per_feed:
+                        break
+        except Exception:  # noqa: BLE001
+            continue
+    return items
+
+
+def _classify_headline(title: str, outlet: str) -> dict[str, Any]:
+    low = title.lower()
+    source_name = outlet
+    source_type = "OUTLET"
+    for vip_name, kws in VIP_ENTITIES:
+        if any(kw in low for kw in kws):
+            source_name = vip_name
+            source_type = "VIP"
+            break
+
+    asset = "SPY"
+    for sym, kws in ASSET_KEYWORDS.items():
+        if any(kw in low for kw in kws):
+            asset = sym
+            break
+
+    bull_hits = sum(1 for w in BULL_WORDS if w in low)
+    bear_hits = sum(1 for w in BEAR_WORDS if w in low)
+    direction = "BULL" if bull_hits > bear_hits else ("BEAR" if bear_hits > bull_hits else "NEUTRAL")
+    is_rumor = any(w in low for w in ("rumor", "unconfirmed", "speculat", "fear", "panic", "fud", "quantum"))
+    return {
+        "source_name": source_name,
+        "source_type": source_type,
+        "asset": asset,
+        "direction": direction,
+        "catalyst_kind": "RUMOR_PANIC" if is_rumor else ("VIP_STATEMENT" if source_type == "VIP" else "NEWS_FACT"),
+    }
+
+
+def _call_gemini_grounded(api_key: str, prices: dict[str, dict[str, float]], headlines: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Call Gemini with Google Search Grounding to explain live market moves & VIP tweets/statements."""
+    if not api_key:
+        return None
+    px_summary = ", ".join(
+        f"{s}: {v['price']:.2f} (24h {v['ret_24h_pct']:+.2f}%)" for s, v in list(prices.items())[:6]
+    )
+    hl_text = "\n".join(f"- [{h['outlet']}] {h['title']}" for h in headlines[:15])
+    prompt = (
+        "คุณคือนักวิเคราะห์ข่าวการเงินและคริปโตระดับสถาบัน ค้นหาข่าวล่าสุดวันนี้ + คำพูด/ทวีตของคนดังทางการเงิน "
+        "(เช่น Jerome Powell, Donald Trump, Elon Musk, Michael Saylor, Vitalik Buterin, SEC, ธนาคารกลาง) "
+        "แล้วตอบเป็น JSON เท่านั้น (ห้ามใส่ markdown ```json) ตามโครงสร้างนี้:\n"
+        "{\n"
+        '  "market_pulse_th": "สรุปสาเหตุหลักที่ตลาดขึ้น-ลงวันนี้แบบละเอียด 2-3 ประโยค",\n'
+        '  "asset_causes": {\n'
+        '    "BTC": {"why_moved_th": "สาเหตุละเอียด เช่น ข่าวลือ/ETF/Macro", "catalyst_type": "RUMOR_PANIC|STRUCTURAL_MACRO|VIP_STATEMENT|TECHNICAL", "rumor_check_th": "ยืนยันแล้วหรือยังเป็นข่าวลือ"},\n'
+        '    "GOLD": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."},\n'
+        '    "SPY": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."}\n'
+        "  },\n"
+        '  "vip_and_news_claims": [\n'
+        '    {"source_name": "ชื่อคนดังหรือสำนักข่าว", "source_type": "VIP|OUTLET", "asset": "BTC|ETH|GOLD|SPY|EURUSD", "direction": "BULL|BEAR", "headline_th": "สรุปคำพูด/ข่าวภาษาไทยสั้นๆ"}\n'
+        "  ]\n"
+        "}\n\n"
+        f"ราคาล่าสุดในระบบ: {px_summary}\n"
+        f"หัวข้อข่าว RSS ล่าสุด:\n{hl_text}\n"
+    )
+
+    attempts = [
+        ("gemini-flash-latest", True),
+        ("gemini-flash-latest", False),
+        ("gemini-2.5-flash", False),
+    ]
+    for model, use_search in attempts:
+        body: dict[str, Any] = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200},
+        }
+        if use_search:
+            body["tools"] = [{"google_search": {}}]
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or []
+            txt = "".join(p.get("text", "") for p in parts).strip()
+            txt = re.sub(r"^```(?:json)?\s*", "", txt)
+            txt = re.sub(r"\s*```$", "", txt)
+            m = re.search(r"\{[\s\S]*\}", txt)
+            if m:
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed, dict):
+                    parsed["_model"] = model
+                    parsed["_grounded"] = use_search
+                    return parsed
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def _compute_dip_or_wait(
+    prices: dict[str, dict[str, float]],
+    asset_causes: dict[str, Any],
+) -> dict[str, Any]:
+    """Objective Buy-the-Dip vs Wait checklist combining catalyst type + OOD Guard + Conformal Cone + Meta-Prob."""
+    intel = _load_json(ROOT / "data" / "indicator_alerts" / "intelligence_latest.json")
+    oods = (intel.get("ood_dissimilarity") or {}).get("assets") or {}
+    cones = (intel.get("price_cones") or {}).get("assets") or {}
+    probs = (intel.get("meta_probability") or {}).get("assets") or {}
+    grades = intel.get("confidence_grades") or {}
+    blackout = (intel.get("blackout") or {}).get("status", "CLEAR")
+
+    out: dict[str, Any] = {}
+    for sym in ("BTC", "ETH", "GOLD", "SPY", "EURUSD"):
+        px_info = prices.get(sym) or {}
+        px = px_info.get("price")
+        ret24 = px_info.get("ret_24h_pct", 0.0)
+        ood = oods.get(sym) or {}
+        cone_1d = ((cones.get(sym) or {}).get("horizons") or {}).get("1d") or {}
+        prob = probs.get(sym) or {}
+        grade = grades.get(sym) or {}
+        cause = asset_causes.get(sym) or {}
+        ctype = str(cause.get("catalyst_type") or "TECHNICAL").upper()
+
+        score = 50
+        reasons: list[str] = []
+        if ood.get("status") == "OOD_ALERT":
+            score -= 25
+            reasons.append("ตลาดเพี้ยนผิดปกติ (OOD Alert — ห้ามรีบรับมีด)")
+        else:
+            score += 10
+            reasons.append("ความผันผวนอยู่ในกรอบปกติ (OOD Normal)")
+
+        if blackout == "RED_BLACKOUT_24H":
+            score -= 20
+            reasons.append("มีข่าวธนาคารกลางใหญ่ใน 24 ชม. (Blackout)")
+
+        if ctype == "RUMOR_PANIC" and ret24 <= -2.0:
+            score += 20
+            reasons.append("ร่วงจากข่าวลือ/ตื่นตระหนก มักเด้งคืนเมื่อความจริงชัด")
+        elif ctype == "STRUCTURAL_MACRO" and ret24 <= -1.5:
+            score -= 20
+            reasons.append("ลงจากปัจจัยโครงสร้าง/Macro ใหญ่ อย่ารีบสวน")
+
+        low_1d = cone_1d.get("low")
+        if isinstance(px, (int, float)) and isinstance(low_1d, (int, float)) and px <= low_1d * 1.005:
+            score += 15
+            reasons.append("ราคาลงมาแตะขอบล่าง 80% Conformal Cone (โซน Oversold)")
+
+        win_p = prob.get("win_prob_pct")
+        if isinstance(win_p, (int, float)):
+            if win_p >= 55.0 and grade.get("direction") == "BULL":
+                score += 15
+                reasons.append(f"Meta-Prob ขาขึ้นผ่านเกณฑ์ ({win_p}%)")
+            elif win_p < 48.0:
+                score -= 10
+                reasons.append(f"Meta-Prob ยังต่ำ ({win_p}%) โอกาสโดนหลอกสูง")
+
+        score = max(0, min(100, score))
+        if score >= 68:
+            action = "DIP_WATCH"
+            label_th = "🟢 โซนทยอยจับตา (DIP WATCH — มีโอกาสเด้งตามสถิติ)"
+        elif score >= 42:
+            action = "WAIT"
+            label_th = "🟡 รอดูอาการก่อน (WAIT — ยังไม่ชัด รอแท่งยืนยัน)"
+        else:
+            action = "AVOID_KNIFE"
+            label_th = "🔴 ห้ามรับมีด (AVOID — เสี่ยงสูง/ข่าวโครงสร้าง/ตลาดเพี้ยน)"
+
+        out[sym] = {
+            "symbol": sym,
+            "price": px,
+            "ret_24h_pct": round(float(ret24), 2),
+            "dip_score": score,
+            "action": action,
+            "label_th": label_th,
+            "catalyst_type": ctype,
+            "why_moved_th": cause.get("why_moved_th") or "เคลื่อนไหวตามเทคนิค/โฟลว์ตลาดปกติ (ยังไม่มีข่าวช็อกเฉพาะตัว)",
+            "rumor_check_th": cause.get("rumor_check_th") or "ติดตามจากฟีดข่าวหลัก",
+            "reasons_th": reasons,
+        }
+    return out
+
+
+def update_and_grade_ledger(
+    new_claims: list[dict[str, Any]],
+    prices: dict[str, dict[str, float]],
+    ledger_path: Path = OUT_LEDGER,
+) -> dict[str, Any]:
+    """Append new VIP/Outlet claims and grade past claims at 1d (24h) and 5d (120h)."""
+    now = datetime.now(timezone.utc)
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    ledger = _load_json(ledger_path)
+    entries: list[dict[str, Any]] = ledger.get("entries") or []
+    existing_ids = {e.get("id") for e in entries}
+
+    # Append new directional claims
+    added = 0
+    for c in new_claims:
+        direction = str(c.get("direction") or "NEUTRAL").upper()
+        if direction not in ("BULL", "BEAR"):
+            continue
+        asset = str(c.get("asset") or "BTC").upper()
+        px = (prices.get(asset) or {}).get("price")
+        if not isinstance(px, (int, float)) or px <= 0:
+            continue
+        src = str(c.get("source_name") or "Unknown").strip()
+        hl = str(c.get("headline_th") or c.get("title") or "").strip()[:180]
+        uid = hashlib.sha1(f"{now.strftime('%Y-%m-%d')}|{src}|{asset}|{direction}|{hl[:40]}".encode()).hexdigest()[:12]
+        if uid in existing_ids:
+            continue
+        existing_ids.add(uid)
+        entries.append({
+            "id": uid,
+            "logged_utc": now_iso,
+            "source_name": src,
+            "source_type": str(c.get("source_type") or "OUTLET").upper(),
+            "asset": asset,
+            "direction": direction,
+            "headline_th": hl,
+            "entry_price": round(float(px), 4),
+            "grade_1d": None,
+            "ret_1d_pct": None,
+            "grade_5d": None,
+            "ret_5d_pct": None,
+        })
+        added += 1
+
+    # Grade matured entries
+    graded_now = 0
+    for e in entries:
+        try:
+            logged_dt = datetime.strptime(e["logged_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        except Exception:  # noqa: BLE001
+            continue
+        age_h = (now - logged_dt).total_seconds() / 3600.0
+        px = (prices.get(e["asset"]) or {}).get("price")
+        if not isinstance(px, (int, float)) or px <= 0:
+            continue
+        mult = 1.0 if e["direction"] == "BULL" else -1.0
+        signed_ret = mult * (px / max(float(e["entry_price"]), 1e-9) - 1.0) * 100.0
+        if e.get("grade_1d") is None and age_h >= 24.0:
+            e["ret_1d_pct"] = round(signed_ret, 2)
+            e["grade_1d"] = "HIT" if signed_ret > 0 else "MISS"
+            graded_now += 1
+        if e.get("grade_5d") is None and age_h >= 120.0:
+            e["ret_5d_pct"] = round(signed_ret, 2)
+            e["grade_5d"] = "HIT" if signed_ret > 0 else "MISS"
+            graded_now += 1
+
+    # Aggregate VIP & Outlet accuracy leaderboard
+    by_src: dict[str, dict[str, Any]] = {}
+    for e in entries:
+        src = e["source_name"]
+        row = by_src.setdefault(src, {
+            "source_name": src,
+            "source_type": e["source_type"],
+            "n_claims": 0,
+            "n_graded_1d": 0,
+            "hits_1d": 0,
+            "rets_1d": [],
+        })
+        row["n_claims"] += 1
+        if e.get("grade_1d") in ("HIT", "MISS"):
+            row["n_graded_1d"] += 1
+            if e["grade_1d"] == "HIT":
+                row["hits_1d"] += 1
+            if isinstance(e.get("ret_1d_pct"), (int, float)):
+                row["rets_1d"].append(float(e["ret_1d_pct"]))
+
+    leaderboard: list[dict[str, Any]] = []
+    for src, r in by_src.items():
+        ng = r["n_graded_1d"]
+        hr = round(r["hits_1d"] / ng * 100.0, 1) if ng > 0 else None
+        avg_r = round(sum(r["rets_1d"]) / len(r["rets_1d"]), 2) if r["rets_1d"] else None
+        if hr is None:
+            verdict = "⏳ กำลังเก็บสถิติ (รอครบ 24 ชม. เพื่อตรวจความแม่น)"
+        elif hr >= 60.0:
+            verdict = f"✅ แม่นจริง ({hr}% — ตลาดมักวิ่งตาม)"
+        elif hr <= 40.0 and ng >= 3:
+            verdict = f"🔄 สายสวน/ข่าวลือ ({hr}% — มักออกข่าวตอนปลายทาง)"
+        else:
+            verdict = f"⚪ สูสี 50/50 ({hr}%)"
+        leaderboard.append({
+            "source_name": src,
+            "source_type": r["source_type"],
+            "n_claims": r["n_claims"],
+            "n_graded_1d": ng,
+            "hit_rate_1d_pct": hr,
+            "avg_move_1d_pct": avg_r,
+            "verdict_th": verdict,
+        })
+    leaderboard.sort(key=lambda x: (x["n_graded_1d"] > 0, x["hit_rate_1d_pct"] or 0.0, x["n_claims"]), reverse=True)
+
+    ledger_out = {
+        "schema_version": "1.0",
+        "updated_utc": now_iso,
+        "total_entries": len(entries),
+        "added_this_run": added,
+        "graded_this_run": graded_now,
+        "source_accuracy_leaderboard": leaderboard,
+        "entries": entries[-500:],
+    }
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger_out, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ledger_out
+
+
+def run_catalyst_tracker(
+    api_key: str | None = None,
+    out_latest: Path = OUT_LATEST,
+    out_ledger: Path = OUT_LEDGER,
+) -> dict[str, Any]:
+    key = (api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")).strip()
+    prices = _current_prices()
+    headlines = fetch_rss_headlines(max_per_feed=8)
+
+    # Classify RSS headlines deterministically
+    rss_claims: list[dict[str, Any]] = []
+    for h in headlines:
+        meta = _classify_headline(h["title"], h["outlet"])
+        if meta["direction"] in ("BULL", "BEAR"):
+            rss_claims.append({
+                "source_name": meta["source_name"],
+                "source_type": meta["source_type"],
+                "asset": meta["asset"],
+                "direction": meta["direction"],
+                "catalyst_kind": meta["catalyst_kind"],
+                "headline_th": h["title"],
+            })
+
+    # Enrich with live Gemini + Google Search Grounding when key is present
+    gem = _call_gemini_grounded(key, prices, headlines)
+    asset_causes = (gem or {}).get("asset_causes") or {}
+    gem_claims = (gem or {}).get("vip_and_news_claims") or []
+    all_claims = list(gem_claims) + rss_claims[:12]
+
+    ledger = update_and_grade_ledger(all_claims, prices, ledger_path=out_ledger)
+    dip_or_wait = _compute_dip_or_wait(prices, asset_causes)
+
+    payload = {
+        "schema_version": "1.0",
+        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "gemini_grounded": bool(gem),
+        "gemini_model": (gem or {}).get("_model"),
+        "market_pulse_th": (gem or {}).get("market_pulse_th")
+        or (f"ดึงข่าวล่าสุด {len(headlines)} หัวข้อจากสำนักข่าวหลักแล้ว (เชื่อม GEMINI_API_KEY ใน GitHub Secrets เพื่อเปิดโหมดค้นข่าวสด + ทวีตคนดังอัตโนมัติ)"),
+        "dip_or_wait": dip_or_wait,
+        "recent_claims": ledger["entries"][-15:][::-1],
+        "source_accuracy_leaderboard": ledger["source_accuracy_leaderboard"][:20],
+        "disclaimer": "OBSERVATION & AUDIT ONLY — วิเคราะห์สาเหตุข่าวและเก็บสถิติความแม่นยำแหล่งข่าว ไม่ใช่คำแนะนำซื้อขาย",
+    }
+    out_latest.parent.mkdir(parents=True, exist_ok=True)
+    out_latest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return payload
+
+
+def main() -> int:
+    res = run_catalyst_tracker()
+    print(
+        f"Catalyst Tracker OK | grounded={res['gemini_grounded']} | "
+        f"claims={len(res['recent_claims'])} | sources={len(res['source_accuracy_leaderboard'])}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

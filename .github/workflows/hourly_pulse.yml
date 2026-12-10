@@ -30,21 +30,24 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pillow
-      - name: Run Hourly Closed-H1 Pulse & Push Telegram (Quiet Overnight 23:00-06:59 ICT)
+      - name: Run Hourly Closed-H1 Pulse, Live Catalysts & API v1 Refresh
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_send }}" = "true" ]; then
             python3 scripts/hourly_pulse.py --send --quiet-night --force-send
           else
             python3 scripts/hourly_pulse.py --send --quiet-night --if-new-bar
           fi
-      - name: Commit hourly H1 snapshot
+          if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
+          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
+      - name: Commit hourly H1 snapshot, catalysts & API v1
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add data/indicator_alerts/hourly_snapshot.json data/indicator_alerts/hourly_bars_cache.json data/indicator_alerts/h1_journal.jsonl data/collect/price_alerts.json 2>/dev/null || true
+          git add api/v1/ data/news/ data/indicator_alerts/hourly_snapshot.json data/indicator_alerts/hourly_bars_cache.json data/indicator_alerts/h1_journal.jsonl data/collect/price_alerts.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: hourly H1 pulse snapshot [skip ci]"
             pushed=false

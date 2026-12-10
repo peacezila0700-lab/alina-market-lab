@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""ALINA Unified API v1 Exporter + Portfolio Risk Engine + Crypto Derivatives + AI Studio Spec.
+
+Builds clean, CORS-ready static JSON endpoints on GitHub Pages (`api/v1/*.json`) and
+`AI_STUDIO_API_SPEC.md` so any external frontend (e.g. Google AI Studio) can immediately
+consume 100% live, verified ALINA quant data, 43-indicator Arena, and Gemini News/VIP audits.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+API_DIR = ROOT / "api" / "v1"
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _fetch_json_url(url: str, timeout: int = 8) -> Any:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "ALINA-Market-Lab/3.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def fetch_derivatives_and_sentiment() -> dict[str, Any]:
+    """Fetch free live Crypto Fear & Greed Index + Binance Vision 24h crypto stats."""
+    out: dict[str, Any] = {
+        "fetched_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "fear_greed": None,
+        "crypto_24h": {},
+    }
+    fng = _fetch_json_url("https://api.alternative.me/fng/?limit=2")
+    if isinstance(fng, dict) and fng.get("data"):
+        d0 = fng["data"][0]
+        val = int(d0.get("value", 50))
+        out["fear_greed"] = {
+            "value": val,
+            "classification": d0.get("value_classification", "Neutral"),
+            "thai_note": (
+                "🔴 Extreme Fear (คนกลัวสุดขีด — จับตาโซนช้อน)" if val <= 25
+                else "🟡 Fear (ตลาดกังวล)" if val <= 45
+                else "🟢 Greed (ตลาดเริ่มโลภ)" if val <= 74
+                else "🚨 Extreme Greed (โลภสุดขีด — ระวังทุบ)"
+            ),
+        }
+
+    tickers = _fetch_json_url(
+        'https://data-api.binance.vision/api/v3/ticker/24hr?symbols=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","PAXGUSDT","XRPUSDT","DOGEUSDT"]'
+    )
+    if isinstance(tickers, list):
+        for t in tickers:
+            sym = str(t.get("symbol", "")).replace("USDT", "")
+            if sym == "PAXG":
+                sym = "GOLD_PAXG"
+            out["crypto_24h"][sym] = {
+                "price": float(t.get("lastPrice", 0) or 0),
+                "change_24h_pct": round(float(t.get("priceChangePercent", 0) or 0), 2),
+                "quote_vol_usd_m": round(float(t.get("quoteVolume", 0) or 0) / 1e6, 1),
+            }
+    return out
+
+
+def compute_portfolio_risk_engine() -> dict[str, Any]:
+    """Compute Portfolio VaR 95/99%, CVaR, Regime 4-State, and Risk-of-Ruin from daily universe."""
+    from alina_indicator_harness.core import load_ohlc  # noqa: PLC0415
+
+    assets = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
+    rets_map: dict[str, pd.Series] = {}
+    regimes: dict[str, dict[str, Any]] = {}
+
+    for sym in assets:
+        p = ROOT / "data" / "universe" / f"{sym}.csv"
+        if not p.exists():
+            continue
+        df = load_ohlc(p)
+        if len(df) < 60:
+            continue
+        r = df["close"].pct_change().dropna().tail(252)
+        rets_map[sym] = r
+        rv20 = float(r.tail(20).std() * math.sqrt(252) * 100.0)
+        rv252 = float(r.std() * math.sqrt(252) * 100.0)
+        ret20 = float((df["close"].iloc[-1] / df["close"].iloc[-21] - 1.0) * 100.0)
+        vol_ratio = rv20 / max(rv252, 1e-6)
+        if vol_ratio >= 1.5 and ret20 <= -5.0:
+            state = "HIGH_VOL_CRASH"
+        elif ret20 >= 4.0:
+            state = "BULL_TREND"
+        elif ret20 <= -4.0:
+            state = "BEAR_TREND"
+        else:
+            state = "SIDEWAYS_CHOP"
+        var95 = float(np.percentile(r, 5) * 100.0)
+        var99 = float(np.percentile(r, 1) * 100.0)
+        cvar95 = float(r[r <= np.percentile(r, 5)].mean() * 100.0)
+        regimes[sym] = {
+            "regime_4state": state,
+            "ret_20d_pct": round(ret20, 2),
+            "rv20_ann_pct": round(rv20, 1),
+            "vol_ratio_20_252": round(vol_ratio, 2),
+            "var_95_1d_pct": round(var95, 2),
+            "var_99_1d_pct": round(var99, 2),
+            "cvar_95_1d_pct": round(cvar95, 2),
+        }
+
+    # Equal-weight portfolio VaR & Half-Kelly / Drawdown throttle guide
+    port_var95 = None
+    port_cvar95 = None
+    if rets_map:
+        df_r = pd.DataFrame(rets_map).dropna()
+        if len(df_r) >= 30:
+            ew = df_r.mean(axis=1)
+            q5 = float(np.percentile(ew, 5))
+            port_var95 = round(q5 * 100.0, 2)
+            port_cvar95 = round(float(ew[ew <= q5].mean() * 100.0), 2)
+
+    return {
+        "as_of_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "portfolio_ew_var_95_1d_pct": port_var95,
+        "portfolio_ew_cvar_95_1d_pct": port_cvar95,
+        "drawdown_throttle_rule": "ลดขนาดไม้ลง 50% อัตโนมัติเมื่อพอร์ตจำลอง Drawdown เกิน -10%",
+        "by_asset": regimes,
+    }
+
+
+def compute_mtf_alignment(hourly: dict[str, Any], daily: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    h_syms = hourly.get("symbols") or {}
+    d_syms = daily.get("scan_by_symbol") or {}
+    for sym in ("BTC", "ETH", "GOLD", "SPY", "EURUSD", "USDTHB"):
+        hb = str((h_syms.get(sym) or {}).get("bias") or "MIXED")
+        db = str((d_syms.get(sym) or {}).get("consensus_label") or "MIXED")
+        aligned = hb == db and hb in ("BULL", "BEAR")
+        out[sym] = {
+            "h1_bias": hb,
+            "d1_bias": db,
+            "aligned": aligned,
+            "alignment_score_pct": 100 if aligned else (50 if (hb != "MIXED" or db != "MIXED") else 0),
+            "summary_th": (
+                f"🟢 H1 และ D1 ชี้ทางเดียวกัน ({hb})" if aligned
+                else f"🟡 กรอบเวลาขัดแย้งกัน (H1={hb} vs D1={db} — ระวังสัญญาณหลอก)"
+            ),
+        }
+    return out
+
+
+def pick_non_redundant_ensemble(arena: dict[str, Any]) -> list[dict[str, Any]]:
+    """Pick top 3 highest-Elo indicators from distinct groups/families."""
+    picked: list[dict[str, Any]] = []
+    seen_groups: set[str] = set()
+    for row in arena.get("overall_leaderboard") or []:
+        grp = row.get("group", "")
+        if grp in seen_groups and len(seen_groups) < 3:
+            continue
+        picked.append({
+            "indicator": row["indicator"],
+            "group": grp,
+            "tier": row.get("tier"),
+            "elo": row.get("elo"),
+            "mean_equity_thb": row.get("mean_equity_thb"),
+            "mean_net_ret_pct": row.get("mean_net_ret_pct"),
+        })
+        seen_groups.add(grp)
+        if len(picked) >= 3:
+            break
+    return picked
+
+
+def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> None:
+    base = "https://peacezila0700-lab.github.io/alina-market-lab/api/v1"
+    spec = f"""# ALINA Market Lab — Backend API v1 Specification (สำหรับ Google AI Studio)
+
+> **วิธีใช้:** ก๊อปไฟล์นี้ทั้งไฟล์ไปวางใน **Google AI Studio** แล้วสั่งว่า:
+> *"ช่วยสร้างเว็บแอปมือถือสุดสวย (Dark Quant UI) ที่ดึงข้อมูลสดจาก API v1 ด้านล่างนี้ + ราคา Real-Time จาก Binance Vision WebSocket + ช่องคุยกับ Gemini AI โดยให้ผู้ใช้ใส่คีย์ใน localStorage"*
+
+## 1. Live CORS-Ready JSON Endpoints (อัปเดตอัตโนมัติ 24/7 ด้วย GitHub Actions — ไม่ใช้ VPS)
+
+| Endpoint | URL | ข้อมูลข้างใน |
+|---|---|---|
+| **Overview** | `{base}/overview.json` | สภาวะตลาด, Risk Score 0-100, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
+| **Indicator Arena (43 ตัว)** | `{base}/arena.json` | สนามประลอง 43 อินดิเคเตอร์ (เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ, ประวัติไม้ |
+| **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดขึ้น-ลงด้วย Gemini Search Grounding, คำพูด/ทวีตคนดัง, เช็กลิสต์ช้อนหรือรอ (`DIP_WATCH`/`WAIT`/`AVOID_KNIFE`), ตารางความแม่นยำคนดังและสำนักข่าว |
+| **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR, Crypto Fear & Greed, Top-3 Non-Redundant Ensemble |
+| **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
+
+## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
+- **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`
+- **Live Candlesticks REST:** `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=90`
+
+## 3. Security Rule (สำคัญ)
+- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent` ด้วย header `X-goog-api-key`
+"""
+    out_path.write_text(spec, encoding="utf-8")
+
+
+def export_all_api_v1() -> dict[str, Any]:
+    API_DIR.mkdir(parents=True, exist_ok=True)
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    brief = _load_json(ROOT / "briefs" / "latest.json")
+    risk = _load_json(ROOT / "data" / "risk_radar" / "latest.json")
+    hourly = _load_json(ROOT / "data" / "indicator_alerts" / "hourly_snapshot.json")
+    daily = _load_json(ROOT / "data" / "indicator_alerts" / "latest_snapshot.json")
+    intel = _load_json(ROOT / "data" / "indicator_alerts" / "intelligence_latest.json")
+    arena = _load_json(ROOT / "data" / "indicator_alerts" / "indicator_arena.json")
+    catalysts = _load_json(ROOT / "data" / "news" / "catalysts_latest.json")
+    health = _load_json(ROOT / "data" / "collect" / "pipeline_health.json")
+    paper = _load_json(ROOT / "data" / "indicator_alerts" / "paper_equity.json")
+
+    derivs = fetch_derivatives_and_sentiment()
+    port_risk = compute_portfolio_risk_engine()
+    mtf = compute_mtf_alignment(hourly, daily)
+    ensemble = pick_non_redundant_ensemble(arena)
+
+    overview = {
+        "api_version": "1.0",
+        "generated_utc": now_iso,
+        "macro_state": brief.get("state") or {},
+        "risk_classification": risk.get("overall_risk_classification"),
+        "blackout": intel.get("blackout") or {},
+        "confidence_grades": intel.get("confidence_grades") or {},
+        "hourly_symbols": hourly.get("symbols") or {},
+        "pipeline_health": health.get("status"),
+        "paper_summary": {
+            "n_open": paper.get("n_open_positions"),
+            "n_closed": paper.get("n_closed_trades"),
+            "win_rate_pct": paper.get("closed_win_rate_pct"),
+            "cum_net_pct": paper.get("cum_closed_net_pct"),
+        },
+        "fear_greed": derivs.get("fear_greed"),
+    }
+
+    quant_alpha = {
+        "api_version": "1.0",
+        "generated_utc": now_iso,
+        "mtf_alignment": mtf,
+        "portfolio_risk_engine": port_risk,
+        "derivatives_and_sentiment": derivs,
+        "top_non_redundant_ensemble": ensemble,
+        "meta_probability": intel.get("meta_probability") or {},
+        "ood_dissimilarity": intel.get("ood_dissimilarity") or {},
+        "price_cones": intel.get("price_cones") or {},
+        "stress_test": intel.get("stress_test") or {},
+        "cross_asset_correlation": intel.get("cross_asset_correlation") or {},
+    }
+
+    ai_context = {
+        "api_version": "1.0",
+        "generated_utc": now_iso,
+        "market_pulse_th": catalysts.get("market_pulse_th"),
+        "fear_greed": derivs.get("fear_greed"),
+        "dip_or_wait": catalysts.get("dip_or_wait") or {},
+        "mtf_alignment": mtf,
+        "portfolio_var95_1d_pct": port_risk.get("portfolio_ew_var_95_1d_pct"),
+        "arena_top5": (arena.get("overall_leaderboard") or [])[:5],
+        "arena_bottom3": (arena.get("overall_leaderboard") or [])[-3:],
+        "top_non_redundant_ensemble": ensemble,
+        "vip_source_accuracy": (catalysts.get("source_accuracy_leaderboard") or [])[:8],
+    }
+
+    (API_DIR / "overview.json").write_text(json.dumps(overview, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "arena.json").write_text(json.dumps(arena, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_ai_studio_spec(ROOT / "AI_STUDIO_API_SPEC.md")
+
+    return {
+        "endpoints": ["overview.json", "arena.json", "catalysts.json", "quant_alpha.json", "ai_context.json"],
+        "n_arena_indicators": arena.get("n_indicators", 0),
+        "fear_greed": derivs.get("fear_greed"),
+        "port_var95": port_risk.get("portfolio_ew_var_95_1d_pct"),
+    }
+
+
+def main() -> int:
+    res = export_all_api_v1()
+    print(f"API v1 exported: {len(res['endpoints'])} endpoints | indicators={res['n_arena_indicators']} | VaR95={res['port_var95']}% | FnG={res['fear_greed']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

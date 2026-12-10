@@ -32,6 +32,7 @@ from alina_indicator_harness.backtest import cost_model_for_symbol  # noqa: E402
 from alina_indicator_harness.core import load_ohlc  # noqa: E402
 from alina_indicator_harness.ensemble import INDICATOR_FAMILIES  # noqa: E402
 from alina_indicator_harness.indicators import BUILTIN_REAL, REGISTRY  # noqa: E402
+from my_indicators.advanced_quant_indicators import ADVANCED_QUANT_CLASSES  # noqa: E402
 from my_indicators.famous_open_source_tv import FAMOUS_TV_CLASSES  # noqa: E402
 from my_indicators.volume_smart_money import VOLUME_SMART_MONEY_CLASSES  # noqa: E402
 
@@ -48,7 +49,7 @@ WINDOW_BARS = 180  # ~6-9 months of live-like paper trading window
 
 
 def _all_arena_indicators() -> list[tuple[str, str, type]]:
-    """Return list of (name, group, cls) for all 33 real indicators."""
+    """Return list of (name, group, cls) for all 43 real causal indicators."""
     items: list[tuple[str, str, type]] = []
     for name in BUILTIN_REAL:
         items.append((name, "Classic 20", REGISTRY[name]))
@@ -56,6 +57,8 @@ def _all_arena_indicators() -> list[tuple[str, str, type]]:
         items.append((cls.name, "TV ดัง 8", cls))
     for cls in VOLUME_SMART_MONEY_CLASSES:
         items.append((cls.name, "Volume/SMC 5", cls))
+    for cls in ADVANCED_QUANT_CLASSES:
+        items.append((cls.name, "Quant/SMC 10", cls))
     return items
 
 
@@ -290,18 +293,56 @@ def _simulate_indicator_on_asset(
         avg_hold_bars=avg_hold,
     )
 
+    # Anti-BS validation metrics: Monte Carlo 300-run 95th worst DD, 2x cost stress, 3x leverage liquidation check
+    mc_worst_dd_95 = max_dd_pct
+    if len(closed) >= 4:
+        rng = np.random.default_rng(42)
+        rets_arr = np.array([tr["net_pct"] / 100.0 for tr in closed], dtype=float)
+        mc_dds = []
+        for _ in range(300):
+            perm = rng.permutation(rets_arr)
+            eq_mc = np.cumprod(np.maximum(0.05, 1.0 + perm))
+            pk_mc = np.maximum.accumulate(eq_mc)
+            mc_dds.append(float(np.min((eq_mc / np.maximum(pk_mc, 1e-9) - 1.0) * 100.0)))
+        mc_worst_dd_95 = float(np.percentile(mc_dds, 5))
+
+    cost_2x_ret_pct = round(net_ret_pct - cost_drag_pct, 2)
+    lev3x_liquidated = bool(max_dd_pct <= -33.0)
+    monkey_baseline = round(bh_ret_pct * 0.25, 2)
+    beats_monkey = bool(net_ret_pct > max(0.0, monkey_baseline))
+
+    # Elo-like score (1000 baseline) and League Tier
+    elo = 1000.0 + net_ret_pct * 4.5 + (win_rate_pct - 45.0) * 1.5 + max_dd_pct * 2.0 - cost_drag_pct * 3.0
+    elo = max(700.0, min(1600.0, elo))
+    if elo >= 1150 and beats_monkey:
+        tier = "S"
+    elif elo >= 1060 and net_ret_pct > 0:
+        tier = "A"
+    elif elo >= 980:
+        tier = "B"
+    elif elo >= 900:
+        tier = "C"
+    else:
+        tier = "FAIL"
+
     curr_sig = float(sig[-1])
     curr_pos_lbl = "LONG" if curr_sig > 0 else ("SHORT" if curr_sig < 0 else "FLAT")
 
     return {
         "indicator": ind_name,
         "group": ind_group,
-        "family": INDICATOR_FAMILIES.get(ind_name, "famous_tv" if "TV" in ind_group else "volume_smc"),
+        "family": INDICATOR_FAMILIES.get(ind_name, "famous_tv" if "TV" in ind_group else "advanced_smc"),
+        "tier": tier,
+        "elo": round(elo, 1),
         "equity_end_thb": round(float(eq_net[-1]), 1),
         "net_ret_pct": round(net_ret_pct, 2),
         "gross_ret_pct": round(gross_ret_pct, 2),
         "cost_drag_pct": round(cost_drag_pct, 2),
+        "cost_2x_ret_pct": cost_2x_ret_pct,
         "max_dd_pct": round(max_dd_pct, 2),
+        "mc_worst_dd_95_pct": round(mc_worst_dd_95, 2),
+        "lev3x_liquidated": lev3x_liquidated,
+        "beats_monkey": beats_monkey,
         "n_trades": n_trades,
         "win_rate_pct": round(win_rate_pct, 1),
         "profit_factor": round(min(profit_factor, 9.99), 2),
@@ -317,6 +358,49 @@ def _simulate_indicator_on_asset(
         "markers": markers[-40:],
         "recent_trades": trades[-12:][::-1],
     }
+
+
+def _append_forward_ledger(
+    payload: dict[str, Any],
+    ledger_path: Path = ROOT / "data" / "indicator_alerts" / "arena_forward_ledger.json",
+) -> dict[str, Any]:
+    """Maintain true append-only daily forward snapshot of the Arena (separate from backtest)."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if ledger_path.exists():
+        try:
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            ledger = {"schema_version": "1.0", "days": []}
+    else:
+        ledger = {"schema_version": "1.0", "days": []}
+
+    days: list[dict[str, Any]] = ledger.get("days") or []
+    entry = {
+        "date_utc": today,
+        "top5": [
+            {
+                "indicator": r["indicator"],
+                "tier": r["tier"],
+                "elo": r["elo"],
+                "mean_equity_thb": r["mean_equity_thb"],
+                "mean_net_ret_pct": r["mean_net_ret_pct"],
+            }
+            for r in (payload.get("overall_leaderboard") or [])[:5]
+        ],
+        "btc_positions": {
+            r["indicator"]: r["current_pos"]
+            for r in ((payload.get("by_asset") or {}).get("BTC", {}).get("indicators") or [])[:15]
+        },
+    }
+    if days and days[-1].get("date_utc") == today:
+        days[-1] = entry
+    else:
+        days.append(entry)
+    ledger["days"] = days[-365:]
+    ledger["total_forward_days"] = len(ledger["days"])
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ledger
 
 
 def build_arena(
@@ -375,12 +459,16 @@ def build_arena(
         mean_ret = float(np.mean([r["net_ret_pct"] for r in rlist]))
         mean_dd = float(np.mean([r["max_dd_pct"] for r in rlist]))
         mean_wr = float(np.mean([r["win_rate_pct"] for r in rlist]))
+        mean_elo = float(np.mean([r["elo"] for r in rlist]))
         tot_tr = int(sum(r["n_trades"] for r in rlist))
         best = max(rlist, key=lambda r: r["net_ret_pct"])
         worst = min(rlist, key=lambda r: r["net_ret_pct"])
+        tier = "S" if mean_elo >= 1140 else ("A" if mean_elo >= 1050 else ("B" if mean_elo >= 980 else ("C" if mean_elo >= 900 else "FAIL")))
         overall.append({
             "indicator": ind_name,
             "group": meta_map[ind_name],
+            "tier": tier,
+            "elo": round(mean_elo, 1),
             "mean_equity_thb": round(mean_eq, 1),
             "mean_net_ret_pct": round(mean_ret, 2),
             "mean_max_dd_pct": round(mean_dd, 2),
@@ -391,10 +479,10 @@ def build_arena(
             "worst_asset": worst["sym"],
             "worst_ret_pct": worst["net_ret_pct"],
         })
-    overall.sort(key=lambda r: r["mean_equity_thb"], reverse=True)
+    overall.sort(key=lambda r: r["elo"], reverse=True)
 
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "start_thb": START_THB,
         "window_bars": window_bars,
@@ -406,6 +494,7 @@ def build_arena(
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    _append_forward_ledger(payload, out_path.parent / "arena_forward_ledger.json")
     return payload
 
 

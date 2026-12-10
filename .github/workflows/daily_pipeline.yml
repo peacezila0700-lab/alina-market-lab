@@ -27,7 +27,9 @@ jobs:
       - name: Restore gitignored daily universe if missing
         run: python3 scripts/fetch_universe.py
 
-      - name: Run daily collector + incremental + risk radar + alerts + health + dashboard
+      - name: Run daily collector + incremental + risk radar + alerts + arena + catalysts + api v1
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python3 scripts/collect_daily.py
           if [ -f scripts/fetch_macro_rates_and_events.py ]; then python3 scripts/fetch_macro_rates_and_events.py || echo "WARN: macro rates update failed"; fi
@@ -35,8 +37,11 @@ jobs:
           if [ -f scripts/risk_radar.py ]; then python3 scripts/risk_radar.py; fi
           if [ -f scripts/indicator_alerts.py ]; then python3 scripts/indicator_alerts.py || echo "WARN: indicator alerts failed"; fi
           if [ -f scripts/quant_intelligence.py ]; then python3 scripts/quant_intelligence.py || echo "WARN: quant intelligence failed"; fi
+          if [ -f scripts/indicator_arena.py ]; then python3 scripts/indicator_arena.py || echo "WARN: indicator arena failed"; fi
+          if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
           if [ -f scripts/pipeline_health.py ]; then python3 scripts/pipeline_health.py || echo "WARN: pipeline health failed"; fi
           python3 scripts/build_dashboard.py
+          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
 
       - name: Push optional Telegram alert + offline dashboard to phone
         env:
@@ -44,11 +49,11 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 scripts/notify_telegram.py
 
-      - name: Commit updated briefs, packs and mobile dashboard
+      - name: Commit updated briefs, packs, API v1 and mobile dashboard
         run: |
           git config user.name "ALINA Bot"
           git config user.email "alina.lab.contact@gmail.com"
-          git add index.html briefs/ packs/ dashboard/ data/collect/ data/events/ data/news/ data/levels/ data/technicals/ data/risk_radar/ data/macro/ data/microstructure/ data/equities/finra_regsho_market_daily.csv data/cot/cot_weekly.csv data/cot/cot_features.csv data/cot/MANIFEST_COT.json data/intraday/EURGBP_H1_bidask.csv.gz data/indicator_alerts/ reports/RISK_RADAR_SPEC_AND_LATEST.md reports/INDICATOR_ALERTS_LATEST.md reports/QUANT_INTELLIGENCE_LATEST.md 2>/dev/null || true
+          git add api/v1/ AI_STUDIO_API_SPEC.md briefs/ packs/ dashboard/ data/collect/ data/events/ data/news/ data/levels/ data/technicals/ data/risk_radar/ data/macro/ data/microstructure/ data/equities/finra_regsho_market_daily.csv data/cot/cot_weekly.csv data/cot/cot_features.csv data/cot/MANIFEST_COT.json data/intraday/EURGBP_H1_bidask.csv.gz data/indicator_alerts/ reports/RISK_RADAR_SPEC_AND_LATEST.md reports/INDICATOR_ALERTS_LATEST.md reports/QUANT_INTELLIGENCE_LATEST.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto: daily collect + dashboard [skip ci]"
             pushed=false
