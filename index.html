@@ -1,15 +1,1776 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Alina Market Lab — AI Trade Desk</title>
-    <meta name="description" content="AI trade desk & risk governor for market research, quantitative trading evaluation, and asset signals." />
-    <meta property="og:title" content="Alina Market Lab — AI Trade Desk" />
-    <meta property="og:description" content="AI trade desk & risk governor for market research, quantitative trading evaluation, and asset signals." />
-  </head>
-  <body class="bg-[#0b0f14] text-[#e6edf5] font-sans antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ALINA Market Lab — Live App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./app-icon.svg" />
+  <link rel="apple-touch-icon" href="./app-icon.svg" />
+  <style>
+    :root {
+      --bg: #090d12;
+      --bg2: #0f1620;
+      --card: #131c28;
+      --card2: #182332;
+      --border: #223145;
+      --fg: #ecf2f8;
+      --muted: #8ea3bc;
+      --up: #2ecc71;
+      --down: #ff5d5d;
+      --accent: #4cc9f0;
+      --warn: #f59e0b;
+      --purple: #a78bfa;
+      --tab-h: 64px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    body {
+      padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 14px);
+    }
+
+    /* Top App Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 13, 18, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px 8px;
+    }
+    .topbar-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; letter-spacing: .02em;
+    }
+    .brand img { width: 26px; height: 26px; border-radius: 7px; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: #102a1d; color: var(--up); border: 1px solid #1e4d34;
+    }
+    .live-pill.sync { background: #2c2310; color: var(--warn); border-color: #523e16; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      background: var(--card2); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 9px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn.accent { background: var(--accent); color: #061018; border-color: var(--accent); }
+
+    /* Live Ticker Strip */
+    .ticker-strip {
+      display: flex; gap: 7px; overflow-x: auto; padding: 8px 0 2px;
+      scrollbar-width: none;
+    }
+    .ticker-strip::-webkit-scrollbar { display: none; }
+    .tk {
+      flex: 0 0 auto; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 5px 10px; min-width: 102px; cursor: pointer;
+      transition: background .25s, border-color .25s;
+    }
+    .tk.flash-up { border-color: var(--up); background: #10291c; }
+    .tk.flash-dn { border-color: var(--down); background: #2d1418; }
+    .tk-sym { font-size: 11px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+    .tk-px { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+    /* Alert Toast */
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 99;
+      background: #143624; color: #eafff2; border: 1px solid var(--up);
+      padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5); display: none; max-width: 92vw;
+    }
+
+    /* Main Container */
+    .wrap { max-width: 820px; margin: 0 auto; padding: 12px 12px 0; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px; margin-bottom: 11px;
+    }
+    .card-title {
+      font-size: 13px; font-weight: 800; color: var(--accent);
+      text-transform: uppercase; letter-spacing: .05em; margin: 0 0 9px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .sub { color: var(--muted); font-size: 12px; }
+    .up { color: var(--up); } .down { color: var(--down); } .warn { color: var(--warn); }
+
+    /* Gauge & Hero */
+    .hero-grid { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hero-info { flex: 1; min-width: 180px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 11px; font-weight: 800;
+    }
+    .b-up { background: #113522; color: #5ce696; }
+    .b-dn { background: #3b171c; color: #ff7b89; }
+    .b-mid { background: #222d3b; color: #b7c8dc; }
+    .b-warn { background: #382a10; color: #fbbf24; }
+
+    /* Asset Cards Grid */
+    .asset-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    @media (min-width: 600px) { .asset-grid { grid-template-columns: repeat(3, 1fr); } }
+    .acard {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; cursor: pointer;
+    }
+    .acard:active { transform: scale(.98); }
+    .acard-top { display: flex; justify-content: space-between; align-items: center; }
+    .acard-px { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 4px 0 3px; }
+
+    /* Chips & Command Buttons */
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      background: var(--card2); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:active { transform: scale(.97); }
+    .chip.act { background: var(--accent); color: #05111a; border-color: var(--accent); font-weight: 800; }
+
+    .cmd-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+    }
+    @media (min-width: 560px) { .cmd-grid { grid-template-columns: repeat(3, 1fr); } }
+    .cmd-btn {
+      background: var(--card2); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 11px; padding: 10px 10px; font-size: 12.5px; font-weight: 700;
+      text-align: left; cursor: pointer; display: flex; align-items: center; gap: 7px;
+    }
+    .cmd-btn.act { border-color: var(--accent); background: #12293b; color: #fff; }
+
+    .out-box {
+      background: #0b111a; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; font-size: 13px; white-space: pre-wrap; word-break: break-word;
+      line-height: 1.55; max-height: 58vh; overflow-y: auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    }
+
+    /* Chart Canvas */
+    .chart-wrap {
+      position: relative; width: 100%; height: 290px; background: #0a0f16;
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .chart-wrap canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+    .chart-hud {
+      position: absolute; top: 8px; left: 10px; right: 10px; pointer-events: none;
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+      background: rgba(10,15,22,.72); padding: 3px 7px; border-radius: 6px;
+    }
+    .ind-strip {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 9px;
+    }
+    @media (min-width: 520px) { .ind-strip { grid-template-columns: repeat(4, 1fr); } }
+    .ind-box {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px;
+    }
+    .ind-box .k { font-size: 11px; color: var(--muted); }
+    .ind-box .v { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* AI Chat */
+    .chat-box {
+      display: flex; flex-direction: column; gap: 9px;
+      height: calc(100vh - 330px); min-height: 260px; max-height: 520px;
+      overflow-y: auto; padding: 10px; background: #0a0f16;
+      border: 1px solid var(--border); border-radius: 12px;
+    }
+    .msg {
+      max-width: 88%; padding: 9px 12px; border-radius: 13px;
+      font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: #144466; color: #f2f9ff; border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: var(--card2); color: var(--fg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .chat-input-row {
+      display: flex; gap: 7px; margin-top: 9px;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      background: #0b111a; color: var(--fg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px; font-size: 14px; outline: none; width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent); color: #05111a; border: 0; border-radius: 10px;
+      padding: 9px 15px; font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .btn-danger {
+      background: #3a191f; color: #ff8c98; border: 1px solid #5e242e;
+      border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .row { display: flex; gap: 7px; align-items: center; }
+    .kv { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #1b2736; font-size: 13px; }
+    .kv:last-child { border-bottom: 0; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+    /* Bottom Navigation Bar */
+    .tabbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(11, 16, 23, 0.97);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .tab-item {
+      background: none; border: 0; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10.5px; font-weight: 700; padding: 4px 2px;
+    }
+    .tab-item .ico { font-size: 19px; line-height: 1.1; }
+    .tab-item.active { color: var(--accent); }
+
+    .news-item { padding: 7px 0; border-bottom: 1px solid #1b2736; font-size: 12.5px; }
+    .news-item:last-child { border-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <img src="./app-icon.svg" alt="ALINA" />
+        <span>ALINA Live</span>
+        <span id="livePill" class="live-pill sync"><span class="dot"></span><span id="liveTxt">SYNC</span></span>
+      </div>
+      <div class="top-actions">
+        <button id="installBtn" class="icon-btn accent" style="display:none">📲 ติดตั้งแอป</button>
+        <button id="refreshBtn" class="icon-btn">🔄 รีเฟรช</button>
+      </div>
+    </div>
+    <div id="tickerStrip" class="ticker-strip"></div>
+  </header>
+
+  <main class="wrap">
+    <!-- TAB 1: HOME / SIMPLE -->
+    <section id="page-home" class="page active">
+      <div class="card">
+        <div class="card-title">
+          <span>🚦 ความปลอดภัยตลาดวันนี้</span>
+          <span id="dataTime" class="sub">กำลังโหลด...</span>
+        </div>
+        <div class="hero-grid">
+          <div id="gaugeSvg"></div>
+          <div class="hero-info">
+            <div id="riskLight" style="font-size:15px;font-weight:800;margin-bottom:5px">กำลังประเมิน...</div>
+            <div id="blackoutNote" class="sub" style="margin-bottom:8px"></div>
+            <div class="chips">
+              <button class="chip act" onclick="switchTab('port')">🏟️ สนามแข่ง 33 ตัว</button>
+              <button class="chip" onclick="jumpCmd('debate','BTC')">⚔️ Bull vs Bear BTC</button>
+              <button class="chip" onclick="jumpCmd('prob')">🎲 โอกาสถูก %</button>
+              <button class="chip" onclick="switchTab('ai')">🤖 ถาม AI</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" onclick="switchTab('port')" style="cursor:pointer;border-color:#264a66">
+        <div class="card-title">
+          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (รันอัตโนมัติ 24/7 ไม่ต้องใช้ VPS)</span>
+          <span class="badge b-up">แตะดูทั้งหมด →</span>
+        </div>
+        <div id="homeArenaPreview" class="sub">กำลังโหลดผลแข่งพอร์ตจำลอง ฿10,000...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🎯 สรุปสินทรัพย์หลัก (แตะเพื่อดูกราฟสด)</span>
+          <span class="sub">Real-Time + H1</span>
+        </div>
+        <div id="assetGrid" class="asset-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🧭 ช้อนหรือรอ &amp; สาเหตุตลาดวันนี้ (ข่าว + คนดัง)</span>
+          <span id="catBadge" class="badge b-warn">AUTO 24/7</span>
+        </div>
+        <div id="catPulse" style="font-size:13px;font-weight:700;margin-bottom:8px">กำลังโหลดข้อมูลข่าวและสาเหตุตลาด...</div>
+        <div id="dipWatchList" style="margin-bottom:10px"></div>
+        <div class="sub" style="font-weight:700;margin-bottom:4px">🏆 ความแม่นยำคนดัง &amp; สำนักข่าว (ตรวจจริง 24 ชม.)</div>
+        <div id="vipAccList" class="sub"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📰 ข่าวเด่นคัดสั้น</span></div>
+        <div id="newsList" class="sub">กำลังโหลดข่าว...</div>
+      </div>
+
+      <div class="sub" style="text-align:center;padding:6px 0 12px">
+        ⚠️ PAPER / OBSERVATION ONLY — ข้อมูลฝึกดูแนวโน้มและสถิติ ไม่ใช่คำแนะนำซื้อขาย
+      </div>
+    </section>
+
+    <!-- TAB 2: REAL-TIME CHARTS -->
+    <section id="page-chart" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>🕯️ กราฟแท่งเทียนสด + อินดิเคเตอร์ Real-Time</span>
+          <span id="chartSourceTag" class="badge b-up">LIVE</span>
+        </div>
+        <div id="chartAssetChips" class="chips" style="margin-bottom:8px"></div>
+        <div id="chartTfChips" class="chips" style="margin-bottom:10px"></div>
+
+        <div class="chart-wrap">
+          <canvas id="candleCanvas"></canvas>
+          <div id="chartHud" class="chart-hud"><span>แตะ/ลากบนกราฟเพื่อดูราคา</span><span id="chartOhlc"></span></div>
+        </div>
+
+        <div id="liveIndStrip" class="ind-strip"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📐 กรอบราคา 80% Conformal Cone &amp; สัญญาณ 20 ตัว</span>
+          <button class="icon-btn" onclick="askAiAboutCurrentChart()">🤖 ให้ AI วิเคราะห์ตัวนี้</button>
+        </div>
+        <div id="chartExtraBox" class="sub">กำลังโหลด...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ALL BOT COMMANDS -->
+    <section id="page-cmd" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>🎛️ คำสั่งทั้งหมด (กดแล้วขึ้นทันที 0.1 วิ)</span>
+          <select id="cmdSymSelect" style="width:auto;padding:4px 8px;font-size:12px">
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+            <option value="GOLD">GOLD</option>
+            <option value="SPY">SPY</option>
+            <option value="EURUSD">EURUSD</option>
+            <option value="USDTHB">USDTHB</option>
+            <option value="NVDA">NVDA</option>
+            <option value="AAPL">AAPL</option>
+            <option value="TSLA">TSLA</option>
+            <option value="SET_TH">SET_TH</option>
+          </select>
+        </div>
+        <div class="cmd-grid" id="cmdGrid">
+          <button class="cmd-btn" data-cmd="simple">🧸 สรุปภาษาคน</button>
+          <button class="cmd-btn" data-cmd="debate">⚔️ Bull vs Bear</button>
+          <button class="cmd-btn" data-cmd="prob">🎲 โอกาสถูก %</button>
+          <button class="cmd-btn" data-cmd="ood">🛡️ จับตลาดเพี้ยน OOD</button>
+          <button class="cmd-btn" data-cmd="cone">📐 กรอบราคา 80%</button>
+          <button class="cmd-btn" data-cmd="hourly">⏱️ อัปเดต H1 (10 ตัว)</button>
+          <button class="cmd-btn" data-cmd="h1audit">📊 ความแม่น H1</button>
+          <button class="cmd-btn" data-cmd="consensus">🧭 โหวต 20 ตัว</button>
+          <button class="cmd-btn" data-cmd="ind">📈 สัญญาณรายตัว</button>
+          <button class="cmd-btn" data-cmd="famous">🌟 8 ตัว TV ดัง</button>
+          <button class="cmd-btn" data-cmd="lb">🏆 อันดับ 20 ตัว</button>
+          <button class="cmd-btn" data-cmd="scorecard">🎯 ผลแม่นยำ 1/5/21d</button>
+          <button class="cmd-btn" data-cmd="status">📊 VIX / DIX / GEX</button>
+          <button class="cmd-btn" data-cmd="risk">🛡️ Risk Radar</button>
+          <button class="cmd-btn" data-cmd="levels">📍 แนวรับ-ต้าน</button>
+          <button class="cmd-btn" data-cmd="stress">🧪 Stress &amp; Stop</button>
+          <button class="cmd-btn" data-cmd="corr">🔗 Correlation</button>
+          <button class="cmd-btn" data-cmd="health">💚 สุขภาพระบบ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="cmdOutTitle">📋 ผลลัพธ์คำสั่ง</span>
+          <div class="row">
+            <button class="icon-btn" onclick="copyCmdOut()">📋 ก๊อป</button>
+            <button class="icon-btn accent" onclick="askAiAboutCmdOut()">🤖 ถาม AI ต่อ</button>
+          </div>
+        </div>
+        <div id="cmdOut" class="out-box">แตะปุ่มด้านบนเพื่อดูผลทันที</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💰 คำนวณขนาดไม้ + ATR Stop Loss</span></div>
+        <div class="row" style="margin-bottom:8px">
+          <select id="szSym" style="flex:1">
+            <option value="BTC">BTC</option><option value="ETH">ETH</option><option value="GOLD">GOLD</option>
+            <option value="SPY">SPY</option><option value="EURUSD">EURUSD</option>
+          </select>
+          <input id="szBudget" type="number" value="10000" placeholder="งบ (บาท/$)" style="flex:1" />
+          <input id="szRisk" type="number" value="1" step="0.5" placeholder="เสี่ยง %" style="width:76px" />
+          <button class="btn-primary" onclick="calcSize()">คำนวณ</button>
+        </div>
+        <div id="szResult" class="sub">ใส่เงินทุนและ % ความเสี่ยงที่รับได้ต่อไม้ แล้วกดคำนวณ</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GEMINI AI CHAT -->
+    <section id="page-ai" class="page">
+      <div class="card" id="keySetupCard">
+        <div class="card-title">
+          <span>🔑 ตั้งค่า Gemini API Key (เก็บไว้เฉพาะในมือถือคุณ)</span>
+        </div>
+        <div class="sub" style="margin-bottom:8px">
+          วาง Gemini Key ครั้งเดียว แอปจะจำไว้ในเครื่องคุณ (ไม่ส่งขึ้น GitHub) แล้วคุยถามตลาดสดกับ ALINA AI ได้ตลอด 24 ชม.
+        </div>
+        <div class="row">
+          <input id="geminiKeyInput" type="password" placeholder="วางคีย์ Gemini (เช่น AQ... หรือ AIza...)" />
+          <button class="btn-primary" onclick="saveGeminiKey()">บันทึก</button>
+        </div>
+      </div>
+
+      <div class="card" id="keyReadyBar" style="display:none;padding:9px 13px">
+        <div class="topbar-row">
+          <span class="badge b-up">✅ Gemini AI พร้อมคุย (ใช้ข้อมูลตลาดสด + ALINA)</span>
+          <button class="icon-btn" onclick="editGeminiKey()">🔑 เปลี่ยนคีย์</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chips" style="margin-bottom:9px">
+          <button class="chip" onclick="sendQuickAi('สรุปภาพรวมตลาดวันนี้แบบภาษาคนเข้าใจง่ายให้หน่อย')">🧸 สรุปตลาดวันนี้</button>
+          <button class="chip" onclick="sendQuickAi('วิเคราะห์ BTC ตอนนี้แบบ Bull vs Bear พร้อมราคาสดและกรอบความเสี่ยง')">⚔️ Bull vs Bear BTC</button>
+          <button class="chip" onclick="sendQuickAi('ทองคำกับค่าเงินตอนนี้แนวโน้มเป็นยังไง ต้องระวังอะไร')">🥇 ทองคำตอนนี้</button>
+          <button class="chip" onclick="sendQuickAi('เช็กความเสี่ยงตลาด VIX, OOD Guard และข่าวใหญ่ที่ต้องระวัง')">🛡️ เช็กความเสี่ยง</button>
+        </div>
+        <div id="chatBox" class="chat-box">
+          <div class="msg ai">สวัสดีครับ! ผมคือ ALINA AI 🤖
+ผมเห็นราคาสดแบบ Real-Time + สัญญาณ 20 อินดิเคเตอร์ + ข่าว + โอกาสถูก % ของระบบทั้งหมดแล้ว
+พิมพ์ถามอะไรก็ได้เลยครับ (เช่น "BTC ตอนนี้ควรระวังอะไร" หรือ "สรุปตลาดวันนี้ให้หน่อย")</div>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="พิมพ์ถาม ALINA AI..." onkeydown="if(event.key==='Enter')sendAiChat()" />
+          <button id="chatSendBtn" class="btn-primary" onclick="sendAiChat()">ส่ง</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: INDICATOR ARENA (33 INDICATORS LIVE ฿10k) + ALERTS & NOTES -->
+    <section id="page-port" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (เริ่ม ฿10,000 เท่ากัน)</span>
+          <span id="arenaUpdated" class="sub">Zero-VPS Auto</span>
+        </div>
+        <div class="sub" style="margin-bottom:8px">
+          จำลองเทรดจริงหักค่าคอม+สเปรด (ไม่ใช้ VPS — อัปเดตอัตโนมัติผ่าน GitHub Actions) แตะชื่อตัวไหนก็ได้เพื่อผ่าไส้ในดูจุดซื้อ-ขายและข้อดีข้อเสีย!
+        </div>
+        <div id="arenaAssetChips" class="chips" style="margin-bottom:7px"></div>
+        <div id="arenaGroupChips" class="chips" style="margin-bottom:10px"></div>
+        <div id="arenaBhBar" class="sub" style="margin-bottom:8px;padding:7px 10px;background:#0b111a;border-radius:9px;border:1px solid var(--border)"></div>
+        <div id="arenaList" style="max-height:300px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card" id="arenaDetailCard" style="display:none;border-color:#2a5575">
+        <div class="card-title">
+          <span id="arenaDetailTitle">🔬 ผ่าไส้ในอินดิเคเตอร์</span>
+          <button class="icon-btn accent" onclick="askAiAboutArenaIndicator()">🤖 ให้ AI วิจารณ์ตัวนี้</button>
+        </div>
+        <div id="arenaVerdict" style="font-size:13.5px;font-weight:800;margin-bottom:8px;padding:8px 10px;background:#0b111a;border-radius:10px"></div>
+        <div id="arenaStatsGrid" class="ind-strip" style="margin-bottom:10px"></div>
+        <div id="arenaProsCons" style="margin-bottom:10px"></div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">🕯️ จุดเข้า-ออกจริงบนกราฟราคา (▲ เขียว=ซื้อ LONG · ▼ แดง=ขาย SHORT · ● เทา=ปิดไม้)</div>
+        <div class="chart-wrap" style="height:220px;margin-bottom:10px">
+          <canvas id="arenaPriceCanvas"></canvas>
+        </div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">📈 เงินในพอร์ต ฿10,000 ของตัวนี้ (เขียว) เทียบ ซื้อถือเฉย ๆ (เทา)</div>
+        <div class="chart-wrap" style="height:170px;margin-bottom:10px">
+          <canvas id="arenaEqCanvas"></canvas>
+        </div>
+
+        <div class="sub" style="margin-bottom:5px;font-weight:700">📋 ประวัติไม้เทรดล่าสุด (หักค่าคอม+สเปรดจริง)</div>
+        <div id="arenaTradesList" style="max-height:220px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💼 พอร์ตจำลอง Position-to-Flip &amp; กราฟ 10,000 บาท</span></div>
+        <div id="paperSummary"></div>
+        <div class="chart-wrap" style="height:190px;margin-top:10px">
+          <canvas id="equityCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔔 ตั้งเตือนราคาสด (เด้งทันทีเมื่อราคาถึง)</span></div>
+        <div class="row" style="margin-bottom:8px">
+          <select id="alSym" style="width:92px">
+            <option value="BTC">BTC</option><option value="ETH">ETH</option>
+            <option value="GOLD">GOLD</option><option value="SOL">SOL</option><option value="BNB">BNB</option>
+          </select>
+          <select id="alDir" style="width:74px">
+            <option value=">=">&gt;=</option><option value="<=">&lt;=</option>
+          </select>
+          <input id="alPrice" type="number" step="any" placeholder="ราคาเป้าหมาย" />
+          <button class="btn-primary" onclick="addPriceAlert()">ตั้ง</button>
+        </div>
+        <div id="alertList" class="sub"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📒 สมุดจดบันทึกเทรดส่วนตัว (เก็บในเครื่อง)</span></div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="noteInput" type="text" placeholder="เช่น BTC รอย่อใกล้ EMA20 ค่อยดู" onkeydown="if(event.key==='Enter')addTradeNote()" />
+          <button class="btn-primary" onclick="addTradeNote()">จด</button>
+        </div>
+        <div id="noteList" class="sub"></div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <a href="./dashboard/alina_today.html" style="color:var(--accent);font-weight:700;text-decoration:none">
+          📄 เปิดหน้ารายงานฉบับเต็มแบบ Offline Static Report →
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-item active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>หน้าหลัก</span></button>
+    <button class="tab-item" data-tab="port" onclick="switchTab('port')"><span class="ico">🏟️</span><span>สนามแข่ง</span></button>
+    <button class="tab-item" data-tab="chart" onclick="switchTab('chart')"><span class="ico">🕯️</span><span>กราฟสด</span></button>
+    <button class="tab-item" data-tab="cmd" onclick="switchTab('cmd')"><span class="ico">🎛️</span><span>คำสั่ง</span></button>
+    <button class="tab-item" data-tab="ai" onclick="switchTab('ai')"><span class="ico">🤖</span><span>คุยกับ AI</span></button>
+  </nav>
+
+<script>
+// ===================== STATE & CONFIG =====================
+const BINANCE_REST = "https://data-api.binance.vision/api/v3";
+const BINANCE_WS = "wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker";
+const LIVE_MAP = { BTC: "BTCUSDT", ETH: "ETHUSDT", GOLD: "PAXGUSDT", SOL: "SOLUSDT", BNB: "BNBUSDT" };
+const REV_LIVE = { BTCUSDT: "BTC", ETHUSDT: "ETH", PAXGUSDT: "GOLD", SOLUSDT: "SOL", BNBUSDT: "BNB" };
+const ALL_CHART_SYMS = ["BTC", "ETH", "GOLD", "SOL", "BNB", "SPY", "EURUSD", "USDTHB", "NVDA", "AAPL", "TSLA", "SET_TH"];
+const LIVE_TFS = ["1m", "15m", "1h", "4h", "1d"];
+
+const DB = {
+  brief: {}, risk: {}, hourly: {}, daily: {}, intel: {},
+  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, levels: []
+};
+const LIVE = {}; // { BTC: { price, pct24, prev, ts } }
+let currentChartSym = "BTC";
+let currentChartTf = "15m";
+let currentCandles = [];
+let arenaAsset = "BTC";
+let arenaGroup = "ALL";
+let arenaSelectedInd = null;
+let wsConn = null;
+let deferredInstall = null;
+const chatHistory = [];
+
+// ===================== UTILS =====================
+const $ = (id) => document.getElementById(id);
+function fmtPx(px) {
+  const n = Number(px);
+  if (!Number.isFinite(n)) return "—";
+  if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (Math.abs(n) >= 10) return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toFixed(4);
+}
+function fmtPct(v, d = 2) {
+  const n = Number(v);
+  if (v === null || v === undefined || !Number.isFinite(n)) return "—";
+  return `${n >= 0 ? "+" : ""}${n.toFixed(d)}%`;
+}
+function escHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 4200);
+}
+
+// ===================== PWA INSTALL & SW =====================
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  $("installBtn").style.display = "inline-block";
+});
+$("installBtn").addEventListener("click", async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  $("installBtn").style.display = "none";
+});
+$("refreshBtn").addEventListener("click", async () => {
+  showToast("🔄 กำลังอัปเดตข้อมูลล่าสุด...");
+  await loadRepoData();
+  await loadChartData();
+  showToast("✅ อัปเดตข้อมูลล่าสุดแล้ว");
+});
+
+// ===================== NAVIGATION =====================
+function switchTab(tab) {
+  document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+  document.querySelectorAll(".tab-item").forEach((b) => b.classList.remove("active"));
+  const pg = $("page-" + tab);
+  if (pg) pg.classList.add("active");
+  const btn = document.querySelector(`.tab-item[data-tab="${tab}"]`);
+  if (btn) btn.classList.add("active");
+  if (tab === "chart") setTimeout(() => drawCandleChart(), 40);
+  if (tab === "port") setTimeout(() => { drawEquityChart(); drawArenaCharts(); }, 40);
+}
+
+function jumpChart(sym) {
+  currentChartSym = sym;
+  renderChartSelectors();
+  switchTab("chart");
+  loadChartData();
+}
+
+function jumpCmd(cmd, sym) {
+  if (sym) $("cmdSymSelect").value = sym;
+  switchTab("cmd");
+  runCommand(cmd);
+}
+
+// ===================== FETCH GITHUB PAGES JSON =====================
+async function fetchJsonSafe(path) {
+  try {
+    const res = await fetch(`${path}?t=${Math.floor(Date.now() / 30000)}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+async function fetchTextSafe(path) {
+  try {
+    const res = await fetch(`${path}?t=${Math.floor(Date.now() / 30000)}`);
+    if (!res.ok) return null;
+    return await res.text();
+  } catch { return null; }
+}
+function parseCsv(txt) {
+  if (!txt) return [];
+  const lines = txt.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const hdr = lines[0].split(",").map((s) => s.trim());
+  return lines.slice(1).map((line) => {
+    const cols = line.split(",");
+    const o = {};
+    hdr.forEach((h, i) => { o[h] = cols[i]; });
+    return o;
+  });
+}
+
+async function loadRepoData() {
+  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, catalysts, levelsCsv] = await Promise.all([
+    fetchJsonSafe("./briefs/latest.json"),
+    fetchJsonSafe("./data/risk_radar/latest.json"),
+    fetchJsonSafe("./data/indicator_alerts/hourly_snapshot.json"),
+    fetchJsonSafe("./data/indicator_alerts/latest_snapshot.json"),
+    fetchJsonSafe("./data/indicator_alerts/intelligence_latest.json"),
+    fetchJsonSafe("./data/indicator_alerts/historical_leaderboard.json"),
+    fetchJsonSafe("./data/indicator_alerts/famous_tv_benchmark.json"),
+    fetchJsonSafe("./data/indicator_alerts/paper_equity.json"),
+    fetchJsonSafe("./data/collect/pipeline_health.json"),
+    fetchJsonSafe("./data/indicator_alerts/hourly_bars_cache.json"),
+    fetchJsonSafe("./data/indicator_alerts/indicator_arena.json"),
+    fetchJsonSafe("./api/v1/catalysts.json"),
+    fetchTextSafe("./data/levels/levels_latest.csv"),
+  ]);
+  if (brief) DB.brief = brief;
+  if (risk) DB.risk = risk;
+  if (hourly) DB.hourly = hourly;
+  if (daily) DB.daily = daily;
+  if (intel) DB.intel = intel;
+  if (lb) DB.lb = lb;
+  if (famous) DB.famous = famous;
+  if (paper) DB.paper = paper;
+  if (health) DB.health = health;
+  if (barsCache) DB.barsCache = barsCache;
+  if (arena) DB.arena = arena;
+  if (catalysts) DB.catalysts = catalysts;
+  if (levelsCsv) DB.levels = parseCsv(levelsCsv);
+
+  renderHome();
+  renderCatalysts();
+  renderTickerStrip();
+  renderArena();
+  renderPaperTab();
+}
+
+// ===================== REAL-TIME WEBSOCKET + REST FALLBACK =====================
+function setLiveStatus(isLive, label) {
+  const pill = $("livePill");
+  pill.className = isLive ? "live-pill" : "live-pill sync";
+  $("liveTxt").textContent = label;
+}
+
+function updateLivePrice(sym, price, pct24) {
+  const prev = LIVE[sym] ? LIVE[sym].price : price;
+  LIVE[sym] = { price: Number(price), pct24: Number(pct24), prev, ts: Date.now() };
+  const el = document.getElementById("tk-" + sym);
+  if (el) {
+    const pxEl = el.querySelector(".tk-px");
+    const pctEl = el.querySelector(".tk-pct");
+    if (pxEl) pxEl.textContent = fmtPx(price);
+    if (pctEl && Number.isFinite(Number(pct24))) {
+      pctEl.textContent = fmtPct(pct24, 2);
+      pctEl.className = "tk-pct " + (Number(pct24) >= 0 ? "up" : "down");
+    }
+    if (price !== prev) {
+      el.classList.remove("flash-up", "flash-dn");
+      void el.offsetWidth;
+      el.classList.add(price > prev ? "flash-up" : "flash-dn");
+      setTimeout(() => el.classList.remove("flash-up", "flash-dn"), 450);
+    }
+  }
+  const acPx = document.getElementById("acpx-" + sym);
+  if (acPx) acPx.textContent = fmtPx(price);
+
+  // Update active live candle tail if viewing this symbol
+  if (sym === currentChartSym && LIVE_MAP[sym] && currentCandles.length) {
+    const last = currentCandles[currentCandles.length - 1];
+    last.c = Number(price);
+    if (last.c > last.h) last.h = last.c;
+    if (last.c < last.l) last.l = last.c;
+    if ($("page-chart").classList.contains("active")) drawCandleChart();
+  }
+  checkLiveAlerts(sym, Number(price));
+}
+
+function connectWebSocket() {
+  try {
+    if (wsConn) { wsConn.onclose = null; wsConn.close(); }
+    wsConn = new WebSocket(BINANCE_WS);
+    wsConn.onopen = () => setLiveStatus(true, "LIVE 1s");
+    wsConn.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        const d = msg.data || msg;
+        const sym = REV_LIVE[d.s];
+        if (!sym) return;
+        const c = Number(d.c);
+        const o = Number(d.o);
+        const pct = o > 0 ? ((c - o) / o) * 100 : 0;
+        updateLivePrice(sym, c, pct);
+      } catch {}
+    };
+    wsConn.onerror = () => setLiveStatus(false, "POLL");
+    wsConn.onclose = () => {
+      setLiveStatus(false, "RECONN");
+      setTimeout(connectWebSocket, 4500);
+    };
+  } catch {
+    setLiveStatus(false, "POLL");
+  }
+}
+
+async function pollLiveFallback() {
+  try {
+    const symsParam = encodeURIComponent(JSON.stringify(Object.values(LIVE_MAP)));
+    const res = await fetch(`${BINANCE_REST}/ticker/24hr?symbols=${symsParam}`);
+    if (!res.ok) return;
+    const arr = await res.json();
+    for (const item of arr) {
+      const sym = REV_LIVE[item.symbol];
+      if (sym) updateLivePrice(sym, Number(item.lastPrice), Number(item.priceChangePercent));
+    }
+    if (!wsConn || wsConn.readyState !== 1) setLiveStatus(true, "LIVE 5s");
+  } catch {}
+}
+
+function getLatestPrice(sym) {
+  if (LIVE[sym] && Number.isFinite(LIVE[sym].price)) return LIVE[sym].price;
+  const hs = (DB.hourly.symbols || {})[sym];
+  if (hs && hs.close) return Number(hs.close);
+  const ds = (DB.daily.scan_by_symbol || {})[sym];
+  if (ds && ds.close) return Number(ds.close);
+  return null;
+}
+
+function renderTickerStrip() {
+  const order = ["BTC", "ETH", "GOLD", "SOL", "SPY", "USDTHB", "EURUSD"];
+  const strip = $("tickerStrip");
+  strip.innerHTML = order.map((sym) => {
+    const live = LIVE[sym];
+    const hs = (DB.hourly.symbols || {})[sym] || {};
+    const px = live ? live.price : hs.close;
+    const pct = live ? live.pct24 : (hs.ret_24h_pct ?? hs.ret_1h_pct);
+    const cls = Number(pct) >= 0 ? "up" : "down";
+    return `<div id="tk-${sym}" class="tk" onclick="jumpChart('${sym}')">
+      <div class="tk-sym"><span>${sym}</span><span class="tk-pct ${cls}">${fmtPct(pct, 2)}</span></div>
+      <div class="tk-px">${fmtPx(px)}</div>
+    </div>`;
+  }).join("");
+}
+
+// ===================== HOME TAB =====================
+function computeRiskScore() {
+  const st = DB.brief.state || {};
+  let score = 20;
+  if (typeof st.vix_percentile_all_history === "number") score += 0.28 * st.vix_percentile_all_history;
+  if (typeof st.vix_slope_3m === "number" && st.vix_slope_3m > 1.0) score += 16;
+  const orc = String(DB.risk.overall_risk_classification || "MODERATE").toUpperCase();
+  if (orc === "HIGH") score += 20; else if (orc === "ELEVATED") score += 10;
+  const blk = String((DB.intel.blackout || {}).status || "CLEAR");
+  if (blk === "RED_BLACKOUT_24H") score += 12; else if (blk === "YELLOW_CAUTION_72H") score += 6;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  if (score < 35) return { score, color: "#2ecc71", light: "🟢 ตลาดค่อนข้างสงบ — ผันผวนต่ำ", zone: "SAFE" };
+  if (score < 70) return { score, color: "#f59e0b", light: "🟡 ระวังปานกลาง — ตลาดเริ่มแกว่งแรง", zone: "CAUTION" };
+  return { score, color: "#ff5d5d", light: "🔴 ความเสี่ยงสูง — ผันผวน/มีข่าวใหญ่", zone: "DANGER" };
+}
+
+function svgGauge(score, color) {
+  const rad = Math.PI * (1 - score / 100);
+  const nx = (75 + 46 * Math.cos(rad)).toFixed(1);
+  const ny = (72 - 46 * Math.sin(rad)).toFixed(1);
+  return `<svg width="150" height="90" viewBox="0 0 150 90">
+    <path d="M18 72 A57 57 0 0 1 132 72" fill="none" stroke="#1d2a3a" stroke-width="12" stroke-linecap="round"/>
+    <path d="M18 72 A57 57 0 0 1 56 19" fill="none" stroke="#2ecc71" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+    <path d="M58 18 A57 57 0 0 1 102 22" fill="none" stroke="#f59e0b" stroke-width="12" opacity=".55"/>
+    <path d="M104 23 A57 57 0 0 1 132 72" fill="none" stroke="#ff5d5d" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+    <line x1="75" y1="72" x2="${nx}" y2="${ny}" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="75" cy="72" r="5" fill="${color}"/>
+    <text x="75" y="64" text-anchor="middle" fill="#ecf2f8" font-size="19" font-weight="800">${score}</text>
+    <text x="75" y="86" text-anchor="middle" fill="#8ea3bc" font-size="10">RISK / 100</text>
+  </svg>`;
+}
+
+function renderHome() {
+  const rk = computeRiskScore();
+  $("gaugeSvg").innerHTML = svgGauge(rk.score, rk.color);
+  $("riskLight").textContent = `${rk.light} (${rk.score}/100)`;
+  $("blackoutNote").textContent = "📅 " + ((DB.intel.blackout || {}).thai_note || "ช่วง 7 วันนี้ยังไม่มีประชุมธนาคารกลางใหญ่");
+  $("dataTime").textContent = DB.hourly.generated_th || String(DB.daily.as_of_utc || "").slice(0, 16);
+
+  const pairs = [
+    ["BTC", "บิตคอยน์"], ["ETH", "อีเธอเรียม"], ["GOLD", "ทองคำ"],
+    ["SPY", "S&P 500"], ["USDTHB", "เงินบาท/USD"], ["EURUSD", "ยูโร/USD"]
+  ];
+  const grades = DB.intel.confidence_grades || {};
+  const hSyms = DB.hourly.symbols || {};
+  const dSyms = DB.daily.scan_by_symbol || {};
+  $("assetGrid").innerHTML = pairs.map(([sym, th]) => {
+    const g = grades[sym];
+    const hs = hSyms[sym] || {};
+    const ds = dSyms[sym] || {};
+    const px = getLatestPrice(sym);
+    const bias = (g && g.direction) || hs.bias || ds.consensus_label || "MIXED";
+    const bCls = bias === "BULL" ? "b-up" : bias === "BEAR" ? "b-dn" : "b-mid";
+    const bTh = bias === "BULL" ? "🟢 โน้มขึ้น" : bias === "BEAR" ? "🔴 โน้มลง" : "⚪ ออกข้าง";
+    const gr = g ? `เกรด ${g.grade} (${g.score})` : "";
+    const liveDot = LIVE_MAP[sym] ? "⚡" : "";
+    return `<div class="acard" onclick="jumpChart('${sym}')">
+      <div class="acard-top"><strong>${sym} ${liveDot}</strong><span class="badge ${bCls}">${bTh}</span></div>
+      <div class="acard-px" id="acpx-${sym}">${fmtPx(px)}</div>
+      <div class="sub">${th} ${gr ? "· " + gr : ""}</div>
+    </div>`;
+  }).join("");
+
+  const news = DB.intel.news_digest_th || [];
+  $("newsList").innerHTML = news.length
+    ? news.slice(0, 5).map((n) => `<div class="news-item"><span class="badge b-warn">${escHtml(n.tag_th || "ข่าว")}</span> ${escHtml(n.title)}</div>`).join("")
+    : "ยังไม่มีข่าวล่าสุด";
+}
+
+// ===================== REAL-TIME CHART TAB =====================
+function renderChartSelectors() {
+  $("chartAssetChips").innerHTML = ALL_CHART_SYMS.map((s) =>
+    `<button class="chip ${s === currentChartSym ? "act" : ""}" onclick="selectChartSym('${s}')">${s}${LIVE_MAP[s] ? "⚡" : ""}</button>`
+  ).join("");
+  const isLive = Boolean(LIVE_MAP[currentChartSym]);
+  $("chartTfChips").innerHTML = isLive
+    ? LIVE_TFS.map((tf) => `<button class="chip ${tf === currentChartTf ? "act" : ""}" onclick="selectChartTf('${tf}')">${tf}</button>`).join("")
+    : `<span class="sub">ข้อมูลแท่ง H1 จาก GitHub Repo (อัปเดตทุกชั่วโมง)</span>`;
+  $("chartSourceTag").textContent = isLive ? `LIVE ${currentChartTf}` : "H1 REPO";
+  $("chartSourceTag").className = "badge " + (isLive ? "b-up" : "b-warn");
+}
+function selectChartSym(s) { currentChartSym = s; renderChartSelectors(); loadChartData(); }
+function selectChartTf(tf) { currentChartTf = tf; renderChartSelectors(); loadChartData(); }
+
+async function loadChartData() {
+  renderChartSelectors();
+  const bSym = LIVE_MAP[currentChartSym];
+  if (bSym) {
+    try {
+      const res = await fetch(`${BINANCE_REST}/klines?symbol=${bSym}&interval=${currentChartTf}&limit=90`);
+      if (res.ok) {
+        const raw = await res.json();
+        currentCandles = raw.map((k) => ({
+          t: new Date(k[0]).toISOString().slice(5, 16).replace("T", " "),
+          o: Number(k[1]), h: Number(k[2]), l: Number(k[3]), c: Number(k[4]), v: Number(k[5])
+        }));
+      }
+    } catch {}
+  } else {
+    const cached = ((DB.barsCache.symbols || {})[currentChartSym] || []).slice(-80);
+    currentCandles = cached.map((b) => ({
+      t: String(b.t || "").slice(5, 16).replace("T", " "),
+      o: Number(b.o ?? b.c), h: Number(b.h ?? b.c), l: Number(b.l ?? b.c), c: Number(b.c), v: Number(b.v ?? 0)
+    }));
+  }
+  drawCandleChart();
+  renderLiveIndicators();
+  renderChartExtra();
+}
+
+function calcEMA(arr, period) {
+  if (!arr.length) return [];
+  const k = 2 / (period + 1);
+  let ema = arr[0];
+  return arr.map((v) => { ema = v * k + ema * (1 - k); return ema; });
+}
+function calcRSI(closes, period = 14) {
+  if (closes.length <= period) return null;
+  let gains = 0, losses = 0;
+  for (let i = closes.length - period; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    if (diff >= 0) gains += diff; else losses -= diff;
+  }
+  if (losses === 0) return 100;
+  const rs = (gains / period) / (losses / period);
+  return 100 - 100 / (1 + rs);
+}
+function calcBB(closes, period = 20) {
+  const upper = [], lower = [];
+  for (let i = 0; i < closes.length; i++) {
+    const start = Math.max(0, i - period + 1);
+    const slice = closes.slice(start, i + 1);
+    const mean = slice.reduce((a, b) => a + b, 0) / slice.length;
+    const sd = Math.sqrt(slice.reduce((a, b) => a + (b - mean) ** 2, 0) / slice.length);
+    upper.push(mean + 2 * sd);
+    lower.push(mean - 2 * sd);
+  }
+  return { upper, lower };
+}
+
+function renderLiveIndicators() {
+  if (currentCandles.length < 20) {
+    $("liveIndStrip").innerHTML = `<div class="sub">กำลังโหลดแท่งเทียน...</div>`;
+    return;
+  }
+  const closes = currentCandles.map((c) => c.c);
+  const last = closes[closes.length - 1];
+  const ema20 = calcEMA(closes, 20);
+  const ema50 = calcEMA(closes, 50);
+  const ema12 = calcEMA(closes, 12);
+  const ema26 = calcEMA(closes, 26);
+  const macdLine = ema12.map((v, i) => v - ema26[i]);
+  const macdSig = calcEMA(macdLine, 9);
+  const macdHist = macdLine[macdLine.length - 1] - macdSig[macdSig.length - 1];
+  const rsi = calcRSI(closes, 14);
+  const bb = calcBB(closes, 20);
+  const bbU = bb.upper[bb.upper.length - 1], bbL = bb.lower[bb.lower.length - 1];
+  const bbPos = bbU > bbL ? ((last - bbL) / (bbU - bbL)) * 100 : 50;
+
+  const trendBull = ema20[ema20.length - 1] > ema50[ema50.length - 1];
+  const rsiLbl = rsi > 70 ? "Overbought 🔴" : rsi < 30 ? "Oversold 🟢" : "ปกติ";
+  $("liveIndStrip").innerHTML = `
+    <div class="ind-box"><div class="k">EMA20 / EMA50</div><div class="v ${trendBull ? "up" : "down"}">${trendBull ? "🟢 ขาขึ้น" : "🔴 ขาลง"}</div></div>
+    <div class="ind-box"><div class="k">RSI (14) สด</div><div class="v ${rsi > 70 ? "down" : rsi < 30 ? "up" : ""}">${rsi ? rsi.toFixed(1) : "—"} · ${rsiLbl}</div></div>
+    <div class="ind-box"><div class="k">MACD Hist</div><div class="v ${macdHist >= 0 ? "up" : "down"}">${macdHist >= 0 ? "🟢 +" : "🔴 "}${macdHist.toFixed(2)}</div></div>
+    <div class="ind-box"><div class="k">Bollinger %B</div><div class="v">${bbPos.toFixed(0)}%</div></div>
+  `;
+}
+
+function drawCandleChart(hoverIdx = -1) {
+  const canvas = $("candleCanvas");
+  const wrap = canvas.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = wrap.clientWidth || 340;
+  const H = wrap.clientHeight || 290;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  if (!currentCandles.length) {
+    ctx.fillStyle = "#8ea3bc"; ctx.font = "13px sans-serif";
+    ctx.fillText("ยังไม่มีข้อมูลกราฟสำหรับสินทรัพย์นี้", 18, H / 2);
+    return;
+  }
+  const padL = 8, padR = 62, padT = 32, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = currentCandles.length;
+  const closes = currentCandles.map((c) => c.c);
+  const ema20 = calcEMA(closes, 20);
+  const ema50 = calcEMA(closes, 50);
+  const bb = calcBB(closes, 20);
+
+  let minP = Infinity, maxP = -Infinity;
+  for (let i = 0; i < n; i++) {
+    minP = Math.min(minP, currentCandles[i].l, bb.lower[i]);
+    maxP = Math.max(maxP, currentCandles[i].h, bb.upper[i]);
+  }
+  if (maxP <= minP) { maxP += 1; minP -= 1; }
+  const margin = (maxP - minP) * 0.06;
+  minP -= margin; maxP += margin;
+  const yOf = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+  const stepX = plotW / n;
+  const xOf = (i) => padL + (i + 0.5) * stepX;
+
+  // Grid & Y labels
+  ctx.strokeStyle = "#172230"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#7f94ad"; ctx.font = "10.5px sans-serif";
+  for (let g = 0; g <= 4; g++) {
+    const p = minP + ((maxP - minP) * g) / 4;
+    const y = yOf(p);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(fmtPx(p), W - padR + 5, y + 3.5);
+  }
+
+  // Bollinger Bands
+  const drawLine = (arr, color, dash = [], lw = 1.4) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+    ctx.beginPath();
+    arr.forEach((v, i) => { const x = xOf(i), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.restore();
+  };
+  drawLine(bb.upper, "rgba(76,201,240,0.28)", [3, 3], 1);
+  drawLine(bb.lower, "rgba(76,201,240,0.28)", [3, 3], 1);
+
+  // Candlesticks
+  const bw = Math.max(2, stepX * 0.65);
+  for (let i = 0; i < n; i++) {
+    const c = currentCandles[i];
+    const x = xOf(i);
+    const up = c.c >= c.o;
+    ctx.strokeStyle = up ? "#2ecc71" : "#ff5d5d";
+    ctx.fillStyle = up ? "#2ecc71" : "#ff5d5d";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
+    const y1 = yOf(c.o), y2 = yOf(c.c);
+    ctx.fillRect(x - bw / 2, Math.min(y1, y2), bw, Math.max(1.5, Math.abs(y2 - y1)));
+  }
+
+  // EMAs
+  drawLine(ema20, "#f59e0b", [], 1.7);
+  drawLine(ema50, "#a78bfa", [], 1.5);
+
+  // Live price dashed line
+  const lastC = currentCandles[n - 1];
+  const ly = yOf(lastC.c);
+  ctx.save(); ctx.strokeStyle = "#4cc9f0"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(W - padR, ly); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#4cc9f0";
+  ctx.fillRect(W - padR + 2, ly - 9, padR - 4, 18);
+  ctx.fillStyle = "#061018"; ctx.font = "bold 10.5px sans-serif";
+  ctx.fillText(fmtPx(lastC.c), W - padR + 5, ly + 3.5);
+
+  // Crosshair
+  const idx = hoverIdx >= 0 && hoverIdx < n ? hoverIdx : n - 1;
+  const hc = currentCandles[idx];
+  $("chartOhlc").textContent = `${hc.t} · O:${fmtPx(hc.o)} H:${fmtPx(hc.h)} L:${fmtPx(hc.l)} C:${fmtPx(hc.c)}`;
+  if (hoverIdx >= 0 && hoverIdx < n) {
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.moveTo(xOf(idx), padT); ctx.lineTo(xOf(idx), H - padB); ctx.stroke(); ctx.restore();
+  }
+}
+
+function attachChartHover() {
+  const canvas = $("candleCanvas");
+  const handle = (clientX) => {
+    if (!currentCandles.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const relX = clientX - rect.left - 8;
+    const plotW = rect.width - 70;
+    const idx = Math.max(0, Math.min(currentCandles.length - 1, Math.floor((relX / plotW) * currentCandles.length)));
+    drawCandleChart(idx);
+  };
+  canvas.addEventListener("mousemove", (e) => handle(e.clientX));
+  canvas.addEventListener("touchmove", (e) => { if (e.touches[0]) handle(e.touches[0].clientX); }, { passive: true });
+  canvas.addEventListener("mouseleave", () => drawCandleChart(-1));
+}
+
+function renderChartExtra() {
+  const sym = currentChartSym;
+  const cone = ((DB.intel.price_cones || {}).assets || {})[sym];
+  const mp = ((DB.intel.meta_probability || {}).assets || {})[sym];
+  const ood = ((DB.intel.ood_dissimilarity || {}).assets || {})[sym];
+  const ds = (DB.daily.scan_by_symbol || {})[sym];
+  const parts = [];
+  if (ds) parts.push(`<div class="kv"><span class="k">โหวต 20 อินดิเคเตอร์ (D1)</span><span class="v">${ds.consensus_label} (${fmtPct(ds.net_vote_pct, 0)}) · L${ds.long_count}/S${ds.short_count}/F${ds.flat_count}</span></div>`);
+  if (mp) parts.push(`<div class="kv"><span class="k">โอกาสถูกจริง (Meta-Prob 5d)</span><span class="v">${mp.win_prob_pct}% (${mp.pass_filter ? "✅ ผ่านเกณฑ์" : "⚠️ ต่ำกว่า 55%"})</span></div>`);
+  if (ood) parts.push(`<div class="kv"><span class="k">จับตลาดเพี้ยน (FreqAI DI)</span><span class="v">DI=${ood.di} · ${ood.status}</span></div>`);
+  if (cone && cone.horizons) {
+    for (const hk of ["1d", "5d", "21d"]) {
+      const h = cone.horizons[hk];
+      if (h) parts.push(`<div class="kv"><span class="k">กรอบราคา 80% (${hk})</span><span class="v">${fmtPx(h.low)} ↔ ${fmtPx(h.high)} (${fmtPct(h.low_pct, 1)} / ${fmtPct(h.high_pct, 1)})</span></div>`);
+    }
+  }
+  $("chartExtraBox").innerHTML = parts.length ? parts.join("") : `<div class="sub">สินทรัพย์นี้ใช้กราฟสด Real-Time (ยังไม่มีสถิติ 20 ตัวรายวันในฐานข้อมูล)</div>`;
+}
+
+// ===================== ALL COMMANDS ENGINE (INSTANT 0.1s) =====================
+function buildCommandText(cmd, sym) {
+  sym = (sym || "BTC").toUpperCase();
+  if (cmd === "simple") {
+    const rk = computeRiskScore();
+    const lines = [
+      `🧸 สรุปภาษาคนเข้าใจง่าย (${DB.hourly.generated_th || "ล่าสุด"})`,
+      `🚦 ความปลอดภัยตลาด: ${rk.score}/100 — ${rk.light}`,
+      `📅 ข่าวใหญ่: ${(DB.intel.blackout || {}).thai_note || "ปกติ"}`, ""
+    ];
+    for (const s of ["BTC", "ETH", "GOLD", "SPY", "USDTHB", "EURUSD"]) {
+      const g = (DB.intel.confidence_grades || {})[s];
+      const px = getLatestPrice(s);
+      if (!px && !g) continue;
+      lines.push(`• ${s} @ ${fmtPx(px)} → ${g ? `${g.direction} · เกรด ${g.grade} (${g.score} คะแนน)` : "ดูกราฟสด"}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "debate") {
+    const ds = (DB.daily.scan_by_symbol || {})[sym] || {};
+    const hs = (DB.hourly.symbols || {})[sym] || {};
+    const mp = ((DB.intel.meta_probability || {}).assets || {})[sym];
+    const ood = ((DB.intel.ood_dissimilarity || {}).assets || {})[sym];
+    const cone = ((DB.intel.price_cones || {}).assets || {})[sym];
+    const px = getLatestPrice(sym);
+    const bulls = (ds.indicators || []).filter((x) => x.signal > 0).map((x) => x.indicator);
+    const bears = (ds.indicators || []).filter((x) => x.signal < 0).map((x) => x.indicator);
+    const rk = computeRiskScore();
+    const lines = [
+      `⚔️ ALINA 3-Agent Debate: ${sym} @ ${fmtPx(px)}`,
+      "⚠️ PAPER / OBSERVATION ONLY", "",
+      `🐂 ฝ่าย Bull (${bulls.length} ตัว): ${bulls.slice(0, 6).join(", ") || "ยังไม่มีสัญญาณชัด"}`,
+      `🐻 ฝ่าย Bear (${bears.length} ตัว): ${bears.slice(0, 6).join(", ") || "ยังไม่มีสัญญาณชัด"}`, "",
+      `⚖️ Judge & Risk Gate:`,
+      `• D1 โหวต: ${ds.consensus_label || "—"} (${fmtPct(ds.net_vote_pct, 0)}) | H1: ${hs.bias || "—"} (${fmtPct(hs.net_vote_pct, 0)})`,
+      mp ? `• Meta-Prob 5d: ${mp.win_prob_pct}% — ${mp.verdict_th}` : "• Meta-Prob: ไม่มีข้อมูล",
+      ood ? `• OOD Guard: ${ood.note_th}` : "• OOD Guard: ปกติ",
+      cone && cone.horizons && cone.horizons["5d"] ? `• กรอบ 5 วัน (80%): ${fmtPx(cone.horizons["5d"].low)} ↔ ${fmtPx(cone.horizons["5d"].high)}` : "",
+      `• Risk Score: ${rk.score}/100 (${rk.zone})`,
+      "", "💡 กดปุ่ม '🤖 ถาม AI ต่อ' ด้านบนเพื่อให้ Gemini ถกเถียงเชิงลึกเพิ่มได้เลย"
+    ].filter(Boolean);
+    return lines.join("\n");
+  }
+  if (cmd === "prob") {
+    const assets = (DB.intel.meta_probability || {}).assets || {};
+    const lines = ["🎲 โอกาสถูกจริง % (Walk-Forward Meta-Probability 5 วัน)", "เกณฑ์ผ่าน Meta-Filter: ≥ 55%", ""];
+    for (const [s, a] of Object.entries(assets)) {
+      lines.push(`• ${s} (${a.direction}): ${a.win_prob_pct}% ${a.pass_filter ? "✅ ผ่าน" : "⚠️ ระวัง"} — ${a.verdict_th}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "ood") {
+    const ood = DB.intel.ood_dissimilarity || {};
+    const lines = [`🛡️ FreqAI Dissimilarity Index (OOD Guard, threshold=${ood.di_threshold || 1.5})`, ""];
+    for (const [s, a] of Object.entries(ood.assets || {})) {
+      lines.push(`• ${s}: DI=${a.di} (${a.status}) | ปัจจัยหลัก: ${a.top_driver_th}\n  ${a.note_th}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "cone") {
+    const c = ((DB.intel.price_cones || {}).assets || {})[sym];
+    if (!c) return `ยังไม่มีข้อมูล Conformal Cone สำหรับ ${sym} (รองรับ: SPY, BTC, ETH, EURUSD, GOLD, USDTHB)`;
+    const lines = [`📐 กรอบราคา 80% Conformal Cone: ${sym} (อ้างอิง ${fmtPx(c.close)} · สด ${fmtPx(getLatestPrice(sym))})`, ""];
+    for (const hk of ["1d", "5d", "21d"]) {
+      const h = (c.horizons || {})[hk];
+      if (h) lines.push(`• ระยะ ${hk}: ${fmtPx(h.low)} (${fmtPct(h.low_pct, 1)}) ↔ กลาง ${fmtPx(h.mid)} ↔ ${fmtPx(h.high)} (${fmtPct(h.high_pct, 1)})`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "hourly") {
+    const lines = [`⏱️ ALINA Hourly H1 Pulse (${DB.hourly.generated_th || "?"})`, ""];
+    for (const [s, info] of Object.entries(DB.hourly.symbols || {})) {
+      lines.push(`• ${s} @ ${fmtPx(getLatestPrice(s) ?? info.close)} (1h ${fmtPct(info.ret_1h_pct)}) | 20ตัว: ${info.bias} (${fmtPct(info.net_vote_pct, 0)} · L${info.long_count}/S${info.short_count}) | TVดัง: ${info.famous_bias || "—"}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "h1audit") {
+    const sc = DB.hourly.h1_scorecard || {};
+    const lines = [`📊 ผลตรวจความแม่นยำ H1 (สะสม ${sc.total_entries || 0} สัญญาณ)`, ""];
+    for (const hk of ["1h", "4h", "24h"]) {
+      const st = (sc.by_horizon || {})[hk] || {};
+      lines.push(`• ระยะ ${hk}: ตรวจ ${st.n_graded || 0} (รอ ${st.n_pending || 0}) | แม่น ${st.hit_rate_pct != null ? st.hit_rate_pct.toFixed(1) + "%" : "รอครบ"} | เฉลี่ย ${fmtPct(st.avg_net_ret_pct, 3)}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "consensus") {
+    const lines = [`🧭 สรุปโหวต 3 สาย 20 อินดิเคเตอร์ (${String(DB.daily.as_of_utc || "").slice(0, 10)})`, ""];
+    for (const [s, info] of Object.entries(DB.daily.scan_by_symbol || {})) {
+      const fv = info.family_votes || {};
+      lines.push(`• ${s} @ ${fmtPx(getLatestPrice(s) ?? info.close)}: ${info.consensus_label} (${fmtPct(info.net_vote_pct, 0)}) [L${info.long_count}/S${info.short_count}/F${info.flat_count}]\n  Trend L${(fv.trend||{}).long||0}/S${(fv.trend||{}).short||0} | Mom L${(fv.momentum||{}).long||0}/S${(fv.momentum||{}).short||0} | Osc L${(fv.mean_reversion||{}).long||0}/S${(fv.mean_reversion||{}).short||0}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "ind") {
+    const info = (DB.daily.scan_by_symbol || {})[sym];
+    if (!info) return `ไม่พบสัญญาณ 20 ตัวสำหรับ ${sym}`;
+    const lines = [`📈 สัญญาณรายตัว 20 อินดิเคเตอร์: ${sym} @ ${fmtPx(getLatestPrice(sym) ?? info.close)}`, `สรุป: ${info.consensus_label} (${fmtPct(info.net_vote_pct, 0)})`, ""];
+    for (const r of info.indicators || []) {
+      lines.push(`• ${r.indicator}: ${r.signal > 0 ? "🟢 LONG" : r.signal < 0 ? "🔴 SHORT" : "⚪ FLAT"}${r.changed ? " ★พลิกล่าสุด" : ""}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "famous") {
+    const rows = DB.famous.leaderboard || [];
+    const lines = ["🌟 8 อินดิเคเตอร์ TradingView ดัง (OOS Net Sharpe)", ""];
+    rows.forEach((r, i) => lines.push(`${i + 1}. ${r.indicator} (${r.family}) | Sharpe ${r.mean_oos_sharpe} | Win ${r.mean_oos_win_rate_pct}% | WF ${r.mean_wf_pos_pct}%`));
+    return lines.join("\n");
+  }
+  if (cmd === "lb") {
+    const rows = DB.lb.leaderboard || [];
+    const lines = ["🏆 อันดับ 20 อินดิเคเตอร์ย้อนหลัง (OOS Net Sharpe)", ""];
+    rows.slice(0, 12).forEach((r, i) => lines.push(`${i + 1}. ${r.indicator} | Sh ${r.mean_oos_sharpe} | WF ${r.mean_wf_pos_pct}% | Best ${r.best_asset}`));
+    return lines.join("\n");
+  }
+  if (cmd === "scorecard") {
+    const sc = DB.daily.scorecard || {};
+    const lines = [`🎯 ผลตรวจความแม่นยำย้อนหลัง (สะสม ${sc.total_journal_entries || 0} สัญญาณ)`, ""];
+    for (const hk of ["1d", "5d", "21d"]) {
+      const st = (sc.by_horizon || {})[hk] || {};
+      lines.push(`• ระยะ ${hk}: ตรวจ ${st.n_graded || 0} (รอ ${st.n_pending || 0}) | แม่น ${st.hit_rate_pct != null ? st.hit_rate_pct.toFixed(1) + "%" : "รอครบ"} | เฉลี่ย ${fmtPct(st.avg_net_ret_pct, 2)}`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "status") {
+    const st = DB.brief.state || {};
+    const flags = DB.brief.flags || [];
+    return [
+      `📊 สภาวะตลาดมหภาค (${DB.brief.date || DB.brief.as_of || "?"})`,
+      `• VIX: ${st.vix ?? "?"} (pct ${st.vix_percentile_all_history ?? "?"})`,
+      `• VIX/VIX3M: ${st.vix_slope_3m ?? "?"} | VIX9D/VIX: ${st.vix_slope_9d ?? "?"}`,
+      `• VVIX pct: ${st.vvix_percentile ?? "?"} | SKEW: ${st.skew ?? "?"}`,
+      `• DIX: ${st.dix ?? "?"} (pct ${st.dix_percentile ?? "?"}) | GEX: ${st.gex_usd_bn ?? "?"} bn`,
+      `• ธงเตือน (${flags.length}): ${flags.length ? flags.join(" / ") : "ไม่มี"}`
+    ].join("\n");
+  }
+  if (cmd === "risk") {
+    const rr = DB.risk;
+    const lines = [`🛡️ Daily Risk Radar: ${rr.overall_risk_classification || "?"} (${rr.as_of_date || "?"})`, ""];
+    for (const f of rr.flags || []) lines.push(`• ⚠️ ${f}`);
+    if (rr.crypto_trend_overlay && rr.crypto_trend_overlay.btc_close) {
+      const c = rr.crypto_trend_overlay;
+      lines.push("", `• Crypto VolTarget25%: BTC ${c.suggested_btc_ens_vt25_pct}% / Cash ${c.suggested_cash_pct}% (RV21 ${c.rv21_ann_pct}%)`);
+    }
+    return lines.join("\n");
+  }
+  if (cmd === "levels") {
+    const rows = DB.levels.filter((r) => String(r.symbol || "").toUpperCase().includes(sym));
+    if (!rows.length) return `ไม่พบแนวรับ-ต้านสำหรับ ${sym} ใน levels_latest.csv`;
+    return [`📍 แนวรับ-ต้านวัดจากสถิติ (${sym})`, ""].concat(rows.slice(0, 12).map((r) => `• ${r.level_type || r.kind || "LVL"}: ${fmtPx(r.price || r.level)} (${r.distance_pct ? fmtPct(r.distance_pct, 2) : ""})`)).join("\n");
+  }
+  if (cmd === "stress") {
+    const evs = (DB.intel.stress_test || {}).events || [];
+    const lines = ["🧪 ผลทดสอบช่วงวิกฤต (COVID 2020 / Bear 2022)", ""];
+    evs.forEach((e) => {
+      const top5 = (e.strategies || {}).Top5_Consensus || {};
+      lines.push(`• ${e.event} (${e.symbol}): ซื้อถือ ${fmtPct(e.bh_ret_pct, 1)} (DD ${e.bh_max_dd_pct}%) vs Top5 ${fmtPct(top5.net_ret_pct, 1)} (DD ${top5.max_dd_pct}%)`);
+    });
+    return lines.join("\n");
+  }
+  if (cmd === "corr") {
+    const cr = DB.intel.cross_asset_correlation || {};
+    const crowded = cr.crowded_pairs || [];
+    const lines = [`🔗 Cross-Asset Correlation (${cr.window_days || 60} วัน)`, ""];
+    if (!crowded.length) lines.push("• ยังไม่มีคู่สินทรัพย์ที่วิ่งซ้ำกันสูงเกินเกณฑ์");
+    else crowded.forEach((p) => lines.push(`• ${p.pair || p.a + "/" + p.b}: r = ${p.corr ?? p.r} (ระวังลงพร้อมกัน)`));
+    return lines.join("\n");
+  }
+  if (cmd === "health") {
+    const h = DB.health;
+    return [
+      `💚 สุขภาพระบบ ALINA: ${h.status || "?"}`,
+      `• อัปเดต: ${String(h.generated_utc || "?").slice(0, 16)} UTC`,
+      `• Warnings: ${(h.warnings || []).join(" | ") || "ไม่มี"}`,
+      `• Issues: ${(h.issues || []).join(" | ") || "ไม่มี"}`
+    ].join("\n");
+  }
+  return "ไม่พบคำสั่งนี้";
+}
+
+function runCommand(cmd) {
+  const sym = $("cmdSymSelect").value;
+  document.querySelectorAll("#cmdGrid .cmd-btn").forEach((b) => b.classList.toggle("act", b.dataset.cmd === cmd));
+  const btn = document.querySelector(`#cmdGrid .cmd-btn[data-cmd="${cmd}"]`);
+  $("cmdOutTitle").textContent = btn ? btn.textContent + ` (${sym})` : cmd;
+  $("cmdOut").textContent = buildCommandText(cmd, sym);
+}
+document.querySelectorAll("#cmdGrid .cmd-btn").forEach((b) => b.addEventListener("click", () => runCommand(b.dataset.cmd)));
+$("cmdSymSelect").addEventListener("change", () => {
+  const act = document.querySelector("#cmdGrid .cmd-btn.act");
+  if (act) runCommand(act.dataset.cmd);
+});
+
+function copyCmdOut() {
+  navigator.clipboard.writeText($("cmdOut").textContent).then(() => showToast("📋 คัดลอกผลลัพธ์แล้ว"));
+}
+function askAiAboutCmdOut() {
+  const txt = $("cmdOut").textContent.slice(0, 900);
+  switchTab("ai");
+  $("chatInput").value = `ช่วยอธิบายและวิเคราะห์ข้อมูลนี้แบบเข้าใจง่ายให้หน่อย:\n${txt}`;
+  sendAiChat();
+}
+function askAiAboutCurrentChart() {
+  const px = getLatestPrice(currentChartSym);
+  switchTab("ai");
+  $("chatInput").value = `ช่วยวิเคราะห์ ${currentChartSym} ตอนนี้ (ราคาสด ${fmtPx(px)}) ทั้งแนวโน้ม ความเสี่ยง และจุดที่ต้องระวัง`;
+  sendAiChat();
+}
+
+function calcSize() {
+  const sym = $("szSym").value;
+  const budget = Math.max(100, Number($("szBudget").value) || 10000);
+  const riskPct = Math.max(0.1, Math.min(10, Number($("szRisk").value) || 1));
+  const px = getLatestPrice(sym) || 100;
+  const cone = ((DB.intel.price_cones || {}).assets || {})[sym];
+  const atrPct = cone && cone.horizons && cone.horizons["1d"] ? Math.abs(Number(cone.horizons["1d"].low_pct)) : 2.5;
+  const stopPct = Math.max(0.8, atrPct * 1.5);
+  const riskAmt = budget * (riskPct / 100);
+  const posVal = Math.min(budget, riskAmt / (stopPct / 100));
+  const units = posVal / px;
+  const slLong = px * (1 - stopPct / 100);
+  $("szResult").innerHTML = `
+    <div class="kv"><span class="k">สินทรัพย์ / ราคาสด</span><span class="v">${sym} @ ${fmtPx(px)}</span></div>
+    <div class="kv"><span class="k">ขาดทุนสูงสุดที่ยอมรับ (${riskPct}%)</span><span class="v warn">${riskAmt.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span></div>
+    <div class="kv"><span class="k">ระยะ Stop Loss อ้างอิง (~1.5x Vol)</span><span class="v down">-${stopPct.toFixed(2)}% (แถว ${fmtPx(slLong)})</span></div>
+    <div class="kv"><span class="k">ขนาดไม้ที่แนะนำ (ไม่เกินทุน)</span><span class="v up">${posVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${units.toFixed(4)} หน่วย)</span></div>
+  `;
+}
+
+// ===================== GEMINI AI CHAT (LOCAL STORAGE KEY) =====================
+const GEMINI_KEY_STORE = "alina_gemini_api_key_v1";
+function initGeminiKeyUi() {
+  const k = localStorage.getItem(GEMINI_KEY_STORE);
+  $("keySetupCard").style.display = k ? "none" : "block";
+  $("keyReadyBar").style.display = k ? "block" : "none";
+}
+function saveGeminiKey() {
+  const k = $("geminiKeyInput").value.trim();
+  if (!k) { showToast("⚠️ กรุณาวาง Gemini API Key ก่อน"); return; }
+  localStorage.setItem(GEMINI_KEY_STORE, k);
+  $("geminiKeyInput").value = "";
+  initGeminiKeyUi();
+  showToast("✅ บันทึก Gemini Key ในเครื่องนี้แล้ว คุยกับ AI ได้เลย!");
+}
+function editGeminiKey() {
+  localStorage.removeItem(GEMINI_KEY_STORE);
+  initGeminiKeyUi();
+}
+
+function buildLiveContextForAi() {
+  const rk = computeRiskScore();
+  const liveStr = Object.entries(LIVE).map(([s, v]) => `${s}=${fmtPx(v.price)} (${fmtPct(v.pct24)})`).join(", ");
+  const grades = Object.entries(DB.intel.confidence_grades || {}).map(([s, g]) => `${s}:${g.direction}(${g.grade}/${g.score})`).join(", ");
+  const probs = Object.entries((DB.intel.meta_probability || {}).assets || {}).map(([s, a]) => `${s}:${a.win_prob_pct}%`).join(", ");
+  const oods = Object.entries((DB.intel.ood_dissimilarity || {}).assets || {}).map(([s, a]) => `${s}:DI=${a.di}(${a.status})`).join(", ");
+  const st = DB.brief.state || {};
+  const news = (DB.intel.news_digest_th || []).slice(0, 4).map((n) => n.title).join(" | ");
+  const arenaTop = ((DB.arena || {}).overall_leaderboard || []).slice(0, 3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
+  const arenaBot = ((DB.arena || {}).overall_leaderboard || []).slice(-3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
+  return [
+    `[ALINA LIVE CONTEXT @ ${new Date().toISOString()}]`,
+    `Live Real-Time Prices: ${liveStr || "N/A"}`,
+    `Safety Risk Score: ${rk.score}/100 (${rk.zone}) | VIX=${st.vix ?? "?"} | DIX=${st.dix ?? "?"} | GEX=${st.gex_usd_bn ?? "?"}bn`,
+    `Event Blackout: ${(DB.intel.blackout || {}).thai_note || "Clear"}`,
+    `Confidence Grades: ${grades || "N/A"}`,
+    `Meta-Prob 5d: ${probs || "N/A"}`,
+    `OOD DI Guard: ${oods || "N/A"}`,
+    `Indicator Arena (33 indicators, 10k THB): Top3=[${arenaTop || "N/A"}] | Bottom3=[${arenaBot || "N/A"}]`,
+    `Top News: ${news || "N/A"}`
+  ].join("\n");
+}
+
+function appendChatMsg(role, text) {
+  const box = $("chatBox");
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function sendQuickAi(prompt) {
+  $("chatInput").value = prompt;
+  sendAiChat();
+}
+
+async function callGeminiApi(apiKey, contents) {
+  const models = ["gemini-flash-latest", "gemini-2.5-flash"];
+  let lastErr = "";
+  for (const model of models) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{
+            text: "คุณคือ ALINA AI ผู้ช่วยวิเคราะห์ตลาดการเงินภาษาไทยที่พูดเข้าใจง่าย กระชับ ตรงประเด็น อิงข้อมูลจริงจาก ALINA LIVE CONTEXT เสมอ ห้ามมั่วตัวเลข และเตือนเสมอว่าเป็นข้อมูลเพื่อการวิเคราะห์ไม่ใช่คำแนะนำซื้อขาย\n\n" + buildLiveContextForAi()
+          }]
+        },
+        contents,
+        generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const txt = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text).join("") || "";
+      if (txt) return txt;
+    }
+    lastErr = (data.error && data.error.message) || `HTTP ${res.status}`;
+  }
+  throw new Error(lastErr || "Gemini API error");
+}
+
+async function sendAiChat() {
+  const apiKey = localStorage.getItem(GEMINI_KEY_STORE);
+  if (!apiKey) {
+    showToast("🔑 กรุณาวาง Gemini API Key ด้านบนก่อนคุยกับ AI");
+    $("keySetupCard").style.display = "block";
+    return;
+  }
+  const input = $("chatInput");
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = "";
+  appendChatMsg("user", q);
+  chatHistory.push({ role: "user", parts: [{ text: q }] });
+  const thinking = appendChatMsg("ai", "⏳ กำลังคิดจากข้อมูลตลาดสด...");
+  $("chatSendBtn").disabled = true;
+  try {
+    const reply = await callGeminiApi(apiKey, chatHistory.slice(-10));
+    thinking.textContent = reply;
+    chatHistory.push({ role: "model", parts: [{ text: reply }] });
+  } catch (err) {
+    thinking.textContent = `❌ เรียก Gemini ไม่สำเร็จ: ${err.message}\n(ลองตรวจคีย์หรือกดส่งใหม่อีกครั้ง)`;
+  } finally {
+    $("chatSendBtn").disabled = false;
+    $("chatBox").scrollTop = $("chatBox").scrollHeight;
+  }
+}
+
+// ===================== PORTFOLIO, LIVE ALERTS & NOTES =====================
+function renderPaperTab() {
+  const p = DB.paper || {};
+  $("paperSummary").innerHTML = `
+    <div class="kv"><span class="k">สถานะเปิดอยู่ / ปิดแล้ว</span><span class="v">${p.n_open_positions ?? 0} เปิด · ${p.n_closed_trades ?? 0} ปิด</span></div>
+    <div class="kv"><span class="k">Win Rate (ไม้ที่ปิดแล้ว)</span><span class="v up">${p.closed_win_rate_pct ?? "—"}%</span></div>
+    <div class="kv"><span class="k">ผลตอบแทนสะสม (Net)</span><span class="v ${Number(p.cum_closed_net_pct) >= 0 ? "up" : "down"}">${fmtPct(p.cum_closed_net_pct, 2)}</span></div>
+    <div class="kv"><span class="k">เฉลี่ยไม้ที่เปิดอยู่</span><span class="v">${fmtPct(p.avg_open_unrealized_pct, 2)}</span></div>
+  `;
+  drawEquityChart();
+}
+
+function drawEquityChart() {
+  const canvas = $("equityCanvas");
+  if (!canvas) return;
+  const eq = DB.intel.oos_equity_curve_10k || {};
+  const strat = eq.strategy_thb || [];
+  const bh = eq.bh_thb || [];
+  const wrap = canvas.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = wrap.clientWidth || 320, H = wrap.clientHeight || 190;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+  if (!strat.length) {
+    ctx.fillStyle = "#8ea3bc"; ctx.font = "12px sans-serif";
+    ctx.fillText("ยังไม่มีข้อมูลกราฟพอร์ต 10,000 บาท", 14, H / 2);
+    return;
+  }
+  const all = strat.concat(bh);
+  const minV = Math.min(...all) * 0.98, maxV = Math.max(...all) * 1.02;
+  const pad = 22;
+  const xOf = (i) => pad + (i / (strat.length - 1)) * (W - pad * 2);
+  const yOf = (v) => pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+  const drawCurve = (arr, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    arr.forEach((v, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); });
+    ctx.stroke();
+  };
+  drawCurve(bh, "#64748b", 1.5);
+  drawCurve(strat, "#2ecc71", 2.2);
+  ctx.fillStyle = "#2ecc71"; ctx.font = "bold 11px sans-serif";
+  ctx.fillText(`ALINA Top5: ฿${Math.round(strat[strat.length - 1]).toLocaleString()}`, 12, 16);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText(`Buy&Hold (${eq.symbol || "SPY"}): ฿${Math.round(bh[bh.length - 1] || 10000).toLocaleString()}`, 175, 16);
+}
+
+// Live Price Alerts (localStorage)
+const ALERT_STORE = "alina_live_alerts_v1";
+function getAlerts() { try { return JSON.parse(localStorage.getItem(ALERT_STORE) || "[]"); } catch { return []; } }
+function saveAlerts(arr) { localStorage.setItem(ALERT_STORE, JSON.stringify(arr)); renderAlerts(); }
+function addPriceAlert() {
+  const sym = $("alSym").value, dir = $("alDir").value, px = Number($("alPrice").value);
+  if (!Number.isFinite(px) || px <= 0) { showToast("⚠️ กรุณาใส่ราคาเป้าหมาย"); return; }
+  const arr = getAlerts();
+  arr.push({ id: Date.now(), sym, dir, px, hit: false });
+  $("alPrice").value = "";
+  saveAlerts(arr);
+  showToast(`🔔 ตั้งเตือน ${sym} ${dir} ${fmtPx(px)} แล้ว`);
+}
+function delAlert(id) { saveAlerts(getAlerts().filter((a) => a.id !== id)); }
+function renderAlerts() {
+  const arr = getAlerts();
+  $("alertList").innerHTML = arr.length
+    ? arr.map((a) => `<div class="kv"><span>${a.hit ? "✅ ถึงแล้ว! " : "🔔 "}${a.sym} ${a.dir} ${fmtPx(a.px)}</span><button class="btn-danger" onclick="delAlert(${a.id})">ลบ</button></div>`).join("")
+    : "ยังไม่มีรายการเตือนราคา (จะเช็กกับราคาสดทุกวินาที)";
+}
+function checkLiveAlerts(sym, price) {
+  const arr = getAlerts();
+  let changed = false;
+  for (const a of arr) {
+    if (a.hit || a.sym !== sym) continue;
+    if ((a.dir === ">=" && price >= a.px) || (a.dir === "<=" && price <= a.px)) {
+      a.hit = true; changed = true;
+      showToast(`🚨 เตือนราคา! ${sym} แตะ ${fmtPx(price)} (${a.dir} ${fmtPx(a.px)})`);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }
+  if (changed) saveAlerts(arr);
+}
+
+// Trade Notes (localStorage)
+const NOTE_STORE = "alina_trade_notes_v1";
+function getNotes() { try { return JSON.parse(localStorage.getItem(NOTE_STORE) || "[]"); } catch { return []; } }
+function saveNotes(arr) { localStorage.setItem(NOTE_STORE, JSON.stringify(arr.slice(-100))); renderNotes(); }
+function addTradeNote() {
+  const txt = $("noteInput").value.trim();
+  if (!txt) return;
+  const arr = getNotes();
+  arr.unshift({ id: Date.now(), ts: new Date().toLocaleString("th-TH"), txt });
+  $("noteInput").value = "";
+  saveNotes(arr);
+}
+function delNote(id) { saveNotes(getNotes().filter((n) => n.id !== id)); }
+function renderNotes() {
+  const arr = getNotes();
+  $("noteList").innerHTML = arr.length
+    ? arr.slice(0, 15).map((n) => `<div class="kv"><span><span class="sub">${escHtml(n.ts)}</span><br/>${escHtml(n.txt)}</span><button class="btn-danger" onclick="delNote(${n.id})">ลบ</button></div>`).join("")
+    : "ยังไม่มีบันทึกเทรด";
+}
+
+// ===================== INDICATOR ARENA (33 INDICATORS LIVE ฿10k) =====================
+function selectArenaAsset(sym) { arenaAsset = sym; renderArena(); }
+function selectArenaGroup(grp) { arenaGroup = grp; renderArena(); }
+function selectArenaInd(indName) {
+  arenaSelectedInd = indName;
+  renderArenaDetail();
+  const card = $("arenaDetailCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderCatalysts() {
+  const cat = DB.catalysts;
+  if (!cat) return;
+  if ($("catPulse")) $("catPulse").textContent = cat.market_pulse_th || "อัปเดตข่าวตลาดล่าสุดแล้ว";
+  const dw = cat.dip_or_wait || {};
+  if ($("dipWatchList")) {
+    $("dipWatchList").innerHTML = Object.values(dw).map((d) => {
+      const bCls = d.action === "DIP_WATCH" ? "b-up" : d.action === "AVOID_KNIFE" ? "b-dn" : "b-warn";
+      return `<div class="kv">
+        <span><strong>${escHtml(d.symbol)}</strong> <span class="badge ${bCls}">${escHtml(d.action)} (${d.dip_score}/100)</span><br/>
+        <span class="sub">${escHtml(d.why_moved_th)}</span></span>
+        <span class="v ${Number(d.ret_24h_pct) >= 0 ? "up" : "down"}">${fmtPct(d.ret_24h_pct, 2)}</span>
+      </div>`;
+    }).join("") || `<div class="sub">ยังไม่มีข้อมูล Dip-Watch</div>`;
+  }
+  const lb = cat.source_accuracy_leaderboard || [];
+  if ($("vipAccList")) {
+    $("vipAccList").innerHTML = lb.length
+      ? lb.slice(0, 6).map((r) => `<div class="kv"><span><strong>${escHtml(r.source_name)}</strong> <span class="sub">(${escHtml(r.source_type)} · ${r.n_claims} ข่าว)</span></span><span class="v">${escHtml(r.verdict_th)}</span></div>`).join("")
+      : "กำลังเก็บสถิติข่าวคนดังและสำนักข่าว (ตรวจความแม่นทุก 24 ชม.)";
+  }
+}
+
+function renderArena() {
+  const ar = DB.arena;
+  if (!ar || !ar.by_asset) return;
+
+  // Home preview top 3
+  const top3 = (ar.overall_leaderboard || []).slice(0, 3);
+  if ($("homeArenaPreview") && top3.length) {
+    $("homeArenaPreview").innerHTML = top3.map((r, i) =>
+      `<div class="kv"><span>#${i + 1} <strong>${escHtml(r.indicator)}</strong> ${r.tier ? `<span class="badge b-up">${escHtml(r.tier)}</span>` : ""} <span class="sub">(${escHtml(r.group)})</span></span><span class="v ${r.mean_net_ret_pct >= 0 ? "up" : "down"}">฿${Math.round(r.mean_equity_thb).toLocaleString()} (${fmtPct(r.mean_net_ret_pct, 1)})</span></div>`
+    ).join("");
+  }
+
+  $("arenaUpdated").textContent = `อัปเดต ${String(ar.generated_utc || "").slice(0, 10)}`;
+  const assets = ar.assets || Object.keys(ar.by_asset);
+  if (!ar.by_asset[arenaAsset] && assets.length) arenaAsset = assets[0];
+
+  $("arenaAssetChips").innerHTML = assets.map((s) =>
+    `<button class="chip ${s === arenaAsset ? "act" : ""}" onclick="selectArenaAsset('${s}')">${s}</button>`
+  ).join("");
+
+  const groups = [["ALL", `ทั้งหมด (${ar.n_indicators || 42})`], ["Classic 20", "Classic 20"], ["TV ดัง 8", "TV ดัง 8"], ["Volume/SMC 5", "Volume/SMC 5"], ["Quant/SMC 10", "Quant/SMC 10"]];
+  $("arenaGroupChips").innerHTML = groups.map(([g, lbl]) =>
+    `<button class="chip ${g === arenaGroup ? "act" : ""}" onclick="selectArenaGroup('${g}')">${lbl}</button>`
+  ).join("");
+
+  const aData = ar.by_asset[arenaAsset];
+  if (!aData) return;
+  $("arenaBhBar").innerHTML = `📌 เกณฑ์เทียบ <strong>ซื้อถือเฉย ๆ (${arenaAsset})</strong> ช่วง ${aData.start_date} → ${aData.end_date}: <strong>฿${Math.round(aData.bh_end_thb).toLocaleString()}</strong> (<span class="${aData.bh_ret_pct >= 0 ? "up" : "down"}">${fmtPct(aData.bh_ret_pct, 1)}</span>) · ราคาปิด ${fmtPx(aData.last_close)}`;
+
+  const list = (aData.indicators || []).filter((r) => arenaGroup === "ALL" || r.group === arenaGroup);
+  if (!arenaSelectedInd || !list.some((r) => r.indicator === arenaSelectedInd)) {
+    arenaSelectedInd = list.length ? list[0].indicator : null;
+  }
+
+  $("arenaList").innerHTML = list.map((r, idx) => {
+    const posCls = r.current_pos === "LONG" ? "b-up" : r.current_pos === "SHORT" ? "b-dn" : "b-mid";
+    const tierBadge = r.tier ? `<span class="badge ${r.tier === "S" || r.tier === "A" ? "b-up" : r.tier === "FAIL" ? "b-dn" : "b-warn"}" style="margin-left:3px">${escHtml(r.tier)}</span>` : "";
+    const actStyle = r.indicator === arenaSelectedInd ? "background:#12293b;border-radius:9px;padding:7px 8px;" : "padding:7px 4px;";
+    return `<div class="kv" style="cursor:pointer;${actStyle}" onclick="selectArenaInd('${escHtml(r.indicator)}')">
+      <span>
+        <strong>#${idx + 1} ${escHtml(r.indicator)}</strong>${tierBadge}
+        <span class="badge ${posCls}" style="margin-left:3px">${r.current_pos}</span><br/>
+        <span class="sub">${escHtml(r.group)} · Elo ${r.elo ?? "—"} · ${r.n_trades} ไม้ · WR ${r.win_rate_pct}% · DD ${r.max_dd_pct}%</span>
+      </span>
+      <span class="v ${r.net_ret_pct >= 0 ? "up" : "down"}">
+        ฿${Math.round(r.equity_end_thb).toLocaleString()}<br/>
+        <span style="font-size:11.5px">${fmtPct(r.net_ret_pct, 1)}</span>
+      </span>
+    </div>`;
+  }).join("");
+
+  renderArenaDetail();
+}
+
+function renderArenaDetail() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!aData || !ind) { $("arenaDetailCard").style.display = "none"; return; }
+
+  $("arenaDetailCard").style.display = "block";
+  $("arenaDetailTitle").textContent = `🔬 ผ่าไส้ใน: ${ind.indicator} (${arenaAsset})`;
+  $("arenaVerdict").textContent = ind.verdict_th;
+
+  $("arenaStatsGrid").innerHTML = `
+    <div class="ind-box"><div class="k">เงิน ฿10,000 → ตอนนี้</div><div class="v ${ind.net_ret_pct >= 0 ? "up" : "down"}">฿${Math.round(ind.equity_end_thb).toLocaleString()} (${fmtPct(ind.net_ret_pct, 1)})</div></div>
+    <div class="ind-box"><div class="k">Win Rate / ไม้</div><div class="v">${ind.win_rate_pct}% (${ind.n_trades} ไม้)</div></div>
+    <div class="ind-box"><div class="k">ช่วงเทรนด์ vs ไซด์เวย์</div><div class="v"><span class="${ind.trend_ret_pct >= 0 ? "up" : "down"}">${fmtPct(ind.trend_ret_pct, 1)}</span> / <span class="${ind.chop_ret_pct >= 0 ? "up" : "down"}">${fmtPct(ind.chop_ret_pct, 1)}</span></div></div>
+    <div class="ind-box"><div class="k">ลากลึกสุด / ค่าคอมกิน</div><div class="v down">${ind.max_dd_pct}% / -${ind.cost_drag_pct}%</div></div>
+  `;
+
+  const prosHtml = (ind.pros_th || []).map((p) => `<div style="color:#5ce696;font-size:12.5px;margin:3px 0">✅ ${escHtml(p)}</div>`).join("");
+  const consHtml = (ind.cons_th || []).map((c) => `<div style="color:#ff8592;font-size:12.5px;margin:3px 0">❌ ${escHtml(c)}</div>`).join("");
+  $("arenaProsCons").innerHTML = `<div style="background:#0b111a;border:1px solid var(--border);border-radius:10px;padding:9px 11px">${prosHtml}${consHtml}</div>`;
+
+  const trades = ind.recent_trades || [];
+  $("arenaTradesList").innerHTML = trades.length
+    ? trades.map((t) => `<div class="kv">
+        <span><span class="badge ${t.side === "LONG" ? "b-up" : "b-dn"}">${t.side}</span> ${t.entry_date} → ${t.exit_date} (${t.bars}d)<br/><span class="sub">เข้า ${fmtPx(t.entry_px)} → ออก ${fmtPx(t.exit_px)} (ค่าคอม ${t.cost_pct}%)</span></span>
+        <span class="v ${t.net_pct >= 0 ? "up" : "down"}">${fmtPct(t.net_pct, 2)}${t.status === "OPEN" ? "<br/><span class='sub'>ถืออยู่</span>" : ""}</span>
+      </div>`).join("")
+    : `<div class="sub">ไม่มีประวัติไม้เทรดในช่วงนี้</div>`;
+
+  drawArenaCharts();
+}
+
+function drawArenaCharts() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!aData || !ind) return;
+
+  // 1) Price chart with BUY / SELL / EXIT markers
+  const pc = $("arenaPriceCanvas");
+  if (pc) {
+    const wrap = pc.parentElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = wrap.clientWidth || 320, H = wrap.clientHeight || 220;
+    pc.width = W * dpr; pc.height = H * dpr;
+    const ctx = pc.getContext("2d");
+    ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const closes = aData.closes || [];
+    const n = closes.length;
+    if (n > 1) {
+      const minP = Math.min(...closes) * 0.99, maxP = Math.max(...closes) * 1.01;
+      const padL = 10, padR = 54, padT = 18, padB = 18;
+      const xOf = (i) => padL + (i / (n - 1)) * (W - padL - padR);
+      const yOf = (p) => padT + ((maxP - p) / (maxP - minP || 1)) * (H - padT - padB);
+
+      ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 1.8; ctx.beginPath();
+      closes.forEach((p, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(p)) : ctx.lineTo(xOf(i), yOf(p)); });
+      ctx.stroke();
+
+      // Y labels
+      ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+      ctx.fillText(fmtPx(maxP), W - padR + 4, padT + 6);
+      ctx.fillText(fmtPx(minP), W - padR + 4, H - padB);
+
+      // BUY / SELL / EXIT markers
+      for (const [idx, kind, px] of (ind.markers || [])) {
+        if (idx < 0 || idx >= n) continue;
+        const x = xOf(idx), y = yOf(closes[idx]);
+        if (kind === "BUY") {
+          ctx.fillStyle = "#2ecc71";
+          ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x - 5, y + 12); ctx.lineTo(x + 5, y + 12); ctx.closePath(); ctx.fill();
+        } else if (kind === "SELL") {
+          ctx.fillStyle = "#ff5d5d";
+          ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x - 5, y - 12); ctx.lineTo(x + 5, y - 12); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  // 2) Equity curve 10k THB vs Buy & Hold
+  const ec = $("arenaEqCanvas");
+  if (ec) {
+    const wrap = ec.parentElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = wrap.clientWidth || 320, H = wrap.clientHeight || 170;
+    ec.width = W * dpr; ec.height = H * dpr;
+    const ctx = ec.getContext("2d");
+    ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const eq = ind.equity_curve || [], bh = aData.bh_curve || [];
+    if (eq.length > 1) {
+      const all = eq.concat(bh);
+      const minV = Math.min(...all) * 0.98, maxV = Math.max(...all) * 1.02;
+      const pad = 22;
+      const xOf = (i) => pad + (i / (eq.length - 1)) * (W - pad * 2);
+      const yOf = (v) => pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+      const drawL = (arr, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+        arr.forEach((v, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); });
+        ctx.stroke();
+      };
+      drawL(bh, "#64748b", 1.5);
+      drawL(eq, ind.net_ret_pct >= 0 ? "#2ecc71" : "#ff5d5d", 2.2);
+      ctx.fillStyle = ind.net_ret_pct >= 0 ? "#2ecc71" : "#ff5d5d"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(`${ind.indicator}: ฿${Math.round(ind.equity_end_thb).toLocaleString()}`, 12, 16);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(`Buy&Hold: ฿${Math.round(aData.bh_end_thb).toLocaleString()}`, W - 135, 16);
+    }
+  }
+}
+
+function askAiAboutArenaIndicator() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!ind) return;
+  switchTab("ai");
+  $("chatInput").value = `ช่วยวิเคราะห์และวิจารณ์อินดิเคเตอร์ ${ind.indicator} (${ind.group}) บน ${arenaAsset} ให้หน่อย: เงิน ฿10,000 -> ฿${Math.round(ind.equity_end_thb)} (${fmtPct(ind.net_ret_pct, 1)} vs ซื้อถือ ${fmtPct(aData.bh_ret_pct, 1)}), WinRate ${ind.win_rate_pct}% (${ind.n_trades} ไม้), MaxDD ${ind.max_dd_pct}%, เทรนด์ ${fmtPct(ind.trend_ret_pct, 1)} / ไซด์เวย์ ${fmtPct(ind.chop_ret_pct, 1)}, ค่าคอมกิน -${ind.cost_drag_pct}%. อธิบายง่าย ๆ ว่ามันเก่งตอนไหน พังตอนไหน และควรเอาไปใช้ยังไง?`;
+  sendAiChat();
+}
+
+// ===================== BOOT =====================
+initGeminiKeyUi();
+renderAlerts();
+renderNotes();
+renderChartSelectors();
+attachChartHover();
+loadRepoData().then(() => {
+  runCommand("simple");
+  loadChartData();
+});
+pollLiveFallback();
+connectWebSocket();
+setInterval(pollLiveFallback, 5000);
+window.addEventListener("resize", () => {
+  if ($("page-chart").classList.contains("active")) drawCandleChart();
+  if ($("page-port").classList.contains("active")) { drawEquityChart(); drawArenaCharts(); }
+});
+</script>
+</body>
 </html>
