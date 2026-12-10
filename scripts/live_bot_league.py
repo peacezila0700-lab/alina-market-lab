@@ -39,15 +39,19 @@ from alina_indicator_harness.core import load_ohlc  # noqa: E402
 from scripts.hourly_pulse import fetch_hourly_ohlc, sanitize_h1_bars  # noqa: E402
 from scripts.indicator_arena import _all_arena_indicators  # noqa: E402
 
+from scripts.atomic_io import atomic_write_json, safe_read_json  # noqa: E402
+
 START_CAPITAL = 10_000.0
 SQUAD_CAPITAL = 100_000.0
 LIQUIDATION_FLOOR = 50.0
 LEAGUE_ASSETS: tuple[str, ...] = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
 STATE_PATH = ROOT / "data" / "indicator_alerts" / "live_bot_league.json"
+SQUADS_HISTORY_PATH = ROOT / "data" / "indicator_alerts" / "squads_history.json"
+REBALANCE_AUDIT_PATH = ROOT / "data" / "indicator_alerts" / "rebalance_audit_log.json"
 
-MAX_EQUITY_HISTORY = 10
-MAX_DAILY_PNL = 7
-MAX_RECENT_TRADES = 2
+MAX_EQUITY_HISTORY = 14
+MAX_DAILY_PNL = 35  # Must be >= 8 so ret_7d_pct / ret_14d_pct / ret_30d_pct compute real rolling windows
+MAX_RECENT_TRADES = 3
 
 ASSET_VOL_UNIT: dict[str, float] = {
     "BTC": 2.5,
@@ -57,13 +61,18 @@ ASSET_VOL_UNIT: dict[str, float] = {
     "EURUSD": 0.45,
 }
 
-# Realistic bar carry rates (perp funding ~0.01% per 8h for crypto longs; annualized borrow on shorts)
+# Fallback bar carry rates when live derivatives funding is unavailable
 CARRY_RATES_H1: dict[str, tuple[float, float]] = {
     "BTC": (0.0001 / 8.0, 0.0001 / 8.0),
     "ETH": (0.0001 / 8.0, 0.0001 / 8.0),
     "GOLD": (0.0, 0.00025 / 24.0),
     "SPY": (0.0, 0.00025 / 24.0),
     "EURUSD": (0.0, 0.00015 / 24.0),
+}
+
+OKX_LEAGUE_MAP = {
+    "BTC": "BTC-USDT",
+    "ETH": "ETH-USDT",
 }
 
 BINANCE_LEAGUE_MAP = {
@@ -150,6 +159,174 @@ def _load_cached_h1_fallback(sym: str) -> pd.DataFrame:
     return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
 
 
+def hampel_filter_ohlc(df: pd.DataFrame, window: int = 15, n_sigmas: float = 5.5) -> tuple[pd.DataFrame, int]:
+    """Scrub isolated bad ticks / flash-crash data errors using a rolling Median Absolute Deviation (Hampel) filter."""
+    if df.empty or len(df) < max(7, window // 2):
+        return df, 0
+    out = df.copy()
+    closes = pd.to_numeric(out["close"], errors="coerce")
+    med = closes.rolling(window, center=True, min_periods=5).median().bfill().ffill()
+    mad = (closes - med).abs().rolling(window, center=True, min_periods=5).median().bfill().ffill()
+    # Scale MAD to Gaussian sigma (~1.4826); add 0.5% floor so flat series aren't falsely flagged
+    thresh = np.maximum(1.4826 * mad * n_sigmas, med * 0.045)
+    # Only scrub isolated single-bar spikes (reverts back near median on adjacent bar)
+    prev_c = closes.shift(1).bfill()
+    next_c = closes.shift(-1).ffill()
+    reverts = ((prev_c - med).abs() < thresh * 0.6) & ((next_c - med).abs() < thresh * 0.6)
+    bad = ((closes - med).abs() > thresh) & reverts
+    # Also catch extreme single-bar data-poison jumps (>35% in one bar that revert)
+    pct_jump = closes.pct_change().abs().fillna(0.0)
+    poison = (pct_jump > 0.35) & reverts
+    mask = bad | poison
+    n_fixed = int(mask.sum())
+    if n_fixed > 0:
+        for col in ("open", "high", "low", "close"):
+            if col in out.columns:
+                out.loc[mask, col] = med.loc[mask]
+    return out, n_fixed
+
+
+def _fetch_okx_h1(okx_sym: str, now_utc: datetime, limit: int = 240) -> pd.DataFrame:
+    """Geo-unblocked OKX public H1 candles failover (no API key required)."""
+    url = f"https://www.okx.com/api/v5/market/candles?instId={okx_sym}&bar=1H&limit={min(limit, 300)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "ALINA-Bot-League/2.1"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    raw = payload.get("data") or []
+    now_ms = int(now_utc.timestamp() * 1000)
+    rows: list[dict[str, Any]] = []
+    for k in raw:
+        ts_ms = int(k[0])
+        if ts_ms + 3_600_000 > now_ms:
+            continue
+        o, h, l, c, v = float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5])
+        if not (np.isfinite(o) and np.isfinite(h) and np.isfinite(l) and np.isfinite(c)) or c <= 0:
+            continue
+        rows.append({
+            "ts": pd.Timestamp(ts_ms, unit="ms", tz=timezone.utc),
+            "open": o,
+            "high": max(h, o, c),
+            "low": min(l, o, c),
+            "close": c,
+            "volume": max(0.0, v) if np.isfinite(v) else 0.0,
+        })
+    if not rows:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
+    df = pd.DataFrame(rows).set_index("ts")
+    return df[~df.index.duplicated(keep="last")].sort_index()
+
+
+def _live_carry_rates_h1(sym: str) -> tuple[float, float]:
+    """Use real live perp funding rate from derivatives_macro.json for BTC/ETH when fresh, else static fallback."""
+    default_l, default_s = CARRY_RATES_H1.get(sym, (0.0, 0.0002 / 24.0))
+    if sym not in ("BTC", "ETH"):
+        return default_l, default_s
+    dm_path = ROOT / "data" / "pro" / "derivatives_macro.json"
+    dm = safe_read_json(dm_path, fallback_bak=False)
+    if isinstance(dm, dict):
+        row = (dm.get("funding_oi") or {}).get(sym) or {}
+        fr_8h_pct = row.get("funding_8h_pct")
+        if isinstance(fr_8h_pct, (int, float)) and math.isfinite(fr_8h_pct):
+            # Funding rate per 1h (positive = longs pay shorts, negative = shorts pay longs)
+            fr_1h = float(np.clip(fr_8h_pct / 100.0 / 8.0, -0.0005, 0.0008))
+            return max(0.0, fr_1h), max(0.0, -fr_1h)
+    return default_l, default_s
+
+
+def stationary_block_bootstrap_ci(
+    returns: np.ndarray,
+    *,
+    n_boot: int = 300,
+    mean_block_len: float = 6.0,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Politis-Romano Stationary Block Bootstrap (geometric random block length) 95% CI for cumulative return (%)."""
+    arr = np.asarray(returns, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    n = len(arr)
+    if n < 5:
+        tot = float((np.prod(1.0 + arr) - 1.0) * 100.0) if n > 0 else 0.0
+        return round(tot, 2), round(tot, 2), round(tot, 2)
+    rng = np.random.default_rng(seed)
+    p_new = 1.0 / max(1.5, min(mean_block_len, n / 2.0))
+    samples = np.empty(n_boot, dtype=float)
+    for b in range(n_boot):
+        idx = int(rng.integers(0, n))
+        cum = 1.0
+        for _ in range(n):
+            cum *= max(0.05, 1.0 + float(arr[idx]))
+            if rng.random() < p_new:
+                idx = int(rng.integers(0, n))
+            else:
+                idx = (idx + 1) % n
+        samples[b] = (cum - 1.0) * 100.0
+    lo, med, hi = np.percentile(samples, [2.5, 50.0, 97.5])
+    return round(float(lo), 2), round(float(med), 2), round(float(hi), 2)
+
+
+def _compute_drift_and_risk(bar_rets: np.ndarray, is_h1: bool) -> dict[str, Any]:
+    """Compute Sortino, Ulcer Index, CVaR 95%, Max Underwater Bars, and Page-Hinkley/CUSUM drift alert."""
+    arr = np.asarray(bar_rets, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    if len(arr) < 4:
+        return {
+            "sortino": 0.0,
+            "ulcer_index": 0.0,
+            "cvar_95_pct": 0.0,
+            "max_underwater_bars": 0,
+            "drift_flag": False,
+            "drift_note_th": "ข้อมูลยังน้อย",
+        }
+    ann = math.sqrt(8760.0 if is_h1 else 252.0)
+    mean_r = float(np.mean(arr))
+    downside = arr[arr < 0.0]
+    down_std = float(np.sqrt(np.mean(downside ** 2))) if len(downside) > 0 else 1e-6
+    sortino = round(float(np.clip((mean_r / max(down_std, 1e-6)) * ann, -20.0, 20.0)), 2)
+
+    eq = np.cumprod(1.0 + arr)
+    peaks = np.maximum.accumulate(eq)
+    dd_pct = ((eq / np.maximum(peaks, 1e-9)) - 1.0) * 100.0
+    ulcer = round(float(np.sqrt(np.mean(dd_pct ** 2))), 2)
+
+    # Max consecutive bars underwater
+    max_uw = 0
+    cur_uw = 0
+    for d in dd_pct:
+        if d < -0.05:
+            cur_uw += 1
+            if cur_uw > max_uw:
+                max_uw = cur_uw
+        else:
+            cur_uw = 0
+
+    q5 = float(np.percentile(arr, 5.0))
+    tail = arr[arr <= q5]
+    cvar_95 = round(float(np.mean(tail) * 100.0) if len(tail) else q5 * 100.0, 2)
+
+    # Page-Hinkley downward concept-drift detector on strategy bar returns
+    delta = 0.0005
+    lam = 0.035
+    ph_mean = 0.0
+    ph_sum = 0.0
+    ph_max = 0.0
+    drift = False
+    for i, r in enumerate(arr):
+        ph_mean = ph_mean + (float(r) - ph_mean) / (i + 1)
+        ph_sum += (ph_mean - float(r) - delta)
+        ph_max = max(ph_max, ph_sum)
+        if ph_sum > lam:
+            drift = True
+
+    return {
+        "sortino": sortino,
+        "ulcer_index": ulcer,
+        "cvar_95_pct": cvar_95,
+        "max_underwater_bars": int(max_uw),
+        "drift_flag": drift,
+        "drift_note_th": "⚠️ ตรวจพบฟอร์มดรอปผิดปกติ (Page-Hinkley)" if drift else "ปกติ",
+    }
+
+
 def fetch_closed_h1_with_source(sym: str, now_utc: datetime | None = None) -> tuple[pd.DataFrame, str]:
     cur = now_utc or datetime.now(timezone.utc)
     if cur.tzinfo is None:
@@ -160,10 +337,22 @@ def fetch_closed_h1_with_source(sym: str, now_utc: datetime | None = None) -> tu
         try:
             df_b = _fetch_binance_h1(b_sym, cur, limit=250)
             df_b, _ = sanitize_h1_bars(df_b, sym=sym)
+            df_b, _ = hampel_filter_ohlc(df_b)
             if len(df_b) >= 60:
                 if sym == "GOLD":
                     return df_b, f"Binance {b_sym} (PAXG tokenized gold spot proxy, 24/7 H1)"
                 return df_b, f"Binance {b_sym} Spot (24/7 H1)"
+        except Exception:  # noqa: BLE001
+            pass
+
+    okx_sym = OKX_LEAGUE_MAP.get(sym)
+    if okx_sym:
+        try:
+            df_o = _fetch_okx_h1(okx_sym, cur, limit=240)
+            df_o, _ = sanitize_h1_bars(df_o, sym=sym)
+            df_o, _ = hampel_filter_ohlc(df_o)
+            if len(df_o) >= 60:
+                return df_o, f"OKX {okx_sym} Spot Failover (24/7 H1)"
         except Exception:  # noqa: BLE001
             pass
 
@@ -172,6 +361,7 @@ def fetch_closed_h1_with_source(sym: str, now_utc: datetime | None = None) -> tu
         try:
             df_y, _ = fetch_hourly_ohlc(y_sym, range_str="30d", now_utc=cur)
             df_y, _ = sanitize_h1_bars(df_y, sym=sym)
+            df_y, _ = hampel_filter_ohlc(df_y)
             if len(df_y) >= 60:
                 note = f"Yahoo {y_sym}" + (" (COMEX Futures)" if y_sym == "GC=F" else " (H1)")
                 return df_y, note
@@ -180,6 +370,7 @@ def fetch_closed_h1_with_source(sym: str, now_utc: datetime | None = None) -> tu
 
     df_cache = _load_cached_h1_fallback(sym)
     if not df_cache.empty:
+        df_cache, _ = hampel_filter_ohlc(df_cache)
         return df_cache, f"Local hourly_bars_cache.json ({sym} H1)"
     return df_cache, "unavailable"
 
@@ -265,13 +456,19 @@ def _update_daily_pnl_and_momentum(
     today_ret_pct = float(dpnl[-1][2]) if dpnl else 0.0
     eq_3d_ago = float(dpnl[-4][1]) if len(dpnl) >= 4 else START_CAPITAL
     eq_7d_ago = float(dpnl[-8][1]) if len(dpnl) >= 8 else START_CAPITAL
+    eq_14d_ago = float(dpnl[-15][1]) if len(dpnl) >= 15 else START_CAPITAL
+    eq_30d_ago = float(dpnl[-31][1]) if len(dpnl) >= 31 else START_CAPITAL
     ret_3d_pct = round((eq_val / max(eq_3d_ago, 1e-9) - 1.0) * 100.0, 2) if eq_3d_ago > 0 else 0.0
     ret_7d_pct = round((eq_val / max(eq_7d_ago, 1e-9) - 1.0) * 100.0, 2) if eq_7d_ago > 0 else 0.0
+    ret_14d_pct = round((eq_val / max(eq_14d_ago, 1e-9) - 1.0) * 100.0, 2) if eq_14d_ago > 0 else 0.0
+    ret_30d_pct = round((eq_val / max(eq_30d_ago, 1e-9) - 1.0) * 100.0, 2) if eq_30d_ago > 0 else 0.0
     cum_ret_pct = round((eq_val / START_CAPITAL - 1.0) * 100.0, 2)
 
     bot["today_ret_pct"] = round(today_ret_pct, 2)
     bot["ret_3d_pct"] = ret_3d_pct
     bot["ret_7d_pct"] = ret_7d_pct
+    bot["ret_14d_pct"] = ret_14d_pct
+    bot["ret_30d_pct"] = ret_30d_pct
     bot["cum_ret_pct"] = cum_ret_pct
     bot["ret_pct"] = cum_ret_pct
     bot["momentum_tag_th"] = _classify_momentum_tag(
@@ -901,30 +1098,67 @@ def _build_causal_squad_signals(
         split_weights["all_weather_combo"].append(all_core_w)
     rosters["all_weather_combo"] = [rosters[sk][0] for sk in core_keys if rosters.get(sk)]
 
-    # 3) Dynamic Causal Rotation Squads: champions_per_group & top_profit_cross_group + regime_captain
+    # 3) Dynamic Causal Rotation Squads with Hysteresis Dead-Band + Correlation Penalty (anti-clone)
     champ_idxs_curr: list[int] = [base_idxs[sk][0] for sk in core_keys if base_idxs.get(sk)]
     cross_idxs_curr: list[int] = list(range(min(5, len(names))))
     champ_rebal_cnt = 0
     cross_rebal_cnt = 0
+    roster_hysteresis = 0.004  # Challenger must beat incumbent by >=0.4% to avoid fee-burning churn
     shock = rel_range > np.maximum(med_range, 1e-6) * 2.2
+
+    def _pick_diverse_top5(t_idx: int) -> list[int]:
+        ranked = sorted(range(len(names)), key=lambda i: float(roll_score[i, t_idx]), reverse=True)
+        picked: list[int] = []
+        w_start = max(0, t_idx - 30)
+        for cand in ranked:
+            if len(picked) >= 5:
+                break
+            if not picked or (t_idx - w_start) < 10:
+                picked.append(cand)
+                continue
+            c_vec = mat[cand, w_start : t_idx + 1]
+            # Correlation/clone penalty: skip near-identical (>92% signal agreement) bot when plenty remain
+            is_clone = False
+            for p in picked:
+                p_vec = mat[p, w_start : t_idx + 1]
+                agree = float(np.mean(c_vec == p_vec))
+                if agree > 0.92:
+                    is_clone = True
+                    break
+            if not is_clone:
+                picked.append(cand)
+        if len(picked) < 5:
+            for cand in ranked:
+                if cand not in picked:
+                    picked.append(cand)
+                if len(picked) >= 5:
+                    break
+        return picked
 
     for t in range(n):
         # Re-select top bots strictly causally on rebalance bars (using ONLY closed bars <= t)
         if t >= 4 and (t == 4 or t % rebal_step == 0 or t == n - 1):
             new_champ: list[int] = []
-            for sk in core_keys:
+            for pos_k, sk in enumerate(core_keys):
                 idxs = base_idxs.get(sk) or []
                 if idxs:
                     best_i = max(idxs, key=lambda i: float(roll_score[i, t]))
+                    inc = champ_idxs_curr[pos_k] if pos_k < len(champ_idxs_curr) else best_i
+                    if inc in idxs and best_i != inc:
+                        if float(roll_score[best_i, t]) - float(roll_score[inc, t]) < roster_hysteresis:
+                            best_i = inc
                     new_champ.append(best_i)
             if new_champ and new_champ != champ_idxs_curr:
                 champ_rebal_cnt += 1
                 champ_idxs_curr = new_champ
 
-            new_cross = sorted(range(len(names)), key=lambda i: float(roll_score[i, t]), reverse=True)[:5]
+            new_cross = _pick_diverse_top5(t)
             if new_cross and new_cross != cross_idxs_curr:
-                cross_rebal_cnt += 1
-                cross_idxs_curr = new_cross
+                inc_avg = float(np.mean([roll_score[i, t] for i in cross_idxs_curr])) if cross_idxs_curr else -9.0
+                new_avg = float(np.mean([roll_score[i, t] for i in new_cross]))
+                if (new_avg - inc_avg) >= roster_hysteresis or t == 4:
+                    cross_rebal_cnt += 1
+                    cross_idxs_curr = new_cross
 
         # Champions per group: vote + causal split across the 4 #1 individual champions
         if champ_idxs_curr:
@@ -1207,9 +1441,20 @@ def _advance_mode(
 
         rel_range = (highs - lows) / np.maximum(opens, 1e-9)
         med_range = pd.Series(rel_range).rolling(24, min_periods=5).median().bfill().fillna(0.005).to_numpy(dtype=float)
-        slip_mults = np.clip(np.where(med_range > 1e-9, rel_range / med_range, 1.0), 1.0, 2.5)
+        # Square-root market impact slippage scaling (volatility + inverse sqrt volume + thin session penalty)
+        vols = df["volume"].to_numpy(dtype=float) if "volume" in df.columns else np.ones(n, dtype=float)
+        med_vol = pd.Series(np.maximum(vols, 1e-9)).rolling(24, min_periods=5).median().bfill().fillna(1.0).to_numpy(dtype=float)
+        vol_impact = np.clip(np.sqrt(np.maximum(med_vol, 1e-9) / np.maximum(vols, 1e-9)), 0.85, 2.0)
+        session_mult = np.ones(n, dtype=float)
+        if is_h1:
+            for ti, ts_val in enumerate(df.index):
+                # Weekend or thin Asia-off-peak UTC hours carry wider spreads
+                if ts_val.weekday() >= 5 or ts_val.hour in (0, 1, 2, 3, 4, 22, 23):
+                    session_mult[ti] = 1.25
+        atr_ratio = np.where(med_range > 1e-9, rel_range / med_range, 1.0)
+        slip_mults = np.clip(np.sqrt(np.maximum(atr_ratio, 0.5)) * vol_impact * session_mult, 1.0, 3.0)
 
-        c_h1 = CARRY_RATES_H1.get(sym, (0.0, 0.0002 / 24.0))
+        c_h1 = _live_carry_rates_h1(sym)
         bar_mult = 1.0 if is_h1 else 24.0
         carry_long = c_h1[0] * bar_mult
         carry_short = c_h1[1] * bar_mult
@@ -1620,6 +1865,19 @@ def _advance_mode(
             else (btc_el if sq_id == "alternating_elite_duo"
                   else (btc_sc if sq_id == "safety_cap_elite" else ""))
         )
+        # Compute Politis-Romano Stationary Block Bootstrap 95% CI & Drift/Risk metrics across regimes
+        sq_bar_rets = np.concatenate([
+            np.asarray(regime_squad_rets[rg].get(sq_id) or [], dtype=float) / 100.0
+            for rg in ("bull", "bear", "sideways")
+        ]) if any(regime_squad_rets[rg].get(sq_id) for rg in ("bull", "bear", "sideways")) else np.array([], dtype=float)
+        ci_lo, ci_med, ci_hi = stationary_block_bootstrap_ci(
+            sq_bar_rets, n_boot=250, mean_block_len=6.0 if is_h1 else 4.0, seed=42 + len(squad_cards)
+        )
+        risk_ext = _compute_drift_and_risk(sq_bar_rets, is_h1=is_h1)
+        tot_fees_v = round(float(sum(float(b.get("total_fees", 0.0)) for b in v_bots)) * (sq_scale / max(1, len(v_bots))), 2) if v_bots else 0.0
+        fee_drag_pct = round(tot_fees_v / SQUAD_CAPITAL * 100.0, 2)
+        reality_haircut_100k = round(best_eq_100k * (0.985 if is_h1 else 0.992), 2)
+
         squad_cards.append({
             "id": sq_id,
             "tier": "elite" if sq_id in ELITE_SQUAD_IDS else "base",
@@ -1641,6 +1899,7 @@ def _advance_mode(
                 "win_rate_pct": round((v_w / v_tr * 100.0) if v_tr else 0.0, 1),
                 "worst_dd_pct": v_dd,
                 "calmar": v_calmar,
+                "fee_drag_pct": fee_drag_pct,
                 "pos_by_asset": pos_by_asset,
                 "pos_summary": v_pos_summary,
             },
@@ -1663,7 +1922,15 @@ def _advance_mode(
             "best_equity": best_eq,
             "best_equity_100k": best_eq_100k,
             "best_pnl_100k": round(best_eq_100k - SQUAD_CAPITAL, 2),
+            "reality_haircut_100k": reality_haircut_100k,
             "best_calmar": best_calmar,
+            "sortino": risk_ext["sortino"],
+            "ulcer_index": risk_ext["ulcer_index"],
+            "cvar_95_pct": risk_ext["cvar_95_pct"],
+            "max_underwater_bars": risk_ext["max_underwater_bars"],
+            "drift_flag": risk_ext["drift_flag"],
+            "drift_note_th": risk_ext["drift_note_th"],
+            "bootstrap_ci_95_pct": [ci_lo, ci_med, ci_hi],
             "reliability": rel_tier,
             "stress_2x_100k": stress_2x_100k,
             "stress_pass": stress_pass,
@@ -1788,6 +2055,9 @@ def _advance_mode(
         else f" · แชมป์เทรดไปแล้ว {bo_trades} ไม้"
     )
 
+    days_eff = max(1, max_days_col)
+    cash_rf_100k = round(SQUAD_CAPITAL * ((1.0 + 0.035) ** (days_eff / 365.0)), 2)
+    cash_rf_ret = round((cash_rf_100k / SQUAD_CAPITAL - 1.0) * 100.0, 2)
     squads_root["squad_capital"] = SQUAD_CAPITAL
     squads_root["updated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     squads_root["benchmarks"] = {
@@ -1797,9 +2067,19 @@ def _advance_mode(
         "monkey_random_100k": monkey_100k,
         "monkey_ret_pct": monkey_ret_pct,
         "monkey_pnl_100k": round(monkey_100k - SQUAD_CAPITAL, 2),
+        "cash_rf_100k": cash_rf_100k,
+        "cash_rf_ret_pct": cash_rf_ret,
     }
     squads_root["regime_split"] = regime_split
     squads_root["audit"] = audit_obj
+    squads_root["audit"]["drift_alerts"] = [
+        {"id": c["id"], "name_th": c["name_th"], "note_th": c["drift_note_th"]}
+        for c in squad_cards if c.get("drift_flag")
+    ]
+    squads_root["audit"]["incubation_ready_count"] = sum(
+        1 for c in squad_cards
+        if int(c[c["best_mode"]]["trades"]) >= 30 and c.get("stress_pass") and not c.get("drift_flag")
+    )
     squads_root["squad_verdict"] = {
         "best_overall_id": best_overall["id"] if best_overall else "",
         "best_overall_name": bo_name,
@@ -1919,17 +2199,21 @@ def advance_dual_bot_league(
     indicators = _all_arena_indicators()
 
     if not reset and state_path.exists():
-        try:
-            state = json.loads(state_path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
-            state = {}
+        loaded_state = safe_read_json(state_path, fallback_bak=True)
+        if not isinstance(loaded_state, dict) or not loaded_state:
+            # NEVER silently wipe accumulated bot history back to ฿10,000 when file is corrupted!
+            raise RuntimeError(
+                f"Corrupted state file at {state_path} (and .bak unreadable). "
+                "Refusing to auto-reset bots to ฿10,000. Run `live_state_sync.py rollback` or pass `--reset` explicitly."
+            )
+        state = loaded_state
     else:
         state = {}
 
     if not state or state.get("schema_version") != "2.0" or state.get("start_capital") != START_CAPITAL:
         state = {
             "schema_version": "2.0",
-            "execution_model": "next_bar_open_vol_slip_carry_v4",
+            "execution_model": "next_bar_open_sqrt_impact_live_carry_v5",
             "start_capital": START_CAPITAL,
             "currency": "THB",
             "live_forward_since_utc": now_iso,
@@ -1956,7 +2240,7 @@ def advance_dual_bot_league(
             },
         }
 
-    state["execution_model"] = "next_bar_open_vol_slip_carry_v4"
+    state["execution_model"] = "next_bar_open_sqrt_impact_live_carry_v5"
     state["updated_utc"] = now_iso
     state["n_indicators"] = len(indicators)
     modes = state["modes"]
@@ -1967,8 +2251,71 @@ def advance_dual_bot_league(
     present = set(modes["short_h1"]["by_asset"].keys()) | set(modes["long_d1"]["by_asset"].keys())
     state["assets"] = [s for s in LEAGUE_ASSETS if s in present] + [s for s in sorted(present) if s not in LEAGUE_ASSETS]
 
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps(state, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    atomic_write_json(state_path, state, compact=True, keep_backup=True)
+
+    # Persist compact rolling 180-day squads equity history & rebalance audit log in separate files
+    try:
+        hist_doc = safe_read_json(SQUADS_HISTORY_PATH)
+        if not isinstance(hist_doc, dict):
+            hist_doc = {"updated_utc": now_iso, "modes": {"short_h1": {}, "long_d1": {}}}
+        day_key = now_iso[:10]
+        hour_key = now_iso[:13] + "Z"
+        for mk in ("short_h1", "long_d1"):
+            sq_list = ((modes.get(mk) or {}).get("bot_squads") or {}).get("squads") or []
+            m_hist = hist_doc.setdefault("modes", {}).setdefault(mk, {})
+            for sq in sq_list:
+                sid = sq.get("id")
+                if not sid:
+                    continue
+                s_rec = m_hist.setdefault(sid, {"daily": [], "hourly": []})
+                eq_v = round(float(sq.get("best_equity_100k", SQUAD_CAPITAL)), 2)
+                d_arr = s_rec.setdefault("daily", [])
+                if d_arr and d_arr[-1][0] == day_key:
+                    d_arr[-1][1] = eq_v
+                else:
+                    d_arr.append([day_key, eq_v])
+                s_rec["daily"] = d_arr[-180:]
+                h_arr = s_rec.setdefault("hourly", [])
+                if h_arr and h_arr[-1][0] == hour_key:
+                    h_arr[-1][1] = eq_v
+                else:
+                    h_arr.append([hour_key, eq_v])
+                s_rec["hourly"] = h_arr[-72:]
+        hist_doc["updated_utc"] = now_iso
+        atomic_write_json(SQUADS_HISTORY_PATH, hist_doc, compact=True)
+
+        # Track roster changes for Rebalance Audit Log
+        audit_doc = safe_read_json(REBALANCE_AUDIT_PATH)
+        if not isinstance(audit_doc, dict):
+            audit_doc = {"updated_utc": now_iso, "last_rosters": {}, "events": []}
+        last_r = audit_doc.setdefault("last_rosters", {})
+        events = audit_doc.setdefault("events", [])
+        for mk in ("short_h1", "long_d1"):
+            sq_list = ((modes.get(mk) or {}).get("bot_squads") or {}).get("squads") or []
+            for sq in sq_list:
+                if sq.get("tier") != "elite":
+                    continue
+                key = f"{mk}:{sq.get('id')}"
+                mems = list(sq.get("members") or [])
+                prev_m = last_r.get(key)
+                if prev_m is not None and prev_m != mems:
+                    events.append({
+                        "ts_utc": now_iso,
+                        "mode": mk,
+                        "squad_id": sq.get("id"),
+                        "squad_name_th": sq.get("name_th"),
+                        "added": [m for m in mems if m not in prev_m],
+                        "removed": [m for m in prev_m if m not in mems],
+                        "members_now": mems,
+                        "equity_100k": sq.get("best_equity_100k"),
+                    })
+                last_r[key] = mems
+        audit_doc["events"] = events[-100:]
+        audit_doc["updated_utc"] = now_iso
+        atomic_write_json(REBALANCE_AUDIT_PATH, audit_doc, indent=2)
+    except Exception:  # noqa: BLE001
+        pass
+
     return state
 
 

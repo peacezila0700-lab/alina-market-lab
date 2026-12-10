@@ -227,7 +227,8 @@
       } else {
         try {
           const r = await fetch(`${u}?t=${Math.floor(Date.now() / 30000)}`);
-          if (r.ok) return await r.json();
+          const ct = (r.headers.get("content-type") || "").toLowerCase();
+          if (r.ok && !ct.includes("text/html")) return await r.json();
         } catch { /* next */ }
       }
     }
@@ -588,7 +589,7 @@
           <div class="ind-box"><div class="k">Plateau Score</div><div class="v">${num((rob.parameter_plateau || {}).overall_plateau_score, 1)} / 100</div></div>
           <div class="ind-box"><div class="k">Lucky-Spike Flags</div><div class="v warn">${(rob.regime_concentration || {}).n_lucky_spike_flags ?? 0} ตัว</div></div>
         </div>
-        <div class="sub" style="margin:8px 0 4px">หมายเหตุ: มี 0 ตัวที่ได้ DSR≥0.95 ใน 180 วันล่าสุด แสดงว่ายังต้องคัดกรองเข้มงวด ไม่หลงเชื่อผลฟลุคสั้น ๆ</div>
+        <div class="sub" style="margin:8px 0 4px">หมายเหตุ: มี ${dsr.n_stat_sig_dsr_95 ?? 0} จาก ${dsr.n_trials || 50} ตัวที่ได้ DSR≥0.95 ใน 180 วันล่าสุด ${(dsr.n_stat_sig_dsr_95 ?? 0) === 0 ? "แสดงว่ายังต้องคัดกรองเข้มงวด ไม่หลงเชื่อผลฟลุคสั้น ๆ" : "ผ่านเกณฑ์ความน่าเชื่อถือทางสถิติเบื้องต้น"}</div>
         ${Object.entries(tb).map(([sym, t]) => `
           <div class="kv">
             <span class="k"><strong>${safeHtml(sym)}</strong> Barrier (+2ATR/${t.current_barriers?.tp_price} · -1.5ATR/${t.current_barriers?.sl_price})</span>

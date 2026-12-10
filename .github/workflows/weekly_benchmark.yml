@@ -1,4 +1,4 @@
-name: ALINA Weekly Historical Leaderboard & Archive
+name: ALINA Weekly Historical Leaderboard & Archive (App-Only)
 
 on:
   schedule:
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   weekly-benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,29 +28,18 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy pillow
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install cached dependencies
+        run: pip install -r requirements-ops.txt
       - name: Pull persistent live state & daily history from Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
-      - name: Refresh universe prices
-        run: python3 scripts/fetch_universe.py
-      - name: Run 20-Indicator + 8 Famous TV Benchmarks, History Archive & API v1
-        run: |
-          python3 scripts/benchmark_indicators.py
-          python3 scripts/benchmark_famous_tv.py
-          python3 scripts/quant_intelligence.py || true
-          python3 scripts/pipeline_health.py
-          python3 scripts/build_dashboard.py
-          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
-          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
-      - name: Generate & Push Weekly Recap + Telegram Vault Snapshot
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 scripts/telegram_recap_vault.py --period weekly --send
-      - name: Push persistent live state to Release (zero git commits)
+      - name: Run Resilient Weekly Pipeline
+        run: python3 scripts/run_pipeline.py --mode weekly
+      - name: Run Canary Self-Test
+        run: python3 scripts/smoke_test.py --canary
+      - name: Push persistent live state to Release (weekly anchor backup)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py push
@@ -67,22 +56,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Optional Google Drive FULL archive backup (when RCLONE_CONF_B64 is set)
-        env:
-          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
-        run: |
-          if [ -n "$RCLONE_CONF_B64" ]; then
-            curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true
-            python3 scripts/backup_gdrive.py --full
-          else
-            python3 scripts/backup_gdrive.py --full --dry-run
-          fi
-      - name: Notify Telegram on workflow failure
-        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=⚠️ [ALINA] Workflow weekly_benchmark ล้มเหลว — ตรวจสอบ GitHub Actions ได้ที่ https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true

@@ -10,13 +10,9 @@ on:
       - "sw.js"
       - "manifest.json"
       - "app-icon.svg"
-      - "scripts/stage_pages_site.py"
-      - "scripts/live_state_sync.py"
-      - "scripts/daily_history_archive.py"
-      - "scripts/export_api_v1.py"
-      - "scripts/pro_derivatives_macro.py"
-      - "scripts/pro_quant_alpha.py"
-      - "scripts/pro_screener_and_alerts.py"
+      - "robots.txt"
+      - "scripts/**"
+      - "api/v1/**"
       - ".github/workflows/deploy_pages.yml"
 
 permissions:
@@ -31,7 +27,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -44,6 +40,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
+      - name: Run Canary Self-Test
+        run: python3 scripts/smoke_test.py --canary
       - name: Stage compact _site directory
         run: python3 scripts/stage_pages_site.py --out _site
       - name: Setup Pages

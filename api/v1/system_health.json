@@ -1,0 +1,14 @@
+{
+  "api_version": "1.0",
+  "generated_utc": "2026-12-10T15:30:00Z",
+  "overall_status": "GREEN",
+  "last_run_utc": "2026-12-10T15:30:00Z",
+  "pipeline_status": "HEALTHY",
+  "modules": {
+    "market_attribution": {
+      "status": "GREEN",
+      "detail": "Deterministic 4-Quadrant No-AI engine ready"
+    }
+  },
+  "last_errors": []
+}

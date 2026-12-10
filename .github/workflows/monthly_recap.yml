@@ -1,54 +1,40 @@
-name: ALINA Monthly Recap & Telegram Vault
+name: ALINA Monthly Archive Snapshot (App-Only)
 
 on:
   schedule:
     # 1st of every month at 02:30 UTC (09:30 Bangkok time)
     - cron: "30 2 1 * *"
   workflow_dispatch:
-    inputs:
-      period_key:
-        description: "Optional month key (e.g. 2026-12); blank = previous month on schedule or current month on manual run"
-        required: false
-        default: ""
+
+concurrency:
+  group: alina-live-state-and-pages
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  monthly-recap:
+  monthly-archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy pillow
-      - name: Generate & Push Monthly Recap + Telegram Vault Snapshot
+          cache: "pip"
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install cached dependencies
+        run: pip install -r requirements-ops.txt
+      - name: Pull latest live state & daily history from Release
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          INPUT_KEY: ${{ inputs.period_key }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py pull
+      - name: Refresh Daily History Archive & API v1 Snapshot
         run: |
-          if [ -n "$INPUT_KEY" ]; then
-            python3 scripts/telegram_recap_vault.py --period monthly --period-key "$INPUT_KEY" --send --pin
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            python3 scripts/telegram_recap_vault.py --period monthly --target-prev-month --send --pin
-          else
-            python3 scripts/telegram_recap_vault.py --period monthly --send --pin
-          fi
-      - name: Commit monthly recap & Telegram archive index
-        run: |
-          git config user.name "ALINA Bot"
-          git config user.email "alina.lab.contact@gmail.com"
-          git add data/recaps/ 2>/dev/null || true
-          if ! git diff --cached --quiet; then
-            git commit -m "auto: monthly recap + telegram archive [skip ci]"
-            pushed=false
-            for i in 1 2 3; do
-              git pull --rebase --autostash origin main && git push && pushed=true && break
-              sleep $((RANDOM % 3 + 1))
-            done
-            [ "$pushed" = "true" ]
-          fi
+          python3 scripts/daily_history_archive.py
+          python3 scripts/export_api_v1.py
+      - name: Push updated archive back to live-state Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py push

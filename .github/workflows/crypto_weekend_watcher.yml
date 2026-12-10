@@ -1,4 +1,4 @@
-name: ALINA Crypto Weekend Indicator Watcher
+name: ALINA Crypto Weekend Watcher (App-Only)
 
 on:
   schedule:
@@ -27,26 +27,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy pillow
+          cache: "pip"
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install cached dependencies
+        run: pip install -r requirements-ops.txt
       - name: Pull persistent live state & daily history from Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
-      - name: Refresh gitignored universe prices (BTC/ETH 24/7)
-        run: python3 scripts/fetch_universe.py
-      - name: Run Indicator Watcher, Health Check, History Archive & API v1
-        run: |
-          python3 scripts/indicator_alerts.py
-          python3 scripts/pipeline_health.py
-          python3 scripts/build_dashboard.py
-          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
-          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
-      - name: Push Telegram if fresh trigger or alert
+      - name: Run Resilient Weekend Pipeline
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 scripts/notify_telegram.py --triggers-only
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SOSOVALUE_API_KEY: ${{ secrets.SOSOVALUE_API_KEY }}
+        run: python3 scripts/run_pipeline.py --mode weekend
+      - name: Run Canary Self-Test
+        run: python3 scripts/smoke_test.py --canary
       - name: Push persistent live state to Release (zero git commits)
         env:
           GH_TOKEN: ${{ github.token }}

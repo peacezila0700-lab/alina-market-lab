@@ -1,17 +1,11 @@
-name: ALINA Hourly H1 Pulse & Telegram Update
+name: ALINA Hourly H1 Pulse (App-Only 24/7)
 
 on:
   schedule:
-    # Run hourly at :17 UTC (with :42 backup catch-up in case GitHub cron delays; --if-new-bar skips dupes)
+    # Run hourly at :17 UTC (with :42 backup catch-up; --if-new-bar avoids duplicate work)
     - cron: "17 * * * *"
     - cron: "42 * * * *"
   workflow_dispatch:
-    inputs:
-      force_send:
-        description: "Send Telegram pulse even if closed H1 bar timestamp did not advance"
-        type: boolean
-        required: false
-        default: true
 
 concurrency:
   group: alina-live-state-and-pages
@@ -25,7 +19,7 @@ permissions:
 jobs:
   hourly-h1-pulse:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,32 +29,21 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy pillow
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install cached Python dependencies
+        run: pip install -r requirements-ops.txt
       - name: Pull persistent live state & daily history from Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
-      - name: Run Hourly Closed-H1 Pulse, Catalysts, Bot League, Time-Machine Archive & API v1
+      - name: Run Resilient Hourly Pipeline (App-Only, No-AI Default)
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_send }}" = "true" ]; then
-            python3 scripts/hourly_pulse.py --send --quiet-night --force-send
-          else
-            python3 scripts/hourly_pulse.py --send --quiet-night --if-new-bar
-          fi
-          if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
-          if [ -f scripts/live_bot_league.py ]; then python3 scripts/live_bot_league.py || echo "WARN: live bot league failed"; fi
-          if [ ! -f data/universe/BTC.csv ]; then python3 scripts/fetch_universe.py || echo "WARN: fetch_universe failed"; fi
-          if [ -f scripts/pro_derivatives_macro.py ]; then python3 scripts/pro_derivatives_macro.py || echo "WARN: pro derivatives failed"; fi
-          if [ -f scripts/pro_quant_alpha.py ]; then python3 scripts/pro_quant_alpha.py || echo "WARN: pro quant alpha failed"; fi
-          if [ -f scripts/pro_screener_and_alerts.py ]; then python3 scripts/pro_screener_and_alerts.py || echo "WARN: pro screener failed"; fi
-          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
-          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
-      - name: Push persistent live state to Release (zero git commits)
+          SOSOVALUE_API_KEY: ${{ secrets.SOSOVALUE_API_KEY }}
+        run: python3 scripts/run_pipeline.py --mode hourly
+      - name: Run Canary Self-Test before publishing
+        run: python3 scripts/smoke_test.py --canary
+      - name: Push persistent live state to Release (zero git commits + integrity gate)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py push
@@ -77,12 +60,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Notify Telegram on workflow failure
-        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=⚠️ [ALINA] Workflow hourly_pulse ล้มเหลว — ตรวจสอบ GitHub Actions ได้ที่ https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true

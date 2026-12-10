@@ -1,8 +1,8 @@
-name: ALINA Daily Pipeline (Phone & Cloud)
+name: ALINA Daily Pipeline (App-Only 24/7)
 
 on:
   schedule:
-    # 22:30 UTC daily (05:30 Bangkok time, after US close settles)
+    # 22:30 UTC Mon-Fri (05:30 Bangkok time, after US close settles)
     - cron: "30 22 * * 1-5"
   workflow_dispatch:
 
@@ -16,95 +16,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect-and-notify:
+  daily-update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
-
-      - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy scikit-learn requests xlrd openpyxl pypdf pillow
-
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install cached dependencies
+        run: pip install -r requirements-ops.txt
       - name: Pull persistent live state & daily history from Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
-
-      - name: Restore gitignored daily universe if missing
-        run: python3 scripts/fetch_universe.py
-
-      - name: Run daily collector + incremental + risk radar + alerts + health + dashboard + archive + API v1
-        run: |
-          python3 scripts/collect_daily.py
-          if [ -f scripts/fetch_macro_rates_and_events.py ]; then python3 scripts/fetch_macro_rates_and_events.py || echo "WARN: macro rates update failed"; fi
-          if [ -f scripts/fetch_daily_incremental.py ]; then python3 scripts/fetch_daily_incremental.py || echo "WARN: incremental update failed"; fi
-          if [ -f scripts/risk_radar.py ]; then python3 scripts/risk_radar.py; fi
-          if [ -f scripts/indicator_alerts.py ]; then python3 scripts/indicator_alerts.py || echo "WARN: indicator alerts failed"; fi
-          if [ -f scripts/quant_intelligence.py ]; then python3 scripts/quant_intelligence.py || echo "WARN: quant intelligence failed"; fi
-          if [ -f scripts/pro_derivatives_macro.py ]; then python3 scripts/pro_derivatives_macro.py || echo "WARN: pro derivatives failed"; fi
-          if [ -f scripts/pro_quant_alpha.py ]; then python3 scripts/pro_quant_alpha.py || echo "WARN: pro quant alpha failed"; fi
-          if [ -f scripts/pro_screener_and_alerts.py ]; then python3 scripts/pro_screener_and_alerts.py || echo "WARN: pro screener failed"; fi
-          if [ -f scripts/pipeline_health.py ]; then python3 scripts/pipeline_health.py || echo "WARN: pipeline health failed"; fi
-          python3 scripts/build_dashboard.py
-          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
-          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
-
-      - name: Push optional Telegram alert + offline dashboard to phone
+      - name: Run Resilient Daily Pipeline (Attribution + Bots + API v1)
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 scripts/notify_telegram.py
-
-      - name: Push persistent live state to Release (zero git commits)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SOSOVALUE_API_KEY: ${{ secrets.SOSOVALUE_API_KEY }}
+        run: python3 scripts/run_pipeline.py --mode daily
+      - name: Run Canary Self-Test before publishing
+        run: python3 scripts/smoke_test.py --canary
+      - name: Push persistent live state to Release (zero git commits + integrity gate)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py push
-
       - name: Stage compact site for GitHub Pages
         run: python3 scripts/stage_pages_site.py --out _site
-
       - name: Setup Pages
         uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
       - name: Wait for artifact indexing before Pages deploy
         run: sleep 6
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-      - name: Optional Google Drive archive backup (when RCLONE_CONF_B64 secret is set)
-        env:
-          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
-        run: |
-          if [ -n "$RCLONE_CONF_B64" ]; then
-            curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true
-            python3 scripts/backup_gdrive.py
-          else
-            python3 scripts/backup_gdrive.py --dry-run
-          fi
-
-      - name: Notify Telegram on workflow failure
-        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=⚠️ [ALINA] Workflow daily_pipeline ล้มเหลว — ตรวจสอบ GitHub Actions ได้ที่ https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true

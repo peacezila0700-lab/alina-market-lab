@@ -55,9 +55,9 @@ def _load(root: Path, sym: str) -> pd.DataFrame:
                 idx = pd.to_datetime(dates, utc=True)
                 c = pd.Series(closes, index=idx, dtype=float)
                 o = c.shift(1).bfill()
-                h = np.maximum(o, c) * 1.005
-                l = np.minimum(o, c) * 0.995
-                return pd.DataFrame({"open": o, "high": h, "low": l, "close": c}, index=idx)
+                df_close_only = pd.DataFrame({"open": o, "high": np.maximum(o, c), "low": np.minimum(o, c), "close": c}, index=idx)
+                df_close_only.attrs["has_real_ohlc"] = False
+                return df_close_only
         except Exception:  # noqa: BLE001
             pass
     return pd.DataFrame()
@@ -242,12 +242,19 @@ def run_pro_screener(root: Path = ROOT, out_path: Path | None = None, post_webho
         df = frames.get(s)
         if df is None or len(df) < 130:
             continue
+        has_real = bool(df.attrs.get("has_real_ohlc", True))
         div = rsi_divergence(df)
-        vp = vpvr(df)
         px = float(df["close"].iloc[-1])
-        fs = fvg_and_sweeps(df)
-        structure[s] = {"close": round(px, 4), "rsi_divergence_d1": div, "vpvr": vp, "anchored_vwap": anchored_vwaps(df), **fs}
-        if fs["last_bar_sweep"] != "NONE":
+        if has_real:
+            vp = vpvr(df)
+            fs = fvg_and_sweeps(df)
+            avwap = anchored_vwaps(df)
+        else:
+            vp = None
+            fs = {"open_fvgs": [], "n_fvg_60d": 0, "last_bar_sweep": "NONE", "note_th": "ข้อมูล OHLC ไม่ครบ งดสร้างสัญญาณไส้เทียน"}
+            avwap = {}
+        structure[s] = {"close": round(px, 4), "has_real_ohlc": has_real, "rsi_divergence_d1": div, "vpvr": vp, "anchored_vwap": avwap, **fs}
+        if has_real and fs["last_bar_sweep"] != "NONE":
             alerts.append({"priority": "P1_HIGH", "asset": s, "msg": f"Liquidity sweep: {fs['last_bar_sweep']}"})
         if div != "NONE":
             alerts.append({"priority": "P2_INFO", "asset": s, "msg": f"RSI divergence D1: {div}"})
@@ -264,12 +271,13 @@ def run_pro_screener(root: Path = ROOT, out_path: Path | None = None, post_webho
     rank = {"P0_CRITICAL": 0, "P1_HIGH": 1, "P2_INFO": 2}
     alerts.sort(key=lambda a: rank[a["priority"]])
 
-    payload = {"schema_version": "1.0", "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    payload = {"schema_version": "1.1", "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "sector_rotation": sector_rotation(frames), "squeeze_radar": squeeze, "structure": structure,
                "macro_countdown": cd, "smart_alerts": alerts[:20]}
-    target.parent.mkdir(parents=True, exist_ok=True)
-    txt = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    target.write_text(txt, encoding="utf-8")
+    from scripts.atomic_io import atomic_write_json
+
+    atomic_write_json(target, payload, compact=True)
+    txt = target.read_text(encoding="utf-8")
     with gzip.open(str(target) + ".gz", "wb") as f:
         f.write(txt.encode("utf-8"))
     url = os.environ.get("WEBHOOK_URL", "").strip()

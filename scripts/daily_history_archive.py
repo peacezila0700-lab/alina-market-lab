@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.atomic_io import atomic_write_json  # noqa: E402
+
 UNIVERSE_ASSETS: tuple[str, ...] = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
 ALL_TRACKED_ASSETS: tuple[str, ...] = ("BTC", "ETH", "GOLD", "SPY", "EURUSD", "USDTHB")
 
@@ -114,12 +116,29 @@ def _build_bots_snapshot(live_bots: dict[str, Any]) -> dict[str, Any]:
                     "today_ret_pct": round(float(ev.get("today_ret_pct", 0.0)), 2),
                     "total_trades": int(ev.get("total_trades", 0)),
                 }
+        sq_root = m.get("bot_squads") or {}
+        sq_list = sq_root.get("squads") or []
+        squads_compact = [
+            {
+                "id": s.get("id"),
+                "name_th": s.get("name_th"),
+                "tier": s.get("tier"),
+                "best_mode": s.get("best_mode"),
+                "best_equity_100k": s.get("best_equity_100k"),
+                "best_pnl_100k": s.get("best_pnl_100k"),
+                "worst_dd_pct": (s.get(s.get("best_mode") or "vote") or {}).get("worst_dd_pct"),
+            }
+            for s in sq_list[:10]
+            if isinstance(s, dict)
+        ]
         mean_eq = round(sum(float(r.get("avg_equity", 10_000.0)) for r in lb) / len(lb), 2)
         mean_today = round(sum(float(r.get("today_ret_pct", 0.0)) for r in lb) / len(lb), 2)
         out[mk] = {
             "mean_equity": mean_eq,
             "mean_today_ret_pct": mean_today,
             "ensemble": ens_compact,
+            "bot_squads": squads_compact,
+            "benchmarks": sq_root.get("benchmarks") or {},
             "top5": [_compact_bot_row(r) for r in lb[:5]],
             "bottom3": [_compact_bot_row(r) for r in lb[-3:]],
         }
@@ -213,40 +232,38 @@ def update_daily_history_archive(
         if len(d_ad) == 10:
             arena_by_date[d_ad] = ad
 
-    # Automatic backfill for baseline OHLC / historical claims when archive has <30 days
-    if existing_day_count < 30:
-        for d_str, asset_map in sorted(universe_by_date.items()):
-            if d_str == today:
-                continue
-            ym = d_str[:7]
-            m_days = months_data.setdefault(ym, {})
-            existing = m_days.get(d_str)
-            if existing is None:
-                entry: dict[str, Any] = {
-                    "date": d_str,
-                    "updated_utc": now_iso,
-                    "backfilled": True,
-                    "assets": asset_map,
+    # Non-destructive gap backfill for any missing dates in universe CSVs (never stops after 30 days!)
+    for d_str, asset_map in sorted(universe_by_date.items()):
+        if d_str == today:
+            continue
+        ym = d_str[:7]
+        m_days = months_data.setdefault(ym, {})
+        existing = m_days.get(d_str)
+        if existing is None:
+            entry: dict[str, Any] = {
+                "date": d_str,
+                "updated_utc": now_iso,
+                "backfilled": True,
+                "assets": asset_map,
+            }
+            if claims_by_date.get(d_str):
+                entry["why_moved"] = {
+                    "market_pulse_th": "ข้อมูลข่าวย้อนหลังจากคลังข่าว (Backfill)",
+                    "dip_or_wait": {},
+                    "claims": claims_by_date[d_str][-8:][::-1],
+                    "headlines": [],
                 }
-                if claims_by_date.get(d_str):
-                    entry["why_moved"] = {
-                        "market_pulse_th": "ข้อมูลข่าวย้อนหลังจากคลังข่าว (Backfill)",
-                        "dip_or_wait": {},
-                        "claims": claims_by_date[d_str][-8:][::-1],
-                        "headlines": [],
-                    }
-                if arena_by_date.get(d_str):
-                    entry["arena_top5"] = arena_by_date[d_str].get("top5") or []
-                m_days[d_str] = entry
-            else:
-                # Non-destructive merge: only fill missing assets or claims
-                cur_assets = existing.setdefault("assets", {})
-                for sym, a_val in asset_map.items():
-                    if sym not in cur_assets:
-                        cur_assets[sym] = a_val
-                if claims_by_date.get(d_str) and not ((existing.get("why_moved") or {}).get("claims")):
-                    wm = existing.setdefault("why_moved", {"market_pulse_th": "", "dip_or_wait": {}, "claims": [], "headlines": []})
-                    wm["claims"] = claims_by_date[d_str][-8:][::-1]
+            if arena_by_date.get(d_str):
+                entry["arena_top5"] = arena_by_date[d_str].get("top5") or []
+            m_days[d_str] = entry
+        else:
+            cur_assets = existing.setdefault("assets", {})
+            for sym, a_val in asset_map.items():
+                if sym not in cur_assets:
+                    cur_assets[sym] = a_val
+            if claims_by_date.get(d_str) and not ((existing.get("why_moved") or {}).get("claims")):
+                wm = existing.setdefault("why_moved", {"market_pulse_th": "", "dip_or_wait": {}, "claims": [], "headlines": []})
+                wm["claims"] = claims_by_date[d_str][-8:][::-1]
 
     # Build/update TODAY's rich snapshot
     brief = _load_json(root / "briefs" / "latest.json")
@@ -272,13 +289,21 @@ def update_daily_history_archive(
         hs = h_syms.get(sym) or {}
         ds = d_syms.get(sym) or {}
         gr = grades.get(sym) or {}
-        ohlc = today_ohlc.get(sym) or latest_univ.get(sym) or {}
-        close_px = _round_px(hs.get("close")) or _round_px(ds.get("close")) or _round_px(ohlc.get("close"))
+        has_today_d1 = sym in today_ohlc
+        ohlc = today_ohlc.get(sym) or {}
+        prev_u = latest_univ.get(sym) or {}
+        close_px = _round_px(hs.get("close")) or _round_px(ds.get("close")) or _round_px(ohlc.get("close")) or _round_px(prev_u.get("close"))
         if close_px is None:
             continue
-        open_px = _round_px(ohlc.get("open")) or close_px
-        high_px = max(filter(None, [_round_px(ohlc.get("high")), open_px, close_px]))
-        low_px = min(filter(None, [_round_px(ohlc.get("low")), open_px, close_px]))
+        if has_today_d1:
+            open_px = _round_px(ohlc.get("open")) or close_px
+            high_px = max(filter(None, [_round_px(ohlc.get("high")), open_px, close_px]))
+            low_px = min(filter(None, [_round_px(ohlc.get("low")), open_px, close_px]))
+        else:
+            # Avoid contaminating yesterday's OHLC range with today's live price
+            open_px = _round_px(prev_u.get("close")) or close_px
+            high_px = max(open_px, close_px)
+            low_px = min(open_px, close_px)
         ret_val = hs.get("ret_24h_pct")
         if not isinstance(ret_val, (int, float)):
             ret_val = ohlc.get("ret_1d_pct")
@@ -289,6 +314,7 @@ def update_daily_history_archive(
             "high": high_px,
             "low": low_px,
             "close": close_px,
+            "intraday_live": not has_today_d1,
             "ret_1d_pct": round(float(ret_val), 2),
             "bias": gr.get("direction") or hs.get("bias") or ds.get("consensus_label") or "MIXED",
         }
@@ -350,24 +376,18 @@ def update_daily_history_archive(
             "updated_utc": now_iso,
             "days": sorted_days,
         }
-        (hist_dir / f"{ym}.json").write_text(
-            json.dumps(month_payload, ensure_ascii=False, separators=(",", ":")),
-            encoding="utf-8",
-        )
+        atomic_write_json(hist_dir / f"{ym}.json", month_payload, compact=True)
 
     dates_desc = sorted(set(all_dates), reverse=True)
     months_desc = sorted({d[:7] for d in dates_desc}, reverse=True)
     index_payload = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "updated_utc": now_iso,
         "total_days": len(dates_desc),
         "months": months_desc,
         "dates": dates_desc,
     }
-    (hist_dir / "index.json").write_text(
-        json.dumps(index_payload, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    atomic_write_json(hist_dir / "index.json", index_payload, compact=True)
     return index_payload
 
 

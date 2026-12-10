@@ -1404,7 +1404,18 @@ function filterQuickSearch() {
 
 // ===================== PWA INSTALL & SW =====================
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  const swHost = (typeof location !== "undefined" && location.hostname) ? location.hostname : "";
+  const isPreviewHost = !swHost || swHost === "localhost" || swHost === "127.0.0.1" || swHost.endsWith(".run.app");
+  if (isPreviewHost) {
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+    if ("caches" in window) {
+      caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("alina-pwa")).map((k) => caches.delete(k)))).catch(() => {});
+    }
+  } else {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 }
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -1627,29 +1638,48 @@ function parseJsonSanitized(txt) {
     .replace(/:\s*NaN\b/g, ": null");
   return JSON.parse(clean);
 }
-async function fetchJsonSafe(path, forceFresh = false) {
+function buildFetchUrls(path, forceFresh = false) {
   const rel = String(path || "").replace(/^\.\//, "");
   const q = `?t=${forceFresh ? Date.now() : Math.floor(Date.now() / 30000)}`;
-  const urls = [`${GITHUB_PAGES_BASE}/${rel}${q}`, `${path}${q}`, `${GITHUB_RAW_BASE}/${rel}${q}`];
-  for (const url of urls) {
+  const host = (typeof location !== "undefined" && location.hostname) ? location.hostname : "";
+  const isLocalLike = !host || host === "localhost" || host === "127.0.0.1" || !host.endsWith("github.io");
+  return isLocalLike
+    ? [`./${rel}${q}`, `${GITHUB_PAGES_BASE}/${rel}${q}`, `${GITHUB_RAW_BASE}/${rel}${q}`]
+    : [`${GITHUB_PAGES_BASE}/${rel}${q}`, `./${rel}${q}`, `${GITHUB_RAW_BASE}/${rel}${q}`];
+}
+async function fetchWithTimeout(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { cache: "no-store", signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function fetchJsonSafe(path, forceFresh = false) {
+  for (const url of buildFetchUrls(path, forceFresh)) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetchWithTimeout(url, 8000);
       if (!res.ok) continue;
+      const ctype = (res.headers.get("content-type") || "").toLowerCase();
+      if (ctype.includes("text/html")) continue;
       const txt = await res.text();
+      if (!txt || txt.trimStart().startsWith("<")) continue;
       return parseJsonSanitized(txt);
     } catch {}
   }
   return null;
 }
 async function fetchTextSafe(path, forceFresh = false) {
-  const rel = String(path || "").replace(/^\.\//, "");
-  const q = `?t=${forceFresh ? Date.now() : Math.floor(Date.now() / 30000)}`;
-  const urls = [`${GITHUB_PAGES_BASE}/${rel}${q}`, `${path}${q}`, `${GITHUB_RAW_BASE}/${rel}${q}`];
-  for (const url of urls) {
+  for (const url of buildFetchUrls(path, forceFresh)) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetchWithTimeout(url, 8000);
       if (!res.ok) continue;
-      return await res.text();
+      const ctype = (res.headers.get("content-type") || "").toLowerCase();
+      if (ctype.includes("text/html")) continue;
+      const txt = await res.text();
+      if (/^\s*<!doctype|^\s*<html/i.test(txt)) continue;
+      return txt;
     } catch {}
   }
   return null;
@@ -1789,7 +1819,8 @@ async function syncLiveClientHourlyPulse() {
     if (!DB.hourly.symbols || typeof DB.hourly.symbols !== "object") DB.hourly.symbols = {};
     if (!DB.barsCache || typeof DB.barsCache !== "object") DB.barsCache = {};
     if (!DB.barsCache.symbols || typeof DB.barsCache.symbols !== "object") DB.barsCache.symbols = {};
-    if (DB.hourly.generated_utc && !DB.hourly.repo_generated_utc) {
+    if (DB.hourly.generated_utc && !DB.hourly.backend_updated_utc) {
+      DB.hourly.backend_updated_utc = DB.hourly.generated_utc;
       DB.hourly.repo_generated_utc = DB.hourly.generated_utc;
       DB.hourly.repo_generated_th = DB.hourly.generated_th || fmtBangkokTime(DB.hourly.generated_utc);
     }
@@ -1797,7 +1828,7 @@ async function syncLiveClientHourlyPulse() {
     const targets = Object.entries(LIVE_MAP); // BTC, ETH, GOLD, SOL, BNB
     const results = await Promise.all(targets.map(async ([sym, bSym]) => {
       try {
-        const res = await fetch(`${BINANCE_REST}/klines?symbol=${bSym}&interval=1h&limit=65`, { cache: "no-store" });
+        const res = await fetchWithTimeout(`${BINANCE_REST}/klines?symbol=${bSym}&interval=1h&limit=65`, 7000);
         if (!res.ok) return null;
         const raw = await res.json();
         const nowMs = Date.now();
@@ -1825,14 +1856,10 @@ async function syncLiveClientHourlyPulse() {
     }
 
     if (maxCloseMs > 0) {
+      // Keep client_live_utc strictly separate from backend_updated_utc / generated_utc (never mask backend staleness)
       DB.hourly.client_live_utc = new Date(maxCloseMs).toISOString();
       DB.hourly.client_live_th = fmtBangkokTime(DB.hourly.client_live_utc);
-      const repoMs = DB.hourly.repo_generated_utc ? Date.parse(DB.hourly.repo_generated_utc) : 0;
-      if (!Number.isFinite(repoMs) || maxCloseMs > repoMs + 60000) {
-        DB.hourly.generated_utc = DB.hourly.client_live_utc;
-        DB.hourly.generated_th = DB.hourly.client_live_th;
-        updatedAny = true;
-      }
+      updatedAny = true;
     }
     return updatedAny;
   } catch {
@@ -1841,7 +1868,7 @@ async function syncLiveClientHourlyPulse() {
 }
 
 async function loadRepoData(forceFresh = false) {
-  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, botsSummary, overview, quantAlpha, catalysts, historyIndex, levelsCsv] = await Promise.all([
+  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, botsSummary, overview, quantAlpha, catalysts, attribution, sysHealth, historyIndex, levelsCsv] = await Promise.all([
     fetchJsonSafe("./briefs/latest.json", forceFresh),
     fetchJsonSafe("./data/risk_radar/latest.json", forceFresh),
     fetchJsonSafe("./data/indicator_alerts/hourly_snapshot.json", forceFresh),
@@ -1857,6 +1884,8 @@ async function loadRepoData(forceFresh = false) {
     fetchJsonSafe("./api/v1/overview.json", forceFresh),
     fetchJsonSafe("./api/v1/quant_alpha.json", forceFresh),
     fetchJsonSafe("./api/v1/catalysts.json", forceFresh),
+    fetchJsonSafe("./api/v1/attribution.json", forceFresh),
+    fetchJsonSafe("./api/v1/system_health.json", forceFresh),
     fetchJsonSafe("./api/v1/history/index.json", forceFresh),
     fetchTextSafe("./data/levels/levels_latest.csv", forceFresh),
   ]);
@@ -1875,6 +1904,8 @@ async function loadRepoData(forceFresh = false) {
   if (overview) DB.overview = overview;
   if (quantAlpha) DB.quantAlpha = quantAlpha;
   if (catalysts) DB.catalysts = catalysts;
+  if (attribution) DB.attribution = attribution;
+  if (sysHealth) DB.systemHealth = sysHealth;
   if (historyIndex) DB.historyIndex = historyIndex;
   if (levelsCsv) DB.levels = parseCsv(levelsCsv);
 
@@ -1947,21 +1978,31 @@ function updateLivePrice(sym, price, pct24, fromBroadcast = false) {
   checkLiveAlerts(sym, Number(price));
 }
 
+let wsLastMsgTs = 0;
+let wsWatchdogTimer = null;
+const wsDomThrottleTs = {};
+
 function connectWebSocket() {
+  if (document.visibilityState === "hidden") return;
   try {
     if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
     if (wsConn) { wsConn.onclose = null; wsConn.close(); }
     wsConn = new WebSocket(BINANCE_WS);
     wsConn.onopen = () => {
       wsRetryCount = 0;
+      wsLastMsgTs = Date.now();
       setLiveStatus(true, "LIVE 1s");
     };
     wsConn.onmessage = (ev) => {
+      wsLastMsgTs = Date.now();
       try {
         const msg = JSON.parse(ev.data);
         const d = msg.data || msg;
         const sym = REV_LIVE[d.s];
         if (!sym) return;
+        const now = Date.now();
+        if (now - (wsDomThrottleTs[sym] || 0) < 750) return;
+        wsDomThrottleTs[sym] = now;
         const c = Number(d.c);
         const o = Number(d.o);
         const pct = o > 0 ? ((c - o) / o) * 100 : 0;
@@ -1970,12 +2011,22 @@ function connectWebSocket() {
     };
     wsConn.onerror = () => setLiveStatus(false, "POLL");
     wsConn.onclose = () => {
+      if (document.visibilityState === "hidden") return;
       setLiveStatus(false, "RECONN");
       wsRetryCount = Math.min(wsRetryCount + 1, 6);
       const base = Math.min(30000, 2000 * Math.pow(2, wsRetryCount - 1));
       const jitter = Math.floor(Math.random() * 1200);
       wsReconnectTimer = setTimeout(connectWebSocket, base + jitter);
     };
+    if (!wsWatchdogTimer) {
+      wsWatchdogTimer = setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        if (wsConn && wsConn.readyState === 1 && wsLastMsgTs > 0 && (Date.now() - wsLastMsgTs) > 20000) {
+          try { wsConn.close(); } catch {}
+          pollLiveFallback();
+        }
+      }, 10000);
+    }
   } catch {
     setLiveStatus(false, "POLL");
   }
@@ -2144,19 +2195,28 @@ function renderHome() {
 
   const staleEl = $("staleBanner");
   if (staleEl) {
-    const repoTsCandidates = [repoH1Raw, (DB.bots100 || {}).updated_utc, (DB.overview || {}).generated_utc]
+    const backendH1Raw = DB.hourly.backend_updated_utc || DB.hourly.repo_generated_utc || DB.hourly.generated_utc;
+    const repoTsCandidates = [backendH1Raw, (DB.bots100 || {}).updated_utc, (DB.overview || {}).generated_utc]
       .map((s) => (s ? Date.parse(s) : NaN))
       .filter((n) => Number.isFinite(n));
     const latestRepoMs = repoTsCandidates.length ? Math.max(...repoTsCandidates) : NaN;
     const clientFresh = Number.isFinite(clientLiveMs) && ((Date.now() - clientLiveMs) / 3600000) <= 2;
+    const sysSt = String((DB.systemHealth || {}).overall_status || "").toUpperCase();
+    const healthNote = (sysSt === "RED" || sysSt === "YELLOW")
+      ? ` · สถานะระบบหลังบ้าน: <strong>${escHtml(sysSt)}</strong>`
+      : "";
     if (Number.isFinite(latestRepoMs)) {
       const ageH = (Date.now() - latestRepoMs) / 3600000;
-      if (ageH > 6 && !clientFresh) {
+      if (ageH > 3 && !clientFresh) {
         staleEl.style.display = "block";
-        staleEl.innerHTML = `⚠️ <strong>ข้อมูล H1 Snapshot เก่ากว่า ${Math.floor(ageH)} ชม.</strong> (อัปเดตล่าสุด ${fmtBangkokTime(new Date(latestRepoMs).toISOString())}) — ราคาตลาด 24/7 ด้านบนยังวิ่งสด Real-Time แต่ตารางสถิติรอ GitHub Actions รอบถัดไป`;
+        staleEl.innerHTML = `⚠️ <strong>ข้อมูลหลังบ้าน (GitHub Actions) เก่ากว่า ${ageH.toFixed(1)} ชม.</strong> (อัปเดตล่าสุด ${fmtBangkokTime(new Date(latestRepoMs).toISOString())})${healthNote} — ราคาสดด้านบนยังวิ่งตามตลาดจริง แต่ตารางบอทรอระบบรอบถัดไป`;
       } else if (ageH > 3 && clientFresh) {
         staleEl.style.display = "block";
-        staleEl.innerHTML = `ℹ️ <strong>เว็บอัปเดต H1 แท่งปิดสดอัตโนมัติแล้ว</strong> (${fmtBangkokTime(DB.hourly.client_live_utc)}) — ส่วนตารางบอทจาก GitHub Actions อัปเดตล่าสุด ${fmtBangkokTime(new Date(latestRepoMs).toISOString())} (รอ GitHub Cron รอบถัดไป)`;
+        staleEl.innerHTML = `ℹ️ <strong>ราคากราฟ H1 อัปเดตสดแล้ว</strong> (${fmtBangkokTime(DB.hourly.client_live_utc)}) · ส่วนตารางบอทจากหลังบ้านอัปเดตล่าสุด ${fmtBangkokTime(new Date(latestRepoMs).toISOString())} (${ageH.toFixed(1)} ชม.ก่อน)${healthNote}`;
+      } else if (sysSt === "RED") {
+        const badList = ((DB.systemHealth || {}).critical_failures || []).join(", ");
+        staleEl.style.display = "block";
+        staleEl.innerHTML = `🔴 <strong>แจ้งเตือนสุขภาพระบบหลังบ้าน (RED)</strong>${badList ? ` — โมดูลที่ขัดข้อง: ${escHtml(badList)}` : " — บางโมดูลทำงานผิดพลาด"} (ระบบยังคงแสดงข้อมูลล่าสุดที่ปลอดภัยไว้ให้)`;
       } else {
         staleEl.style.display = "none";
       }
@@ -3580,24 +3640,59 @@ function safeHref(url) {
 }
 
 function renderCatalysts() {
-  const cat = DB.catalysts;
-  if (!cat) return;
+  const cat = DB.catalysts || {};
+  const attr = DB.attribution || {};
+  const hasAttr = Boolean(attr && attr.by_asset && Object.keys(attr.by_asset).length);
+
   if ($("catBadge")) {
-    $("catBadge").textContent = cat.gemini_grounded ? "GEMINI GROUNDED" : "AUTO 24/7";
-    $("catBadge").className = "badge " + (cat.gemini_grounded ? "b-up" : "b-warn");
+    $("catBadge").textContent = cat.gemini_grounded ? "GEMINI + NO-AI ENGINE" : (hasAttr ? "NO-AI AUTO ENGINE" : "AUTO 24/7");
+    $("catBadge").className = "badge " + (cat.gemini_grounded || hasAttr ? "b-up" : "b-warn");
   }
-  if ($("catPulse")) $("catPulse").textContent = cat.market_pulse_th || "อัปเดตข่าวตลาดล่าสุดแล้ว";
+  if ($("catPulse")) {
+    $("catPulse").textContent = attr.market_summary_th || cat.market_pulse_th || "อัปเดตข่าวตลาดและสาเหตุราคาอัตโนมัติแล้ว";
+  }
+
   const dw = cat.dip_or_wait || {};
   if ($("dipWatchList")) {
-    $("dipWatchList").innerHTML = Object.values(dw).map((d) => {
+    let attrHtml = "";
+    if (hasAttr) {
+      const quadRows = Object.values(attr.by_asset).map((a) => {
+        const qCls = a.quadrant === "Q1_SYSTEMIC_LIQUIDATION" || a.quadrant === "Q3_ISOLATED_EVENT"
+          ? "b-dn"
+          : a.quadrant === "Q2_LEVERAGE_FLUSH" || a.quadrant === "Q4_MACRO_BETA_ECHO"
+            ? "b-warn"
+            : "b-mid";
+        const confCls = a.confidence === "HIGH" ? "b-up" : a.confidence === "MEDIUM" ? "b-warn" : "b-mid";
+        const lines = (a.why_3lines_th || []).map((ln) => `<div class="sub" style="margin-top:2px">• ${escHtml(ln)}</div>`).join("");
+        return `<div class="kv" style="align-items:flex-start;flex-direction:column;gap:4px">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:6px">
+            <span><strong>${escHtml(a.symbol)}</strong> <span class="badge ${qCls}">${escHtml(a.quadrant_th || a.quadrant)}</span> <span class="badge ${confCls}">${escHtml(a.confidence || "")}</span></span>
+            <span class="v ${Number(a.ret_24h_pct) >= 0 ? "up" : "down"}">${fmtPct(a.ret_24h_pct, 2)}</span>
+          </div>
+          ${lines}
+        </div>`;
+      }).join("");
+      const upEvs = (attr.upcoming_high_impact_48h || []).slice(0, 4);
+      const calHtml = upEvs.length
+        ? `<div class="sub" style="margin:8px 0 4px;font-weight:700">📅 ข่าวเศรษฐกิจแรง 48 ชม. ข้างหน้า (ForexFactory)</div>` +
+          upEvs.map((ev) => `<div class="kv"><span><strong>${escHtml(ev.country)}</strong> · ${escHtml(ev.title)}</span><span class="badge b-warn">อีก ~${escHtml(ev.hours_until)} ชม.</span></div>`).join("")
+        : "";
+      attrHtml = `<div class="sub" style="margin-bottom:6px;font-weight:700">🧠 ทำไมราคาขึ้น-ลง (ระบบคำนวณอัตโนมัติ 4-Quadrant ไม่ต้องใช้ AI API)</div>${quadRows}${calHtml}`;
+    }
+
+    const dwHtml = Object.values(dw).map((d) => {
       const bCls = d.action === "DIP_WATCH" ? "b-up" : d.action === "AVOID_KNIFE" ? "b-dn" : "b-warn";
       return `<div class="kv">
         <span><strong>${escHtml(d.symbol)}</strong> <span class="badge ${bCls}">${escHtml(d.action)} (${d.dip_score}/100)</span><br/>
         <span class="sub">${escHtml(d.why_moved_th)}</span></span>
         <span class="v ${Number(d.ret_24h_pct) >= 0 ? "up" : "down"}">${fmtPct(d.ret_24h_pct, 2)}</span>
       </div>`;
-    }).join("") || `<div class="sub">ยังไม่มีข้อมูล Dip-Watch</div>`;
+    }).join("");
+
+    $("dipWatchList").innerHTML = (attrHtml ? attrHtml + (dwHtml ? `<div class="sub" style="margin:10px 0 4px;font-weight:700">🎯 เกณฑ์ช้อนหรือรอ (Dip-Watch)</div>` : "") : "")
+      + (dwHtml || (attrHtml ? "" : `<div class="sub">ยังไม่มีข้อมูลวิเคราะห์สาเหตุราคา</div>`));
   }
+
   const lb = cat.source_accuracy_leaderboard || [];
   if ($("vipAccList")) {
     $("vipAccList").innerHTML = lb.length
@@ -4992,8 +5087,17 @@ setInterval(pollLiveFallback, 5000);
 setInterval(() => autoRefreshHourlyData(false), 5 * 60 * 1000);
 scheduleNextHourlyBoundary();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && Date.now() - lastRepoRefreshMs > 90000) {
-    autoRefreshHourlyData(false);
+  if (document.visibilityState === "hidden") {
+    if (wsConn) {
+      try { wsConn.onclose = null; wsConn.close(); wsConn = null; } catch {}
+    }
+    if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+  } else if (document.visibilityState === "visible") {
+    connectWebSocket();
+    pollLiveFallback();
+    if (Date.now() - lastRepoRefreshMs > 90000) {
+      autoRefreshHourlyData(false);
+    }
   }
 });
 window.addEventListener("resize", () => {

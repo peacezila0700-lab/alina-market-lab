@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-10T15:26:15Z",
+  "updated_utc": "2026-12-10T15:26:15Z",
+  "engine": "deterministic_4quadrant_no_ai_v1",
+  "market_pulse_th": "จุดเด่นรอบนี้: SPY ขยับแรง -1.82% (🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน",
+  "market_summary_th": "จุดเด่นรอบนี้: SPY ขยับแรง -1.82% (🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน",
+  "fear_greed": {},
+  "stablecoin_depeg_alerts": [],
+  "recent_high_impact_events": [
+    {
+      "title": "Core CPI m/m",
+      "country": "USD",
+      "date": "2026-12-10T08:30:00-05:00",
+      "impact": "High",
+      "forecast": "0.2%",
+      "previous": "0.3%",
+      "hours_from_now": -1.9
+    },
+    {
+      "title": "Core CPI y/y",
+      "country": "USD",
+      "date": "2026-12-10T08:30:00-05:00",
+      "impact": "High",
+      "forecast": "2.9%",
+      "previous": "2.6%",
+      "hours_from_now": -1.9
+    },
+    {
+      "title": "CPI m/m",
+      "country": "USD",
+      "date": "2026-12-10T08:30:00-05:00",
+      "impact": "High",
+      "forecast": "-0.1%",
+      "previous": "0.4%",
+      "hours_from_now": -1.9
+    },
+    {
+      "title": "CPI y/y",
+      "country": "USD",
+      "date": "2026-12-10T08:30:00-05:00",
+      "impact": "High",
+      "forecast": "3.7%",
+      "previous": "3.7%",
+      "hours_from_now": -1.9
+    }
+  ],
+  "upcoming_high_impact_48h": [
+    {
+      "title": "GDP m/m",
+      "country": "GBP",
+      "date": "2026-12-11T02:00:00-05:00",
+      "impact": "High",
+      "forecast": "0.1%",
+      "previous": "0.2%",
+      "hours_from_now": 15.6
+    }
+  ],
+  "abnormal_movers": [
+    {
+      "symbol": "SPY",
+      "ret_24h_pct": -1.82,
+      "ret_1h_pct": 0.0,
+      "quadrant": "Q4_MACRO_BETA_ECHO",
+      "quadrant_th": "🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน"
+    },
+    {
+      "symbol": "ETH",
+      "ret_24h_pct": 1.56,
+      "ret_1h_pct": 2.09,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+    }
+  ],
+  "by_asset": {
+    "BTC": {
+      "symbol": "BTC",
+      "price": 48241.289062,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": 0.0,
+      "is_abnormal_move": false,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "BTC แกว่งทรงตัว +0.00% ใน 24 ชม. (1 ชม. +0.00%) ราคา 48,241",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
+      "why_3lines_th": [
+        "BTC แกว่งทรงตัว +0.00% ใน 24 ชม. (1 ชม. +0.00%) ราคา 48,241",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)",
+        "ข่าว: Trump Media faces $25 million margin call after Bitcoin drop, report says - Mash"
+      ]
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "price": 1472.26001,
+      "ret_1h_pct": 2.09,
+      "ret_24h_pct": 1.56,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "ETH พุ่งขึ้น +1.56% ใน 24 ชม. (1 ชม. +2.09%) ราคา 1,472",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
+      "why_3lines_th": [
+        "ETH พุ่งขึ้น +1.56% ใน 24 ชม. (1 ชม. +2.09%) ราคา 1,472",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "GOLD": {
+      "symbol": "GOLD",
+      "price": 3801.399902,
+      "ret_1h_pct": -0.02,
+      "ret_24h_pct": -0.17,
+      "is_abnormal_move": false,
+      "quadrant": "Q4_MACRO_BETA_ECHO",
+      "quadrant_th": "🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "GOLD แกว่งทรงตัว -0.17% ใน 24 ชม. (1 ชม. -0.02%) ราคา 3,801",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
+      "why_3lines_th": [
+        "GOLD แกว่งทรงตัว -0.17% ใน 24 ชม. (1 ชม. -0.02%) ราคา 3,801",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "SPY": {
+      "symbol": "SPY",
+      "price": 724.359985,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": -1.82,
+      "is_abnormal_move": true,
+      "quadrant": "Q4_MACRO_BETA_ECHO",
+      "quadrant_th": "🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "SPY ร่วงลง -1.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 724.36",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
+      "why_3lines_th": [
+        "SPY ร่วงลง -1.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 724.36",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [
+        "หลุดขอบล่างโซนมูลค่า VAL (742.0908)"
+      ],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)",
+        "ข่าว: Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief"
+      ]
+    },
+    "EURUSD": {
+      "symbol": "EURUSD",
+      "price": 1.088376,
+      "ret_1h_pct": 0.1,
+      "ret_24h_pct": 0.32,
+      "is_abnormal_move": false,
+      "quadrant": "Q4_MACRO_BETA_ECHO",
+      "quadrant_th": "🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "EURUSD พุ่งขึ้น +0.32% ใน 24 ชม. (1 ชม. +0.10%) ราคา 1.0884",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งซื้อ (LONG)",
+      "why_3lines_th": [
+        "EURUSD พุ่งขึ้น +0.32% ใน 24 ชม. (1 ชม. +0.10%) ราคา 1.0884",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งซื้อ (LONG)"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    }
+  }
+}

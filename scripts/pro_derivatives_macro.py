@@ -243,13 +243,36 @@ def _parse_fred_csv(csv_text: str) -> dict[str, Any]:
     if not rows:
         return {}
     latest_dt, latest_v = rows[-1]
-    val_4w = rows[-5][1] if len(rows) >= 5 else rows[0][1]
-    val_1y = rows[-13][1] if len(rows) >= 13 else rows[0][1]
+
+    # Exact calendar-date lookback (works accurately for daily, weekly, and monthly FRED series)
+    def _val_near_days_ago(days_ago: int) -> float:
+        try:
+            t_now = datetime.strptime(latest_dt[:10], "%Y-%m-%d")
+            best_v = rows[0][1]
+            best_diff = 10**9
+            for d_str, v in rows:
+                try:
+                    t_d = datetime.strptime(d_str[:10], "%Y-%m-%d")
+                except ValueError:
+                    continue
+                delta_d = (t_now - t_d).days
+                diff = abs(delta_d - days_ago)
+                if diff < best_diff:
+                    best_diff = diff
+                    best_v = v
+            return best_v
+        except Exception:  # noqa: BLE001
+            return rows[0][1]
+
+    val_28d = _val_near_days_ago(28)
+    val_1y = _val_near_days_ago(365)
     return {
         "date": latest_dt,
         "value": round(latest_v, 4),
-        "delta_4obs": round(latest_v - val_4w, 4),
+        "delta_4obs": round(latest_v - val_28d, 4),
+        "delta_28d": round(latest_v - val_28d, 4),
         "pct_12obs": round((latest_v / max(val_1y, 1e-9) - 1.0) * 100.0, 2) if val_1y > 0 else None,
+        "pct_1y_yoy": round((latest_v / max(val_1y, 1e-9) - 1.0) * 100.0, 2) if val_1y > 0 else None,
         "n_obs": len(rows),
         "series_tail": rows[-20:],
     }
@@ -724,17 +747,98 @@ def run_derivatives_macro(
                 if fk.startswith("fred_") and feed_health[fk].get("status") == "FAIL":
                     feed_health[fk]["stale_fallback"] = True
 
+    # --- 7b) Alternative.me Fear & Greed + Stablecoin Depeg Alert + Optional SoSoValue ETF Flows ---
+    fear_greed: dict[str, Any] = prev_payload.get("fear_greed") or {}
+    depeg_alerts: list[dict[str, Any]] = []
+    etf_flows: dict[str, Any] = prev_payload.get("etf_flows") or {}
+    if not offline:
+        raw_fg, _, ms_fg, err_fg = _http_fetch("https://api.alternative.me/fng/?limit=7", timeout=8)
+        if raw_fg:
+            try:
+                fg_rows = (json.loads(raw_fg.decode("utf-8")).get("data") or [])
+                if fg_rows:
+                    v0 = int(fg_rows[0].get("value") or 50)
+                    v_prev = int(fg_rows[1].get("value") or v0) if len(fg_rows) > 1 else v0
+                    fear_greed = {
+                        "value": v0,
+                        "prev_value": v_prev,
+                        "delta_1d": v0 - v_prev,
+                        "classification": str(fg_rows[0].get("value_classification") or ""),
+                        "source": "alternative.me",
+                    }
+                _rec_feed("fear_greed", bool(fear_greed), ms_fg, "api.alternative.me")
+            except Exception as exc:  # noqa: BLE001
+                _rec_feed("fear_greed", False, ms_fg, "api.alternative.me", str(exc)[:80])
+        else:
+            _rec_feed("fear_greed", False, ms_fg, "api.alternative.me", err_fg)
+
+        # Stablecoin depeg monitor from DeFiLlama prices (alerts if USDT/USDC/DAI breaks $0.995 or $1.005)
+        raw_peg, _, ms_peg, _ = _http_fetch("https://stablecoins.llama.fi/stablecoins?includePrices=true", timeout=10)
+        if raw_peg:
+            try:
+                pegs = (json.loads(raw_peg.decode("utf-8")).get("peggedAssets") or [])
+                for pa in pegs:
+                    sym_p = str(pa.get("symbol") or "").upper()
+                    if sym_p in ("USDT", "USDC", "DAI"):
+                        px_p = pa.get("price")
+                        if isinstance(px_p, (int, float)) and px_p > 0:
+                            if px_p < 0.995 or px_p > 1.005:
+                                depeg_alerts.append({
+                                    "symbol": sym_p,
+                                    "price": round(float(px_p), 5),
+                                    "severity": "CRITICAL" if px_p < 0.99 else "WARN",
+                                    "note_th": f"🚨 {sym_p} หลุด Peg อยู่ที่ ${px_p:.4f} — ระวังสภาพคล่องตลาดคริปโต",
+                                })
+                _rec_feed("stablecoin_peg", True, ms_peg, "stablecoins.llama.fi")
+            except Exception:  # noqa: BLE001
+                _rec_feed("stablecoin_peg", False, ms_peg, "stablecoins.llama.fi")
+
+        # Optional SoSoValue Official Free API (10,000 calls/month free tier) when SOSOVALUE_API_KEY is configured
+        soso_key = os.environ.get("SOSOVALUE_API_KEY", "").strip()
+        if soso_key:
+            for c_sym in ("BTC", "ETH"):
+                raw_etf, _, ms_e, err_e = _http_fetch(
+                    f"https://openapi.sosovalue.com/openapi/v1/etfs/summary-history?symbol={c_sym}&country_code=US&limit=5",
+                    extra_headers={"x-soso-api-key": soso_key},
+                    timeout=10,
+                )
+                if raw_etf:
+                    try:
+                        ed = json.loads(raw_etf.decode("utf-8"))
+                        rows_e = ed.get("data") or []
+                        if isinstance(rows_e, list) and rows_e:
+                            etf_flows[c_sym] = rows_e[0]
+                        _rec_feed(f"sosovalue_etf_{c_sym.lower()}", bool(rows_e), ms_e, "openapi.sosovalue.com")
+                    except Exception as exc:  # noqa: BLE001
+                        _rec_feed(f"sosovalue_etf_{c_sym.lower()}", False, ms_e, "openapi.sosovalue.com", str(exc)[:80])
+                else:
+                    _rec_feed(f"sosovalue_etf_{c_sym.lower()}", False, ms_e, "openapi.sosovalue.com", err_e)
+
+    # Compact funding_oi map for downstream live_bot_league funding carry & attribution
+    funding_oi_compact: dict[str, dict[str, Any]] = {}
+    for sym_k, d_row in derivs.items():
+        if isinstance(d_row, dict):
+            funding_oi_compact[sym_k] = {
+                "funding_8h_pct": d_row.get("funding_8h_pct") or d_row.get("agg_funding_8h_pct"),
+                "oi_usd_m": d_row.get("agg_oi_usd_m") or d_row.get("oi_usd_m"),
+                "basis_bps": d_row.get("basis_bps"),
+            }
+
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_utc": now_iso,
         "offline": offline,
         "derivatives_by_asset": derivs,
+        "funding_oi": funding_oi_compact,
         "orderbook_imbalance": {"BTC": btc_obi, "ETH": eth_obi},
         "taker_cvd": {"BTC": btc_cvd},
         "liquidation_clusters": {"BTC": btc_liq},
         "options": options_data,
         "spot_exchange_premium_bps": {"coinbase_vs_binance_btc_bps": spot_premium_bps},
         "stablecoins": stablecoins,
+        "stablecoin_depeg_alerts": depeg_alerts,
+        "fear_greed": fear_greed,
+        "etf_flows": etf_flows,
         "mempool": mempool,
         "cme_weekend_gap": cme_gap,
         "macro_liquidity": macro_summary,
@@ -743,8 +847,9 @@ def run_derivatives_macro(
         "thai_gold_965": thai_gold,
         "feed_health": feed_health,
     }
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    from scripts.atomic_io import atomic_write_json
+
+    atomic_write_json(target, payload, compact=True, keep_backup=True)
     return payload
 
 

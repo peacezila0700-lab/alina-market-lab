@@ -9,13 +9,20 @@ crons = ["17 * * * *"]
 [vars]
 GITHUB_REPO = "peacezila0700-lab/alina-market-lab"
 
-# Optional persistent KV for /alert and /note:
+# Optional persistent KV for /alert, /note, rate-limit, and Dead Man's Switch heartbeat:
 # [[kv_namespaces]]
 # binding = "ALINA_KV"
 # id = "REPLACE_WITH_KV_ID"
 
+# Optional R2 bucket for immutable command audit logs:
+# [[r2_buckets]]
+# binding = "ALINA_R2"
+# bucket_name = "alina-backups"
+
 # Secrets to set via `wrangler secret put`:
 # - TELEGRAM_BOT_TOKEN
-# - TELEGRAM_CHAT_ID
-# - GEMINI_API_KEY
-# - GITHUB_PAT (optional, fine-grained PAT with Actions:write to trigger hourly_pulse on cron)
+# - TELEGRAM_CHAT_ID (or comma-separated ALLOWED_CHAT_IDS)
+# - TELEGRAM_SECRET_TOKEN (recommended: set same secret_token in Telegram setWebhook)
+# - DEADMAN_SECRET_TOKEN (optional: protects /ping heartbeat endpoint)
+# - GEMINI_API_KEY (optional)
+# - GITHUB_PAT (optional: fine-grained PAT with Actions:write to trigger hourly_pulse backup)

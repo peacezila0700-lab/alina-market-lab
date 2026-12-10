@@ -27,27 +27,36 @@ const BUTTON_MAP = {
   "⚔️ Bull vs Bear BTC": "/debate BTC",
   "🎲 โอกาสถูก % + OOD": "/prob",
   "📐 กรอบราคา BTC": "/cone BTC",
+  "🧠 ทำไมขึ้น-ลง": "/why BTC",
+  "🏆 10 กลุ่มบอท": "/squads h1",
+  "🥇 ผู้นำ H1 vs D1": "/winner",
   "📋 เมนู": "/menu",
   "เมนู": "/menu",
 };
 
 const MAIN_REPLY_KEYBOARD = {
   keyboard: [
-    ["🧸 อธิบายง่าย ๆ", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
+    ["🧸 อธิบายง่าย ๆ", "🧠 ทำไมขึ้น-ลง", "🏆 10 กลุ่มบอท"],
+    ["🥇 ผู้นำ H1 vs D1", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
     ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
-    ["📈 สัญญาณวันนี้", "🌟 8 ตัว TV ดัง", "💼 พอร์ตจำลอง"],
     ["💰 คำนวณเงินลง", "🎯 ผลแม่นยำ", "🌐 เปิดเว็บกราฟ"],
     ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
   ],
   resize_keyboard: true,
   is_persistent: true,
-  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /debate BTC /prob /cone BTC ...",
+  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /why BTC /squads /compare /winner ...",
 };
 
 const MAIN_INLINE_MENU = {
   inline_keyboard: [
     [{ text: "🌐 เปิดเว็บกราฟมือถือ (Live)", url: WEB_URL }],
     [
+      { text: "🧠 ทำไมขึ้น-ลง (No-AI)", callback_data: "cmd:/why BTC" },
+      { text: "🏆 10 กลุ่มบอท H1", callback_data: "cmd:/squads h1" },
+      { text: "🥇 ผู้นำ H1 vs D1", callback_data: "cmd:/winner" },
+    ],
+    [
+      { text: "⚖️ เทียบเดิม vs หัวกะทิ", callback_data: "cmd:/compare h1" },
       { text: "🧸 ภาษาคนเข้าใจง่าย", callback_data: "cmd:/simple" },
       { text: "🚦 รูปมิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
     ],
@@ -95,25 +104,71 @@ const MAIN_INLINE_MENU = {
 const QUICK_FOLLOWUP_INLINE = {
   inline_keyboard: [
     [
-      { text: "🧸 อธิบายง่าย ๆ", callback_data: "cmd:/simple" },
-      { text: "🕯️ กราฟ BTC", callback_data: "cmd:/chart BTC" },
-      { text: "🚦 มิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
+      { text: "🧠 ทำไมขึ้น-ลง", callback_data: "cmd:/why BTC" },
+      { text: "🏆 10 กลุ่มบอท", callback_data: "cmd:/squads h1" },
+      { text: "🥇 ผู้นำ H1/D1", callback_data: "cmd:/winner" },
     ],
     [
-      { text: "⏱️ H1 ล่าสุด", callback_data: "cmd:/hourly" },
-      { text: "📈 พอร์ต 10k", callback_data: "cmd:/equity" },
+      { text: "🧸 อธิบายง่าย ๆ", callback_data: "cmd:/simple" },
+      { text: "💚 Health", callback_data: "cmd:/health" },
       { text: "📋 เมนูทั้งหมด", callback_data: "cmd:/menu" },
     ],
   ],
 };
 
+function timingSafeEqualStr(a, b) {
+  const sa = String(a || "");
+  const sb = String(b || "");
+  const len = Math.max(sa.length, sb.length);
+  let diff = sa.length ^ sb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+  }
+  return diff === 0 && sa.length > 0;
+}
+
+function isAllowedChat(chatId, env) {
+  const cid = String(chatId || "").trim();
+  if (!cid) return false;
+  const allowSet = new Set();
+  if (env?.TELEGRAM_CHAT_ID) allowSet.add(String(env.TELEGRAM_CHAT_ID).trim());
+  if (env?.ALLOWED_CHAT_IDS) {
+    for (const part of String(env.ALLOWED_CHAT_IDS).split(",")) {
+      const p = part.trim();
+      if (p) allowSet.add(p);
+    }
+  }
+  if (allowSet.size === 0) return true;
+  return allowSet.has(cid);
+}
+
+async function checkRateLimit(chatId, env, maxPerMin = 20) {
+  if (!env?.ALINA_KV) return true;
+  const bucket = Math.floor(Date.now() / 60000);
+  const key = `rl:${chatId}:${bucket}`;
+  try {
+    const cur = Number((await env.ALINA_KV.get(key)) || "0");
+    if (cur >= maxPerMin) return false;
+    await env.ALINA_KV.put(key, String(cur + 1), { expirationTtl: 120 });
+  } catch {}
+  return true;
+}
+
 async function fetchText(relPath) {
   const cb = Math.floor(Date.now() / 60000);
   for (const base of [REPO_RAW, REPO_RAW_FALLBACK]) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
     try {
-      const res = await fetch(`${base}/${relPath}?cb=${cb}`, { cf: { cacheTtl: 30 } });
+      const res = await fetch(`${base}/${relPath}?cb=${cb}`, {
+        cf: { cacheTtl: 30 },
+        signal: ctrl.signal,
+      });
       if (res.ok) return await res.text();
-    } catch {}
+    } catch {
+    } finally {
+      clearTimeout(timer);
+    }
   }
   return null;
 }
@@ -464,8 +519,38 @@ async function handleCommand(rawCmd, env = {}) {
   }
 
   if (low.startsWith("/health")) {
-    const hd = await fetchJson("data/collect/pipeline_health.json");
-    return { text: hd ? `💚 Health: ${hd.status} (${String(hd.generated_utc).slice(0, 16)} UTC)` : "ไม่มีข้อมูล Health" };
+    const [sysH, hd, ov] = await Promise.all([
+      fetchJson("api/v1/system_health.json"),
+      fetchJson("data/collect/pipeline_health.json"),
+      fetchJson("api/v1/overview.json"),
+    ]);
+    const st = sysH?.overall_status || hd?.status || "UNKNOWN";
+    const icon = st === "GREEN" || st === "HEALTHY" ? "🟢" : st === "YELLOW" ? "🟡" : "🔴";
+    const lastUtc = ov?.generated_utc || sysH?.last_run_utc || hd?.generated_utc || "?";
+    let ageMin = "?";
+    if (lastUtc && lastUtc !== "?") {
+      const ms = Date.now() - Date.parse(lastUtc);
+      if (Number.isFinite(ms)) ageMin = `${Math.max(0, Math.round(ms / 60000))} นาทีที่แล้ว`;
+    }
+    const lines = [
+      `${icon} ALINA System Health: ${st}`,
+      `• อัปเดตล่าสุด: ${String(lastUtc).slice(0, 16)} UTC (${ageMin})`,
+    ];
+    const mods = sysH?.modules || {};
+    const badMods = Object.entries(mods).filter(([, v]) => String(v?.status || "").toUpperCase() !== "GREEN");
+    if (badMods.length) {
+      lines.push("• โมดูลที่ควรตรวจ:");
+      for (const [k, v] of badMods.slice(0, 5)) lines.push(`  - ${k}: ${v.status} (${v.detail || ""})`);
+    } else if (Object.keys(mods).length) {
+      lines.push(`• โมดูลทั้งหมด ${Object.keys(mods).length} ตัวทำงานปกติ (GREEN)`);
+    }
+    if (env?.ALINA_KV) {
+      try {
+        const lastPing = await env.ALINA_KV.get("dms_last_hourly");
+        if (lastPing) lines.push(`• Dead Man's Switch ping ล่าสุด: ${String(lastPing).slice(0, 16)} UTC`);
+      } catch {}
+    }
+    return { text: lines.join("\n") };
   }
 
   if (low.startsWith("/stress")) {
@@ -744,44 +829,135 @@ async function handleCommand(rawCmd, env = {}) {
     };
   }
 
+  if (low.startsWith("/why")) {
+    const attr = await fetchJson("api/v1/attribution.json");
+    if (!attr?.by_asset) return { text: "ยังไม่มีข้อมูลวิเคราะห์สาเหตุราคา (api/v1/attribution.json) รอรอบอัปเดตถัดไป" };
+    const symU = (arg.split(/\s+/)[0] || "").toUpperCase();
+    const lines = [
+      `🧠 ทำไมราคาขึ้น-ลง (ระบบวิเคราะห์อัตโนมัติ ไม่พึ่ง AI)`,
+      `• อัปเดต: ${String(attr.updated_utc || "?").slice(0, 16)} UTC`,
+      `• ภาพรวม: ${attr.market_summary_th || "-"}`,
+      "",
+    ];
+    const syms = symU && attr.by_asset[symU] ? [symU] : ["BTC", "ETH", "GOLD", "SPY", "EURUSD"];
+    for (const s of syms) {
+      const a = attr.by_asset[s];
+      if (!a) continue;
+      lines.push(`📌 ${s} (${fmtPct(a.ret_24h_pct)} | ความมั่นใจ ${a.confidence || "?"}): ${a.quadrant_th || a.quadrant}`);
+      for (const ln of (a.why_3lines_th || []).slice(0, 3)) {
+        lines.push(`  • ${ln}`);
+      }
+    }
+    const up = (attr.upcoming_high_impact_48h || []).slice(0, 3);
+    if (up.length) {
+      lines.push("", "📅 ข่าวเศรษฐกิจแรง 48 ชม. ข้างหน้า:");
+      for (const e of up) lines.push(`  • ${e.country}: ${e.title} (อีก ~${e.hours_until} ชม.)`);
+    }
+    return { text: lines.join("\n") };
+  }
+
   if (low.startsWith("/topbots") || low.startsWith("/bots")) {
-    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
     const bots = await fetchJson("api/v1/live_bots_summary.json");
     const list = bots?.modes?.[mode]?.overall_leaderboard || [];
     if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 50 ตัว" };
     return {
       text: [
-        `🤖 Top 5 บอทลีก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
-        ...list.slice(0, 5).map((b, i) => `${i + 1}. ${b.indicator}: ${fmtPct(b.cum_ret_pct ?? b.mean_cum_ret_pct)} (฿${Math.round(Number(b.equity_thb || 10000)).toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`),
-        `• ดูครบ 50 ตัว: ${WEB_URL}`,
+        `🤖 Top 5 บอทเดี่ยวจาก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
+        ...list.slice(0, 5).map((b, i) => {
+          const eq = Math.round(Number(b.avg_equity ?? b.equity_thb ?? 10000));
+          const ret = b.cum_ret_pct ?? b.mean_cum_ret_pct;
+          return `${i + 1}. ${b.indicator}: ${fmtPct(ret)} (฿${eq.toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`;
+        }),
+        `• พิมพ์ /topbots d1 เพื่อดูถือยาว หรือเปิดเว็บ: ${WEB_URL}`,
       ].join("\n"),
     };
   }
 
   if (low.startsWith("/squads") || low.startsWith("/teams")) {
-    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
     const bots = await fetchJson("api/v1/live_bots_summary.json");
     const root = bots?.modes?.[mode]?.bot_squads || {};
     const sqs = root.squads || [];
-    if (!sqs.length) return { text: "ยังไม่มีข้อมูลทีมบอท 9 กลุ่ม (รอรอบอัปเดตถัดไป)" };
+    if (!sqs.length) return { text: "ยังไม่มีข้อมูลทีมบอท 10 กลุ่ม (รอรอบอัปเดตถัดไป)" };
     const vd = root.squad_verdict || {};
     const vdTxt = vd.best_overall_name
-      ? `📌 สรุป: นำสุด ${vd.best_overall_name} (฿${Math.round(Number(vd.best_overall_100k || 100000)).toLocaleString()}) · ${vd.better_tier === "elite" ? "หัวกะทินำกลุ่มเดิม" : "กลุ่มเดิมนำ"} · ${vd.better_exec === "vote" ? "โหวตรวมดีกว่า" : "แยกกระเป๋าดีกว่า"}`
+      ? `📌 นำสุด: ${vd.best_overall_name} (฿${Math.round(Number(vd.best_overall_100k || 100000)).toLocaleString()}) · ${vd.better_tier === "elite" ? "คัดตัวเก่งนำกลุ่มเดิม" : "กลุ่มเดิมนำ"} · ${vd.better_exec === "vote" ? "โหวตรวมดีกว่า" : "แยกกระเป๋าดีกว่า"}`
       : "";
     return {
       text: [
-        `🏆 ศึก 9 กลุ่มบอท (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · 6 เดิม + 3 หัวกะทิ · ทุนกลุ่มละ ฿100,000):`,
+        `🏆 ศึก 10 กลุ่มบอท (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · 6 กลุ่มเดิม + 4 กลุ่มคัดตัวเก่ง · ทุน ฿100,000):`,
         ...(vdTxt ? [vdTxt] : []),
-        ...sqs.slice(0, 9).map((s, i) => {
+        ...sqs.map((s, i) => {
           const b = s.best_mode === "vote" ? s.vote : s.split;
-          const eq = Math.round(Number(b?.equity_100k ?? (Number(b?.avg_equity || 10000) * 10)));
+          const eq = Math.round(Number(b?.equity_100k ?? s.equity ?? (Number(b?.avg_equity || 10000) * 10)));
           const pnl = eq - 100000;
           const pnlStr = `${pnl >= 0 ? "+" : "-"}฿${Math.abs(pnl).toLocaleString()}`;
           const mLbl = s.best_mode === "vote" ? "โหวตรวม" : "แยกกระเป๋า";
-          const tLbl = s.tier === "elite" ? "TOPรวม" : "เดิม";
-          return `${i + 1}. [${tLbl}] ${s.name_th} [${mLbl}]: ฿${eq.toLocaleString()} (${pnlStr} | ${fmtPct(b?.cum_ret_pct)})`;
+          const tLbl = (s.tier === "elite" || s.squad_type === "elite") ? "คัดเก่ง" : "เดิม";
+          const nm = s.name_th || s.label_th || s.squad_id || `กลุ่ม ${i + 1}`;
+          return `${i + 1}. [${tLbl}] ${nm} [${mLbl}]: ฿${eq.toLocaleString()} (${pnlStr} | ${fmtPct(b?.cum_ret_pct ?? s.cum_ret_pct)})`;
         }),
-        `• ดูกราฟและผลแข่งสด: ${WEB_URL}`,
+        `• พิมพ์ /squads d1 ดูถือยาว | /compare ดูเทียบเดิม vs คัดเก่ง`,
+      ].join("\n"),
+    };
+  }
+
+  if (low.startsWith("/compare")) {
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
+    const bots = await fetchJson("api/v1/live_bots_summary.json");
+    const root = bots?.modes?.[mode]?.bot_squads || {};
+    const sqs = root.squads || [];
+    if (!sqs.length) return { text: "ยังไม่มีข้อมูลกลุ่มบอทสำหรับเปรียบเทียบ" };
+    const eqOf = (s) => {
+      const b = s.best_mode === "vote" ? s.vote : s.split;
+      return Number(b?.equity_100k ?? s.equity ?? 100000);
+    };
+    const base = sqs.filter((s) => (s.tier || s.squad_type) !== "elite");
+    const elite = sqs.filter((s) => (s.tier || s.squad_type) === "elite");
+    const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 100000;
+    const baseAvg = avg(base.map(eqOf));
+    const eliteAvg = avg(elite.map(eqOf));
+    const voteAvg = avg(sqs.map((s) => Number(s.vote?.equity_100k ?? 100000)));
+    const splitAvg = avg(sqs.map((s) => Number(s.split?.equity_100k ?? 100000)));
+    const bm = root.benchmarks || {};
+    const bh = Math.round(Number(bm.buy_hold_100k ?? 100000));
+    const cash = Math.round(Number(bm.cash_rf_100k ?? 100000));
+    return {
+      text: [
+        `⚖️ เปรียบเทียบระบบจัดกลุ่ม (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · ทุน ฿100,000):`,
+        `• 6 กลุ่มเดิม (เฉลี่ย): ฿${baseAvg.toLocaleString()} (${fmtPct((baseAvg / 100000 - 1) * 100)})`,
+        `• 4 กลุ่มคัดตัวเก่ง (เฉลี่ย): ฿${eliteAvg.toLocaleString()} (${fmtPct((eliteAvg / 100000 - 1) * 100)})`,
+        `• วิธีโหวตรวม (เฉลี่ย): ฿${voteAvg.toLocaleString()} vs แยกกระเป๋า: ฿${splitAvg.toLocaleString()}`,
+        `• เกณฑ์มาตรฐาน: ถือเฉย B&H ฿${bh.toLocaleString()} | ฝากเงินสด 3.5%/ปี ฿${cash.toLocaleString()}`,
+        `• สรุป: ${eliteAvg >= baseAvg ? "กลุ่มคัดตัวเก่งกำลังนำกลุ่มเดิม" : "กลุ่มเดิมตามสไตล์กำลังนำกลุ่มคัดตัวเก่ง"} · ${voteAvg >= splitAvg ? "โหวตรวมได้เปรียบกว่า" : "แยกกระเป๋าได้เปรียบกว่า"}`,
+      ].join("\n"),
+    };
+  }
+
+  if (low.startsWith("/winner")) {
+    const bots = await fetchJson("api/v1/live_bots_summary.json");
+    if (!bots?.modes) return { text: "ยังไม่มีข้อมูลลีกบอท" };
+    const pick = (mk, title) => {
+      const m = bots.modes[mk] || {};
+      const sq0 = (m.bot_squads?.squads || [])[0];
+      const bot0 = (m.overall_leaderboard || [])[0];
+      const sqEq = sq0 ? Math.round(Number((sq0.best_mode === "vote" ? sq0.vote : sq0.split)?.equity_100k ?? sq0.equity ?? 100000)) : null;
+      const botEq = bot0 ? Math.round(Number(bot0.avg_equity ?? bot0.equity_thb ?? 10000)) : null;
+      return [
+        `${title}:`,
+        sq0 ? `  🏆 กลุ่มอันดับ 1: ${sq0.name_th || sq0.label_th} → ฿${sqEq.toLocaleString()} (${fmtPct((sqEq / 100000 - 1) * 100)})` : "  • ยังไม่มีข้อมูลกลุ่ม",
+        bot0 ? `  🤖 บอทเดี่ยวอันดับ 1: ${bot0.indicator} → ฿${botEq.toLocaleString()} (${fmtPct(bot0.cum_ret_pct ?? bot0.mean_cum_ret_pct)})` : "  • ยังไม่มีข้อมูลบอท",
+      ].join("\n");
+    };
+    return {
+      text: [
+        "🥇 ผู้นำล่าสุด ALINA Market Lab (H1 vs D1)",
+        `• อัปเดต: ${String(bots.updated_utc || "?").slice(0, 16)} UTC`,
+        "",
+        pick("short_h1", "⚡ เทรดสั้น (H1)"),
+        "",
+        pick("long_d1", "🐢 ถือยาว (D1)"),
       ].join("\n"),
     };
   }
@@ -795,7 +971,7 @@ async function handleCommand(rawCmd, env = {}) {
     if (aiText) return { text: aiText };
   }
 
-  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /debate BTC /prob /cone BTC /levels BTC /thai /topbots /simple /chart BTC /gauge /hourly /menu /web` };
+  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /why BTC /squads /compare /winner /topbots /health /simple /chart BTC /menu` };
 }
 
 async function callGeminiPromptWorker(sysPrompt, userPrompt, apiKey) {
@@ -904,16 +1080,73 @@ async function sendChunkedTg(token, chatId, fullText, markup) {
 }
 
 export default {
-  async fetch(request, env) {
-    if (request.method !== "POST") return new Response("ALINA 24/7 Telegram Webhook Worker OK", { status: 200 });
-    const update = await request.json();
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    // Dead Man's Switch Heartbeat Endpoint: GET/POST /ping?job=hourly|daily|weekend|weekly
+    if (url.pathname === "/ping" || url.pathname === "/heartbeat") {
+      if (env?.DEADMAN_SECRET_TOKEN) {
+        const qTok = url.searchParams.get("token") || "";
+        const authHdr = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+        const hdrTok = request.headers.get("X-Deadman-Token") || authHdr || qTok;
+        if (!timingSafeEqualStr(hdrTok, env.DEADMAN_SECRET_TOKEN)) {
+          return new Response("unauthorized", { status: 401 });
+        }
+      }
+      const job = String(url.searchParams.get("job") || "hourly").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "hourly";
+      const nowIso = new Date().toISOString();
+      if (env?.ALINA_KV) {
+        ctx.waitUntil((async () => {
+          try {
+            await env.ALINA_KV.put(`dms_last_${job}`, nowIso, { expirationTtl: 86400 * 14 });
+            const rawHist = (await env.ALINA_KV.get("dms_history_7d")) || "[]";
+            const hist = JSON.parse(rawHist);
+            hist.push({ job, ts: nowIso });
+            await env.ALINA_KV.put("dms_history_7d", JSON.stringify(hist.slice(-200)), { expirationTtl: 86400 * 14 });
+          } catch {}
+        })());
+      }
+      return new Response(JSON.stringify({ ok: true, job, received_utc: nowIso }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("ALINA 24/7 Telegram Webhook Worker OK", { status: 200 });
+    }
+
+    // Verify Telegram Webhook Secret Token header when configured
+    if (env?.TELEGRAM_SECRET_TOKEN) {
+      const incomingSecret = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+      if (!timingSafeEqualStr(incomingSecret, env.TELEGRAM_SECRET_TOKEN)) {
+        return new Response("unauthorized webhook", { status: 401 });
+      }
+    }
+
+    let update = {};
+    try {
+      update = await request.json();
+    } catch {
+      return new Response("bad json", { status: 400 });
+    }
+
     const cb = update.callback_query;
     const msg = update.message;
     const fromCb = Boolean(cb);
     const chatId = String(cb ? (cb.message?.chat?.id ?? cb.from?.id) : (msg?.chat?.id ?? ""));
     const raw = String(cb ? cb.data : (msg?.text ?? ""));
     if (!chatId || !raw) return new Response("ignored", { status: 200 });
-    if (env.TELEGRAM_CHAT_ID && chatId !== String(env.TELEGRAM_CHAT_ID)) return new Response("unauthorized chat", { status: 200 });
+    if (!isAllowedChat(chatId, env)) return new Response("unauthorized chat", { status: 200 });
+
+    const allowedRate = await checkRateLimit(chatId, env, 25);
+    if (!allowedRate) {
+      await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", {
+        chat_id: chatId,
+        text: "⏳ กดคำสั่งถี่เกินไป กรุณารอสักครู่ (จำกัด 25 ครั้ง/นาที)",
+      });
+      return new Response("rate limited", { status: 200 });
+    }
 
     if (cb?.id) await tgPost(env.TELEGRAM_BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cb.id });
     const out = await handleCommand(raw, env);
@@ -942,23 +1175,108 @@ export default {
     } else {
       await sendChunkedTg(env.TELEGRAM_BOT_TOKEN, chatId, String(out.text || "OK"), markup);
     }
+
+    // Optional async R2 command audit log
+    if (env?.ALINA_R2) {
+      ctx.waitUntil((async () => {
+        try {
+          const day = new Date().toISOString().slice(0, 10);
+          const ts = Date.now();
+          await env.ALINA_R2.put(`audit/${day}/${ts}.json`, JSON.stringify({
+            ts_utc: new Date(ts).toISOString(),
+            cmd: raw.slice(0, 120),
+            ok: true,
+          }));
+        } catch {}
+      })());
+    }
+
     return new Response("ok", { status: 200 });
   },
 
   async scheduled(event, env, ctx) {
-    if (!env?.GITHUB_PAT) return;
     const repo = env.GITHUB_REPO || "peacezila0700-lab/alina-market-lab";
+    const ghToken = env?.GITHUB_PAT || env?.GH_TOKEN || "";
+
     const dispatch = async (wf, inputs) => {
-      await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${env.GITHUB_PAT}`,
-          "Accept": "application/vnd.github+json",
-          "User-Agent": "alina-cloudflare-cron",
-        },
-        body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
-      });
+      if (!ghToken) return;
+      try {
+        await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${ghToken}`,
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "alina-cloudflare-cron",
+          },
+          body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
+        });
+      } catch {}
     };
-    ctx.waitUntil(dispatch("hourly_pulse.yml", { force_send: "false" }));
+
+    const runChecks = async () => {
+      // 1. Trigger hourly_pulse reliably via GitHub API (backup to GitHub Actions cron)
+      if (ghToken) await dispatch("hourly_pulse.yml", { force_send: "false" });
+
+      // 2. Dead Man's Switch: detect if GitHub Actions stopped updating > 2.5 hours
+      const ov = await fetchJson("api/v1/overview.json");
+      const genTs = ov?.generated_utc ? Date.parse(ov.generated_utc) : 0;
+      const ageHours = genTs ? (Date.now() - genTs) / 3600000 : 999;
+
+      let kvStale = false;
+      if (env?.ALINA_KV) {
+        try {
+          const lastPing = await env.ALINA_KV.get("dms_last_hourly");
+          if (lastPing) {
+            const pAgeH = (Date.now() - Date.parse(lastPing)) / 3600000;
+            if (pAgeH > 2.5) kvStale = true;
+          }
+        } catch {}
+      }
+
+      if ((ageHours > 2.5 || kvStale) && env?.TELEGRAM_BOT_TOKEN && env?.TELEGRAM_CHAT_ID) {
+        let canAlert = true;
+        if (env?.ALINA_KV) {
+          try {
+            const prevTs = Number((await env.ALINA_KV.get("dms_alert_last_ts")) || "0");
+            if (Date.now() - prevTs < 2 * 3600 * 1000) canAlert = false;
+            else await env.ALINA_KV.put("dms_alert_last_ts", String(Date.now()), { expirationTtl: 86400 });
+          } catch {}
+        }
+        if (canAlert) {
+          await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", {
+            chat_id: env.TELEGRAM_CHAT_ID,
+            text: `🚨 [P1 Dead Man's Switch] ระบบ ALINA ไม่มีการอัปเดตข้อมูลมานาน ${Number.isFinite(ageHours) && ageHours < 500 ? ageHours.toFixed(1) + " ชม." : "เกิน 2.5 ชม."}\n• อัปเดตล่าสุด: ${ov?.generated_utc || "ไม่พบ"}\n• Worker ได้ส่งคำสั่งกระตุ้น hourly_pulse ซ้ำแล้ว กรุณาตรวจ GitHub Actions`,
+          });
+        }
+      }
+
+      // 3. Twice-daily P2 Deterministic Summary (00:17 UTC = 07:17 BKK, 14:17 UTC = 21:17 BKK)
+      const nowUtc = new Date();
+      const hrUtc = nowUtc.getUTCHours();
+      if ((hrUtc === 0 || hrUtc === 14) && env?.TELEGRAM_BOT_TOKEN && env?.TELEGRAM_CHAT_ID && ov?.daily_brief_th?.length) {
+        const slotKey = `digest_${nowUtc.toISOString().slice(0, 13)}`;
+        let alreadySent = false;
+        if (env?.ALINA_KV) {
+          try {
+            alreadySent = Boolean(await env.ALINA_KV.get(slotKey));
+            if (!alreadySent) await env.ALINA_KV.put(slotKey, "1", { expirationTtl: 7200 });
+          } catch {}
+        }
+        if (!alreadySent) {
+          const title = hrUtc === 0 ? "🌅 สรุปเช้า ALINA (07:17 น. · No-AI)" : "🌙 สรุปค่ำ ALINA (21:17 น. · No-AI)";
+          const msgTxt = [
+            title,
+            ...ov.daily_brief_th.map((x, idx) => `${idx + 1}. ${x}`),
+            `• กดดูละเอียด: /why BTC | /squads | /winner`,
+          ].join("\n");
+          await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", {
+            chat_id: env.TELEGRAM_CHAT_ID,
+            text: msgTxt,
+          });
+        }
+      }
+    };
+
+    ctx.waitUntil(runChecks());
   },
 };

@@ -148,7 +148,10 @@ def _compute_dsr_and_pbo(arena: dict[str, Any]) -> dict[str, Any]:
         mat[:, j] = np.mean(stacked, axis=0)
 
     n_trials = max(50, len(names))
-    ppy = 300.0  # blended crypto+tradfi arena cadence
+    # Asset-class-aware annualization: Crypto trades 365d/yr, TradFi (GOLD/SPY/EURUSD) trades 252d/yr
+    crypto_syms = {"BTC", "ETH", "SOL", "BNB"}
+    present_syms = [s for s in CORE_ASSETS if (by_asset.get(s) or {}).get("indicators")]
+    ppy = float(np.mean([365.0 if s in crypto_syms else 252.0 for s in present_syms])) if present_syms else 297.2
     bar_srs = []
     ann_srs = []
     for j in range(len(names)):

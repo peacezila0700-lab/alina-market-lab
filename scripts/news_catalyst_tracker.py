@@ -29,44 +29,63 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.atomic_io import atomic_write_json, safe_read_json  # noqa: E402
+
 OUT_LATEST = ROOT / "data" / "news" / "catalysts_latest.json"
 OUT_LEDGER = ROOT / "data" / "news" / "catalyst_ledger.json"
 
+# Source credibility tiers: Tier 1 = Official/Primary wire, Tier 2 = Major market media, Tier 3 = Aggregator/Blog
+SOURCE_TIERS: dict[str, int] = {
+    "Federal Reserve Press": 1,
+    "SEC EDGAR 8-K": 1,
+    "CNBC Markets": 2,
+    "Yahoo Finance": 2,
+    "CoinDesk": 2,
+    "Cointelegraph": 2,
+}
+
 RSS_FEEDS = [
+    ("Federal Reserve Press", "OFFICIAL", "https://www.federalreserve.gov/feeds/press_all.xml"),
+    ("SEC EDGAR 8-K", "OFFICIAL", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&company=&dateb=&owner=include&start=0&count=15&output=atom"),
     ("CoinDesk", "OUTLET", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
     ("Cointelegraph", "OUTLET", "https://cointelegraph.com/rss"),
     ("CNBC Markets", "OUTLET", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"),
     ("Yahoo Finance", "OUTLET", "https://finance.yahoo.com/news/rssindex"),
-    ("Google News BTC/Crypto", "OUTLET", "https://news.google.com/rss/search?q=Bitcoin+OR+BTC+crash+OR+rally+OR+hack+OR+ETF&hl=en-US&gl=US&ceid=US:en"),
+    ("Google News BTC/Crypto", "OUTLET", "https://news.google.com/rss/search?q=Bitcoin+OR+BTC+OR+Ethereum+crash+OR+rally+OR+hack+OR+ETF&hl=en-US&gl=US&ceid=US:en"),
     ("Google News VIPs", "OUTLET", "https://news.google.com/rss/search?q=%22Jerome+Powell%22+OR+%22Donald+Trump%22+OR+%22Elon+Musk%22+OR+%22Michael+Saylor%22+markets+OR+bitcoin&hl=en-US&gl=US&ceid=US:en"),
-    ("Google News Gold/Macro", "OUTLET", "https://news.google.com/rss/search?q=Gold+price+OR+Federal+Reserve+OR+inflation+markets&hl=en-US&gl=US&ceid=US:en"),
-]
-RSS_FEEDS += [
+    ("Google News Gold/Macro", "OUTLET", "https://news.google.com/rss/search?q=Gold+price+OR+Federal+Reserve+OR+inflation+OR+EURUSD+markets&hl=en-US&gl=US&ceid=US:en"),
     ("Google News TH ทองคำ/หุ้น", "OUTLET", "https://news.google.com/rss/search?q=%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%97%E0%B8%AD%E0%B8%87+OR+%E0%B8%AB%E0%B8%B8%E0%B9%89%E0%B8%99%E0%B9%84%E0%B8%97%E0%B8%A2+OR+%E0%B8%9A%E0%B8%B4%E0%B8%97%E0%B8%84%E0%B8%AD%E0%B8%A2%E0%B8%99%E0%B9%8C&hl=th&gl=TH&ceid=TH:th"),
     ("Google News Asia Markets", "OUTLET", "https://news.google.com/rss/search?q=Nikkei+OR+%22Hang+Seng%22+OR+BOJ+OR+PBOC+markets&hl=en-US&gl=US&ceid=US:en"),
 ]
 
 VIP_ENTITIES = [
-    ("Jerome Powell / Fed", ["powell", "federal reserve", "fomc", "fed chair"]),
-    ("Donald Trump", ["trump", "tariff", "white house"]),
-    ("Elon Musk", ["elon musk", "musk", "tesla", "doge"]),
+    ("Jerome Powell / Fed", ["powell", "federal reserve", "fomc", "fed chair", "เฟด", "พาวเวล"]),
+    ("Donald Trump", ["trump", "tariff", "white house", "ทรัมป์", "ภาษีนำเข้า"]),
+    ("Elon Musk", ["elon musk", "musk", "tesla", "doge", "อีลอน"]),
     ("Michael Saylor", ["saylor", "microstrategy", "strategy"]),
     ("Vitalik Buterin", ["vitalik", "buterin"]),
     ("CZ / Binance", ["changpeng zhao", "binance", "cz"]),
-    ("Christine Lagarde / ECB", ["lagarde", "ecb"]),
-    ("SEC / Regulators", ["sec ", "gensler", "etf approval", "regulator"]),
+    ("Christine Lagarde / ECB", ["lagarde", "ecb", "ธนาคารกลางยุโรป"]),
+    ("SEC / Regulators", ["sec ", "etf approval", "regulator", "ก.ล.ต."]),
 ]
 
 ASSET_KEYWORDS = {
-    "BTC": ["bitcoin", "btc", "crypto", "satoshi", "quantum", "hack", "etf"],
-    "ETH": ["ethereum", "eth", "vitalik", "defi"],
-    "GOLD": ["gold", "bullion", "xau", "safe haven", "central bank gold"],
-    "SPY": ["s&p", "spy", "nasdaq", "stocks", "wall street", "fed", "inflation", "cpi", "tariff"],
-    "EURUSD": ["euro", "eur", "ecb", "dollar", "dxy"],
+    "BTC": ["bitcoin", "btc", "satoshi", "บิทคอยน์", "บิตคอยน์", "คริปโต"],
+    "ETH": ["ethereum", "eth", "vitalik", "defi", "อีเธอเรียม"],
+    "GOLD": ["gold", "bullion", "xau", "safe haven", "ทองคำ", "ราคาทอง"],
+    "SPY": ["s&p", "spy", "nasdaq", "stocks", "wall street", "dow jones", "หุ้นสหรัฐ", "ตลาดหุ้น"],
+    "EURUSD": ["euro", "eurusd", "ecb", "dollar", "dxy", "ดอลลาร์", "ยูโร"],
 }
 
-BULL_WORDS = ("surge", "rally", "soar", "breakout", "approve", "inflow", "cut rate", "bullish", "record high", "buy", "adopt")
-BEAR_WORDS = ("crash", "plunge", "drop", "hack", "exploit", "quantum", "lawsuit", "outflow", "hawkish", "tariff", "ban", "bearish", "dump", "liquidation", "fear", "rumor")
+BULL_WORDS = (
+    "surge", "rally", "soar", "breakout", "approve", "inflow", "cut rate", "bullish", "record high", "buy", "adopt",
+    "พุ่ง", "ทะยาน", "บวกแรง", "นิวไฮ", "ทำสถิติสูงสุด", "เงินไหลเข้า", "ลดดอกเบี้ย", "ฟื้นตัว", "หนุน",
+)
+BEAR_WORDS = (
+    "crash", "plunge", "drop", "hack", "exploit", "quantum", "lawsuit", "outflow", "hawkish", "tariff", "ban",
+    "bearish", "dump", "liquidation", "fear", "rumor", "depeg",
+    "ร่วง", "ดิ่ง", "เทขาย", "ทุบ", "เงินไหลออก", "ขึ้นดอกเบี้ย", "สงคราม", "แฮ็ก", "ล้างพอร์ต", "กังวล",
+)
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -157,7 +176,16 @@ _NEG_PREFIX_RE = r"(?:no|not|never|none|without|denies|denied|deny|dismisses|dis
 def _count_non_negated_hits(low_text: str, words: tuple[str, ...]) -> int:
     hits = 0
     for w in words:
-        w_esc = re.escape(w.strip())
+        w_s = w.strip()
+        if any("\u0e00" <= ch <= "\u0e7f" for ch in w_s):
+            # Thai has no spaces between words: match substring with simple Thai negation check
+            idx = low_text.find(w_s)
+            if idx != -1:
+                prefix = low_text[max(0, idx - 12):idx]
+                if not any(neg in prefix for neg in ("ไม่", "ไร้", "คลายกังวล", "ปฏิเสธ")):
+                    hits += 1
+            continue
+        w_esc = re.escape(w_s)
         word_pat = rf"\b{w_esc}\b"
         for m in re.finditer(word_pat, low_text):
             prefix = low_text[max(0, m.start() - 48):m.start()]
@@ -171,14 +199,15 @@ def _count_non_negated_hits(low_text: str, words: tuple[str, ...]) -> int:
 def _classify_headline(title: str, outlet: str) -> dict[str, Any]:
     low = title.lower()
     source_name = outlet
-    source_type = "OUTLET"
+    source_type = "OFFICIAL" if SOURCE_TIERS.get(outlet) == 1 else "OUTLET"
     for vip_name, kws in VIP_ENTITIES:
         if any(kw in low for kw in kws):
             source_name = vip_name
             source_type = "VIP"
             break
 
-    asset = "SPY"
+    # Do NOT pollute SPY with unrelated headlines — default to MACRO_GENERAL when unmapped
+    asset = "MACRO_GENERAL"
     for sym, kws in ASSET_KEYWORDS.items():
         if any(kw in low for kw in kws):
             asset = sym
@@ -187,10 +216,11 @@ def _classify_headline(title: str, outlet: str) -> dict[str, Any]:
     bull_hits = _count_non_negated_hits(low, BULL_WORDS)
     bear_hits = _count_non_negated_hits(low, BEAR_WORDS)
     direction = "BULL" if bull_hits > bear_hits else ("BEAR" if bear_hits > bull_hits else "NEUTRAL")
-    is_rumor = any(w in low for w in ("rumor", "unconfirmed", "speculat", "fear", "panic", "fud", "quantum"))
+    is_rumor = any(w in low for w in ("rumor", "unconfirmed", "speculat", "fear", "panic", "fud", "quantum", "ข่าวลือ", "ลือ"))
     return {
         "source_name": source_name,
         "source_type": source_type,
+        "credibility_tier": SOURCE_TIERS.get(outlet, 3),
         "asset": asset,
         "direction": direction,
         "catalyst_kind": "RUMOR_PANIC" if is_rumor else ("VIP_STATEMENT" if source_type == "VIP" else "NEWS_FACT"),
@@ -222,8 +252,10 @@ def _call_gemini_grounded_ex(
         '  "market_pulse_th": "สรุปสาเหตุหลักที่ตลาดขึ้น-ลงวันนี้แบบละเอียด 2-3 ประโยค",\n'
         '  "asset_causes": {\n'
         '    "BTC": {"why_moved_th": "สาเหตุละเอียด เช่น ข่าวลือ/ETF/Macro", "catalyst_type": "RUMOR_PANIC|STRUCTURAL_MACRO|VIP_STATEMENT|TECHNICAL", "rumor_check_th": "ยืนยันแล้วหรือยังเป็นข่าวลือ"},\n'
+        '    "ETH": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."},\n'
         '    "GOLD": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."},\n'
-        '    "SPY": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."}\n'
+        '    "SPY": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."},\n'
+        '    "EURUSD": {"why_moved_th": "...", "catalyst_type": "...", "rumor_check_th": "..."}\n'
         "  },\n"
         '  "vip_and_news_claims": [\n'
         '    {"source_name": "ชื่อคนดังหรือสำนักข่าว", "source_type": "VIP|OUTLET", "asset": "BTC|ETH|GOLD|SPY|EURUSD", "direction": "BULL|BEAR", "headline_th": "สรุปคำพูด/ข่าวภาษาไทยสั้นๆ"}\n'
@@ -381,6 +413,17 @@ def update_and_grade_ledger(
     entries: list[dict[str, Any]] = ledger.get("entries") or []
     existing_ids = {e.get("id") for e in entries}
 
+    # Build 48h dedup key set (prevents double-counting the same story across 00:00 UTC midnight)
+    recent_norm_keys: set[str] = set()
+    for e in entries:
+        try:
+            ldt = datetime.strptime(str(e.get("logged_utc", "")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            if (now - ldt).total_seconds() <= 48 * 3600:
+                norm_t = re.sub(r"\W+", "", str(e.get("headline_th") or "").lower())[:48]
+                recent_norm_keys.add(f"{str(e.get('source_name','')).lower()}|{str(e.get('asset','')).upper()}|{str(e.get('direction','')).upper()}|{norm_t}")
+        except Exception:  # noqa: BLE001
+            pass
+
     # Append new directional claims
     added = 0
     for c in new_claims:
@@ -393,10 +436,13 @@ def update_and_grade_ledger(
             continue
         src = str(c.get("source_name") or "Unknown").strip()
         hl = str(c.get("headline_th") or c.get("title") or "").strip()[:180]
-        uid = hashlib.sha1(f"{now.strftime('%Y-%m-%d')}|{src}|{asset}|{direction}|{hl[:40]}".encode()).hexdigest()[:12]
-        if uid in existing_ids:
+        norm_hl = re.sub(r"\W+", "", hl.lower())[:48]
+        dedup_key = f"{src.lower()}|{asset}|{direction}|{norm_hl}"
+        uid = hashlib.sha1(f"{src.lower()}|{asset}|{direction}|{norm_hl}".encode()).hexdigest()[:12]
+        if uid in existing_ids or dedup_key in recent_norm_keys:
             continue
         existing_ids.add(uid)
+        recent_norm_keys.add(dedup_key)
         entries.append({
             "id": uid,
             "logged_utc": now_iso,
@@ -490,8 +536,7 @@ def update_and_grade_ledger(
         "source_accuracy_leaderboard": leaderboard,
         "entries": entries[-500:],
     }
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    ledger_path.write_text(json.dumps(ledger_out, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(ledger_path, ledger_out, keep_backup=True)
     return ledger_out
 
 
@@ -514,7 +559,7 @@ def _parse_pub(pub: str) -> datetime | None:
 def _score_novelty(headlines: list[dict[str, Any]], half_life_h: float = 6.0) -> list[dict[str, Any]]:
     """Novelty (1 - max token-Jaccard vs earlier items) x exp half-life decay by age."""
     now = datetime.now(timezone.utc)
-    toks = [set(re.findall(r"[a-z0-9]{3,}", str(h.get("title", "")).lower())) for h in headlines]
+    toks = [_tokenize_bilingual(str(h.get("title", ""))) for h in headlines]
     rows: list[dict[str, Any]] = []
     for i, h in enumerate(headlines):
         sim = 0.0
@@ -552,7 +597,55 @@ def _central_bank_tone(headlines: list[dict[str, Any]]) -> dict[str, Any]:
     return {"tone": tone, "hawkish_hits": h, "dovish_hits": d, "n_cb_headlines": n}
 
 
-def _auto_post_mortem(prices: dict[str, dict[str, float]], causes: dict[str, Any]) -> list[dict[str, Any]]:
+def _tokenize_bilingual(text: str) -> set[str]:
+    """Extract English words + Thai character 3-grams for accurate bilingual novelty & event clustering."""
+    low = str(text or "").lower()
+    en = set(re.findall(r"[a-z0-9]{3,}", low))
+    th_chunks = re.findall(r"[\u0e00-\u0e7f]{3,}", low)
+    th_grams: set[str] = set()
+    for ch in th_chunks:
+        for k in range(0, max(1, len(ch) - 2)):
+            th_grams.add(ch[k : k + 3])
+    return en | th_grams
+
+
+def _cluster_headlines(headlines: list[dict[str, Any]], sim_threshold: float = 0.35) -> list[dict[str, Any]]:
+    """Deterministic TF-IDF/Jaccard event clustering: group duplicate wire headlines into single events."""
+    toks = [_tokenize_bilingual(str(h.get("title") or "")) for h in headlines]
+    visited: set[int] = set()
+    clusters: list[dict[str, Any]] = []
+    for i, h in enumerate(headlines):
+        if i in visited:
+            continue
+        visited.add(i)
+        group = [h]
+        for j in range(i + 1, len(headlines)):
+            if j in visited:
+                continue
+            u = toks[i] | toks[j]
+            if u and (len(toks[i] & toks[j]) / len(u)) >= sim_threshold:
+                visited.add(j)
+                group.append(headlines[j])
+        outlets = sorted({str(g.get("outlet") or "") for g in group if g.get("outlet")})
+        best_tier = min(SOURCE_TIERS.get(o, 3) for o in outlets) if outlets else 3
+        clusters.append({
+            "lead_title": str(h.get("title") or "")[:150],
+            "lead_outlet": str(h.get("outlet") or ""),
+            "url": str(h.get("url") or ""),
+            "source_count": len(outlets),
+            "outlets": outlets[:5],
+            "credibility_tier": best_tier,
+            "tier_label_th": "ทางการ/หลัก" if best_tier == 1 else ("สื่อตลาดชั้นนำ" if best_tier == 2 else "สื่อรอง/รอยืนยัน"),
+        })
+    clusters.sort(key=lambda c: (c["source_count"], -c["credibility_tier"]), reverse=True)
+    return clusters[:10]
+
+
+def _auto_post_mortem(
+    prices: dict[str, dict[str, float]],
+    causes: dict[str, Any],
+    attr_by_asset: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     top_sym = ""
     top_abs = -1.0
@@ -564,21 +657,27 @@ def _auto_post_mortem(prices: dict[str, dict[str, float]], causes: dict[str, Any
         thresh = 2.0 if sym in ("BTC", "ETH") else 0.8
         if abs(r) >= thresh:
             c = causes.get(sym) or {}
+            a_det = (attr_by_asset or {}).get(sym) or {}
+            summary = str(c.get("why_moved_th") or a_det.get("why_th") or "ยังไม่พบข่าวใหญ่ตรงตัว — คาดว่าเป็นแรงแกว่งตามสภาพคล่อง")[:240]
             out.append({
                 "asset": sym,
                 "move_24h_pct": round(r, 2),
                 "threshold_pct": thresh,
-                "summary_th": str(c.get("why_moved_th") or "ยังไม่พบสาเหตุยืนยัน (ไม่มี Gemini key / ไม่มีข่าวตรง)")[:240],
+                "quadrant_th": a_det.get("quadrant_th") or "",
+                "confidence_pct": a_det.get("confidence_pct"),
+                "summary_th": summary,
             })
     if not out and top_sym:
         p = prices[top_sym]
         r = float(p.get("ret_24h_pct") or 0.0)
         c = causes.get(top_sym) or {}
+        a_det = (attr_by_asset or {}).get(top_sym) or {}
         out.append({
             "asset": top_sym,
             "move_24h_pct": round(r, 2),
             "top_mover": True,
-            "summary_th": str(c.get("why_moved_th") or "ความเคลื่อนไหวสูงสุดรอบ 24 ชม. (ตลาดแกว่งแคบ)")[:240],
+            "quadrant_th": a_det.get("quadrant_th") or "",
+            "summary_th": str(c.get("why_moved_th") or a_det.get("why_th") or "ความเคลื่อนไหวสูงสุดรอบ 24 ชม. (ตลาดแกว่งแคบ)")[:240],
         })
     return out[:6]
 
@@ -591,15 +690,17 @@ def run_catalyst_tracker(
     key = (api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")).strip()
     prices = _current_prices()
     headlines = fetch_rss_headlines(max_per_feed=8)
+    event_clusters = _cluster_headlines(headlines)
 
-    # Classify RSS headlines deterministically
+    # Classify RSS headlines deterministically (skip MACRO_GENERAL from asset accuracy grading)
     rss_claims: list[dict[str, Any]] = []
     for h in headlines:
         meta = _classify_headline(h["title"], h["outlet"])
-        if meta["direction"] in ("BULL", "BEAR"):
+        if meta["direction"] in ("BULL", "BEAR") and meta["asset"] in ASSET_KEYWORDS:
             rss_claims.append({
                 "source_name": meta["source_name"],
                 "source_type": meta["source_type"],
+                "credibility_tier": meta["credibility_tier"],
                 "source_url": _safe_http_url(str(h.get("url") or "")),
                 "asset": meta["asset"],
                 "direction": meta["direction"],
@@ -607,15 +708,28 @@ def run_catalyst_tracker(
                 "headline_th": h["title"],
             })
 
-    # Enrich with live Gemini + Google Search Grounding when key is present
+    # Load deterministic No-AI attribution engine output as primary fallback when Gemini key is absent
+    attr_doc = safe_read_json(ROOT / "data" / "news" / "market_attribution.json") or {}
+    attr_by_asset = attr_doc.get("by_asset") if isinstance(attr_doc, dict) else {}
+
+    # Enrich with live Gemini + Google Search Grounding when key is present (optional enhancement only)
     _LAST_GEMINI_STATUS["note"] = ""
     gem = _call_gemini_grounded(key, prices, headlines)
     gem_status_note = _LAST_GEMINI_STATUS.get("note") or (
         f"ok ({gem.get('_model', 'mock')}, grounded={gem.get('_grounded', False)})" if gem else (
-            "no_api_key (offline RSS mode)" if not key else "fallback_rss"
+            "deterministic_no_ai (RSS + Derivatives + Calendar)" if not key else "fallback_deterministic"
         )
     )
-    asset_causes = (gem or {}).get("asset_causes") or {}
+    asset_causes = dict((gem or {}).get("asset_causes") or {})
+    for sym in ("BTC", "ETH", "GOLD", "SPY", "EURUSD"):
+        if sym not in asset_causes and isinstance(attr_by_asset, dict) and sym in attr_by_asset:
+            ad = attr_by_asset[sym]
+            asset_causes[sym] = {
+                "why_moved_th": ad.get("why_th") or "",
+                "catalyst_type": "STRUCTURAL_MACRO" if ad.get("quadrant") in ("Q1_SYSTEMIC_LIQUIDATION", "Q4_MACRO_BETA_ECHO") else "TECHNICAL",
+                "rumor_check_th": f"วิเคราะห์อัตโนมัติ (ความมั่นใจ {ad.get('confidence_pct', 50)}% · ไม่พึ่ง AI)",
+            }
+
     gem_claims = (gem or {}).get("vip_and_news_claims") or []
     all_claims = list(gem_claims) + rss_claims[:12]
 
@@ -641,26 +755,31 @@ def run_catalyst_tracker(
     ledger = update_and_grade_ledger(all_claims, prices, ledger_path=out_ledger)
     dip_or_wait = _compute_dip_or_wait(prices, asset_causes)
 
+    default_pulse = (
+        attr_doc.get("market_pulse_th")
+        if isinstance(attr_doc, dict) and attr_doc.get("market_pulse_th")
+        else f"วิเคราะห์ข่าวล่าสุด {len(headlines)} หัวข้อ ({len(event_clusters)} เหตุการณ์หลัก) แบบอัตโนมัติ (ไม่ต้องใช้ AI Key)"
+    )
+
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "gemini_grounded": bool(gem),
         "gemini_model": (gem or {}).get("_model"),
         "gemini_status_note": gem_status_note,
-        "market_pulse_th": (gem or {}).get("market_pulse_th")
-        or (f"ดึงข่าวล่าสุด {len(headlines)} หัวข้อจากสำนักข่าวหลักแล้ว (เชื่อม GEMINI_API_KEY ใน GitHub Secrets เพื่อเปิดโหมดค้นข่าวสด + ทวีตคนดังอัตโนมัติ)"),
+        "market_pulse_th": (gem or {}).get("market_pulse_th") or default_pulse,
         "dip_or_wait": dip_or_wait,
+        "event_clusters": event_clusters,
         "pro_v5": {
             "headline_novelty": _score_novelty(headlines),
             "central_bank_tone": _central_bank_tone(headlines),
-            "post_mortem": _auto_post_mortem(prices, asset_causes),
+            "post_mortem": _auto_post_mortem(prices, asset_causes, attr_by_asset),
         },
         "recent_claims": ledger["entries"][-15:][::-1],
         "source_accuracy_leaderboard": ledger["source_accuracy_leaderboard"][:20],
         "disclaimer": "OBSERVATION & AUDIT ONLY — วิเคราะห์สาเหตุข่าวและเก็บสถิติความแม่นยำแหล่งข่าว ไม่ใช่คำแนะนำซื้อขาย",
     }
-    out_latest.parent.mkdir(parents=True, exist_ok=True)
-    out_latest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(out_latest, payload, indent=2)
     return payload
 
 

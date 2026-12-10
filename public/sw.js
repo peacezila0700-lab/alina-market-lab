@@ -1,6 +1,16 @@
-const CACHE_NAME = "alina-pwa-v14";
+const CACHE_NAME = "alina-pwa-v16";
 const SHELL_ASSETS = ["./", "./index.html", "./pro_v5.js", "./manifest.json", "./app-icon.svg"];
 const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
+const SHELL_PAT = /(?:\/|index\.html|pro_v5\.js|manifest\.json|app-icon\.svg)$/i;
+
+function isValidResponseType(pathname, res) {
+  if (!res || res.status !== 200) return false;
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  if (pathname.endsWith(".js")) return ct.includes("javascript") || ct.includes("ecmascript");
+  if (pathname.endsWith(".json")) return ct.includes("json");
+  if (pathname.endsWith(".svg")) return ct.includes("svg");
+  return true;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,21 +31,47 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Network-first so GitHub Pages JSON and app updates are always fresh
+  // Never intercept Vite dev/HMR or internal module paths
+  if (url.pathname.startsWith("/@") || url.pathname.startsWith("/node_modules/") || url.pathname.startsWith("/src/")) return;
+
+  // App Shell: Stale-While-Revalidate (instant startup + background refresh)
+  if (SHELL_PAT.test(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        const validCached = cached && isValidResponseType(url.pathname, cached) ? cached : null;
+        const netPromise = fetch(req)
+          .then((res) => {
+            if (isValidResponseType(url.pathname, res)) {
+              cache.put(req, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => null);
+        return validCached || (await netPromise) || new Response("Offline", { status: 503 });
+      })
+    );
+    return;
+  }
+
+  // API & Data JSON: Network-First so market feeds stay fresh, falling back to cache offline
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (isValidResponseType(url.pathname, res)) {
           const isJson = url.pathname.endsWith(".json");
           const cLen = Number(res.headers.get("content-length") || "0");
           const skipHeavy = isJson && (HEAVY_JSON_PAT.test(url.pathname) || cLen > 300000);
-          if (!skipHeavy && (url.pathname.endsWith(".html") || url.pathname.endsWith(".js") || url.pathname.endsWith(".svg") || isJson)) {
+          if (!skipHeavy && isJson) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
           }
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        return cached && isValidResponseType(url.pathname, cached) ? cached : new Response("Offline", { status: 503 });
+      })
   );
 });

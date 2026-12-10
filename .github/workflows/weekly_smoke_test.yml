@@ -1,0 +1,30 @@
+name: ALINA Weekly Integrity & Smoke Test
+
+on:
+  schedule:
+    # Every Sunday 04:00 UTC (11:00 Bangkok time)
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "requirements-ops.txt"
+      - name: Install minimal ops dependencies
+        run: pip install -r requirements-ops.txt
+      - name: Pull latest live state from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py pull
+      - name: Run full integrity, mirror-parity, secret-scan & quant math unit checks
+        run: python3 scripts/smoke_test.py --deep

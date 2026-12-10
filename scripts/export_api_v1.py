@@ -22,16 +22,36 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.atomic_io import atomic_write_json, atomic_write_text, safe_read_json
+
 API_DIR = ROOT / "api" / "v1"
 
 
 def _load_json(path: Path) -> dict[str, Any]:
-    if not path.exists():
-        return {}
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
-        return {}
+    data = safe_read_json(path, default={})
+    return data if isinstance(data, dict) else {}
+
+
+def _write_or_preserve_lkg(
+    out_path: Path,
+    payload: dict[str, Any],
+    required_keys: tuple[str, ...] = (),
+    now_iso: str = "",
+) -> bool:
+    """Write payload atomically if non-empty & valid; otherwise preserve Last-Known-Good file marked stale."""
+    has_data = bool(payload) and all(bool(payload.get(k)) for k in required_keys)
+    if has_data:
+        atomic_write_json(out_path, payload, compact=True, keep_backup=False)
+        return True
+    if out_path.exists():
+        prev = safe_read_json(out_path, default={})
+        if isinstance(prev, dict) and prev:
+            prev["stale"] = True
+            prev["stale_checked_utc"] = now_iso or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            atomic_write_json(out_path, prev, compact=True, keep_backup=False)
+            return False
+    atomic_write_json(out_path, payload or {}, compact=True, keep_backup=False)
+    return False
 
 
 def _fetch_json_url(url: str, timeout: int = 8) -> Any:
@@ -81,10 +101,21 @@ def fetch_derivatives_and_sentiment() -> dict[str, Any]:
     return out
 
 
+def _load_ohlc_fallback(path: Path) -> pd.DataFrame:
+    try:
+        from alina_indicator_harness.core import load_ohlc  # noqa: PLC0415
+        return load_ohlc(path)
+    except Exception:  # noqa: BLE001
+        df = pd.read_csv(path)
+        df.columns = [str(c).strip().lower() for c in df.columns]
+        if "close" in df.columns:
+            df["close"] = pd.to_numeric(df["close"], errors="coerce")
+            return df.dropna(subset=["close"]).reset_index(drop=True)
+        return pd.DataFrame()
+
+
 def compute_portfolio_risk_engine() -> dict[str, Any]:
     """Compute Portfolio VaR 95/99%, CVaR, Regime 4-State, and Risk-of-Ruin from daily universe."""
-    from alina_indicator_harness.core import load_ohlc  # noqa: PLC0415
-
     assets = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
     rets_map: dict[str, pd.Series] = {}
     regimes: dict[str, dict[str, Any]] = {}
@@ -93,15 +124,16 @@ def compute_portfolio_risk_engine() -> dict[str, Any]:
         p = ROOT / "data" / "universe" / f"{sym}.csv"
         if not p.exists():
             continue
-        df = load_ohlc(p)
+        df = _load_ohlc_fallback(p)
         if len(df) < 60:
             continue
-        r = df["close"].pct_change().dropna().tail(252)
+        ppy = 365.0 if sym in ("BTC", "ETH") else 252.0
+        r = df["close"].pct_change().dropna().tail(int(ppy))
         rets_map[sym] = r
-        rv20 = float(r.tail(20).std() * math.sqrt(252) * 100.0)
-        rv252 = float(r.std() * math.sqrt(252) * 100.0)
+        rv20 = float(r.tail(20).std() * math.sqrt(ppy) * 100.0)
+        rv_full = float(r.std() * math.sqrt(ppy) * 100.0)
         ret20 = float((df["close"].iloc[-1] / df["close"].iloc[-21] - 1.0) * 100.0)
-        vol_ratio = rv20 / max(rv252, 1e-6)
+        vol_ratio = rv20 / max(rv_full, 1e-6)
         if vol_ratio >= 1.5 and ret20 <= -5.0:
             state = "HIGH_VOL_CRASH"
         elif ret20 >= 4.0:
@@ -123,7 +155,6 @@ def compute_portfolio_risk_engine() -> dict[str, Any]:
             "cvar_95_1d_pct": round(cvar95, 2),
         }
 
-    # Equal-weight portfolio VaR & Half-Kelly / Drawdown throttle guide
     port_var95 = None
     port_cvar95 = None
     if rets_map:
@@ -186,42 +217,123 @@ def pick_non_redundant_ensemble(arena: dict[str, Any]) -> list[dict[str, Any]]:
     return picked
 
 
+def build_daily_brief_th(
+    risk: dict[str, Any],
+    derivs: dict[str, Any],
+    attribution: dict[str, Any],
+    live_bots: dict[str, Any],
+    sys_health: dict[str, Any],
+) -> list[str]:
+    """Deterministic No-AI 'วันนี้ควรดูอะไร 3 อย่าง' in plain Thai."""
+    items: list[str] = []
+
+    # 1. Market Pulse / Attribution
+    m_summary = str(attribution.get("market_summary_th") or "").strip()
+    fng = derivs.get("fear_greed") or {}
+    fng_txt = f"Fear & Greed = {fng.get('value')} ({fng.get('classification')})" if fng.get("value") is not None else ""
+    if m_summary:
+        items.append(f"ตลาดวันนี้: {m_summary}" + (f" | {fng_txt}" if fng_txt else ""))
+    else:
+        r_cls = str(risk.get("overall_risk_classification") or "NORMAL")
+        items.append(f"สภาวะความเสี่ยงตลาด: {r_cls}" + (f" | {fng_txt}" if fng_txt else ""))
+
+    # 2. Best Performing Squad (H1 vs D1)
+    modes = live_bots.get("modes") or {}
+    sh_sq = (((modes.get("short_h1") or {}).get("bot_squads") or {}).get("squads")) or []
+    lg_sq = (((modes.get("long_d1") or {}).get("bot_squads") or {}).get("squads")) or []
+    if sh_sq:
+        top_h1 = sh_sq[0]
+        h1_name = top_h1.get("label_th") or top_h1.get("squad_id")
+        h1_ret = top_h1.get("cum_ret_pct", 0.0)
+        d1_part = ""
+        if lg_sq:
+            top_d1 = lg_sq[0]
+            d1_part = f" | ถือยาว D1 นำโดย {top_d1.get('label_th') or top_d1.get('squad_id')} ({top_d1.get('cum_ret_pct', 0.0):+.2f}%)"
+        items.append(f"กลุ่มบอทนำจ่าฝูง: เทรดสั้น H1 นำโดย {h1_name} ({h1_ret:+.2f}%){d1_part}")
+
+    # 3. Upcoming Event / System Health
+    up_events = attribution.get("upcoming_high_impact_48h") or []
+    if up_events:
+        ev = up_events[0]
+        items.append(f"จับตาข่าวใหญ่ 48 ชม.: {ev.get('title')} ({ev.get('country')}) ในอีก ~{ev.get('hours_until')} ชม.")
+    else:
+        st = str(sys_health.get("overall_status") or "GREEN")
+        items.append(
+            "ระบบอัตโนมัติทำงานปกติ (ไม่พบข่าวเศรษฐกิจแดงใน 48 ชม.ข้างหน้า)"
+            if st == "GREEN"
+            else f"แจ้งเตือนสุขภาพระบบ: สถานะ {st} — ตรวจหน้าสถานะระบบเพิ่มเติม"
+        )
+    return items[:3]
+
+
+def export_per_asset_bot_splits(live_bots: dict[str, Any], now_iso: str) -> list[str]:
+    """Export lightweight per-asset bot JSONs (`api/v1/bots_{SYM}.json`) so mobile doesn't parse 600KB at once."""
+    created: list[str] = []
+    modes = live_bots.get("modes") or {}
+    assets = live_bots.get("assets") or ["BTC", "ETH", "GOLD", "SPY", "EURUSD"]
+    for sym in assets:
+        split_payload: dict[str, Any] = {
+            "api_version": "1.0",
+            "symbol": sym,
+            "generated_utc": now_iso,
+            "updated_utc": live_bots.get("updated_utc"),
+            "start_capital": live_bots.get("start_capital", 10_000.0),
+            "modes": {},
+        }
+        has_any = False
+        for mk in ("short_h1", "long_d1"):
+            arec = ((modes.get(mk) or {}).get("by_asset") or {}).get(sym)
+            if arec:
+                has_any = True
+                split_payload["modes"][mk] = {
+                    "symbol": sym,
+                    "price_source": arec.get("price_source"),
+                    "last_bar_utc": arec.get("last_bar_utc"),
+                    "last_close": arec.get("last_close"),
+                    "bh_equity": arec.get("bh_equity"),
+                    "bh_ret_pct": arec.get("bh_ret_pct"),
+                    "bots": arec.get("bots") or [],
+                }
+        out_name = f"bots_{sym}.json"
+        if has_any:
+            _write_or_preserve_lkg(API_DIR / out_name, split_payload, required_keys=("modes",), now_iso=now_iso)
+            created.append(out_name)
+    return created
+
+
 def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> None:
     base = "https://peacezila0700-lab.github.io/alina-market-lab/api/v1"
-    spec = f"""# ALINA Market Lab — Backend API v1 Specification (สำหรับ Google AI Studio)
+    spec = f"""# ALINA Market Lab — Backend API v1 Specification
 
-> **วิธีใช้:** ก๊อปไฟล์นี้ทั้งไฟล์ไปวางใน **Google AI Studio** แล้วสั่งว่า:
-> *"ช่วยสร้างเว็บแอปมือถือสุดสวย (Dark Quant UI) ที่ดึงข้อมูลสดจาก API v1 ด้านล่างนี้ + ราคา Real-Time จาก Binance Vision WebSocket + ช่องคุยกับ Gemini AI โดยให้ผู้ใช้ใส่คีย์ใน localStorage"*
-
-## 1. Live CORS-Ready JSON Endpoints (อัปเดตอัตโนมัติ 24/7 ด้วย GitHub Actions — ไม่ใช้ VPS)
+## 1. Live CORS-Ready JSON Endpoints (อัปเดตอัตโนมัติ 24/7 ด้วย GitHub Actions)
 
 | Endpoint | URL | ข้อมูลข้างใน |
 |---|---|---|
-| **Overview** | `{base}/overview.json` | สภาวะตลาด, Risk Score 0-100, `pre_live_readiness`, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
-| **Indicator Arena (50 ตัว)** | `{base}/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), Elo, Tier S/A/B/C/FAIL, Block-Bootstrap MC DD, 60-run Monkey Baseline, ข้อดี/ข้อเสียภาษาไทย |
-| **Live Dual-Mode Bots Summary (เร็ว <60KB)** | `{base}/live_bots_summary.json` | สรุปตาราง 50 อันดับ × 2 โหมด + `ensemble_benchmarks` + metadata ราคาสำหรับโหลดเร็วบนมือถือ |
-| **Live Dual-Mode Bots Full (50 บอท × 2 โหมด)** | `{base}/live_bots.json` | ลีกบอท 50 ตัวเต็ม (เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1, next-bar-open + vol slippage + carry + wick liquidation) |
-| **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดด้วย Gemini 4-Model Fallback + XSS-safe Links + Cross-Source Verification + ตารางความแม่นยำคนดัง |
-| **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), `drift_monitor`, 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR |
-| **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
-| **Daily Time-Machine Index** | `{base}/history/index.json` | รายชื่อเดือน (`months`) และวันที่ย้อนหลังทั้งหมด (`dates`) เรียงจากล่าสุด → เก่าสุด |
-| **Daily Time-Machine Month** | `{base}/history/{{YYYY-MM}}.json` | ข้อมูลรายวันครบทั้ง OHLC, Risk/Macro, สาเหตุที่ราคาขึ้น-ลง, ข่าว, และสรุปผลบอทของทุกวันในเดือนนั้น |
-| **Pro Derivatives & Macro** | `{base}/derivatives_macro.json` | Hyperliquid/OKX Funding & OI, Orderbook OBI/CVD, Deribit Max Pain/DVOL, FRED Net Liquidity/OAS, Polymarket Odds, SEC EDGAR, ราคาทองไทย 96.5% |
-| **Pro Quant Alpha v5** | `{base}/pro_alpha.json` | DSR N=50, CSCV PBO, Triple-Barrier, 3-State HMM, Hurst Router, Kalman 1D, Pairs Z-Score, HRP Weights, 3 Institutional Super-Bots, Crash Simulator, Analogs |
-| **Pro Screener & Structure** | `{base}/screener_structure.json` | Global 7-Sector Rotation, Vol Squeeze Radar, VPVR (VAL/POC/VAH), Anchored VWAPs, FVG & Liquidity Sweeps, Priority Smart Alerts |
+| **Overview** | `{base}/overview.json` | สภาวะตลาด, `daily_brief_th` (No-AI 3 ข้อ), `squads_summary`, Risk Score, VIX/DIX/GEX, Event Blackout |
+| **No-AI Drop Attribution** | `{base}/attribution.json` | วิเคราะห์สาเหตุราคาขึ้น-ลง 4 Quadrant แบบ Deterministic (ไม่พึ่ง AI API), ปฏิทินเศรษฐกิจ 48 ชม., ไทม์ไลน์ 6 ชม. |
+| **System Health** | `{base}/system_health.json` | สถานะหัวใจระบบ GREEN/YELLOW/RED รายโมดูล + บันทึกข้อผิดพลาดล่าสุด 25 รายการ |
+| **Indicator Arena (50 ตัว)** | `{base}/arena.json` | สนามประลอง 50 อินดิเคเตอร์, Elo, Tier S/A/B/C/FAIL, Block-Bootstrap MC DD |
+| **Live Dual-Mode Bots Summary** | `{base}/live_bots_summary.json` | สรุปตาราง 50 อันดับ × 2 โหมด + 10 กลุ่มบอท + `auto_report` (โหลดเร็วบนมือถือ) |
+| **Per-Asset Bot Splits** | `{base}/bots_BTC.json` (`ETH`/`GOLD`/`SPY`/`EURUSD`) | ข้อมูลบอท 50 ตัวแยกเฉพาะรายสินทรัพย์ (ขนาดเบา ~30KB) |
+| **Live Dual-Mode Bots Full** | `{base}/live_bots.json` | ลีกบอท 50 ตัวเต็ม (เริ่ม ฿10,000 แยก H1 และ D1, √impact slippage + live carry + Politis-Romano CI) |
+| **Squads History & Audit** | `{base}/squads_history.json`, `{base}/rebalance_audit.json` | กราฟประวัติ 10 กลุ่มบอท และบันทึกการสับเปลี่ยนตัวเข้า-ออก |
+| **News, VIP & Dip-Watch** | `{base}/catalysts.json` | ข่าวคัดกรอง Tier 1-3 + คลัสเตอร์ 2 ภาษา + ตารางความแม่นยำแหล่งข่าว |
+| **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment, Drift Monitor, 4-State Regime, Portfolio VaR/CVaR |
+| **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อสำหรับบอท Telegram และ AI (รวม 10 กลุ่มบอท + Attribution) |
+| **Daily Time-Machine** | `{base}/history/index.json` + `{base}/history/{{YYYY-MM}}.json` | ข้อมูลย้อนหลังรายวันครบ OHLC, Macro, ข่าว, บอท และ 10 กลุ่มบอท |
+| **Pro Derivatives & Macro** | `{base}/derivatives_macro.json` | Hyperliquid/OKX Funding & OI, Depeg Monitor, Spot ETF Flows, FRED Net Liquidity, ทองไทย 96.5% |
+| **Pro Quant Alpha v5** | `{base}/pro_alpha.json` | DSR N=50, CSCV PBO, HMM, Hurst Router, Kalman 1D, HRP Weights |
+| **Pro Screener & Structure** | `{base}/screener_structure.json` | Sector Rotation, Vol Squeeze, VPVR, Anchored VWAPs, FVG & Sweeps |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`
 - **Live Candlesticks REST:** `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=90`
-
-## 3. Security Rule (สำคัญ)
-- ห้ามฝัง `GEMINI_API_KEY` ลงในโค้ด frontend เด็ดขาด ให้เก็บใน `localStorage` ของเครื่องผู้ใช้ และยิงตรงไปที่ `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` (พร้อม fallback `gemini-flash-latest`) ด้วย header `X-goog-api-key`
 """
-    out_path.write_text(spec, encoding="utf-8")
+    atomic_write_text(out_path, spec)
 
 
 def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
-    """Create a compact (<60 KB) summary payload for instant mobile/PWA initial rendering."""
+    """Create a compact (<80 KB) summary payload for instant mobile/PWA initial rendering."""
     modes_in = live_bots.get("modes") or {}
     modes_out: dict[str, Any] = {}
     for mk in ("short_h1", "long_d1"):
@@ -246,10 +358,12 @@ def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
                     "equity": b.get("equity"),
                     "cum_ret_pct": b.get("cum_ret_pct"),
                     "today_ret_pct": b.get("today_ret_pct"),
+                    "ret_7d_pct": b.get("ret_7d_pct"),
                     "trades": b.get("trades"),
                     "has_closed_trades": bool(b.get("has_closed_trades", int(b.get("trades", 0)) > 0)),
                     "win_rate_pct": b.get("win_rate_pct"),
                     "momentum_tag_th": b.get("momentum_tag_th"),
+                    "drift_flag": bool(b.get("drift_flag", False)),
                 }
                 for b in (arec.get("bots") or [])[:5]
             ]
@@ -294,7 +408,7 @@ def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
         "api_version": "1.0",
         "summary_only": True,
         "generated_utc": live_bots.get("updated_utc") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "execution_model": live_bots.get("execution_model", "next_bar_open_vol_slip_carry_v4"),
+        "execution_model": live_bots.get("execution_model", "next_bar_open_sqrt_impact_live_carry_v5"),
         "start_capital": live_bots.get("start_capital", 10_000.0),
         "currency": live_bots.get("currency", "THB"),
         "live_forward_since_utc": live_bots.get("live_forward_since_utc"),
@@ -329,7 +443,7 @@ def build_pre_live_readiness(
 
     blk = str(((intel.get("blackout") or {}).get("status")) or "CLEAR").upper()
     blk_clear = blk not in ("RED_BLACKOUT_24H", "RED")
-    pipe_ok = str(health.get("status") or "").upper() == "HEALTHY"
+    pipe_ok = str(health.get("status") or "").upper() in ("HEALTHY", "GREEN")
 
     gates = {
         "pipeline_healthy": pipe_ok,
@@ -343,7 +457,7 @@ def build_pre_live_readiness(
     score_pct = int(round(passed / 5.0 * 100.0))
     ready = bool(passed == 5)
     verdict_th = (
-        f"✅ ผ่านครบ 5/5 เกณฑ์ฝึกเทรด (พร้อมศึกษา/จำลองขนาดเล็ก)"
+        "✅ ผ่านครบ 5/5 เกณฑ์ฝึกเทรด (พร้อมศึกษา/จำลองขนาดเล็ก)"
         if ready
         else f"⏳ PAPER VALIDATION — ผ่าน {passed}/5 เกณฑ์ (เก็บสถิติจริงไปแล้ว {max_days} วัน, ต้องรอสะสม & เช็กความเสถียรก่อน)"
     )
@@ -372,6 +486,7 @@ def build_drift_monitor(arena: dict[str, Any], live_bots: dict[str, Any]) -> dic
         name for name in sorted(arena_top10_names)
         if name in sh_map and (
             float(sh_map[name].get("ret_3d_pct", 0.0)) < -1.0
+            or bool(sh_map[name].get("drift_flag", False))
             or "แผ่ว" in str(sh_map[name].get("momentum_tag_th", ""))
             or "แพ้ต่อเนื่อง" in str(sh_map[name].get("momentum_tag_th", ""))
         )
@@ -413,11 +528,16 @@ def export_all_api_v1() -> dict[str, Any]:
     arena = _load_json(ROOT / "data" / "indicator_alerts" / "indicator_arena.json")
     live_bots = _load_json(ROOT / "data" / "indicator_alerts" / "live_bot_league.json")
     catalysts = _load_json(ROOT / "data" / "news" / "catalysts_latest.json")
+    attribution = _load_json(ROOT / "data" / "news" / "market_attribution.json")
     health = _load_json(ROOT / "data" / "collect" / "pipeline_health.json")
+    sys_health_raw = _load_json(ROOT / "data" / "collect" / "system_health.json")
+    last_errors = _load_json(ROOT / "data" / "collect" / "last_errors.json")
     paper = _load_json(ROOT / "data" / "indicator_alerts" / "paper_equity.json")
     pro_derivs = _load_json(ROOT / "data" / "pro" / "derivatives_macro.json")
     pro_alpha = _load_json(ROOT / "data" / "pro" / "quant_alpha_v5.json")
     pro_screener = _load_json(ROOT / "data" / "pro" / "screener_structure.json")
+    squads_hist = _load_json(ROOT / "data" / "indicator_alerts" / "squads_history.json")
+    rebal_audit = _load_json(ROOT / "data" / "indicator_alerts" / "rebalance_audit_log.json")
 
     derivs = fetch_derivatives_and_sentiment()
     port_risk = compute_portfolio_risk_engine()
@@ -427,16 +547,67 @@ def export_all_api_v1() -> dict[str, Any]:
     drift_monitor = build_drift_monitor(arena, live_bots)
     live_bots_summary = build_live_bots_summary(live_bots)
 
+    modes = live_bots.get("modes") or {}
+    sh_sq_full = (modes.get("short_h1") or {}).get("bot_squads") or {}
+    lg_sq_full = (modes.get("long_d1") or {}).get("bot_squads") or {}
+
+    def _compact_squads(sq_block: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "squad_capital": sq_block.get("squad_capital", 100_000.0),
+            "benchmarks": sq_block.get("benchmarks") or {},
+            "auto_report": sq_block.get("auto_report") or {},
+            "audit": sq_block.get("audit") or {},
+            "squads": [
+                {
+                    "squad_id": s.get("squad_id"),
+                    "label_th": s.get("label_th"),
+                    "family_th": s.get("family_th"),
+                    "squad_type": s.get("squad_type"),
+                    "combination_mode": s.get("combination_mode"),
+                    "equity": s.get("equity"),
+                    "cum_ret_pct": s.get("cum_ret_pct"),
+                    "today_ret_pct": s.get("today_ret_pct"),
+                    "ret_7d_pct": s.get("ret_7d_pct"),
+                    "max_dd_pct": s.get("max_dd_pct"),
+                    "win_rate_pct": s.get("win_rate_pct"),
+                    "sharpe": s.get("sharpe"),
+                    "n_members": s.get("n_members"),
+                }
+                for s in (sq_block.get("squads") or [])
+            ],
+        }
+
+    squads_summary = {
+        "short_h1": _compact_squads(sh_sq_full),
+        "long_d1": _compact_squads(lg_sq_full),
+    }
+
+    system_health_export = {
+        "api_version": "1.0",
+        "generated_utc": now_iso,
+        "overall_status": sys_health_raw.get("overall_status") or ("GREEN" if str(health.get("status", "")).upper() == "HEALTHY" else "YELLOW"),
+        "last_run_utc": sys_health_raw.get("updated_utc") or health.get("updated_utc") or now_iso,
+        "pipeline_status": health.get("status") or sys_health_raw.get("overall_status") or "UNKNOWN",
+        "modules": sys_health_raw.get("modules") or {},
+        "last_errors": (last_errors.get("errors") or [])[-10:],
+    }
+
+    daily_brief_th = build_daily_brief_th(risk, derivs, attribution, live_bots, system_health_export)
+
     overview = {
         "api_version": "1.0",
         "generated_utc": now_iso,
+        "daily_brief_th": daily_brief_th,
         "macro_state": brief.get("state") or {},
         "risk_classification": risk.get("overall_risk_classification"),
         "blackout": intel.get("blackout") or {},
         "confidence_grades": intel.get("confidence_grades") or {},
         "hourly_symbols": hourly.get("symbols") or {},
-        "pipeline_health": health.get("status"),
+        "pipeline_health": system_health_export["overall_status"],
         "pre_live_readiness": readiness,
+        "squads_summary": squads_summary,
+        "attribution_summary_th": attribution.get("market_summary_th"),
+        "upcoming_high_impact_48h": (attribution.get("upcoming_high_impact_48h") or [])[:5],
         "paper_summary": {
             "n_open": paper.get("n_open_positions"),
             "n_closed": paper.get("n_closed_trades"),
@@ -461,7 +632,6 @@ def export_all_api_v1() -> dict[str, Any]:
         "cross_asset_correlation": intel.get("cross_asset_correlation") or {},
     }
 
-    modes = live_bots.get("modes") or {}
     sh_lb = (modes.get("short_h1") or {}).get("overall_leaderboard") or []
     lg_lb = (modes.get("long_d1") or {}).get("overall_leaderboard") or []
     sh_hot3 = sorted(sh_lb, key=lambda r: (r.get("ret_3d_pct", 0.0), r.get("today_ret_pct", 0.0)), reverse=True)[:3]
@@ -470,7 +640,17 @@ def export_all_api_v1() -> dict[str, Any]:
     ai_context = {
         "api_version": "1.0",
         "generated_utc": now_iso,
-        "market_pulse_th": catalysts.get("market_pulse_th"),
+        "daily_brief_th": daily_brief_th,
+        "market_pulse_th": catalysts.get("market_pulse_th") or attribution.get("market_summary_th"),
+        "attribution_by_asset": {
+            sym: {
+                "quadrant": v.get("quadrant"),
+                "quadrant_th": v.get("quadrant_th"),
+                "why_3lines_th": v.get("why_3lines_th"),
+                "confidence": v.get("confidence"),
+            }
+            for sym, v in (attribution.get("by_asset") or {}).items()
+        },
         "fear_greed": derivs.get("fear_greed"),
         "pre_live_readiness": readiness,
         "drift_monitor": drift_monitor,
@@ -485,6 +665,7 @@ def export_all_api_v1() -> dict[str, Any]:
         "live_bots_long_d1_top5": lg_lb[:5],
         "live_bots_long_d1_hot3": lg_hot3,
         "live_bots_long_d1_ensemble": (modes.get("long_d1") or {}).get("ensemble_benchmarks") or {},
+        "bot_squads": squads_summary,
         "top_non_redundant_ensemble": ensemble,
         "vip_source_accuracy": (catalysts.get("source_accuracy_leaderboard") or [])[:8],
         "pro_v5": {
@@ -506,16 +687,25 @@ def export_all_api_v1() -> dict[str, Any]:
         },
     }
 
-    (API_DIR / "overview.json").write_text(json.dumps(overview, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "arena.json").write_text(json.dumps(arena, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "live_bots.json").write_text(json.dumps(live_bots, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "live_bots_summary.json").write_text(json.dumps(live_bots_summary, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "derivatives_macro.json").write_text(json.dumps(pro_derivs, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "pro_alpha.json").write_text(json.dumps(pro_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (API_DIR / "screener_structure.json").write_text(json.dumps(pro_screener, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # Atomic writes with Last-Known-Good preservation
+    _write_or_preserve_lkg(API_DIR / "overview.json", overview, required_keys=("generated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "arena.json", arena, required_keys=("overall_leaderboard",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "live_bots.json", live_bots, required_keys=("modes",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "live_bots_summary.json", live_bots_summary, required_keys=("modes",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "catalysts.json", catalysts, required_keys=("updated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "attribution.json", attribution, required_keys=("by_asset",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "system_health.json", system_health_export, required_keys=("overall_status",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "quant_alpha.json", quant_alpha, required_keys=("generated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "ai_context.json", ai_context, required_keys=("generated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "derivatives_macro.json", pro_derivs, required_keys=("updated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "pro_alpha.json", pro_alpha, required_keys=("updated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "screener_structure.json", pro_screener, required_keys=("updated_utc",), now_iso=now_iso)
+    if squads_hist:
+        _write_or_preserve_lkg(API_DIR / "squads_history.json", squads_hist, now_iso=now_iso)
+    if rebal_audit:
+        _write_or_preserve_lkg(API_DIR / "rebalance_audit.json", rebal_audit, now_iso=now_iso)
+
+    split_files = export_per_asset_bot_splits(live_bots, now_iso)
 
     # Mirror Time-Machine daily history index & monthly shards into api/v1/history/
     hist_src = ROOT / "data" / "history"
@@ -525,8 +715,10 @@ def export_all_api_v1() -> dict[str, Any]:
         hist_dst.mkdir(parents=True, exist_ok=True)
         for p in sorted(hist_src.glob("*.json")):
             if p.is_file():
-                (hist_dst / p.name).write_bytes(p.read_bytes())
-                hist_files.append(f"history/{p.name}")
+                data = safe_read_json(p, default=None)
+                if data is not None:
+                    atomic_write_json(hist_dst / p.name, data, compact=True, keep_backup=False)
+                    hist_files.append(f"history/{p.name}")
 
     write_ai_studio_spec(ROOT / "AI_STUDIO_API_SPEC.md")
 
@@ -537,14 +729,18 @@ def export_all_api_v1() -> dict[str, Any]:
             "live_bots_summary.json",
             "live_bots.json",
             "catalysts.json",
+            "attribution.json",
+            "system_health.json",
             "quant_alpha.json",
             "ai_context.json",
             "derivatives_macro.json",
             "pro_alpha.json",
             "screener_structure.json",
+            *split_files,
             *hist_files[:2],
         ],
         "history_files": hist_files,
+        "split_files": split_files,
         "n_arena_indicators": arena.get("n_indicators", 0),
         "fear_greed": derivs.get("fear_greed"),
         "port_var95": port_risk.get("portfolio_ew_var_95_1d_pct"),
@@ -553,7 +749,7 @@ def export_all_api_v1() -> dict[str, Any]:
 
 def main() -> int:
     res = export_all_api_v1()
-    print(f"API v1 exported: {len(res['endpoints'])} endpoints | indicators={res['n_arena_indicators']} | VaR95={res['port_var95']}% | FnG={res['fear_greed']}")
+    print(f"API v1 exported: {len(res['endpoints'])} endpoints | splits={len(res['split_files'])} | indicators={res['n_arena_indicators']} | VaR95={res['port_var95']}% | FnG={res['fear_greed']}")
     return 0
 
 

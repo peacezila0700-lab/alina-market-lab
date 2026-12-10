@@ -1,0 +1,22 @@
+name: ALINA 60-Day Schedule Keepalive
+
+on:
+  schedule:
+    # Run on the 1st of every 2nd month (safely inside GitHub's 60-day schedule auto-disable window)
+    - cron: "0 0 1 */2 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Auto-keepalive commit if repository idle >= 50 days
+        uses: gautamkrishnar/keepalive-workflow@v2
+        with:
+          time_skip: "50days"
+          comment_msg: "chore: keepalive commit to prevent 60-day GitHub Actions schedule disable [skip ci]"

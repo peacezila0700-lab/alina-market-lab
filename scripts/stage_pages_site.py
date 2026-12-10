@@ -23,14 +23,19 @@ SINGLE_FILES: tuple[str, ...] = (
     "manifest.json",
     "sw.js",
     "app-icon.svg",
+    "robots.txt",
     "AI_STUDIO_API_SPEC.md",
     "briefs/latest.json",
     "dashboard/alina_today.html",
     "data/risk_radar/latest.json",
     "data/collect/pipeline_health.json",
+    "data/collect/system_health.json",
+    "data/collect/last_errors.json",
     "data/levels/levels_latest.csv",
     "data/news/catalysts_latest.json",
     "data/news/catalyst_ledger.json",
+    "data/news/market_attribution.json",
+    "data/news/econ_calendar_cache.json",
     "data/recaps/telegram_archive_index.json",
 )
 
@@ -97,7 +102,11 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
     for jf in target.rglob("*.json"):
         try:
             import json as _json
-            _json.loads(jf.read_text(encoding="utf-8"))
+
+            def _reject_const(tok: str) -> None:
+                raise ValueError(f"Non-RFC8259 JSON token: {tok}")
+
+            _json.loads(jf.read_text(encoding="utf-8"), parse_constant=_reject_const)
         except Exception:
             bad_json.append(jf.relative_to(target).as_posix())
 
