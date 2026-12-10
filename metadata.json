@@ -1,0 +1,8 @@
+{
+  "name": "Alina Market Lab — AI Trade Desk",
+  "description": "AI trade desk & risk governor for market research, quantitative trading evaluation, and asset signals.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0b0f14;
+  --panel: #121924;
+  --line: #1e2a3a;
+  --txt: #e6edf5;
+  --dim: #8b9bb0;
+  --ok: #2ecc71;
+  --bad: #ff5c5c;
+  --warn: #ffb020;
+  --acc: #4da3ff;
+}

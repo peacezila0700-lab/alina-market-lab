@@ -163,7 +163,7 @@ string ErrorDescription(int err_code)
       case ERR_WRONG_STRING_PARAMETER:       return("Damaged parameter of string type");
       case ERR_STRINGPOS_OUTOFRANGE:         return("Position outside the string");
       case ERR_STRING_ZEROADDED:             return("0 added to the string end, a useless operation");
-      case ERR_STRING_UNKNOWNTYPE:           return("ÍUnknown data type when converting to a string");
+      case ERR_STRING_UNKNOWNTYPE:           return("ï¿½Unknown data type when converting to a string");
       case ERR_WRONG_STRING_OBJECT:          return("Damaged string object");
       case ERR_INCOMPATIBLE_ARRAYS:          return("Copying incompatible arrays. String array can be copied only to a string array, and a numeric array - in numeric array only");
       case ERR_SMALL_ASSERIES_ARRAY:         return("The receiving array is declared as AS_SERIES, and it is of insufficient size");
