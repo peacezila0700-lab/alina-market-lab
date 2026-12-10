@@ -52,6 +52,7 @@ jobs:
           fi
           if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
           if [ -f scripts/live_bot_league.py ]; then python3 scripts/live_bot_league.py || echo "WARN: live bot league failed"; fi
+          if [ ! -f data/universe/BTC.csv ]; then python3 scripts/fetch_universe.py || echo "WARN: fetch_universe failed"; fi
           if [ -f scripts/pro_derivatives_macro.py ]; then python3 scripts/pro_derivatives_macro.py || echo "WARN: pro derivatives failed"; fi
           if [ -f scripts/pro_quant_alpha.py ]; then python3 scripts/pro_quant_alpha.py || echo "WARN: pro quant alpha failed"; fi
           if [ -f scripts/pro_screener_and_alerts.py ]; then python3 scripts/pro_screener_and_alerts.py || echo "WARN: pro screener failed"; fi

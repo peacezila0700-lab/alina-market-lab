@@ -37,12 +37,30 @@ FOCUS = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
 
 def _load(root: Path, sym: str) -> pd.DataFrame:
     p = root / "data" / "universe" / f"{sym}.csv"
-    if not p.exists():
-        return pd.DataFrame()
-    try:
-        return load_ohlc(p)
-    except Exception:  # noqa: BLE001
-        return pd.DataFrame()
+    if p.exists():
+        try:
+            df = load_ohlc(p)
+            if not df.empty:
+                return df
+        except Exception:  # noqa: BLE001
+            pass
+    ap = root / "data" / "indicator_alerts" / "indicator_arena.json"
+    if ap.exists():
+        try:
+            arena = json.loads(ap.read_text(encoding="utf-8"))
+            blk = (arena.get("by_asset") or {}).get(sym) or {}
+            dates = blk.get("dates") or []
+            closes = blk.get("closes") or []
+            if len(dates) >= 30 and len(dates) == len(closes):
+                idx = pd.to_datetime(dates, utc=True)
+                c = pd.Series(closes, index=idx, dtype=float)
+                o = c.shift(1).bfill()
+                h = np.maximum(o, c) * 1.005
+                l = np.minimum(o, c) * 0.995
+                return pd.DataFrame({"open": o, "high": h, "low": l, "close": c}, index=idx)
+        except Exception:  # noqa: BLE001
+            pass
+    return pd.DataFrame()
 
 
 def _ret(c: pd.Series, n: int) -> float | None:

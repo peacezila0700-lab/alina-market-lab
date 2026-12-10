@@ -51,6 +51,7 @@ ALLOWLIST_PREFIXES: tuple[str, ...] = (
     "data/news/",
     "data/history/",
     "data/pro/",
+    "data/universe/",
     "data/risk_radar/",
     "data/collect/",
     "data/levels/",
@@ -84,6 +85,8 @@ def collect_state_files(root: Path = ROOT) -> list[Path]:
 
     for pat_dir, glob_pats in (
         (root / "data" / "history", ("*.json",)),
+        (root / "data" / "pro", ("*.json", "*.json.gz")),
+        (root / "data" / "universe", ("*.csv", "*.json")),
         (root / "api" / "v1", ("*.json", "history/*.json")),
     ):
         if pat_dir.is_dir():

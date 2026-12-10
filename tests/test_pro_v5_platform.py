@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
+
+import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -19,6 +23,47 @@ from scripts import (  # noqa: E402
     stage_pages_site,
     telegram_bot,
 )
+
+
+def _seed_isolated_repo(base: Path) -> Path:
+    """Create a self-contained test repo with copied arena/briefs + deterministic universe CSVs."""
+    for rel in (
+        "data/indicator_alerts/indicator_arena.json",
+        "data/indicator_alerts/live_bot_league.json",
+        "data/indicator_alerts/hourly_bars_cache.json",
+        "briefs/latest.json",
+    ):
+        src = ROOT / rel
+        if src.exists():
+            dst = base / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+    u_dir = base / "data" / "universe"
+    u_dir.mkdir(parents=True, exist_ok=True)
+    needed_syms = sorted(
+        {s for syms in pro_screener_and_alerts.SECTORS.values() for s in syms}
+        | {s for pair in pro_quant_alpha.PAIR_DEFS for s in pair}
+        | set(pro_quant_alpha.CORE_ASSETS)
+        | {"SPY"}
+    )
+    dates = pd.bdate_range("2025-11-01", periods=280)
+    for idx, sym in enumerate(needed_syms):
+        rng = np.random.default_rng(100 + idx)
+        rets = rng.normal(0.0004, 0.015 if sym in ("BTC", "ETH") else 0.007, size=len(dates))
+        c = (40000.0 if sym == "BTC" else 2500.0 if sym in ("ETH", "GOLD") else 100.0) * np.exp(np.cumsum(rets))
+        o = np.concatenate([[c[0]], c[:-1]])
+        h = np.maximum(o, c) * (1.0 + np.abs(rng.normal(0.004, 0.002, size=len(dates))))
+        l = np.minimum(o, c) * (1.0 - np.abs(rng.normal(0.004, 0.002, size=len(dates))))
+        df = pd.DataFrame({
+            "date": dates.strftime("%Y-%m-%d"),
+            "open": np.round(o, 4),
+            "high": np.round(h, 4),
+            "low": np.round(l, 4),
+            "close": np.round(c, 4),
+        })
+        df.to_csv(u_dir / f"{sym}.csv", index=False)
+    return base
 
 
 def test_legacy_invariants_preserved() -> None:
@@ -47,8 +92,9 @@ def test_pro_derivatives_macro_offline_and_thai_gold(tmp_path: Path) -> None:
 
 
 def test_pro_quant_alpha_v5_contracts_and_sums(tmp_path: Path) -> None:
+    seeded = _seed_isolated_repo(tmp_path / "seeded")
     out = tmp_path / "quant_alpha_v5.json"
-    res = pro_quant_alpha.run_pro_quant_alpha(root=ROOT, out_path=out)
+    res = pro_quant_alpha.run_pro_quant_alpha(root=seeded, out_path=out)
     assert out.exists() and out.stat().st_size < 120 * 1024
 
     dsr = res["dsr_pbo"]
@@ -83,10 +129,15 @@ def test_pro_quant_alpha_v5_contracts_and_sums(tmp_path: Path) -> None:
     assert len(div["DIV2"]) == 20
     assert len(div["RELEGATION"]) == 15
 
+    # Empty-directory resilience check (never crashes with ValueError: No objects to concatenate)
+    empty_res = pro_quant_alpha.run_pro_quant_alpha(root=tmp_path / "empty_repo", out_path=tmp_path / "empty_q.json")
+    assert empty_res["portfolio_and_superbots"]["hrp_weights"] == {}
+
 
 def test_pro_screener_structure_and_news_helpers(tmp_path: Path) -> None:
+    seeded = _seed_isolated_repo(tmp_path / "seeded_scr")
     out = tmp_path / "screener.json"
-    res = pro_screener_and_alerts.run_pro_screener(root=ROOT, out_path=out, post_webhook=False)
+    res = pro_screener_and_alerts.run_pro_screener(root=seeded, out_path=out, post_webhook=False)
     assert out.exists() and out.stat().st_size < 80 * 1024
     assert (tmp_path / "screener.json.gz").exists()
     assert len(res["sector_rotation"]["sector_ranking"]) >= 6
@@ -118,6 +169,7 @@ def test_telegram_pro_commands_and_sync_staging(tmp_path: Path) -> None:
     assert "VPVR" in telegram_bot.handle_text("/structure BTC", provider="none", root=ROOT)
 
     assert "data/pro/" in live_state_sync.ALLOWLIST_PREFIXES
+    assert "data/universe/" in live_state_sync.ALLOWLIST_PREFIXES
     assert "pro_v5.js" in stage_pages_site.SINGLE_FILES
 
     st = stage_pages_site.stage_site(root=ROOT, out_dir=tmp_path / "_site_check")

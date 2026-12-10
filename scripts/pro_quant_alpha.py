@@ -52,14 +52,31 @@ def _load_json(path: Path) -> dict[str, Any]:
         return {}
 
 
-def _load_asset_df(root: Path, sym: str) -> pd.DataFrame:
+def _load_asset_df(root: Path, sym: str, arena: dict[str, Any] | None = None) -> pd.DataFrame:
     p = root / "data" / "universe" / f"{sym}.csv"
-    if not p.exists():
-        return pd.DataFrame()
-    try:
-        return load_ohlc(p)
-    except Exception:  # noqa: BLE001
-        return pd.DataFrame()
+    if p.exists():
+        try:
+            df = load_ohlc(p)
+            if not df.empty:
+                return df
+        except Exception:  # noqa: BLE001
+            pass
+    if arena is None:
+        arena = _load_json(root / "data" / "indicator_alerts" / "indicator_arena.json")
+    blk = (arena.get("by_asset") or {}).get(sym) or {}
+    dates = blk.get("dates") or []
+    closes = blk.get("closes") or []
+    if len(dates) >= 30 and len(dates) == len(closes):
+        try:
+            idx = pd.to_datetime(dates, utc=True)
+            c = pd.Series(closes, index=idx, dtype=float)
+            o = c.shift(1).bfill()
+            h = np.maximum(o, c) * 1.005
+            l = np.minimum(o, c) * 0.995
+            return pd.DataFrame({"open": o, "high": h, "low": l, "close": c}, index=idx)
+        except Exception:  # noqa: BLE001
+            pass
+    return pd.DataFrame()
 
 
 def _wilder_atr(df: pd.DataFrame, n: int = 14) -> pd.Series:
@@ -119,6 +136,7 @@ def _compute_dsr_and_pbo(arena: dict[str, Any]) -> dict[str, Any]:
             "n_stat_sig_dsr_95": 0,
             "pbo_cscv": {"n_slices": 6, "n_combos": 20, "pbo_pct": 50.0, "median_oos_rank_pct": 50.0, "verdict": "NO_DATA"},
             "dsr_leaderboard": [],
+            "_all_dsr": {},
             "ret_matrix": np.zeros((0, 0)),
             "names": [],
         }
@@ -771,6 +789,17 @@ def _build_superbots_and_hrp(
     hmm_by_asset: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
     syms = [s for s in CORE_ASSETS if s in frames and not frames[s].empty]
+    if not syms:
+        return {
+            "hrp_weights": {},
+            "ewma_vol_ann_pct": {},
+            "vol_target_15_scalar": {},
+            "kelly_sizing": {},
+            "superbots": {},
+            "crash_simulator": {},
+            "market_hmm": {"BULL_CALM": 0.34, "SIDEWAYS_CHOP": 0.33, "HIGH_VOL_CRISIS": 0.33, "dominant_state": "SIDEWAYS_CHOP"},
+            "dynamic_cash_buffer_pct": 50.0,
+        }
     closes = pd.concat({s: frames[s]["close"].astype(float) for s in syms}, axis=1, sort=True).ffill().dropna()
     opens = pd.concat({s: frames[s]["open"].astype(float) for s in syms}, axis=1, sort=True).ffill().reindex(closes.index).ffill()
     ret_df = closes.pct_change().dropna()
@@ -926,8 +955,11 @@ def _build_superbots_and_hrp(
             if pos_sz != 0.0:
                 bars_held += 1
             a_i = atr_s[i - 1] if math.isfinite(atr_s[i - 1]) else c_s[i - 1] * 0.02
-            hi20 = float(np.max(h_s[max(0, i - 21) : i - 1]))
-            lo20 = float(np.min(l_s[max(0, i - 21) : i - 1]))
+            if i < 2:
+                continue
+            win_start = max(0, i - 21)
+            hi20 = float(np.max(h_s[win_start : i - 1]))
+            lo20 = float(np.min(l_s[win_start : i - 1]))
             # Manage open trade using closed bar i-1 -> sets next pos_sz
             if pos_sz > 0:
                 peak_h = max(peak_h, h_s[i - 1])
@@ -1449,7 +1481,7 @@ def run_pro_quant_alpha(root: Path = ROOT, out_path: Path | None = None) -> dict
     league = _load_json(root / "data" / "indicator_alerts" / "live_bot_league.json")
     brief = _load_json(root / "briefs" / "latest.json")
 
-    frames = {sym: _load_asset_df(root, sym) for sym in CORE_ASSETS}
+    frames = {sym: _load_asset_df(root, sym, arena=arena) for sym in CORE_ASSETS}
     frames = {k: v for k, v in frames.items() if not v.empty}
 
     dsr_pbo_raw = _compute_dsr_and_pbo(arena)
