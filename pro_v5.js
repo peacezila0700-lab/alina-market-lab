@@ -64,10 +64,17 @@
     const n = Number(v);
     return Number.isFinite(n) ? n.toFixed(d) : "—";
   }
+  function getDb() {
+    return window.DB || (typeof DB !== "undefined" ? DB : {});
+  }
+  function getLive() {
+    return window.LIVE || (typeof LIVE !== "undefined" ? LIVE : {});
+  }
   function getFxThb() {
+    const db = getDb();
     const dmFx = PRO.derivs && PRO.derivs.thai_gold_965 && Number(PRO.derivs.thai_gold_965.usdthb);
     if (dmFx > 15 && dmFx < 80) return dmFx;
-    const hrFx = window.DB && window.DB.hourly && window.DB.hourly.symbols && window.DB.hourly.symbols.USDTHB && Number(window.DB.hourly.symbols.USDTHB.close);
+    const hrFx = db && db.hourly && db.hourly.symbols && db.hourly.symbols.USDTHB && Number(db.hourly.symbols.USDTHB.close);
     return hrFx > 15 ? hrFx : 34.0;
   }
   function getCurrency() {
@@ -83,10 +90,12 @@
     return "฿" + v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
   function getSpotPrice(sym) {
-    if (window.LIVE && window.LIVE[sym] && Number(window.LIVE[sym].price) > 0) return Number(window.LIVE[sym].price);
-    const hr = window.DB && window.DB.hourly && window.DB.hourly.symbols && window.DB.hourly.symbols[sym];
+    const live = getLive();
+    const db = getDb();
+    if (live && live[sym] && Number(live[sym].price) > 0) return Number(live[sym].price);
+    const hr = db && db.hourly && db.hourly.symbols && db.hourly.symbols[sym];
     if (hr && Number(hr.close) > 0) return Number(hr.close);
-    const ar = window.DB && window.DB.arena && window.DB.arena.by_asset && window.DB.arena.by_asset[sym];
+    const ar = db && db.arena && db.arena.by_asset && db.arena.by_asset[sym];
     if (ar && Number(ar.last_close) > 0) return Number(ar.last_close);
     return 0;
   }
@@ -297,7 +306,7 @@
     const poly = d.polymarket_odds || [];
     const sec = d.sec_filings || [];
     const fh = d.feed_health || {};
-    const catPro = (window.DB && window.DB.catalysts && window.DB.catalysts.pro_v5) || {};
+    const catPro = (getDb() && getDb().catalysts && getDb().catalysts.pro_v5) || {};
     const cb = catPro.central_bank_tone || {};
     const nov = catPro.headline_novelty || [];
     const pm = catPro.post_mortem || [];
@@ -594,7 +603,7 @@
 
   window.runProComposer = function () {
     const sym = PRO.compAsset;
-    const assetData = window.DB?.arena?.by_asset?.[sym];
+    const assetData = getDb()?.arena?.by_asset?.[sym];
     const inds = assetData?.indicators || [];
     if (!inds.length) return;
     const picked = [PRO.compInd1, PRO.compInd2, PRO.compInd3].map((nm) => inds.find((r) => r.indicator === nm)).filter(Boolean);
@@ -641,7 +650,7 @@
 
   function drawComposerChart() {
     const cv = document.getElementById("proComposerCanvas");
-    const eq = PRO.compCurve || window.DB?.arena?.by_asset?.[PRO.compAsset]?.bh_curve || [];
+    const eq = PRO.compCurve || getDb()?.arena?.by_asset?.[PRO.compAsset]?.bh_curve || [];
     if (!cv || !eq.length) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 160;
@@ -659,7 +668,7 @@
 
   function drawH2hChart() {
     const cv = document.getElementById("proH2hCanvas");
-    const inds = window.DB?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
+    const inds = getDb()?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
     if (!cv || !inds.length) return;
     const a = inds.find((r) => r.indicator === (PRO.h2hA || inds[0]?.indicator)) || inds[0];
     const b = inds.find((r) => r.indicator === (PRO.h2hB || inds[1]?.indicator)) || inds[Math.min(1, inds.length - 1)];
@@ -685,7 +694,7 @@
   }
 
   window.stepReplay = function (delta) {
-    const closes = window.DB?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
+    const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
     if (!closes.length) return;
     PRO.replayIdx = Math.max(20, Math.min(closes.length, PRO.replayIdx + delta));
     drawReplayChart();
@@ -698,7 +707,7 @@
     }
     const btn = document.getElementById("replayPlayBtn"); if (btn) btn.textContent = "⏸️ หยุด";
     PRO.replayTimer = setInterval(() => {
-      const closes = window.DB?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
+      const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
       if (!closes.length || PRO.replayIdx >= closes.length) {
         clearInterval(PRO.replayTimer); PRO.replayTimer = null; return;
       }
@@ -708,7 +717,7 @@
   };
   function drawReplayChart() {
     const cv = document.getElementById("proReplayCanvas");
-    const assetData = window.DB?.arena?.by_asset?.[PRO.replayAsset];
+    const assetData = getDb()?.arena?.by_asset?.[PRO.replayAsset];
     const closes = (assetData?.closes || []).slice(0, PRO.replayIdx);
     if (!cv || closes.length < 5) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -788,11 +797,11 @@
       manOpenPct = man.pos.side === "LONG" ? (px / man.pos.entryPx - 1) * 100 : (man.pos.entryPx / px - 1) * 100;
       manLiveEq = man.cash * (1 + manOpenPct / 100);
     }
-    const topLiveBot = window.DB?.bots100?.modes?.long_d1?.overall_leaderboard?.[0];
+    const topLiveBot = getDb()?.bots100?.modes?.long_d1?.overall_leaderboard?.[0];
     const topSb = Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {}).sort((a, b) => b[1].net_ret_pct - a[1].net_ret_pct)[0];
 
-    const arenaInds = window.DB?.arena?.by_asset?.[PRO.compAsset]?.indicators || [];
-    const h2hInds = window.DB?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
+    const arenaInds = getDb()?.arena?.by_asset?.[PRO.compAsset]?.indicators || [];
+    const h2hInds = getDb()?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
     if (!PRO.h2hA && h2hInds[0]) PRO.h2hA = h2hInds[0].indicator;
     if (!PRO.h2hB && h2hInds[1]) PRO.h2hB = h2hInds[1].indicator;
     const objA = h2hInds.find((r) => r.indicator === PRO.h2hA) || h2hInds[0] || {};
@@ -824,7 +833,7 @@
         <div class="card-title"><span>⚔️ สนามสู้กับบอท: Man vs 50 Bots (เริ่ม ${fmtMoney(10000)})</span></div>
         <div class="ind-strip" style="margin-bottom:8px">
           <div class="ind-box"><div class="k">พอร์ตคุณ (Man)</div><div class="v ${manLiveEq >= 10000 ? "up" : "down"}">${fmtMoney(manLiveEq)} (${num((manLiveEq / 10000 - 1) * 100, 2)}%)</div></div>
-          <div class="ind-box"><div class="k">#1 Live D1 Bot</div><div class="v">${topLiveBot ? `${safeHtml(topLiveBot.indicator)} (${num(topLiveBot.mean_cum_ret_pct, 2)}%)` : "—"}</div></div>
+          <div class="ind-box"><div class="k">#1 Live D1 Bot</div><div class="v">${topLiveBot ? `${safeHtml(topLiveBot.indicator)} (${num(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct, 2)}%)` : "—"}</div></div>
           <div class="ind-box"><div class="k">#1 Super-Bot</div><div class="v up">${topSb ? `${safeHtml(topSb[0].replace("_Bot", ""))} (${num(topSb[1].net_ret_pct, 2)}%)` : "—"}</div></div>
           <div class="ind-box"><div class="k">ประวัติปิดไม้</div><div class="v">${man.history.length} ไม้</div></div>
         </div>
@@ -1012,7 +1021,7 @@
           <select id="psychTag" style="flex:1">
             <option value="NONE">✅ ทำตามแผน (No Mistake)</option><option value="FOMO">🏃 ไล่ราคา (FOMO)</option><option value="NO_SL">🚫 ไม่ตั้ง Stop Loss</option><option value="OVERLEVERAGE">💥 ใส่ไม้ใหญ่เกิน</option><option value="EARLY_EXIT">✂️ รีบปิดหมู</option><option value="REVENGE">🔥 เทรดเอาคืน</option>
           </select>
-          <input id="psychCost" type="number" placeholder="ค่าความเสียหาย (฿)" style="width:130px" />
+          <input id="psychCost" type="number" placeholder="ค่าความเสียหาย (฿)" style="width:165px;max-width:100%" />
         </div>
         <div class="row" style="margin-bottom:8px">
           <input id="psychNote" type="text" placeholder="บันทึกสั้น ๆ เช่น ลังเลตอนเบรกเอาต์..." />
@@ -1062,7 +1071,7 @@
     const tg = PRO.derivs?.thai_gold_965?.fair_thb_per_baht;
     const hmm = PRO.alpha?.regimes_and_signals?.market_hmm?.dominant_state;
     const cash = PRO.alpha?.portfolio_and_superbots?.dynamic_cash_buffer_pct;
-    const cb = window.DB?.catalysts?.pro_v5?.central_bank_tone?.tone;
+    const cb = getDb()?.catalysts?.pro_v5?.central_bank_tone?.tone;
     const pbo = PRO.alpha?.dsr_pbo?.pbo_cscv?.pbo_pct;
     const input = document.getElementById("chatInput");
     if (!input) return;
@@ -1099,7 +1108,7 @@
       `ETH ล่าสุด: ${getSpotPrice("ETH").toLocaleString()}`,
       `GOLD ล่าสุด: ${getSpotPrice("GOLD").toLocaleString()}`,
       `ทองไทย 96.5%: ฿${Number(PRO.derivs?.thai_gold_965?.fair_thb_per_baht || 0).toLocaleString()}`,
-      `VIX ล่าสุด: ${window.DB?.brief?.state?.vix ?? "—"}`,
+      `VIX ล่าสุด: ${getDb()?.brief?.state?.vix ?? "—"}`,
       `Super-Bot Top: ${Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {})[0]?.[1]?.net_ret_pct ?? "—"}%`,
     ];
     out.style.display = "block";

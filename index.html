@@ -671,7 +671,9 @@ const DB = {
   brief: {}, risk: {}, hourly: {}, daily: {}, intel: {},
   lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, bots100: {}, overview: {}, quantAlpha: {}, catalysts: {}, historyIndex: {}, levels: []
 };
+window.DB = DB;
 const LIVE = {}; // { BTC: { price, pct24, prev, ts } }
+window.LIVE = LIVE;
 let currentChartSym = "BTC";
 let currentChartTf = "15m";
 let currentCandles = [];
@@ -807,6 +809,7 @@ async function ensureFullBotsLoaded(force = false) {
       fullBotsLoaded = true;
       renderBots100();
       renderHome();
+      if (typeof window.renderProV5 === "function") window.renderProV5();
     }
   } finally {
     fullBotsLoading = false;
@@ -860,6 +863,7 @@ async function loadRepoData() {
   renderBots100();
   renderArena();
   renderPaperTab();
+  if (typeof window.renderProV5 === "function") window.renderProV5();
 
   if (!fullBotsLoaded) {
     setTimeout(() => ensureFullBotsLoaded(), 1500);

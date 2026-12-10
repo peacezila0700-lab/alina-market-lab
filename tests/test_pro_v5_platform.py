@@ -188,6 +188,8 @@ def test_pwa_pro_v5_files_and_contracts() -> None:
     assert './pro_v5.js' in html
     assert 'theme-light' in html and 'theme-cb' in html
     assert 'repeat(6, 1fr)' in html
+    assert 'window.DB = DB' in html and 'window.LIVE = LIVE' in html
     assert 'toggleProTheme' in js and 'toggleProCurrency' in js
+    assert 'window.renderProV5 = renderProV5' in js
     assert 'alina-pwa-v3' in sw and './pro_v5.js' in sw
     assert 'derivatives_macro.json' in spec and 'pro_alpha.json' in spec and 'screener_structure.json' in spec
