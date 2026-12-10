@@ -70,7 +70,7 @@
    "country": "EUR",
    "title": "German 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.37|1.1"
   },
   {
@@ -133,7 +133,7 @@
    "country": "CHF",
    "title": "UBS Economic Expectations",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-15.3"
   },
   {
@@ -142,7 +142,7 @@
    "country": "EUR",
    "title": "German 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.37|1.1"
   },
   {
@@ -151,8 +151,8 @@
    "country": "USD",
    "title": "FOMC Member Bowman Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-25-2026",
@@ -232,8 +232,8 @@
    "country": "GBP",
    "title": "Monetary Policy Report Hearings",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-25-2026",
@@ -268,8 +268,8 @@
    "country": "USD",
    "title": "Beige Book",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -286,8 +286,8 @@
    "country": "AUD",
    "title": "RBA Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -322,8 +322,8 @@
    "country": "GBP",
    "title": "BOE Financial Stability Report",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -331,8 +331,8 @@
    "country": "GBP",
    "title": "FPC Meeting Minutes",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -340,8 +340,8 @@
    "country": "GBP",
    "title": "FPC Statement",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -349,8 +349,8 @@
    "country": "EUR",
    "title": "ECB Monetary Policy Meeting Accounts",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -358,8 +358,8 @@
    "country": "USD",
    "title": "Bank Holiday",
    "impact": "Holiday",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -654,19 +654,19 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Phuket to host B1bn Muay Thai stadium",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361239/phuket-to-host-b1bn-muay-thai-stadium"
   },
   {
    "source": "Investing_Economy",
    "title": "Exclusive-US famine monitor to halt reporting as funding shortfall hits staff, sources say",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/exclusiveus-famine-monitor-to-halt-reporting-as-funding-shortfall-hits-staff-sources-say-5051409"
   },
   {
    "source": "Investing_Economy",
    "title": "How the Trump administration determined Jensen Huang is not a national security threat",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/us-justice-department-did-not-open-probe-into-jensen-huang-before-reinstatement-sources-say-5051296"
   },
   {
@@ -714,7 +714,7 @@
   {
    "source": "BangkokPost_World",
    "title": "Exiled Catalan separatist leader returning to Spain on Dec 12",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361114/exiled-catalan-separatist-leader-returning-to-spain-on-dec-12"
   },
   {
@@ -738,7 +738,7 @@
   {
    "source": "BangkokPost_World",
    "title": "Egypt says 30 dead in Cairo fire after fuel truck overturns",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361525/egypt-says-30-dead-in-cairo-fire-after-fuel-truck-overturns"
   },
   {
@@ -750,13 +750,13 @@
   {
    "source": "BangkokPost_World",
    "title": "Colombia police reveal 76 hostages were caught in supermarket siege",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361531/colombia-police-reveal-76-hostages-were-caught-in-supermarket-siege"
   },
   {
    "source": "Investing_Economy",
    "title": "Macy\u2019s postpones 100th Thanksgiving Day Parade to Saturday due to storm, NBC says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/macys-postpones-100th-thanksgiving-day-parade-to-saturday-due-to-storm-nbc-says-5051531"
   },
   {
@@ -780,25 +780,25 @@
   {
    "source": "BBC_World",
    "title": "US Army says controlled blast of explosives in Iowa was 'huge success'",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwg7l5ve251ko?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Israeli judges recommend dropping most serious charges against Netanyahu",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cxj05mv723r2o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "CNBC_Top",
    "title": "Liesman: Why Greenspan could bet on productivity \u2014 and Warsh needs to hike",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/25/kevin-warsh-greenspan-fed-rates-ai-inflation.html"
   },
   {
    "source": "AlJazeera",
    "title": "Man United denied at Sporting as referee overshadows Fernandes double",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.aljazeera.com/sports/2026/11/25/man-united-denied-at-sporting-as-referee-overshadows-fernandes-double?traffic_source=rss"
   },
   {
@@ -822,13 +822,13 @@
   {
    "source": "SeekingAlpha",
    "title": "Grupo Galicia outlines 5%-10% loan and deposit growth next year while targeting 15% ROE in 2028",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676724-grupo-galicia-outlines-5-percentminus-10-percent-loan-and-deposit-growth-next-year-while?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Nanalysis Scientific reports Q3 results",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676725-nanalysis-scientific-reports-q3-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -840,13 +840,13 @@
   {
    "source": "SeekingAlpha",
    "title": "RTX wins $2.53B contract for F-35 engine sustainment",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676726-rtx-wins-2_53b-contract-for-fminus-35-engine-sustainment?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Northrop Grumman wins $1.13B contract modification for Navy E-130J program",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676727-northrop-grumman-wins-1_13b-contract-modification-for-navy-eminus-130j-program?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -858,7 +858,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Pentagon considered invoking wartime law to reinstate Nvidia's Huang: WaPo",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676728-pentagon-considered-invoking-wartime-law-reinstate-nvidia-huang?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -870,13 +870,13 @@
   {
    "source": "BangkokPost_Biz",
    "title": "AI investments set to drive growth",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360834/ai-investments-set-to-drive-growth"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "IRPC talking with investors on data centre infrastructure",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360854/irpc-talking-with-investors-on-data-centre-infrastructure"
   },
   {

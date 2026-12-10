@@ -1,4 +1,4 @@
-const CACHE_NAME = "alina-pwa-v3";
+const CACHE_NAME = "alina-pwa-v6";
 const SHELL_ASSETS = ["./", "./index.html", "./pro_v5.js", "./manifest.json", "./app-icon.svg"];
 const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
 

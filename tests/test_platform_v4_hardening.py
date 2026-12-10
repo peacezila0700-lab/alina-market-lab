@@ -254,7 +254,7 @@ def test_live_outputs_api_v1_pwa_and_zero_secrets() -> None:
     assert 'http-equiv="Content-Security-Policy"' in html
     assert "live_bots_summary.json" in html
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    assert any(v in sw for v in ("alina-pwa-v2", "alina-pwa-v3"))
+    assert re.search(r"alina-pwa-v(?:[2-9]|\d{2,})", sw)
 
     # Zero-secret scan across all tracked text files (patterns constructed without literal leaks)
     pats = [

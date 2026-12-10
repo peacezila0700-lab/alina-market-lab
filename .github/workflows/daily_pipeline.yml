@@ -2,8 +2,8 @@ name: ALINA Daily Pipeline (Phone & Cloud)
 
 on:
   schedule:
-    # 22:23 UTC daily (7 days/week so crypto D1 & weekend catalysts stay fresh)
-    - cron: "23 22 * * *"
+    # 22:30 UTC daily (05:30 Bangkok time, after US close settles)
+    - cron: "30 22 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -18,6 +18,7 @@ concurrency:
 jobs:
   collect-and-notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -41,9 +42,7 @@ jobs:
       - name: Restore gitignored daily universe if missing
         run: python3 scripts/fetch_universe.py
 
-      - name: Run daily collector + incremental + risk radar + alerts + arena + catalysts + bots + history + api v1
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Run daily collector + incremental + risk radar + alerts + health + dashboard + archive + API v1
         run: |
           python3 scripts/collect_daily.py
           if [ -f scripts/fetch_macro_rates_and_events.py ]; then python3 scripts/fetch_macro_rates_and_events.py || echo "WARN: macro rates update failed"; fi
@@ -51,14 +50,11 @@ jobs:
           if [ -f scripts/risk_radar.py ]; then python3 scripts/risk_radar.py; fi
           if [ -f scripts/indicator_alerts.py ]; then python3 scripts/indicator_alerts.py || echo "WARN: indicator alerts failed"; fi
           if [ -f scripts/quant_intelligence.py ]; then python3 scripts/quant_intelligence.py || echo "WARN: quant intelligence failed"; fi
-          if [ -f scripts/indicator_arena.py ]; then python3 scripts/indicator_arena.py || echo "WARN: indicator arena failed"; fi
-          if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
-          if [ -f scripts/pipeline_health.py ]; then python3 scripts/pipeline_health.py || echo "WARN: pipeline health failed"; fi
-          python3 scripts/build_dashboard.py
-          if [ -f scripts/live_bot_league.py ]; then python3 scripts/live_bot_league.py || echo "WARN: live bot league failed"; fi
           if [ -f scripts/pro_derivatives_macro.py ]; then python3 scripts/pro_derivatives_macro.py || echo "WARN: pro derivatives failed"; fi
           if [ -f scripts/pro_quant_alpha.py ]; then python3 scripts/pro_quant_alpha.py || echo "WARN: pro quant alpha failed"; fi
           if [ -f scripts/pro_screener_and_alerts.py ]; then python3 scripts/pro_screener_and_alerts.py || echo "WARN: pro screener failed"; fi
+          if [ -f scripts/pipeline_health.py ]; then python3 scripts/pipeline_health.py || echo "WARN: pipeline health failed"; fi
+          python3 scripts/build_dashboard.py
           if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
           if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
 
@@ -68,7 +64,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 scripts/notify_telegram.py
 
-      - name: Push persistent live state & history to Release (zero git commits)
+      - name: Push persistent live state to Release (zero git commits)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py push

@@ -16,3 +16,6 @@ data/ea_kb_backup_v2.12/
 data/sec/fundamentals_expanded.csv
 data/sec/prices_pit/
 pack/
+node_modules/
+dist/
+_site/

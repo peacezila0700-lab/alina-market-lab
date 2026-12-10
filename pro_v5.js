@@ -27,6 +27,7 @@
     compEmaSlow: 26,
     compRsi: 50,
     compCurve: null,
+    compSummary: "",
     replayAsset: "BTC",
     replayIdx: 60,
     replayTimer: null,
@@ -174,12 +175,23 @@
     } catch { /* ignore */ }
   }
 
+  function stopReplayTimer() {
+    if (PRO.replayTimer) {
+      clearInterval(PRO.replayTimer);
+      PRO.replayTimer = null;
+      const btn = document.getElementById("replayPlayBtn");
+      if (btn) btn.textContent = "▶️ เล่น";
+    }
+  }
+
   // Wrap global switchTab + loadRepoData non-destructively
   const origSwitchTab = window.switchTab;
   window.switchTab = function (tab) {
+    if (tab !== "pro") stopReplayTimer();
     if (typeof origSwitchTab === "function") origSwitchTab(tab);
     syncDeepLink(tab, tab === "pro" ? PRO.subTab : "");
     if (tab === "pro") {
+      if (typeof window.ensureFullBotsLoaded === "function") window.ensureFullBotsLoaded();
       ensureProV5Loaded();
       renderProV5();
     }
@@ -229,6 +241,7 @@
   window.ensureProV5Loaded = ensureProV5Loaded;
 
   window.switchProSubTab = function (sub) {
+    if (sub !== "lab") stopReplayTimer();
     PRO.subTab = sub || "flow";
     syncDeepLink("pro", PRO.subTab);
     renderProV5();
@@ -246,7 +259,8 @@
       ["psych", "🧘 จิตวิทยา & วินัย"],
     ];
     let bodyHtml = "";
-    if (!PRO.loaded && !PRO.derivs && !PRO.alpha && !PRO.screener) {
+    const dbReady = Boolean(getDb()?.arena?.by_asset || getDb()?.bots100?.modes);
+    if (!PRO.loaded && !PRO.derivs && !PRO.alpha && !PRO.screener && !dbReady) {
       bodyHtml = `<div class="card"><div class="sub">⏳ กำลังโหลดข้อมูล ALINA Pro v5 จาก API...</div></div>`;
     } else if (sub === "flow") {
       bodyHtml = renderFlowSubTab();
@@ -259,28 +273,33 @@
     }
 
     root.innerHTML = `
-      <div class="card" style="padding:10px 12px;border-color:var(--accent)">
-        <div class="topbar-row" style="margin-bottom:8px;flex-wrap:wrap">
-          <span style="font-weight:800;font-size:14px;color:var(--accent)">🚀 ALINA Pro v5 — Institutional Suite</span>
+      <div class="card pro-header-card">
+        <div class="topbar-row" style="margin-bottom:10px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:800;font-size:15px;color:var(--accent);letter-spacing:-.01em">🚀 ALINA Pro v5 — Institutional Suite</div>
+            <div class="sub">ชุดเครื่องมือ Quantitative · Microstructure · Lab จำลองกลยุทธ์</div>
+          </div>
           <div class="chips">
             <button class="icon-btn" onclick="ensureProV5Loaded(true)">🔄 อัปเดต Pro</button>
             <button class="icon-btn" onclick="openGlossaryModal()">📚 คำศัพท์ Quant</button>
           </div>
         </div>
-        <div class="chips">
+        <div class="chips pro-subtabs">
           ${tabs.map(([k, lbl]) => `<button class="chip ${sub === k ? "act" : ""}" onclick="switchProSubTab('${k}')">${lbl}</button>`).join("")}
         </div>
       </div>
-      ${bodyHtml}
+      <div class="pro-body-grid ${sub === "lab" ? "pro-lab-grid" : ""}">
+        ${bodyHtml}
+      </div>
     `;
 
-    if (sub === "quant") setTimeout(drawSuperbotChart, 25);
+    if (sub === "quant") requestAnimationFrame(drawSuperbotChart);
     if (sub === "lab") {
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         drawComposerChart();
         drawH2hChart();
         drawReplayChart();
-      }, 25);
+      });
     }
   }
   window.renderProV5 = renderProV5;
@@ -549,14 +568,29 @@
     const curves = names.map((n) => sbs[n].equity_curve || []);
     const all = curves.flat();
     if (!all.length) return;
-    const minV = Math.min(...all) * 0.99, maxV = Math.max(...all) * 1.01, pad = 26;
+    const minV = Math.min(10000, ...all) * 0.99, maxV = Math.max(10000, ...all) * 1.01;
+    const padL = 10, padR = 56, padT = 48, padB = 18;
+    const xOf = (i, len) => padL + (i / Math.max(1, len - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * (H - padT - padB);
+
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+    [minV, (minV + maxV) / 2, maxV].forEach((v) => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(fmtMoney(v), W - padR + 4, y + 3);
+    });
+    const y10k = yOf(10000);
+    ctx.save(); ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y10k); ctx.lineTo(W - padR, y10k); ctx.stroke(); ctx.restore();
+
     const cols = ["#2ecc71", "#4cc9f0", "#f59e0b"];
     curves.forEach((arr, idx) => {
       if (arr.length < 2) return;
       ctx.strokeStyle = cols[idx % cols.length]; ctx.lineWidth = 2; ctx.beginPath();
       arr.forEach((v, i) => {
-        const x = pad + (i / (arr.length - 1)) * (W - pad * 2);
-        const y = pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+        const x = xOf(i, arr.length);
+        const y = yOf(v);
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       });
       ctx.stroke();
@@ -605,24 +639,43 @@
     const sym = PRO.compAsset;
     const assetData = getDb()?.arena?.by_asset?.[sym];
     const inds = assetData?.indicators || [];
-    if (!inds.length) return;
+    const resEl = document.getElementById("proComposerRes");
+    if (!inds.length) {
+      if (resEl) resEl.innerHTML = `<span class="warn">⏳ กำลังรอข้อมูล Arena 50 อินดิเคเตอร์สำหรับ ${safeHtml(sym)}...</span>`;
+      return;
+    }
     const picked = [PRO.compInd1, PRO.compInd2, PRO.compInd3].map((nm) => inds.find((r) => r.indicator === nm)).filter(Boolean);
     const closes = assetData.closes || [];
     if (closes.length < 30) return;
 
-    // Derive indicator daily signals from equity_curve slope or price EMA/RSI fallback
-    const fast = Number(document.getElementById("compFastSlider")?.value || PRO.compEmaFast);
-    const slow = Number(document.getElementById("compSlowSlider")?.value || PRO.compEmaSlow);
-    const rsiTh = Number(document.getElementById("compRsiSlider")?.value || PRO.compRsi);
+    const fastEl = document.getElementById("compFastSlider");
+    const slowEl = document.getElementById("compSlowSlider");
+    const rsiEl = document.getElementById("compRsiSlider");
+    const fast = Number(fastEl && fastEl.value ? fastEl.value : PRO.compEmaFast) || PRO.compEmaFast;
+    let slow = Number(slowEl && slowEl.value ? slowEl.value : PRO.compEmaSlow) || PRO.compEmaSlow;
+    if (slow <= fast) {
+      slow = Math.min(60, fast + 3);
+      if (slowEl) slowEl.value = String(slow);
+      const lblS = document.getElementById("lblSlow");
+      if (lblS) lblS.textContent = String(slow);
+    }
+    const rsiTh = Number(rsiEl && rsiEl.value ? rsiEl.value : PRO.compRsi) || PRO.compRsi;
     PRO.compEmaFast = fast; PRO.compEmaSlow = slow; PRO.compRsi = rsiTh;
 
     let emaF = closes[0], emaS = closes[0];
     const kF = 2 / (fast + 1), kS = 2 / (slow + 1);
     const eq = [10000];
     let avgG = 0, avgL = 0, pos = 0;
+    let peak = 10000, maxDd = 0, trades = 0;
     for (let i = 1; i < closes.length; i++) {
       const barR = (closes[i] / Math.max(closes[i - 1], 1e-9)) - 1;
-      eq.push(eq[eq.length - 1] * Math.max(0.05, 1 + pos * barR));
+      const prevPos = pos;
+      const nextEq = eq[eq.length - 1] * Math.max(0.05, 1 + pos * barR);
+      eq.push(nextEq);
+      if (nextEq > peak) peak = nextEq;
+      const dd = peak > 0 ? ((nextEq / peak) - 1) * 100 : 0;
+      if (dd < maxDd) maxDd = dd;
+
       emaF = closes[i] * kF + emaF * (1 - kF);
       emaS = closes[i] * kS + emaS * (1 - kS);
       const d = closes[i] - closes[i - 1];
@@ -632,43 +685,92 @@
       const votes = [emaF > emaS ? 1 : -1, rsi > rsiTh ? 1 : -1];
       picked.forEach((p) => {
         const ec = p.equity_curve || [];
-        if (ec.length > i && ec[i - 1] > 0) votes.push((ec[i] / ec[i - 1] - 1) * barR >= 0 ? 1 : -1);
+        if (ec.length > i && ec[i - 1] > 0) {
+          const indRet = (ec[i] / ec[i - 1]) - 1;
+          if (Math.abs(indRet) < 1e-8 || Math.abs(barR) < 1e-9) votes.push(0);
+          else votes.push(indRet * barR > 0 ? 1 : -1);
+        }
       });
       const sumV = votes.reduce((a, b) => a + b, 0);
-      if (PRO.compLogic === "ALL_AND") pos = Math.abs(sumV) === votes.length ? Math.sign(sumV) : 0;
-      else if (PRO.compLogic === "ANY_OR") pos = sumV !== 0 ? Math.sign(sumV) : 0;
-      else pos = sumV > 0 ? 1 : sumV < 0 ? -1 : 0;
+      const nonZero = votes.filter((v) => v !== 0);
+      if (PRO.compLogic === "ALL_AND") {
+        pos = nonZero.length === votes.length && Math.abs(sumV) === votes.length ? Math.sign(sumV) : 0;
+      } else if (PRO.compLogic === "ANY_OR") {
+        pos = sumV !== 0 ? Math.sign(sumV) : 0;
+      } else {
+        pos = sumV > 0 ? 1 : sumV < 0 ? -1 : 0;
+      }
+      if (pos !== prevPos) {
+        trades += 1;
+        eq[eq.length - 1] *= (1 - 0.0008); // apply realistic 8 bps one-way friction on flip
+      }
     }
     PRO.compCurve = eq;
+    const ret = (eq[eq.length - 1] / 10000 - 1) * 100;
+    const bhEnd = Number(assetData.bh_end_thb || 10000);
+    const bhRet = (bhEnd / 10000 - 1) * 100;
+    const summaryHtml = `ผลพอร์ตจำลอง (${safeHtml(sym)}): <strong>${fmtMoney(eq[eq.length - 1])}</strong> (<span class="${ret >= 0 ? "up" : "down"}">${num(ret, 2)}%</span> · DD <span class="down">${num(maxDd, 1)}%</span> · ${trades} ไม้) | B&amp;H ${num(bhRet, 1)}% | EMA(${fast}/${slow}) + RSI(${rsiTh}) + ${picked.length} ตัว`;
+    PRO.compSummary = summaryHtml;
+    if (resEl) resEl.innerHTML = summaryHtml;
     drawComposerChart();
-    const resEl = document.getElementById("proComposerRes");
-    if (resEl) {
-      const ret = (eq[eq.length - 1] / 10000 - 1) * 100;
-      resEl.innerHTML = `ผลพอร์ตจำลอง: <strong>${fmtMoney(eq[eq.length - 1])}</strong> (<span class="${ret >= 0 ? "up" : "down"}">${num(ret, 2)}%</span>) | EMA(${fast}/${slow}) + RSI(${rsiTh}) + ${picked.length} ตัว`;
-    }
   };
 
   function drawComposerChart() {
     const cv = document.getElementById("proComposerCanvas");
-    const eq = PRO.compCurve || getDb()?.arena?.by_asset?.[PRO.compAsset]?.bh_curve || [];
+    const assetData = getDb()?.arena?.by_asset?.[PRO.compAsset];
+    const bh = assetData?.bh_curve || [];
+    const eq = PRO.compCurve || bh;
     if (!cv || !eq.length) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 160;
+    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 165;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-    const minV = Math.min(...eq) * 0.99, maxV = Math.max(...eq) * 1.01, pad = 18;
-    ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 2; ctx.beginPath();
+    const all = PRO.compCurve && bh.length ? eq.concat(bh) : eq;
+    const minV = Math.min(10000, ...all) * 0.99, maxV = Math.max(10000, ...all) * 1.01;
+    const padL = 10, padR = 54, padT = 26, padB = 16;
+    const xOf = (i, len) => padL + (i / Math.max(1, len - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * (H - padT - padB);
+
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+    [minV, maxV].forEach((v) => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(fmtMoney(v), W - padR + 4, y + 3);
+    });
+    const y10k = yOf(10000);
+    ctx.save(); ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y10k); ctx.lineTo(W - padR, y10k); ctx.stroke(); ctx.restore();
+
+    if (PRO.compCurve && bh.length > 1) {
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5; ctx.beginPath();
+      bh.forEach((v, i) => {
+        const x = xOf(i, bh.length), y = yOf(v);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    const col = PRO.compCurve ? (eq[eq.length - 1] >= 10000 ? "#2ecc71" : "#ff5d5d") : "#4cc9f0";
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
     eq.forEach((v, i) => {
-      const x = pad + (i / Math.max(1, eq.length - 1)) * (W - pad * 2);
-      const y = pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+      const x = xOf(i, eq.length), y = yOf(v);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     ctx.stroke();
+
+    ctx.font = "bold 10.5px sans-serif"; ctx.fillStyle = col;
+    ctx.fillText(`${PRO.compCurve ? "Strategy" : "Buy & Hold (" + PRO.compAsset + ")"}: ${fmtMoney(eq[eq.length - 1])}`, 10, 15);
+    if (PRO.compCurve && bh.length) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(`B&H: ${fmtMoney(bh[bh.length - 1])}`, Math.min(W - 140, 175), 15);
+    }
   }
 
   function drawH2hChart() {
     const cv = document.getElementById("proH2hCanvas");
-    const inds = getDb()?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
+    const aData = getDb()?.arena?.by_asset?.[PRO.h2hAsset];
+    const inds = aData?.indicators || [];
     if (!cv || !inds.length) return;
     const a = inds.find((r) => r.indicator === (PRO.h2hA || inds[0]?.indicator)) || inds[0];
     const b = inds.find((r) => r.indicator === (PRO.h2hB || inds[1]?.indicator)) || inds[Math.min(1, inds.length - 1)];
@@ -676,65 +778,143 @@
     const all = c1.concat(c2);
     if (!all.length) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 170;
+    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 175;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-    const minV = Math.min(...all) * 0.99, maxV = Math.max(...all) * 1.01, pad = 22;
+    const minV = Math.min(10000, ...all) * 0.99, maxV = Math.max(10000, ...all) * 1.01;
+    const padL = 10, padR = 54, padT = 36, padB = 18;
+    const xOf = (i, len) => padL + (i / Math.max(1, len - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * (H - padT - padB);
+
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+    [minV, maxV].forEach((v) => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(fmtMoney(v), W - padR + 4, y + 3);
+    });
+    const y10k = yOf(10000);
+    ctx.save(); ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y10k); ctx.lineTo(W - padR, y10k); ctx.stroke(); ctx.restore();
+
     [[c1, "#2ecc71", a.indicator], [c2, "#f59e0b", b.indicator]].forEach(([arr, col, lbl], idx) => {
-      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+      if (!arr.length) return;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.1; ctx.beginPath();
       arr.forEach((v, i) => {
-        const x = pad + (i / Math.max(1, arr.length - 1)) * (W - pad * 2);
-        const y = pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+        const x = xOf(i, arr.length), y = yOf(v);
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       });
       ctx.stroke();
       ctx.fillStyle = col; ctx.font = "bold 11px sans-serif";
-      ctx.fillText(`${lbl}: ${fmtMoney(arr[arr.length - 1])}`, 10, 14 + idx * 14);
+      ctx.fillText(`${idx === 0 ? "A" : "B"} · ${lbl}: ${fmtMoney(arr[arr.length - 1])}`, 10, 14 + idx * 14);
     });
+    const dts = aData?.dates || [];
+    if (dts.length > 1) {
+      ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+      ctx.fillText(String(dts[0]).slice(5), padL, H - 4);
+      ctx.fillText(String(dts[dts.length - 1]).slice(5), W - padR - 34, H - 4);
+    }
   }
 
+  window.setReplayIdx = function (val) {
+    const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
+    if (!closes.length) return;
+    PRO.replayIdx = Math.max(Math.min(20, closes.length), Math.min(closes.length, Number(val) || 40));
+    drawReplayChart();
+  };
   window.stepReplay = function (delta) {
     const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
     if (!closes.length) return;
-    PRO.replayIdx = Math.max(20, Math.min(closes.length, PRO.replayIdx + delta));
+    PRO.replayIdx = Math.max(Math.min(20, closes.length), Math.min(closes.length, PRO.replayIdx + delta));
     drawReplayChart();
   };
   window.toggleReplayPlay = function () {
     if (PRO.replayTimer) {
-      clearInterval(PRO.replayTimer); PRO.replayTimer = null;
-      const btn = document.getElementById("replayPlayBtn"); if (btn) btn.textContent = "▶️ เล่นต่อ";
+      stopReplayTimer();
       return;
     }
-    const btn = document.getElementById("replayPlayBtn"); if (btn) btn.textContent = "⏸️ หยุด";
+    const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
+    if (!closes.length) return;
+    if (PRO.replayIdx >= closes.length) {
+      PRO.replayIdx = Math.min(40, closes.length);
+      drawReplayChart();
+    }
+    const btn = document.getElementById("replayPlayBtn");
+    if (btn) btn.textContent = "⏸️ หยุด";
     PRO.replayTimer = setInterval(() => {
-      const closes = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
-      if (!closes.length || PRO.replayIdx >= closes.length) {
-        clearInterval(PRO.replayTimer); PRO.replayTimer = null; return;
+      const cls = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
+      if (!cls.length || PRO.replayIdx >= cls.length) {
+        stopReplayTimer();
+        return;
       }
       PRO.replayIdx += 1;
       drawReplayChart();
-    }, 180);
+    }, 160);
   };
   function drawReplayChart() {
     const cv = document.getElementById("proReplayCanvas");
     const assetData = getDb()?.arena?.by_asset?.[PRO.replayAsset];
-    const closes = (assetData?.closes || []).slice(0, PRO.replayIdx);
-    if (!cv || closes.length < 5) return;
+    const allCloses = assetData?.closes || [];
+    if (!cv || !allCloses.length) return;
+    PRO.replayIdx = Math.max(Math.min(10, allCloses.length), Math.min(allCloses.length, PRO.replayIdx));
+    const closes = allCloses.slice(0, PRO.replayIdx);
+    const slider = document.getElementById("replaySlider");
+    if (slider) {
+      slider.min = String(Math.min(20, allCloses.length));
+      slider.max = String(allCloses.length);
+      slider.value = String(PRO.replayIdx);
+    }
+    const lbl = document.getElementById("replayBarInfo");
+    const dt = (assetData.dates || [])[closes.length - 1] || "";
+    const lastClose = closes[closes.length - 1];
+    const startClose = closes[0] || lastClose;
+    const pctSinceStart = startClose > 0 ? ((lastClose / startClose) - 1) * 100 : 0;
+    if (lbl) {
+      lbl.innerHTML = `<strong>${safeHtml(PRO.replayAsset)}</strong> @ ${lastClose?.toLocaleString?.("en-US", { maximumFractionDigits: 4 }) ?? lastClose} (<span class="${pctSinceStart >= 0 ? "up" : "down"}">${pctSinceStart >= 0 ? "+" : ""}${num(pctSinceStart, 2)}%</span>) · ${safeHtml(dt)} · Bar ${closes.length}/${allCloses.length}`;
+    }
+    if (closes.length < 5) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 170;
+    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 175;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-    const minV = Math.min(...closes) * 0.995, maxV = Math.max(...closes) * 1.005, pad = 20;
-    ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 2; ctx.beginPath();
+    const minV = Math.min(...closes) * 0.994, maxV = Math.max(...closes) * 1.006;
+    const padL = 10, padR = 54, padT = 24, padB = 18;
+    const xOf = (i) => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * (H - padT - padB);
+
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+    [minV, maxV].forEach((v) => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }), W - padR + 4, y + 3);
+    });
+
+    // EMA20 guide line
+    let ema = closes[0];
+    const k = 2 / 21;
+    ctx.strokeStyle = "rgba(245,158,11,0.75)"; ctx.lineWidth = 1.4; ctx.beginPath();
     closes.forEach((v, i) => {
-      const x = pad + (i / Math.max(1, closes.length - 1)) * (W - pad * 2);
-      const y = pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+      ema = v * k + ema * (1 - k);
+      const x = xOf(i), y = yOf(ema);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     ctx.stroke();
+
+    ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 2; ctx.beginPath();
+    closes.forEach((v, i) => {
+      const x = xOf(i), y = yOf(v);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const lx = xOf(closes.length - 1), ly = yOf(lastClose);
+    ctx.fillStyle = "#4cc9f0"; ctx.beginPath(); ctx.arc(lx, ly, 3.8, 0, Math.PI * 2); ctx.fill();
+
     ctx.fillStyle = "#ecf2f8"; ctx.font = "bold 11px sans-serif";
-    const dt = (assetData.dates || [])[closes.length - 1] || "";
-    ctx.fillText(`${PRO.replayAsset} @ ${closes[closes.length - 1]} (${dt} · Bar ${closes.length}/${assetData.closes.length})`, 10, 15);
+    ctx.fillText(`${PRO.replayAsset} @ ${lastClose} (${dt} · Bar ${closes.length}/${allCloses.length})`, 10, 15);
+    ctx.fillStyle = "#f59e0b"; ctx.font = "10px sans-serif";
+    ctx.fillText("— EMA20", Math.max(10, W - padR - 54), 15);
   }
 
   window.downloadProTearSheetHtml = function () {
@@ -742,9 +922,11 @@
     const sbs = ((q.portfolio_and_superbots || {}).superbots) || {};
     const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ALINA Pro v5 Tear-Sheet</title><style>body{font-family:sans-serif;background:#090d12;color:#ecf2f8;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #223145;padding:8px;text-align:left}</style></head><body><h1>ALINA Pro v5 Institutional Tear-Sheet</h1><p>Generated: ${safeHtml(q.generated_utc || new Date().toISOString())} | PBO: ${safeHtml(String((q.dsr_pbo?.pbo_cscv || {}).pbo_pct ?? "?"))}%</p><h2>Super-Bots (฿10,000)</h2><table><tr><th>Bot</th><th>End Equity</th><th>Net Return</th><th>Max DD</th><th>Sharpe</th></tr>${Object.entries(sbs).map(([k, v]) => `<tr><td>${safeHtml(k)}</td><td>${fmtMoney(v.equity_end_thb)}</td><td>${num(v.net_ret_pct, 2)}%</td><td>${num(v.max_dd_pct, 2)}%</td><td>${num(v.sharpe, 2)}</td></tr>`).join("")}</table></body></html>`;
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    a.href = url;
     a.download = `ALINA_Pro_TearSheet_${new Date().toISOString().slice(0, 10)}.html`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   window.downloadProPngCard = function () {
@@ -798,6 +980,7 @@
       manLiveEq = man.cash * (1 + manOpenPct / 100);
     }
     const topLiveBot = getDb()?.bots100?.modes?.long_d1?.overall_leaderboard?.[0];
+    const topLiveBotH1 = getDb()?.bots100?.modes?.short_h1?.overall_leaderboard?.[0];
     const topSb = Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {}).sort((a, b) => b[1].net_ret_pct - a[1].net_ret_pct)[0];
 
     const arenaInds = getDb()?.arena?.by_asset?.[PRO.compAsset]?.indicators || [];
@@ -806,12 +989,14 @@
     if (!PRO.h2hB && h2hInds[1]) PRO.h2hB = h2hInds[1].indicator;
     const objA = h2hInds.find((r) => r.indicator === PRO.h2hA) || h2hInds[0] || {};
     const objB = h2hInds.find((r) => r.indicator === PRO.h2hB) || h2hInds[1] || {};
+    const h2hWinner = Number(objA.equity_end_thb || 0) >= Number(objB.equity_end_thb || 0) ? objA.indicator : objB.indicator;
+    const replayCloses = getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || [];
 
     return `
       <div class="card">
         <div class="card-title">
           <span>📐 Screener, VPVR, Anchored VWAP, FVG &amp; Smart Alerts</span>
-          <select onchange="PRO_SET_STRUCT(this.value)" style="width:98px">
+          <select onchange="PRO_SET_STRUCT(this.value)" style="width:104px">
             ${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.structSym === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}
           </select>
         </div>
@@ -830,60 +1015,91 @@
       </div>
 
       <div class="card" style="border-color:var(--warn)">
-        <div class="card-title"><span>⚔️ สนามสู้กับบอท: Man vs 50 Bots (เริ่ม ${fmtMoney(10000)})</span></div>
-        <div class="ind-strip" style="margin-bottom:8px">
+        <div class="card-title">
+          <span>⚔️ สนามสู้กับบอท: Man vs 50 Bots (เริ่ม ${fmtMoney(10000)})</span>
+          <button class="icon-btn" onclick="manResetDesk()">🔄 รีเซ็ต ฿10k</button>
+        </div>
+        <div class="ind-strip" style="margin-bottom:10px">
           <div class="ind-box"><div class="k">พอร์ตคุณ (Man)</div><div class="v ${manLiveEq >= 10000 ? "up" : "down"}">${fmtMoney(manLiveEq)} (${num((manLiveEq / 10000 - 1) * 100, 2)}%)</div></div>
-          <div class="ind-box"><div class="k">#1 Live D1 Bot</div><div class="v">${topLiveBot ? `${safeHtml(topLiveBot.indicator)} (${num(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct, 2)}%)` : "—"}</div></div>
+          <div class="ind-box"><div class="k">#1 Live D1 Bot</div><div class="v ${topLiveBot && Number(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct) >= 0 ? "up" : "down"}">${topLiveBot ? `${safeHtml(topLiveBot.indicator)} (${num(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct, 2)}%)` : "กำลังโหลด..."}</div></div>
+          <div class="ind-box"><div class="k">#1 Live H1 Bot</div><div class="v ${topLiveBotH1 && Number(topLiveBotH1.cum_ret_pct) >= 0 ? "up" : "down"}">${topLiveBotH1 ? `${safeHtml(topLiveBotH1.indicator)} (${num(topLiveBotH1.cum_ret_pct, 2)}%)` : "—"}</div></div>
           <div class="ind-box"><div class="k">#1 Super-Bot</div><div class="v up">${topSb ? `${safeHtml(topSb[0].replace("_Bot", ""))} (${num(topSb[1].net_ret_pct, 2)}%)` : "—"}</div></div>
-          <div class="ind-box"><div class="k">ประวัติปิดไม้</div><div class="v">${man.history.length} ไม้</div></div>
         </div>
         ${man.pos
-          ? `<div class="kv"><span class="k">ถืออยู่: <strong>${safeHtml(man.pos.sym)} ${safeHtml(man.pos.side)}</strong> @ ${num(man.pos.entryPx, 2)}</span><span class="v ${manOpenPct >= 0 ? "up" : "down"}">${num(manOpenPct, 2)}% <button class="btn-danger" onclick="manCloseTrade()">ปิดไม้ทันที</button></span></div>`
-          : `<div class="row" style="margin-bottom:8px;flex-wrap:wrap">
-              <select id="manSymSel" style="width:95px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option value="${s}">${s}</option>`).join("")}</select>
+          ? `<div class="kv" style="margin-bottom:6px"><span class="k">ถืออยู่: <strong>${safeHtml(man.pos.sym)} ${safeHtml(man.pos.side)}</strong> @ ${num(man.pos.entryPx, 2)}</span><span class="v ${manOpenPct >= 0 ? "up" : "down"}">${num(manOpenPct, 2)}% <button class="btn-danger" onclick="manCloseTrade()">ปิดไม้ทันที</button></span></div>`
+          : `<div class="form-row" style="margin-bottom:8px">
+              <select id="manSymSel" style="min-width:96px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option value="${s}">${s}</option>`).join("")}</select>
               <button class="btn-primary" onclick="manOpenTrade('LONG')">🟢 เปิด LONG</button>
               <button class="btn-danger" onclick="manOpenTrade('SHORT')">🔴 เปิด SHORT</button>
-              <button class="icon-btn" onclick="manResetDesk()">🔄 รีเซ็ต ฿10k</button>
             </div>`}
+        ${man.history.length
+          ? `<div class="sub" style="margin-top:6px;font-weight:700">📋 ประวัติปิดไม้ของคุณ (${man.history.length} ไม้ล่าสุด)</div>` +
+            man.history.slice(0, 4).map((h) => `<div class="kv"><span>${safeHtml(h.sym)} ${safeHtml(h.side)} (${num(h.entryPx, 2)} → ${num(h.exitPx, 2)})</span><span class="v ${h.netPct >= 0 ? "up" : "down"}">${num(h.netPct, 2)}% · ${fmtMoney(h.endCash)}</span></div>`).join("")
+          : `<div class="sub">เปิดไม้ทดลองแข่งกับ #1 Live D1 Bot ได้เลย (หักค่าฟีจำลอง 0.16% ไป-กลับ)</div>`}
       </div>
 
       <div class="card">
-        <div class="card-title"><span>🎛️ No-Code Strategy Composer &amp; Parameter Sliders</span></div>
-        <div class="row" style="margin-bottom:7px;flex-wrap:wrap">
-          <select onchange="PRO_SET_COMP('asset',this.value)" style="width:92px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.compAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select>
-          <select onchange="PRO_SET_COMP('logic',this.value)" style="flex:1">
-            ${[["MAJORITY_2_OF_3", "โหวตเสียงข้างมาก"], ["ALL_AND", "เห็นตรงกันหมด (AND)"], ["ANY_OR", "ตัวใดตัวหนึ่ง (OR)"]].map(([k, l]) => `<option ${PRO.compLogic === k ? "selected" : ""} value="${k}">${l}</option>`).join("")}
+        <div class="card-title">
+          <span>🎛️ No-Code Strategy Composer (ครบ ${arenaInds.length || 50} อินดิเคเตอร์)</span>
+          <span class="badge b-mid">${safeHtml(PRO.compAsset)} · 180d</span>
+        </div>
+        <div class="form-row" style="margin-bottom:8px">
+          <select onchange="PRO_SET_COMP('asset',this.value)" style="min-width:96px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.compAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select>
+          <select onchange="PRO_SET_COMP('logic',this.value)" style="flex:1;min-width:160px">
+            ${[["MAJORITY_2_OF_3", "โหวตเสียงข้างมาก (Majority)"], ["ALL_AND", "เห็นตรงกันหมด (ALL AND)"], ["ANY_OR", "ตัวใดตัวหนึ่ง (ANY OR)"]].map(([k, l]) => `<option ${PRO.compLogic === k ? "selected" : ""} value="${k}">${l}</option>`).join("")}
           </select>
         </div>
-        <div class="row" style="margin-bottom:7px">
-          ${[1, 2, 3].map((idx) => `<select onchange="PRO_SET_COMP('ind${idx}',this.value)" style="flex:1"><option value="">-- อินดิเคเตอร์ ${idx} --</option>${arenaInds.slice(0, 30).map((r) => `<option ${PRO["compInd" + idx] === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">${safeHtml(r.indicator)}</option>`).join("")}</select>`).join("")}
+        <div class="comp-ind-grid" style="margin-bottom:8px">
+          ${[1, 2, 3].map((idx) => `<select onchange="PRO_SET_COMP('ind${idx}',this.value)"><option value="">-- อินดิเคเตอร์ ${idx} --</option>${arenaInds.map((r) => `<option ${PRO["compInd" + idx] === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">${safeHtml(r.indicator)}</option>`).join("")}</select>`).join("")}
         </div>
-        <div class="sub">EMA Fast (<span id="lblFast">${PRO.compEmaFast}</span>) <input id="compFastSlider" type="range" min="5" max="25" value="${PRO.compEmaFast}" oninput="document.getElementById('lblFast').textContent=this.value" /> · EMA Slow (<span id="lblSlow">${PRO.compEmaSlow}</span>) <input id="compSlowSlider" type="range" min="15" max="60" value="${PRO.compEmaSlow}" oninput="document.getElementById('lblSlow').textContent=this.value" /> · RSI (<span id="lblRsi">${PRO.compRsi}</span>) <input id="compRsiSlider" type="range" min="40" max="65" value="${PRO.compRsi}" oninput="document.getElementById('lblRsi').textContent=this.value" /></div>
-        <button class="btn-primary" style="margin:7px 0;width:100%" onclick="runProComposer()">⚡ รันทดสอบกลยุทธ์ทันที (180 วัน)</button>
-        <div id="proComposerRes" class="sub" style="margin-bottom:6px"></div>
-        <div class="chart-wrap" style="height:160px"><canvas id="proComposerCanvas"></canvas></div>
+        <div class="slider-grid sub">
+          <label>EMA Fast (<strong id="lblFast">${PRO.compEmaFast}</strong>)<input id="compFastSlider" type="range" min="5" max="25" value="${PRO.compEmaFast}" oninput="PRO.compEmaFast=Number(this.value);document.getElementById('lblFast').textContent=this.value;if(PRO.compEmaSlow<=PRO.compEmaFast){PRO.compEmaSlow=Math.min(60,PRO.compEmaFast+3);var s=document.getElementById('compSlowSlider');if(s)s.value=PRO.compEmaSlow;var ls=document.getElementById('lblSlow');if(ls)ls.textContent=PRO.compEmaSlow;}" /></label>
+          <label>EMA Slow (<strong id="lblSlow">${PRO.compEmaSlow}</strong>)<input id="compSlowSlider" type="range" min="15" max="60" value="${PRO.compEmaSlow}" oninput="var v=Number(this.value);if(v<=PRO.compEmaFast){v=Math.min(60,PRO.compEmaFast+3);this.value=v;}PRO.compEmaSlow=v;document.getElementById('lblSlow').textContent=v" /></label>
+          <label>RSI (<strong id="lblRsi">${PRO.compRsi}</strong>)<input id="compRsiSlider" type="range" min="40" max="65" value="${PRO.compRsi}" oninput="PRO.compRsi=Number(this.value);document.getElementById('lblRsi').textContent=this.value" /></label>
+        </div>
+        <button class="btn-primary" style="margin:9px 0;width:100%" onclick="runProComposer()">⚡ รันทดสอบกลยุทธ์ทันที (180 วัน)</button>
+        <div id="proComposerRes" class="inset-box sub" style="margin-bottom:8px">${PRO.compSummary || "เลือกอินดิเคเตอร์ 1–3 ตัวหรือปรับค่า EMA/RSI แล้วกดปุ่มด้านบนเพื่อจำลองพอร์ต ฿10,000"}</div>
+        <div class="chart-wrap" style="height:175px"><canvas id="proComposerCanvas"></canvas></div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>🥊 H2H Bot Battle &amp; Bar Replay + Export Reports</span></div>
-        <div class="row" style="margin-bottom:7px;flex-wrap:wrap">
-          <select onchange="PRO_SET_H2H('asset',this.value)" style="width:88px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.h2hAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select>
-          <select onchange="PRO_SET_H2H('a',this.value)" style="flex:1">${h2hInds.map((r) => `<option ${PRO.h2hA === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">${safeHtml(r.indicator)}</option>`).join("")}</select>
-          <select onchange="PRO_SET_H2H('b',this.value)" style="flex:1">${h2hInds.map((r) => `<option ${PRO.h2hB === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">${safeHtml(r.indicator)}</option>`).join("")}</select>
+        <div class="card-title">
+          <span>🥊 H2H Bot Battle &amp; Bar Replay + Export</span>
+          <div class="chips">
+            <button class="icon-btn" onclick="PRO_BEST_WORST_H2H()">🏆 #1 vs #50</button>
+            <button class="icon-btn" onclick="PRO_RANDOM_H2H()">🎲 สุ่มคู่</button>
+          </div>
         </div>
-        <div class="kv"><span class="k">${safeHtml(objA.indicator || "A")} vs ${safeHtml(objB.indicator || "B")}</span><span class="v">${num(objA.net_ret_pct, 2)}% (DD ${num(objA.max_dd_pct, 1)}%) vs ${num(objB.net_ret_pct, 2)}% (DD ${num(objB.max_dd_pct, 1)}%)</span></div>
-        <div class="chart-wrap" style="height:170px;margin:7px 0"><canvas id="proH2hCanvas"></canvas></div>
+        <div class="h2h-sel-grid" style="margin-bottom:8px">
+          <select onchange="PRO_SET_H2H('asset',this.value)">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.h2hAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select>
+          <select onchange="PRO_SET_H2H('a',this.value)">${h2hInds.map((r, i) => `<option ${PRO.h2hA === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">A: #${i + 1} ${safeHtml(r.indicator)}</option>`).join("")}</select>
+          <select onchange="PRO_SET_H2H('b',this.value)">${h2hInds.map((r, i) => `<option ${PRO.h2hB === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">B: #${i + 1} ${safeHtml(r.indicator)}</option>`).join("")}</select>
+        </div>
+        <div class="ind-strip" style="margin-bottom:8px;margin-top:0">
+          <div class="ind-box"><div class="k">🟢 A: ${safeHtml(objA.indicator || "—")}</div><div class="v ${Number(objA.net_ret_pct) >= 0 ? "up" : "down"}">${fmtMoney(objA.equity_end_thb)} (${num(objA.net_ret_pct, 1)}%)</div></div>
+          <div class="ind-box"><div class="k">🟠 B: ${safeHtml(objB.indicator || "—")}</div><div class="v ${Number(objB.net_ret_pct) >= 0 ? "up" : "down"}">${fmtMoney(objB.equity_end_thb)} (${num(objB.net_ret_pct, 1)}%)</div></div>
+          <div class="ind-box"><div class="k">WR / MaxDD (A vs B)</div><div class="v" style="font-size:12px">${num(objA.win_rate_pct, 0)}% (${num(objA.max_dd_pct, 1)}%) vs ${num(objB.win_rate_pct, 0)}% (${num(objB.max_dd_pct, 1)}%)</div></div>
+          <div class="ind-box"><div class="k">ผู้ชนะ 180 วัน</div><div class="v up" style="font-size:12.5px">🏆 ${safeHtml(h2hWinner || "—")}</div></div>
+        </div>
+        <div class="chart-wrap" style="height:185px;margin-bottom:12px"><canvas id="proH2hCanvas"></canvas></div>
 
-        <div class="sub" style="font-weight:700;margin-top:9px">🎞️ Bar-by-Bar Chart Replay (ไม่เห็นอนาคต)</div>
+        <div class="topbar-row" style="margin:10px 0 6px;flex-wrap:wrap">
+          <span class="sub" style="font-weight:700">🎞️ Bar-by-Bar Chart Replay (ไม่เห็นอนาคต)</span>
+          <select onchange="PRO_SET_REPLAY_ASSET(this.value)" style="width:100px;padding:5px 8px;font-size:12.5px">
+            ${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.replayAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}
+          </select>
+        </div>
         <div class="chips" style="margin:6px 0">
           <button class="chip" onclick="stepReplay(-5)">⏪ -5</button>
-          <button id="replayPlayBtn" class="chip act" onclick="toggleReplayPlay()">▶️ เล่น</button>
+          <button id="replayPlayBtn" class="chip act" onclick="toggleReplayPlay()">${PRO.replayTimer ? "⏸️ หยุด" : "▶️ เล่น"}</button>
           <button class="chip" onclick="stepReplay(1)">⏩ +1</button>
           <button class="chip" onclick="stepReplay(5)">⏩ +5</button>
           <button class="chip" onclick="PRO_RESET_REPLAY()">🔄 เริ่มที่ 40</button>
         </div>
-        <div class="chart-wrap" style="height:170px;margin-bottom:9px"><canvas id="proReplayCanvas"></canvas></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input id="replaySlider" type="range" min="20" max="${Math.max(20, replayCloses.length)}" value="${Math.min(Math.max(20, replayCloses.length), PRO.replayIdx)}" oninput="setReplayIdx(this.value)" style="width:100%;margin:4px 0 6px" />
+        <div id="replayBarInfo" class="sub" style="margin-bottom:6px"></div>
+        <div class="chart-wrap" style="height:180px;margin-bottom:10px"><canvas id="proReplayCanvas"></canvas></div>
+        <div class="form-row">
           <button class="btn-primary" onclick="downloadProTearSheetHtml()">📄 ส่งออก Tear-Sheet HTML</button>
           <button class="icon-btn accent" onclick="downloadProPngCard()">🖼️ สร้างการ์ด PNG แชร์</button>
         </div>
@@ -892,12 +1108,15 @@
   }
   window.PRO_SET_STRUCT = (v) => { PRO.structSym = v; renderProV5(); };
   window.PRO_SET_COMP = (k, v) => {
-    if (k === "asset") PRO.compAsset = v;
+    if (k === "asset") { PRO.compAsset = v; PRO.compCurve = null; PRO.compSummary = ""; }
     else if (k === "logic") PRO.compLogic = v;
     else if (k === "ind1") PRO.compInd1 = v;
     else if (k === "ind2") PRO.compInd2 = v;
     else if (k === "ind3") PRO.compInd3 = v;
     renderProV5();
+    if (k !== "asset" || PRO.compInd1 || PRO.compInd2 || PRO.compInd3) {
+      requestAnimationFrame(() => window.runProComposer());
+    }
   };
   window.PRO_SET_H2H = (k, v) => {
     if (k === "asset") { PRO.h2hAsset = v; PRO.h2hA = ""; PRO.h2hB = ""; }
@@ -905,7 +1124,36 @@
     else if (k === "b") PRO.h2hB = v;
     renderProV5();
   };
-  window.PRO_RESET_REPLAY = () => { PRO.replayIdx = 40; drawReplayChart(); };
+  window.PRO_RANDOM_H2H = () => {
+    const inds = getDb()?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
+    if (inds.length < 2) return;
+    const i1 = Math.floor(Math.random() * inds.length);
+    let i2 = Math.floor(Math.random() * inds.length);
+    if (i2 === i1) i2 = (i1 + 1) % inds.length;
+    PRO.h2hA = inds[i1].indicator;
+    PRO.h2hB = inds[i2].indicator;
+    renderProV5();
+  };
+  window.PRO_BEST_WORST_H2H = () => {
+    const inds = getDb()?.arena?.by_asset?.[PRO.h2hAsset]?.indicators || [];
+    if (inds.length < 2) return;
+    PRO.h2hA = inds[0].indicator;
+    PRO.h2hB = inds[inds.length - 1].indicator;
+    renderProV5();
+  };
+  window.PRO_SET_REPLAY_ASSET = (v) => {
+    stopReplayTimer();
+    PRO.replayAsset = v || "BTC";
+    const len = (getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || []).length;
+    PRO.replayIdx = Math.min(60, Math.max(20, len));
+    renderProV5();
+  };
+  window.PRO_RESET_REPLAY = () => {
+    stopReplayTimer();
+    const len = (getDb()?.arena?.by_asset?.[PRO.replayAsset]?.closes || []).length;
+    PRO.replayIdx = Math.min(40, Math.max(20, len || 40));
+    drawReplayChart();
+  };
 
   // ===================== SUB-TAB 4: PSYCHOLOGY, RISK & ALERTS =====================
   function getPsychState() {
@@ -937,6 +1185,17 @@
     const p = getPsychState();
     p.entries.unshift({ ts: new Date().toISOString().slice(0, 16), mood, tag, cost, note });
     p.entries = p.entries.slice(0, 25);
+    savePsychState(p);
+  };
+  window.delPsychEntry = function (idx) {
+    const p = getPsychState();
+    if (!Array.isArray(p.entries)) return;
+    p.entries.splice(idx, 1);
+    savePsychState(p);
+  };
+  window.clearPsychEntries = function () {
+    const p = getPsychState();
+    p.entries = [];
     savePsychState(p);
   };
   window.calcProRor = function () {
@@ -976,6 +1235,12 @@
     if (!cond) return;
     const p = getPsychState();
     p.rules.unshift({ sym, cond, active: true });
+    savePsychState(p);
+  };
+  window.delCustomRule = function (idx) {
+    const p = getPsychState();
+    if (!Array.isArray(p.rules)) return;
+    p.rules.splice(idx, 1);
     savePsychState(p);
   };
 
@@ -1027,8 +1292,11 @@
           <input id="psychNote" type="text" placeholder="บันทึกสั้น ๆ เช่น ลังเลตอนเบรกเอาต์..." />
           <button class="btn-primary" onclick="addPsychEntry()">บันทึก</button>
         </div>
-        <div class="sub">💸 ต้นทุนจากความผิดพลาดสะสม: <strong class="down">${fmtMoney(mistakeCost)}</strong></div>
-        ${p.entries.slice(0, 6).map((e) => `<div class="news-item">[${safeHtml(e.ts)}] Mood ${e.mood}/5 · <strong>${safeHtml(e.tag)}</strong> (${fmtMoney(e.cost)}) — ${safeHtml(e.note)}</div>`).join("")}
+        <div class="topbar-row" style="margin-bottom:4px">
+          <div class="sub">💸 ต้นทุนจากความผิดพลาดสะสม: <strong class="down">${fmtMoney(mistakeCost)}</strong></div>
+          ${p.entries.length ? `<button class="btn-danger" style="padding:3px 8px;font-size:11px" onclick="clearPsychEntries()">ล้างบันทึก (${p.entries.length})</button>` : ""}
+        </div>
+        ${p.entries.slice(0, 6).map((e, i) => `<div class="news-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>[${safeHtml(e.ts)}] Mood ${e.mood}/5 · <strong>${safeHtml(e.tag)}</strong> (${fmtMoney(e.cost)}) — ${safeHtml(e.note)}</span><button class="btn-danger" style="padding:2px 7px;font-size:11px;flex-shrink:0" onclick="delPsychEntry(${i})">×</button></div>`).join("")}
       </div>
 
       <div class="card">
@@ -1054,14 +1322,14 @@
         ${p.watchlist.map((w, i) => {
           const px = getSpotPrice(w.sym) || w.entry;
           const pnlUsd = (px - w.entry) * w.qty;
-          return `<div class="kv"><span class="k">${safeHtml(w.sym)} × ${w.qty} @ $${w.entry}</span><span class="v ${pnlUsd >= 0 ? "up" : "down"}">$${num(pnlUsd, 2)} <button class="btn-danger" onclick="delWatchlistItem(${i})">ลบ</button></span></div>`;
+          return `<div class="kv"><span class="k">${safeHtml(w.sym)} × ${w.qty} @ $${w.entry}</span><span class="v ${pnlUsd >= 0 ? "up" : "down"}">${pnlUsd >= 0 ? "+" : ""}${fmtMoney(pnlUsd * getFxThb(), 2)} <button class="btn-danger" onclick="delWatchlistItem(${i})">ลบ</button></span></div>`;
         }).join("")}
         <div class="row" style="margin-top:8px">
           <select id="ruleSym" style="width:90px"><option value="BTC">BTC</option><option value="GOLD">GOLD</option><option value="SPY">SPY</option></select>
           <input id="ruleCond" type="text" placeholder="กฎเตือน เช่น OBI > 0.3 & RSI < 35" />
           <button class="btn-primary" onclick="addCustomRule()">ตั้งกฎ</button>
         </div>
-        ${(p.rules || []).slice(0, 4).map((r) => `<div class="news-item">⚡ <strong>${safeHtml(r.sym)}</strong>: ${safeHtml(r.cond)}</div>`).join("")}
+        ${(p.rules || []).slice(0, 6).map((r, i) => `<div class="news-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>⚡ <strong>${safeHtml(r.sym)}</strong>: ${safeHtml(r.cond)}</span><button class="btn-danger" style="padding:2px 7px;font-size:11px;flex-shrink:0" onclick="delCustomRule(${i})">×</button></div>`).join("")}
       </div>
     `;
   }
@@ -1115,9 +1383,19 @@
     out.innerHTML = `<strong>✅ Fact-Check ตัวเลขในคำตอบ AI ล่าสุด:</strong><br/>ตัวเลขที่ตรวจพบ: ${safeHtml(nums.join(", ") || "ไม่มีตัวเลข")}<br/>ค่าจริงอ้างอิงในระบบ: ${safeHtml(refs.join(" | "))}`;
   };
 
-  // Boot theme, currency, deep-link
+  // Boot theme, currency, deep-link, and responsive canvas redraw
   applyProTheme(localStorage.getItem(PRO_THEME_KEY) || "dark");
   applyProCurrency(localStorage.getItem(PRO_CCY_KEY) || "THB");
+  window.addEventListener("resize", () => {
+    const pg = document.getElementById("page-pro");
+    if (!pg || !pg.classList.contains("active")) return;
+    if (PRO.subTab === "quant") drawSuperbotChart();
+    if (PRO.subTab === "lab") {
+      drawComposerChart();
+      drawH2hChart();
+      drawReplayChart();
+    }
+  });
   try {
     const p = new URLSearchParams(String(window.location.hash || "").replace(/^#/, ""));
     const t = p.get("tab"), s = p.get("sub");

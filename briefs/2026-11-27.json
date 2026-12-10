@@ -76,7 +76,7 @@
    "country": "EUR",
    "title": "Italian 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.49|1.6"
   },
   {
@@ -139,7 +139,7 @@
    "country": "EUR",
    "title": "Italian 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.49|1.6"
   },
   {
@@ -148,8 +148,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-27-2026",
@@ -402,25 +402,25 @@
   {
    "source": "BangkokPost_World",
    "title": "The key players as New Zealand heads for weeks of political wrangling",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362199/the-key-players-as-new-zealand-heads-for-weeks-of-political-wrangling"
   },
   {
    "source": "BangkokPost_World",
    "title": "Canada's top court largely upholds Quebec secularism law",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362724/canadas-top-court-largely-upholds-quebec-secularism-law"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Bid to suspend embattled NBTC chairman rejected",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362309/bid-to-suspend-embattled-nbtc-chairman-rejected"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "The 718 Boxster goes electric",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/motoring/3362204/the-718-boxster-goes-electric"
   },
   {
@@ -432,25 +432,25 @@
   {
    "source": "BangkokPost_Biz",
    "title": "AIS, Singtel back 2,500km subsea cable linking Thailand, Vietnam and Singapore",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362174/ais-singtel-back-2500km-subsea-cable-linking-thailand-vietnam-and-singapore"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Generali devises plan to achieve top 3 status in Thailand",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361949/generali-devises-plan-to-achieve-top-3-status-in-thailand"
   },
   {
    "source": "BangkokPost_World",
    "title": "Prosecutors seek 25-year sentence for Canada suicide poison seller",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362725/prosecutors-seek-25year-sentence-for-canada-suicide-poison-seller"
   },
   {
    "source": "BangkokPost_World",
    "title": "Brazil's Lula thanks students for movement that fueled victory",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362356/brazils-lula-thanks-students-for-movement-that-fueled-victory"
   },
   {
@@ -462,31 +462,31 @@
   {
    "source": "BangkokPost_World",
    "title": "UN refugee agency seeks $7.1 billion in 2027",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362315/un-refugee-agency-seeks-71-billion-in-2027"
   },
   {
    "source": "BangkokPost_World",
    "title": "Spanish PM faces long odds in Sunday polls",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362296/spanish-pm-faces-long-odds-in-sunday-polls"
   },
   {
    "source": "BangkokPost_World",
    "title": "'Mushroom killer' appeals case to Australia's top court",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362234/mushroom-killer-appeals-case-to-australias-top-court"
   },
   {
    "source": "BangkokPost_World",
    "title": "Russian mercenaries muscle in on daily life in central Africa",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362229/russian-mercenaries-muscle-in-on-daily-life-in-central-africa"
   },
   {
    "source": "BangkokPost_World",
    "title": "Hong Kong couple arrested for allegedly tampering with passport",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3362215/hong-kong-couple-arrested-for-allegedly-tampering-with-passport"
   },
   {
@@ -504,19 +504,19 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Distributors shrug off Nvidia chip ban",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362529/distributors-shrug-off-nvidia-chip-ban"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Norse suspension raises broader airline concerns",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362644/norse-suspension-raises-broader-airline-concerns"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Thailand's exports increase at fastest rate in 5 years",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362514/thailands-exports-increase-at-fastest-rate-in-5-years"
   },
   {
@@ -534,13 +534,13 @@
   {
    "source": "SeekingAlpha",
    "title": "FuelCell Energy climbs 8% alongside broad market rally",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4677101-fuelcell-energy-climbs-8-percent-alongside-broad-market-rally?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Energy Fuels gains 11% as peers and the broader market rise",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4677102-energy-fuels-gains-11-percent-as-peers-and-the-broader-market-rise?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -552,7 +552,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Apple faces countersuit from OpenAI for stealing trade secrets - FT",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4677105-apple-faces-countersuit-from-openai-for-stealing-trade-secrets---ft?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -570,13 +570,13 @@
   {
    "source": "SeekingAlpha",
    "title": "BNY Mellon Strategic Municipals declares $0.03 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4677111-bny-mellon-strategic-municipals-declares-0_03-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "Investing_Economy",
    "title": "U.S. goods trade deficit widens as AI boom drives imports to record high",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/us-goods-trade-deficit-widens-as-ai-boom-drives-imports-to-record-high-5053710"
   },
   {
@@ -588,19 +588,19 @@
   {
    "source": "Investing_Economy",
    "title": "Take Five: A December to remember",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/take-five-a-december-to-remember-5053153"
   },
   {
    "source": "CNBC_Top",
    "title": "Spain\u2019s election could pull Madrid closer to Trump\u2019s Washington",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/27/spain-election-trump-sanchez.html"
   },
   {
    "source": "Investing_Economy",
    "title": "India-US trade deal is nearing completion, minister says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/indiaus-trade-deal-is-nearing-completion-minister-says-5052924"
   },
   {
@@ -612,19 +612,19 @@
   {
    "source": "Investing_Economy",
    "title": "Brazilian markets rally after Lula taps Bradesco chairman for finance chief",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/brazilian-markets-rally-after-lula-taps-bradesco-chairman-for-finance-chief-5053727"
   },
   {
    "source": "CNBC_Top",
    "title": "Fast cars, big money: Why sportswear races into Formula 1 as sponsorship spending soars 75%",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/27/nike-formula-1-sportswear-brands-sponsorship-adidas-puma.html"
   },
   {
    "source": "Investing_Markets",
    "title": "Glass Lewis backs Vail Resorts board in proxy fight with activist Oasis",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/glass-lewis-backs-vail-resorts-board-in-proxy-fight-with-activist-oasis-5053937"
   },
   {

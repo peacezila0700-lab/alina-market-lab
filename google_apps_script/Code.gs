@@ -14,7 +14,8 @@ const ALLOWED_CHAT_ID = "PASTE_CHAT_ID_OR_LEAVE_BLANK";
 const WEBAPP_URL = "PASTE_WEBAPP_URL_HERE";
 const GEMINI_API_KEY = "PASTE_GEMINI_KEY_OR_LEAVE_BLANK";
 
-const REPO_RAW = "https://raw.githubusercontent.com/peacezila0700-lab/alina-market-lab/main";
+const REPO_RAW = "https://peacezila0700-lab.github.io/alina-market-lab";
+const REPO_RAW_FALLBACK = "https://raw.githubusercontent.com/peacezila0700-lab/alina-market-lab/main";
 const WEB_DASHBOARD_URL = "https://peacezila0700-lab.github.io/alina-market-lab/";
 
 const BOT_COMMANDS = [
@@ -159,17 +160,25 @@ const QUICK_FOLLOWUP_INLINE = {
 };
 
 function fetchRepoText(relPath) {
-  const url = `${REPO_RAW}/${relPath}?cb=${Math.floor(Date.now() / 60000)}`;
-  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) return null;
-  return res.getContentText("UTF-8");
+  const cb = Math.floor(Date.now() / 60000);
+  const urls = [`${REPO_RAW}/${relPath}?cb=${cb}`, `${REPO_RAW_FALLBACK}/${relPath}?cb=${cb}`];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = UrlFetchApp.fetch(urls[i], { muteHttpExceptions: true });
+      if (res.getResponseCode() === 200) return res.getContentText("UTF-8");
+    } catch (err) {}
+  }
+  return null;
 }
 
 function fetchRepoJson(relPath) {
   const txt = fetchRepoText(relPath);
   if (!txt) return null;
   try {
-    return JSON.parse(txt);
+    const clean = String(txt)
+      .replace(/:\s*-?Infinity\b/g, ": null")
+      .replace(/:\s*NaN\b/g, ": null");
+    return JSON.parse(clean);
   } catch (err) {
     return null;
   }
@@ -681,7 +690,8 @@ function cmdNote(arg) {
   const props = getPropsSafe();
   if (!props) return "บันทึกไม่สำเร็จ (ไม่พบ ScriptProperties)";
   const notes = JSON.parse(props.getProperty("alina_trade_notes") || "[]");
-  const nid = `N${notes.length + 1}`;
+  const maxN = notes.reduce((m, x) => Math.max(m, Number(String(x.id || "N0").slice(1)) || 0), 0);
+  const nid = `N${maxN + 1}`;
   const parts = txt.split(/\s+/);
   const syms = { SPY: 1, BTC: 1, ETH: 1, EURUSD: 1, GOLD: 1, USDTHB: 1, NVDA: 1, AAPL: 1, TSLA: 1, SET_TH: 1 };
   const sym = parts.length >= 2 && syms[parts[0].toUpperCase()] ? parts[0].toUpperCase() : "GENERAL";
@@ -925,7 +935,7 @@ function handleTextCommand(rawText) {
   if (low.startsWith("/consensus") || low.startsWith("/vote")) return { text: cmdConsensus() };
   if (low.startsWith("/indicators") || low.startsWith("/ind") || low.startsWith("/signals")) return { text: cmdIndicators(arg) };
   if (low.startsWith("/scorecard") || low.startsWith("/audit")) return { text: cmdScorecard() };
-  if (low.startsWith("/leaderboard") || low.startsWith("/lb") && !low.startsWith("/lbchart")) return { text: cmdLeaderboard() };
+  if ((low.startsWith("/leaderboard") || low.startsWith("/lb")) && !low.startsWith("/lbchart")) return { text: cmdLeaderboard() };
   if (low.startsWith("/famous") || low.startsWith("/tv")) return { text: cmdFamous() };
   if (low.startsWith("/paper") || low.startsWith("/pnl")) return { text: cmdPaper() };
   if (low.startsWith("/risk")) return { text: cmdRisk() };
@@ -1095,22 +1105,25 @@ function callGeminiAppsScript(question) {
   const latest = fetchRepoJson("briefs/latest.json") || {};
   const intel = fetchRepoJson("data/indicator_alerts/intelligence_latest.json") || {};
   const hourly = fetchRepoJson("data/indicator_alerts/hourly_snapshot.json") || {};
+  const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
+  const st = latest.state || {};
+  const grades = intel.confidence_grades || {};
   const ctxLines = [];
-  if (latest.updated_at || latest.date) {
-    ctxLines.push("Snapshot: " + (latest.updated_at || latest.date));
+  ctxLines.push(`Macro (${latest.as_of || latest.date || "?"}): VIX=${st.vix ?? "?"}, DIX=${st.dix ?? "?"}, GEX=${st.gex_usd_bn ?? "?"}bn, Flags=${(latest.flags || []).join("/") || "None"}`);
+  if (intel.blackout && intel.blackout.thai_note) {
+    ctxLines.push(`Blackout: ${intel.blackout.status || "CLEAR"} — ${intel.blackout.thai_note}`);
   }
-  if (latest.top_picks && Array.isArray(latest.top_picks)) {
-    const topStr = latest.top_picks
-      .slice(0, 5)
-      .map((p) => (p.symbol || p.name || "") + " (" + (p.score || p.win_rate || "") + ")")
-      .join(", ");
-    if (topStr) ctxLines.push("Top Picks: " + topStr);
-  }
-  if (intel.regime || intel.summary || intel.market_mood) {
-    ctxLines.push("Quant Intel: regime=" + (intel.regime || "-") + " mood=" + (intel.market_mood || "-") + " " + (intel.summary || ""));
-  }
-  if (hourly.updated_at || hourly.btc_price || hourly.summary) {
-    ctxLines.push("Hourly: " + (hourly.updated_at || "") + " BTC=" + (hourly.btc_price || "-") + " " + (hourly.summary || ""));
+  const gradePairs = Object.entries(grades).slice(0, 8).map(([s, g]) => `${s}:${g.direction}(${g.grade}/${g.score})`);
+  if (gradePairs.length) ctxLines.push("Confidence Grades: " + gradePairs.join(", "));
+  const mp = (intel.meta_probability || {}).assets || {};
+  const mpPairs = Object.entries(mp).slice(0, 6).map(([s, m]) => `${s}:${m.win_prob_pct ?? "FLAT"}%`);
+  if (mpPairs.length) ctxLines.push("Meta WinProb: " + mpPairs.join(", "));
+  const hSyms = Object.entries(hourly.symbols || {}).slice(0, 8).map(([s, r]) => `${s}@${r.close}(${r.bias},${r.net_vote_pct ?? 0}%)`);
+  if (hSyms.length) ctxLines.push(`Hourly (${hourly.generated_th || hourly.generated_utc || "?"}): ` + hSyms.join(", "));
+  const topH1 = ((((bots.modes || {}).short_h1 || {}).overall_leaderboard || [])[0]);
+  const topD1 = ((((bots.modes || {}).long_d1 || {}).overall_leaderboard || [])[0]);
+  if (topH1 || topD1) {
+    ctxLines.push(`Live Bots (${bots.updated_utc || "?"}): H1 #1=${topH1 ? topH1.indicator + " (" + topH1.cum_ret_pct + "%)" : "-"}, D1 #1=${topD1 ? topD1.indicator + " (" + topD1.cum_ret_pct + "%)" : "-"}`);
   }
   const sysPrompt =
     "คุณคือผู้ช่วย Quant ประจำ ALINA Market Lab ตอบสั้น กระชับ เข้าใจง่าย เป็นภาษาไทย " +

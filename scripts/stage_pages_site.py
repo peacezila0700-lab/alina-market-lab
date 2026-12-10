@@ -31,6 +31,7 @@ SINGLE_FILES: tuple[str, ...] = (
     "data/levels/levels_latest.csv",
     "data/news/catalysts_latest.json",
     "data/news/catalyst_ledger.json",
+    "data/recaps/telegram_archive_index.json",
 )
 
 
@@ -75,6 +76,13 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
     hist_dir = root / "data" / "history"
     if hist_dir.is_dir():
         for src in sorted(hist_dir.glob("*.json")):
+            if src.is_file():
+                _copy_file(src, src.relative_to(root).as_posix())
+
+    # Copy data/recaps/*.json (for Telegram /recap and /archive via GitHub Pages)
+    recaps_dir = root / "data" / "recaps"
+    if recaps_dir.is_dir():
+        for src in sorted(recaps_dir.glob("*.json")):
             if src.is_file():
                 _copy_file(src, src.relative_to(root).as_posix())
 

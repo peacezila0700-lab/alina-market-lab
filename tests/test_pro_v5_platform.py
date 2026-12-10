@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -191,5 +192,5 @@ def test_pwa_pro_v5_files_and_contracts() -> None:
     assert 'window.DB = DB' in html and 'window.LIVE = LIVE' in html
     assert 'toggleProTheme' in js and 'toggleProCurrency' in js
     assert 'window.renderProV5 = renderProV5' in js
-    assert 'alina-pwa-v3' in sw and './pro_v5.js' in sw
+    assert re.search(r"alina-pwa-v(?:[3-9]|\d{2,})", sw) and './pro_v5.js' in sw
     assert 'derivatives_macro.json' in spec and 'pro_alpha.json' in spec and 'screener_structure.json' in spec

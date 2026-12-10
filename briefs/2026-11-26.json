@@ -79,8 +79,8 @@
    "country": "AUD",
    "title": "RBA Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -115,8 +115,8 @@
    "country": "EUR",
    "title": "Euro Summit",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -124,8 +124,8 @@
    "country": "GBP",
    "title": "BOE Financial Stability Report",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -133,8 +133,8 @@
    "country": "GBP",
    "title": "FPC Meeting Minutes",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -142,8 +142,8 @@
    "country": "GBP",
    "title": "FPC Statement",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -151,8 +151,8 @@
    "country": "EUR",
    "title": "ECB Monetary Policy Meeting Accounts",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -160,8 +160,8 @@
    "country": "USD",
    "title": "Bank Holiday",
    "impact": "Holiday",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -232,7 +232,7 @@
    "country": "EUR",
    "title": "Italian 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.49|1.6"
   },
   {
@@ -241,8 +241,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-27-2026",
@@ -495,19 +495,19 @@
   {
    "source": "BangkokPost_World",
    "title": "US aid cuts push starving Nigerians into jihadist embrace",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361649/us-aid-cuts-push-starving-nigerians-into-jihadist-embrace"
   },
   {
    "source": "BangkokPost_World",
    "title": "Hundreds mark Hong Kong fire anniversary",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361720/hundreds-mark-hong-kong-fire-anniversary"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "WHA puts focus on distribution centres",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361894/wha-puts-focus-on-distribution-centres"
   },
   {
@@ -519,37 +519,37 @@
   {
    "source": "BangkokPost_World",
    "title": "Victims\u2019 families await justice ahead of Duterte\u2019s ICC trial",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361659/victims-families-await-justice-ahead-of-dutertes-icc-trial"
   },
   {
    "source": "BangkokPost_World",
    "title": "US clears SpaceX to launch up to 1 million data-centre satellites",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361674/us-clears-spacex-to-launch-up-to-1-million-datacentre-satellites"
   },
   {
    "source": "BangkokPost_World",
    "title": "Family of Japanese journalist held in Russia \u2018trapped in grief\u2019",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361684/family-of-japanese-journalist-held-in-russia-trapped-in-grief"
   },
   {
    "source": "BangkokPost_World",
    "title": "Man arrested after deadly truck disaster in Egypt",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361709/man-arrested-after-deadly-truck-disaster-in-egypt"
   },
   {
    "source": "BangkokPost_World",
    "title": "Rescued hostage recounts 17-hour Colombia supermarket siege",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361715/rescued-hostage-recounts-17hour-colombia-supermarket-siege"
   },
   {
    "source": "BangkokPost_World",
    "title": "Alleged Russian spy goes on trial in Berlin",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361725/alleged-russian-spy-goes-on-trial-in-berlin"
   },
   {
@@ -561,19 +561,19 @@
   {
    "source": "BangkokPost_World",
    "title": "Hungarians confront secrets and lies as Communist files unsealed",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3361730/hungarians-confront-secrets-and-lies-as-communist-files-unsealed"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Nvidia halts server shipments to Southeast Asia",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361629/nvidia-halts-server-shipments-to-southeast-asia"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "SEC data breach affects 155 users",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361696/sec-data-breach-affects-155-users"
   },
   {
@@ -585,13 +585,13 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Thailand leads as travel preferences evolve",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361899/thailand-leads-as-travel-preferences-evolve"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Egat targets grid stability in new plan",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3361939/egat-targets-grid-stability-in-new-plan"
   },
   {
@@ -603,19 +603,19 @@
   {
    "source": "Investing_Economy",
    "title": "U.S. retailers offer Thanksgiving deals even as meal costs, turkey prices rise",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/us-retailers-offer-thanksgiving-deals-even-as-meal-costs-turkey-prices-rise-5052672"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Calls grow for stronger laws to tackle AI cyberthreats",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3362099/calls-grow-for-stronger-laws-to-tackle-ai-cyberthreats"
   },
   {
    "source": "ECB_Press",
    "title": "Meeting of 28-29 October 2026",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.ecb.europa.eu//press/accounts/2026/html/ecb.mg261126~ccf28c8071.en.html"
   },
   {
@@ -633,7 +633,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Innovator Premium Income 15 Buffer ETF - April declares $0.1412 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676903-innovator-premium-income-15-buffer-etf-april-declares-0_1412-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -645,13 +645,13 @@
   {
    "source": "SeekingAlpha",
    "title": "Innovator Premium Income 15 Buffer ETF - January declares $0.10 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676905-innovator-premium-income-15-buffer-etf-january-declares-0_10-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Midday Need to Know: Altria eyes Imperial Brands, Enbridge pipeline deal and more",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676906-midday-need-to-know-altria-eyes-imperial-brands-enbridge-pipeline-deal-and-more?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -663,13 +663,13 @@
   {
    "source": "SeekingAlpha",
    "title": "Sierra Madre targets 1,200 to 1,500 tonnes per day by Q3 next year while advancing 30,000-meter East District drilling",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676908-sierra-madre-targets-1200-to-1500-tonnes-per-day-by-q3-next-year-while-advancing-30000-meter?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Here are the major earnings before the open Friday",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676738-here-are-the-major-earnings-before-the-open-friday?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -699,19 +699,19 @@
   {
    "source": "Investing_Economy",
    "title": "Analysis-Spain\u2019s economic gains miss voters\u2019 wallets as Sanchez seeks reelection",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/analysisspains-economic-gains-miss-voters-wallets-as-sanchez-seeks-reelection-5052022"
   },
   {
    "source": "Investing_Economy",
    "title": "Trump demands probe of GDP data released before midterms",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/trump-demands-probe-of-gdp-data-released-before-midterms-5052586"
   },
   {
    "source": "Investing_Economy",
    "title": "Germany must prepare for two more difficult years with Trump, DIW\u2019s Fratzscher says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/germany-must-prepare-for-two-more-difficult-years-with-trump-diws-fratzscher-says-5052627"
   },
   {

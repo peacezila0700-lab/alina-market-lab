@@ -2,8 +2,9 @@ name: ALINA Hourly H1 Pulse & Telegram Update
 
 on:
   schedule:
-    # Run hourly at :17 UTC (:17 past every hour Bangkok time) on strictly closed H1 bars
+    # Run hourly at :17 UTC (with :42 backup catch-up in case GitHub cron delays; --if-new-bar skips dupes)
     - cron: "17 * * * *"
+    - cron: "42 * * * *"
   workflow_dispatch:
     inputs:
       force_send:

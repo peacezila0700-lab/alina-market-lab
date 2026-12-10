@@ -151,8 +151,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-04-2026",
@@ -178,7 +178,7 @@
    "country": "USD",
    "title": "Prelim UoM Inflation Expectations",
    "impact": "Medium",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.3%"
   }
  ],
@@ -405,7 +405,7 @@
   {
    "source": "BangkokPost_World",
    "title": "AI and spies: a timeline of the Nvidia scandal",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366374/ai-and-spies-a-timeline-of-the-nvidia-scandal"
   },
   {
@@ -435,25 +435,25 @@
   {
    "source": "BangkokPost_World",
    "title": "South Korea cuts ex-president's jail term for drone flights to North",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366456/south-korea-cuts-expresidents-jail-term-for-drone-flights-to-north"
   },
   {
    "source": "BangkokPost_World",
    "title": "Three sentenced to life for murder, dismemberment of Hong Kong model",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366461/three-sentenced-to-life-for-murder-dismemberment-of-hong-kong-model"
   },
   {
    "source": "BangkokPost_World",
    "title": "Duterte defends wealth, decries allies' 'persecution' at impeachment trial",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366466/duterte-defends-wealth-decries-allies-persecution-at-impeachment-trial"
   },
   {
    "source": "BangkokPost_World",
    "title": "Six Asean cultural traditions added to Unesco heritage list",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365765/six-asean-cultural-traditions-added-to-unesco-heritage-list"
   },
   {
@@ -465,25 +465,25 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Finance Ministry seeks cabinet approval for Tisa this month",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3366130/finance-ministry-seeks-cabinet-approval-for-tisa-this-month"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Hotels say bribery measures ineffective",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3366035/hotels-say-bribery-measures-ineffective"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "When the state steps in to control energy prices, relief at the pump comes with a hidden bill.",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3365731/when-the-state-steps-in-to-control-energy-prices-relief-at-the-pump-comes-with-a-hidden-bill"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Vietnam sets regional data centre hub goal for 2030",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3366375/vietnam-sets-regional-data-centre-hub-goal-for-2030"
   },
   {
@@ -507,7 +507,7 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Malaysia's AirAsia, Thai AirAsia, Thai AirAsia X to add carbon surcharge on international routes",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3366420/malaysias-airasia-thai-airasia-thai-airasia-x-to-add-carbon-surcharge-on-international-routes"
   },
   {
@@ -519,7 +519,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Alvotech jumps 13% as AVT06 wins FDA approval",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679465-alvotech-jumps-13-as-avt06-wins-fda-approval?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -549,13 +549,13 @@
   {
    "source": "SeekingAlpha",
    "title": "AM Markets Need to Know: OpenAI misses targets, U.S. sets AI rules, and more",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679469-am-markets-need-to-know-openai-misses-targets-us-sets-ai-rules-and-more?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Johnson Outdoors declares $0.33 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679470-johnson-outdoors-declares-0_33-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -567,7 +567,7 @@
   {
    "source": "Investing_Economy",
    "title": "World food prices extend monthly fall in November",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/world-food-prices-extend-monthly-fall-in-november-5066624"
   },
   {
@@ -591,13 +591,13 @@
   {
    "source": "BangkokPost_World",
    "title": "Nepal makes first DNA matches of August flood victims",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366399/nepal-makes-first-dna-matches-of-august-flood-victims"
   },
   {
    "source": "Investing_Economy",
    "title": "OECD raises its growth forecasts for the UK economy",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/oecd-raises-its-growth-forecasts-for-the-uk-economy-5066720"
   },
   {
@@ -609,7 +609,7 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Hong Kong rises to No 2 destination globally for mainland Chinese investment",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3366335/hong-kong-rises-to-no-2-destination-globally-for-mainland-chinese-investment"
   },
   {
@@ -621,7 +621,7 @@
   {
    "source": "Investing_Markets",
    "title": "Nvidia slips 3% amid renewed AI jitters, Huang testimony fallout",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/nvidia-slips-3-amid-renewed-ai-jitters-huang-testimony-fallout-5066837"
   },
   {

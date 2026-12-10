@@ -158,6 +158,7 @@ def test_stage_pages_site_excludes_heavy_corpora_and_keeps_web_assets(tmp_path: 
     assert (out_site / "api" / "v1" / "history" / "index.json").exists()
     assert not (out_site / "data" / "ea_kb").exists()
     assert not (out_site / "data" / "universe").exists()
+    assert "data/recaps/telegram_archive_index.json" in stage_pages_site.SINGLE_FILES
 
     # Check real repo staged size threshold (< 40 MB) if running against repo
     real_site = tmp_path / "real_site"

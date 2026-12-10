@@ -79,8 +79,8 @@
    "country": "NZD",
    "title": "RBNZ Monetary Policy Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -88,8 +88,8 @@
    "country": "NZD",
    "title": "RBNZ Rate Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -115,8 +115,8 @@
    "country": "NZD",
    "title": "RBNZ Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -124,7 +124,7 @@
    "country": "JPY",
    "title": "Prelim Machine Tool Orders y/y",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "42.5%"
   },
   {
@@ -142,8 +142,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -151,8 +151,8 @@
    "country": "GBP",
    "title": "MPC Member Breeden Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -160,8 +160,8 @@
    "country": "CAD",
    "title": "BOC Rate Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -196,8 +196,8 @@
    "country": "CAD",
    "title": "BOC Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -214,8 +214,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -232,8 +232,8 @@
    "country": "USD",
    "title": "FOMC Economic Projections",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -241,8 +241,8 @@
    "country": "USD",
    "title": "FOMC Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -250,8 +250,8 @@
    "country": "USD",
    "title": "FOMC Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -259,7 +259,7 @@
    "country": "NZD",
    "title": "Visitor Arrivals m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "2.6%"
   },
   {
@@ -304,8 +304,8 @@
    "country": "CHF",
    "title": "SNB Monetary Policy Assessment",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-10-2026",
@@ -322,8 +322,8 @@
    "country": "CHF",
    "title": "SNB Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-10-2026",
@@ -349,8 +349,8 @@
    "country": "EUR",
    "title": "Eurogroup Meetings",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-10-2026",
@@ -412,7 +412,7 @@
    "country": "USD",
    "title": "30-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "5.44|2.4"
   },
   {
@@ -648,7 +648,7 @@
   {
    "source": "SeekingAlpha",
    "title": "TUI AG reports FY results; gives FY2027 outlook",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680637-tui-ag-reports-fy-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -672,7 +672,7 @@
   {
    "source": "Investing_Economy",
    "title": "Explainer-Israel\u2019s Netanyahu closer to losing power but rival Eisenkot still faces hurdles",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/explainerisraels-netanyahu-closer-to-losing-power-but-rival-eisenkot-still-faces-hurdles-5075602"
   },
   {
@@ -684,13 +684,13 @@
   {
    "source": "SeekingAlpha",
    "title": "Groupe Dynamite Non-GAAP EPS of C$1.03, revenue of C$462.5M; updates FY2026 outlook",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680662-groupe-dynamite-non-gaap-eps-of-c103-revenue-of-c4625m-updates-fy2026-outlook?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Inventiva plunges 82% after delaying Phase 3 MASH trial results",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680636-inventiva-plunges-82-after-delaying-phase-3-mash-trial-results?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -732,13 +732,13 @@
   {
    "source": "AlJazeera",
    "title": "British Palestinian filmmaker dedicates Best British Short award to Gaza",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.aljazeera.com/video/newsfeed/2026/12/9/9-12-clip-bifa-award-to-children-of-gaza?traffic_source=rss"
   },
   {
    "source": "Investing_Markets",
    "title": "IP Group books \u00a324m portfolio gain from new funding round",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/ip-group-books-24m-portfolio-gain-from-new-funding-round-93CH-5075619"
   },
   {
@@ -750,19 +750,19 @@
   {
    "source": "SeekingAlpha",
    "title": "US lawmakers propose $12.5B to overhaul aging FAA systems",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680624-us-lawmakers-propose-125b-to-overhaul-aging-faa-systems?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "AlJazeera",
    "title": "Netanyahu\u2019s toxic legacy will haunt Israel for years to come",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.aljazeera.com/news/2026/12/9/netanyahus-toxic-legacy-will-haunt-israel-for-years-to-come?traffic_source=rss"
   },
   {
    "source": "AlJazeera",
    "title": "India quarantines over 400 people after Nipah outbreak deaths",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.aljazeera.com/news/2026/12/9/india-quarantines-over-400-people-after-nipah-outbreak-deaths?traffic_source=rss"
   },
   {
@@ -798,7 +798,7 @@
   {
    "source": "SeekingAlpha",
    "title": "ASE Technology November revenue surges 61.6% Y/Y to NT$95.03B",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680633-ase-technology-november-revenue-surges-616-yy-to-nt9503b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -816,25 +816,25 @@
   {
    "source": "SeekingAlpha",
    "title": "Accor launches \u20ac250M first tranche of share buyback program",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680628-accor-launches-250m-first-tranche-of-share-buyback-program?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "North West Company declares CAD 0.42 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680632-north-west-company-declares-cad-042-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Spotify to cut workforce by 5%, shut Netherlands office",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680627-spotify-to-cut-workforce-by-5-shut-netherlands-office?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "AeroVironment raises FY2027 outlook to $2.175B-$2.275B revenue as funded backlog reaches $2B",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680634-aerovironment-raises-fy2027-outlook-to-2_175b-2_275b-revenue-as-funded-backlog-reaches-2b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -846,13 +846,13 @@
   {
    "source": "Investing_Markets",
    "title": "VINCI signs 35-year motorway concession deal with French state",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/vinci-signs-35year-motorway-concession-deal-with-french-state-93CH-5075548"
   },
   {
    "source": "SeekingAlpha",
    "title": "Why Boeing is struggling to keep 737 MAX production on track amid wing delays - report",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4680626-why-boeing-is-struggling-to-keep-737-max-production-on-track-amid-wing-delays---report?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -870,19 +870,19 @@
   {
    "source": "Investing_Markets",
    "title": "TUI forecasts higher 2027 profit, proposes 80% dividend increase after FY26 result",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/tui-forecasts-higher-2027-profit-proposes-80-dividend-increase-after-fy26-result-5075492"
   },
   {
    "source": "Investing_Markets",
    "title": "Spotify cuts 5% of its jobs",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/spotify-cuts-5-of-its-jobs-5075513"
   },
   {
    "source": "Investing_Economy",
    "title": "German exports fall more than expected in October",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/german-exports-fall-more-than-expected-in-october-5075501"
   }
  ],

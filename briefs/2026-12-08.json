@@ -73,7 +73,7 @@
    "country": "AUD",
    "title": "NAB Business Confidence",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-15"
   },
   {
@@ -109,8 +109,8 @@
    "country": "AUD",
    "title": "RBA Rate Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-08-2026",
@@ -118,7 +118,7 @@
    "country": "JPY",
    "title": "30-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.85|3.4"
   },
   {
@@ -127,8 +127,8 @@
    "country": "AUD",
    "title": "RBA Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-08-2026",
@@ -154,8 +154,8 @@
    "country": "EUR",
    "title": "Italian Bank Holiday",
    "impact": "Holiday",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-08-2026",
@@ -172,7 +172,7 @@
    "country": "GBP",
    "title": "10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "5.27|3.4"
   },
   {
@@ -190,8 +190,8 @@
    "country": "USD",
    "title": "ADP Weekly Employment Change",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-08-2026",
@@ -199,7 +199,7 @@
    "country": "USD",
    "title": "ADP Weekly Employment Change",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "21.0K"
   },
   {
@@ -244,7 +244,7 @@
    "country": "USD",
    "title": "10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "5.02|2.5"
   },
   {
@@ -253,8 +253,8 @@
    "country": "USD",
    "title": "API Weekly Statistical Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-08-2026",
@@ -280,8 +280,8 @@
    "country": "NZD",
    "title": "RBNZ Monetary Policy Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -289,8 +289,8 @@
    "country": "NZD",
    "title": "RBNZ Rate Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -316,8 +316,8 @@
    "country": "NZD",
    "title": "RBNZ Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -325,7 +325,7 @@
    "country": "JPY",
    "title": "Prelim Machine Tool Orders y/y",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "42.5%"
   },
   {
@@ -343,8 +343,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -352,8 +352,8 @@
    "country": "GBP",
    "title": "MPC Member Breeden Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -361,8 +361,8 @@
    "country": "CAD",
    "title": "BOC Rate Statement",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -397,8 +397,8 @@
    "country": "CAD",
    "title": "BOC Press Conference",
    "impact": "High",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-09-2026",
@@ -406,7 +406,7 @@
    "country": "USD",
    "title": "Crude Oil Inventories",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.3M"
   },
   {
@@ -415,8 +415,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   }
  ],
  "base_rates": [
@@ -648,31 +648,31 @@
   {
    "source": "BBC_Business",
    "title": "Are you already spending too much? Here's how to stop",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm5y1qvxlvedo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Social media to be banned for under-16s from May",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6ly59eq830po?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Retail giant Woolworths websites down after new suspected cyberattack",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ckn90q9y3geyo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "More than 10,000 homes built on flood-risk land this year",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6eq41p88n0eo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Moment French billionaire is slapped in the face as he arrives at court",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cx24e80149deo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -684,13 +684,13 @@
   {
    "source": "BBC_Business",
    "title": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmq5v9qpz638o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "What hurdles remain for Eisenkot to become Israel's next PM?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cmx2rveez66ko?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -702,13 +702,13 @@
   {
    "source": "BBC_Business",
    "title": "OpenAI boss says US government wants closer ties with AI firms over security risks",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c60mdjxzvrero?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "We earn $290,000 - how our seesaw marriage has helped our careers",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwp837n1v3yvo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -720,13 +720,13 @@
   {
    "source": "BBC_Business",
    "title": "Jensen Huang's Senate grilling may be just a preview for what big tech has coming",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmlywz07290po?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Business secretary warns against laws to slow AI development",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwm2j1j8j2g1o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -738,19 +738,19 @@
   {
    "source": "BBC_Business",
    "title": "The powerful figures and detail behind Man City deception - over 958 pages",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/sport/football/articles/c60rkx81qxg7o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Distilleries say tax rises forcing them to change how they work",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ckn801pp80g4o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "India wants to be a chip powerhouse. What's standing in its way?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c54gn3mwgx8no?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -762,121 +762,121 @@
   {
    "source": "BBC_Business",
    "title": "'Not good' - Nvidia's top lawyer details finding out about Jensen Huang's affair with alleged spy",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqpv9xw7dg8zo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BangkokPost_World",
    "title": "Navi Pillay to receive Nobel Peace Prize from committee in turmoil",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3368489/navi-pillay-to-receive-nobel-peace-prize-from-committee-in-turmoil"
   },
   {
    "source": "BBC_Business",
    "title": "Two British men freed after 18 years in Dubai prison",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6x208vg39yvo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Burnham's meetings with Man City to be published 'shortly', minister says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ckq6eq6l16zyo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "I save \u00a310k a year in childcare by crossing the border",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ck0530r0j52go?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "What this remote location reveals about your energy bills",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cqm25k82zgpdo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "What does Bezos investment mean for Liverpool?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/sport/football/videos/ck4gnxrxz34qo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Business Daily",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/sounds/play/w3ct8ggw?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Money Box",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/sounds/play/m003584k?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Two years after Assad, optimism gives way to realism in Syria",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6kgremdd4rdo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmn503dlkgezo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "North Koreans told to use app to donate for warships",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c9gkl0ekemjko?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Ethiopian athlete Frehiwot Gesese found dead at 20",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c9ly4rkzg0d8o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Belgian murderer swaps clothes with daughter to escape prison",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cw23j99l87y8o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Indigenous deaths in custody jump to record level in Australia",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c8n503dw9lxlo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Nasa publishes first images of the Universe from new space telescope",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cq782zn2p104o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Charges against teen suspects in NYC killing of Liang Jie Cai upgraded to murder",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm36grdj5wd5o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Snubs and surprises from this year's Golden Globe nominations",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/crq8lw1p87y4o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "White House uses $300m in settlement funds for Trump's DC projects",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwj05vd72g18o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Huang said 'I do not recall' and 'I don't know' more than 250 times in closed-door testimony",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c3zxv7r15wpno?at_medium=RSS&at_campaign=rss"
   }
  ],

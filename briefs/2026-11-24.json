@@ -70,7 +70,7 @@
    "country": "CNY",
    "title": "CB Leading Index m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-0.1%"
   },
   {
@@ -106,8 +106,8 @@
    "country": "GBP",
    "title": "MPC Member Greene Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -115,7 +115,7 @@
    "country": "USD",
    "title": "ADP Weekly Employment Change",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "23.8K"
   },
   {
@@ -124,7 +124,7 @@
    "country": "CNY",
    "title": "CB Leading Index m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-0.1%"
   },
   {
@@ -178,8 +178,8 @@
    "country": "CAD",
    "title": "BOC Gov Macklem Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -187,8 +187,8 @@
    "country": "USD",
    "title": "API Weekly Statistical Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -259,7 +259,7 @@
    "country": "CHF",
    "title": "UBS Economic Expectations",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-15.3"
   },
   {
@@ -268,7 +268,7 @@
    "country": "EUR",
    "title": "German 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.37|1.1"
   },
   {
@@ -358,7 +358,7 @@
    "country": "USD",
    "title": "Crude Oil Inventories",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.4M"
   },
   {
@@ -376,8 +376,8 @@
    "country": "USD",
    "title": "Beige Book",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -394,8 +394,8 @@
    "country": "AUD",
    "title": "RBA Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-26-2026",
@@ -626,7 +626,7 @@
   {
    "source": "BangkokPost_World",
    "title": "Diary of Pope Francis reveals sightings of the devil",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3360450/diary-of-pope-francis-reveals-sightings-of-the-devil"
   },
   {
@@ -644,13 +644,13 @@
   {
    "source": "CNBC_Top",
    "title": "How Meta is using Instagram to get an ad boost from its Muse personal AI agent",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/24/meta-instagram-muse-ad-revenue.html"
   },
   {
    "source": "BangkokPost_World",
    "title": "Pakistani is first foreigner on Chinese space mission",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3360465/pakistani-is-first-foreigner-on-chinese-space-mission"
   },
   {
@@ -674,7 +674,7 @@
   {
    "source": "BangkokPost_World",
    "title": "Two men arrested after break-in at UK royals\u2019 home",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3360501/two-men-arrested-after-breakin-at-uk-royals-home"
   },
   {
@@ -686,37 +686,37 @@
   {
    "source": "BangkokPost_World",
    "title": "Russian oligarch gives evidence in blockbuster UK divorce trial",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3360529/russian-oligarch-gives-evidence-in-blockbuster-uk-divorce-trial"
   },
   {
    "source": "BangkokPost_World",
    "title": "Twenty-five hostages taken in botched robbery in Colombia's Cartagena",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3360924/twentyfive-hostages-taken-in-botched-robbery-in-colombias-cartagena"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Thai auto output falls 35% in October due to flood impact",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360419/thai-auto-output-falls-35-in-october-due-to-flood-impact"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Sanofi to buy US biopharma group Insmed for $41bn",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360474/sanofi-to-buy-us-biopharma-group-insmed-for-41bn"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "CP All to exit 7-Eleven business in Cambodia",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360475/cp-all-to-exit-7eleven-business-in-cambodia"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Huang given rapturous reception by Nvidia staff",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360479/huang-given-rapturous-reception-by-nvidia-staff"
   },
   {
@@ -728,13 +728,13 @@
   {
    "source": "Investing_Economy",
    "title": "Trading Day: Nvidia bounce fades",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/trading-day-nvidia-bounce-fades-5049227"
   },
   {
    "source": "ECB_Press",
    "title": "Boris Vuj\u010di\u0107: Resilience in an age of shocks: lessons from central and eastern Europe",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261124~17928e5456.en.html"
   },
   {
@@ -752,31 +752,31 @@
   {
    "source": "CNBC_Top",
    "title": "Retail turnarounds are taking hold just in time for the holiday season",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/24/retail-turnarounds-holiday-season.html"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "AI cyber-attacks raise security concerns",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360654/ai-cyberattacks-raise-security-concerns"
   },
   {
    "source": "Fed_Press",
    "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm"
   },
   {
    "source": "SeekingAlpha",
    "title": "The Western Investment GAAP EPS of -C$0.007, revenue of C$11.1M",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676412-the-western-investment-gaap-eps-of-c0007-revenue-of-c111m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Kutcho Copper announces C$1M private placement",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676410-kutcho-copper-announces-c-1m-private-placement?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -794,31 +794,31 @@
   {
    "source": "SeekingAlpha",
    "title": "Here are the major earnings before the open Wednesday",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676162-here-are-the-major-earnings-before-the-open-wednesday?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Vornado Realty Trust to sell 49% stake in 90 Park Avenue for $722.5M",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4676417-vornado-realty-trust-to-sell-49-stake-in-90-park-avenue-for-7225m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "Investing_Economy",
    "title": "Trump awards Presidential Medal of Freedom to Rudy Giuliani",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/trump-awards-presidential-medal-of-freedom-to-rudy-giuliani-5048876"
   },
   {
    "source": "Investing_Economy",
    "title": "Democrats aim to reverse Trump\u2019s slashes to US food aid, but path unclear",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/democrats-aim-to-reverse-trumps-slashes-to-us-food-aid-but-path-unclear-5048908"
   },
   {
    "source": "Investing_Economy",
    "title": "US arrears leave chemical weapons watchdog facing budget crisis",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/us-arrears-leave-chemical-weapons-watchdog-facing-budget-crisis-5048914"
   },
   {
@@ -836,31 +836,31 @@
   {
    "source": "Investing_Economy",
    "title": "Venezuela reports $237.5 billion in public debt in step toward massive restructuring",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/venezuela-unveils-longawaited-economic-framework-puts-debt-at-2375-billion-5048560"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Thai parts makers eye Japan's satellites",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360689/thai-parts-makers-eye-japans-satellites"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "High aviation costs limit expansion during peak season",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3360774/high-aviation-costs-limit-expansion-during-peak-season"
   },
   {
    "source": "CNBC_Top",
    "title": "Jensen Huang to face DC grilling the same day Nvidia releases new products at GTC",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/24/jensen-huang-nvidia-congress-gtc.html"
   },
   {
    "source": "CNBC_Top",
    "title": "Commercial real estate activity falls 14% in October, as interest rates rise",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/11/24/commercial-real-estate-activity-falls-14percent-in-october.html"
   }
  ],

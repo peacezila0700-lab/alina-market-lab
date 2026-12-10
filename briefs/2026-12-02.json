@@ -97,7 +97,7 @@
    "country": "EUR",
    "title": "French Gov Budget Balance",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-159.2B"
   },
   {
@@ -115,8 +115,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-02-2026",
@@ -142,8 +142,8 @@
    "country": "GBP",
    "title": "MPC Member Mann Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-02-2026",
@@ -169,7 +169,7 @@
    "country": "NZD",
    "title": "ANZ Commodity Prices m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "0.6%"
   },
   {
@@ -196,7 +196,7 @@
    "country": "JPY",
    "title": "10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "2.77|3.2"
   },
   {
@@ -241,8 +241,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-03-2026",
@@ -277,8 +277,8 @@
    "country": "EUR",
    "title": "French 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-03-2026",
@@ -286,7 +286,7 @@
    "country": "USD",
    "title": "Challenger Job Cuts y/y",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-71.3%"
   },
   {
@@ -654,7 +654,7 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Analyst urges firms  to rethink AI deployment",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3364774/analyst-urges-firms-to-rethink-ai-deployment"
   },
   {
@@ -690,7 +690,7 @@
   {
    "source": "ECB_Press",
    "title": "Boris Vuj\u010di\u0107: Effective macroprudential policy in an uncertain world",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261202_2~0eb24b6429.en.html"
   },
   {
@@ -720,19 +720,19 @@
   {
    "source": "BangkokPost_World",
    "title": "Rights group urges Vietnam to free five jailed over book on Ho Chi Minh",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365019/rights-group-urges-vietnam-to-free-five-jailed-over-book-on-ho-chi-minh"
   },
   {
    "source": "BangkokPost_World",
    "title": "Malaysian king orders ex-minister to return to cabinet",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365060/malaysian-king-orders-exminister-to-return-to-cabinet"
   },
   {
    "source": "BangkokPost_World",
    "title": "Migrant arrivals in Canary Islands set monthly record",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365159/migrant-arrivals-in-canary-islands-set-monthly-record"
   },
   {
@@ -744,31 +744,31 @@
   {
    "source": "BangkokPost_World",
    "title": "Malaysia links military officers to drug smuggling",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365160/malaysia-links-military-officers-to-drug-smuggling"
   },
   {
    "source": "BangkokPost_World",
    "title": "World crosses 2C warming threshold for first time",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365165/world-crosses-2c-warming-threshold-for-first-time"
   },
   {
    "source": "BangkokPost_World",
    "title": "Tearful Nobel winner Ressa recounts Duterte killings",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365169/tearful-nobel-winner-ressa-recounts-duterte-killings"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Pickup subsidy scheme faces criticism",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/motoring/3364604/pickup-subsidy-scheme-faces-criticism"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Creative economy eyes new growth agents",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3364849/creative-economy-eyes-new-growth-agents"
   },
   {
@@ -786,19 +786,19 @@
   {
    "source": "Investing_Economy",
    "title": "Paraguay ex-first lady charged with illicit enrichment, money laundering",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/paraguay-exfirst-lady-charged-with-illicit-enrichment-money-laundering-5062100"
   },
   {
    "source": "SeekingAlpha",
    "title": "BofA sees no easy fix for U.S. deficits as debt burden grows",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678806-bofa-sees-no-easy-fix-for-us-deficits-as-debt-burden-grows?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "BBC_World",
    "title": "South Africa police investigate funeral parlour fraud after 122 bodies found in Cape Town",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ck7v2mqd93mgo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -822,13 +822,13 @@
   {
    "source": "BBC_World",
    "title": "India wants a bigger parliament \u2013 but who wins, who loses?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c60qjpp72l3go?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "CNBC_Top",
    "title": "Senate unanimously passes expanded Epstein Transparency Act, sends it to Trump",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/12/02/senate-epstein-files-bill-trump.html"
   },
   {
@@ -846,7 +846,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Credo's earnings overshadowed by customer concentration and margins, analysts say",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678808-credos-earnings-overshadowed-by-customer-concentration-and-margins-analysts-say?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -858,19 +858,19 @@
   {
    "source": "SeekingAlpha",
    "title": "Berkshire Hathaway remains a high-quality, cash-generating business, UBS says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678787-berkshire-hathaway-remains-high-quality-cash-generating-business-ubs-says?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Equinor, partners make another North Sea gas discovery",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678792-equinor-partners-make-another-north-sea-gas-discovery?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "NetApp outlook draws analysts praise, but memory costs weigh on margins",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678811-netapp-outlook-draws-analysts-praise-but-memory-costs-weigh-on-margins?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -882,7 +882,7 @@
   {
    "source": "SeekingAlpha",
    "title": "Amazon's new custom silicon and AI model strengthen its position: analysts",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4678809-amazons-new-custom-silicon-and-ai-model-strengthen-its-position-analysts?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   }
  ],

@@ -42,6 +42,7 @@ ALLOWLIST_FILES: tuple[str, ...] = (
     "data/pro/derivatives_macro.json",
     "data/pro/quant_alpha_v5.json",
     "data/pro/screener_structure.json",
+    "data/recaps/telegram_archive_index.json",
     "briefs/latest.json",
     "dashboard/alina_today.html",
 )
@@ -51,6 +52,7 @@ ALLOWLIST_PREFIXES: tuple[str, ...] = (
     "data/news/",
     "data/history/",
     "data/pro/",
+    "data/recaps/",
     "data/universe/",
     "data/risk_radar/",
     "data/collect/",

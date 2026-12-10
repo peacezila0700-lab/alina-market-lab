@@ -76,8 +76,8 @@
    "country": "JPY",
    "title": "Bank Holiday",
    "impact": "Holiday",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-23-2026",
@@ -157,8 +157,8 @@
    "country": "GBP",
    "title": "MPC Member Pill Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-23-2026",
@@ -166,7 +166,7 @@
    "country": "CAD",
    "title": "Corporate Profits q/q",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "8.7%"
   },
   {
@@ -193,8 +193,8 @@
    "country": "USD",
    "title": "FOMC Member Williams Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -229,8 +229,8 @@
    "country": "GBP",
    "title": "MPC Member Greene Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -238,7 +238,7 @@
    "country": "USD",
    "title": "ADP Weekly Employment Change",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "23.8K"
   },
   {
@@ -247,7 +247,7 @@
    "country": "CNY",
    "title": "CB Leading Index m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-0.1%"
   },
   {
@@ -301,8 +301,8 @@
    "country": "CAD",
    "title": "BOC Gov Macklem Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -310,8 +310,8 @@
    "country": "USD",
    "title": "API Weekly Statistical Bulletin",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-24-2026",
@@ -382,7 +382,7 @@
    "country": "CHF",
    "title": "UBS Economic Expectations",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-15.3"
   },
   {
@@ -391,7 +391,7 @@
    "country": "EUR",
    "title": "German 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "3.37|1.1"
   },
   {
@@ -660,7 +660,7 @@
   {
    "source": "BBC_World",
    "title": "Three killed and dozens missing after fire at Indonesian factory",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cw8dvg5pgm0eo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -672,7 +672,7 @@
   {
    "source": "BBC_Business",
    "title": "San Francisco is enjoying an AI boom, but worries about a crash are growing",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqe9k09j9jv4o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -684,7 +684,7 @@
   {
    "source": "BBC_Business",
    "title": "Next data accessed in cyber breach",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqj3kjr7ez3vo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -696,55 +696,55 @@
   {
    "source": "BBC_Business",
    "title": "Energy bills will soar - here's how you can ease the pain",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/crm4rygl4m3o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Poundland is facing collapse - what's gone wrong?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm4g10p2r0g9o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Pip assessments need 'fundamental overhaul', report to say",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cvlyj3rn201xo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "South East Water reports loss after supply issues",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6n90j1qxel8o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Hundreds of applications, no replies: Inside the job ghosting problem\u200c",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm2d94le23xyo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Centrica boss says he is 'hugely concerned' over impact of soaring energy bills",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6jre7gpdw13o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Can AI really help spot Black Friday deals? We put it to the test",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cw8dv4jmnle2o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Italian jeweller and businessman Paolo Bulgari dies aged 89",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c8e39qk5vrpdo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "MP criticises Guernsey and Jersey company ownership register plans",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqkgmy2nxy4lo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -762,13 +762,13 @@
   {
    "source": "BBC_Business",
    "title": "Who is taking part in France's recent street protests?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cw5y188vzxn8o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Democrats win largest House majority since 1992 after flipping North Carolina seat",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6vg29g7dlyno?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -780,25 +780,25 @@
   {
    "source": "BBC_Business",
    "title": "Faisal Islam: Why Jensen Huang proved too big to fire",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ckr5g8edl94eo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BangkokPost_World",
    "title": "Democrats win largest US House majority since 1992: media",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3359805/democrats-win-largest-us-house-majority-since-1992-media"
   },
   {
    "source": "BBC_Business",
    "title": "Househunter swaps Australia for Wales' most affordable town - where locals are struggling to buy",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cjkgkdppk1nwo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Prominent Zimbabwean preacher arrested on sexual assault allegations",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cxyvdmjr893zo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -810,7 +810,7 @@
   {
    "source": "BBC_World",
    "title": "Russian warship hit by Ukrainian drones in Libya, Zelensky says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cr894gjz0j0yo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -822,7 +822,7 @@
   {
    "source": "BBC_World",
    "title": "Iranian authorities flog singer who performed without hijab, lawyers say",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cq1j6585l5g6o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -834,43 +834,43 @@
   {
    "source": "BBC_World",
    "title": "Israeli attacks have turned Gaza into 'toxic wasteland', Oxfam says",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c8r4gzzxvxl3o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Nvidia reinstates CEO after affair with alleged spy",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cqze7lwdglngo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "India pledges $1.6bn to Nepal in reset of ties",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwx2ervemj4ko?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Comedian impersonates Trump's dance moves, mocks trade talks at Canada press dinner",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cr930y92dyx4o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "A comeback for the ages: Trump's influence on Huang's return to Nvidia",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/ckp80d5nl586o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Mexican soldiers attacked in wake of drug lord's arrest",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c5rmgkv2lk73o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Miley Cyrus marries Maxx Morando in California ceremony",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cq8e0p87l89lo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -882,7 +882,7 @@
   {
    "source": "BBC_World",
    "title": "Nigeria's president says he is also hit by water and power cuts plaguing country",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cv1j65xjjk65o?at_medium=RSS&at_campaign=rss"
   },
   {

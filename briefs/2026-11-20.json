@@ -97,7 +97,7 @@
    "country": "NZD",
    "title": "Credit Card Spending y/y",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "6.9%"
   },
   {
@@ -133,8 +133,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-20-2026",
@@ -142,8 +142,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-20-2026",
@@ -151,8 +151,8 @@
    "country": "USD",
    "title": "FOMC Member Waller Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-20-2026",
@@ -196,7 +196,7 @@
    "country": "USD",
    "title": "Revised UoM Inflation Expectations",
    "impact": "Medium",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.3%"
   },
   {
@@ -205,8 +205,8 @@
    "country": "USD",
    "title": "President Trump Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "11-20-2026",
@@ -214,8 +214,8 @@
    "country": "USD",
    "title": "FOMC Member Cook Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   }
  ],
  "base_rates": [
@@ -447,37 +447,37 @@
   {
    "source": "BBC_Business",
    "title": "'An annoying buzz': The search for stealthier drones",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ck1exgejq3xvo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Elon Musk says record $446m spending on US midterms was 'pretty foolish'",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm9q8j2z3gg8o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Mouldy, infested housing for vulnerable people sold as ethical investments abroad",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6evre8j12vno?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Faisal Islam: This cost-cutting UK-EU deal doesn't mean lower prices will follow",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm1wr029evnqo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Tinned food and long-life milk boost retail sales after 'Be Ready' campaign launch",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ck053mzy2qqeo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Fish and eggs al desko? The dos and don'ts of lunch at work",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwp8g4092zglo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -489,25 +489,25 @@
   {
    "source": "BBC_Business",
    "title": "Airbnb's divisive new house rules come into force",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmx278n2genyo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "GTA 6 drives spike in download demand, as estimated sales top $2.3bn",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c9zr5nyv5dj2o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Tens of thousands of UK fridges secured from hackers in secret nationwide operation",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6eq49zyx7p4o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Viagogo may have broken law on hidden fees, watchdog provisionally finds",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmvg2ex7j30lo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -525,19 +525,19 @@
   {
    "source": "BBC_Business",
    "title": "Simon Jack: Can Anthropic's record-breaking IPO stop the AI bubble bursting?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cj4gnpzll020o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "McDonald's sex abuse: 'They were waiting for the younger girls to turn 18'",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6x2eve321jno?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Crew unaware of risks before Mike Lynch's yacht Bayesian sank, say investigators",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c6e9kn15z9d7o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -549,13 +549,13 @@
   {
    "source": "BBC_Business",
    "title": "Why has Waymo pulled all its driverless cars from US freeways?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cmx2ryw97x4go?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "'I live with a ghost' - inside the haunted homes attracting bargain hunters",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqwy78elyrlzo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -567,7 +567,7 @@
   {
    "source": "BBC_Business",
    "title": "The Indian workers filming their work to train AI",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ckvgyml6pdm9o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -591,43 +591,43 @@
   {
    "source": "BBC_Business",
    "title": "Nvidia says it won't reinstate Huang as it reports soaring sales",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm2kl50vkwkdo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "How important are Nvidia and Jensen Huang to the US economy?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c68798vdprwpo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Government backs welfare shake-up to prevent 'lost generation'",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/ck79210y125xo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "How video game remakes tap the power of nostalgia",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cm9qz428nnljo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Europe plans to catch the next computer chip wave",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cqglwjd450k0o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "How a sex scandal at Nvidia is putting pressure on the White House",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c67429m3vem3o?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "The rise and fall of Jensen Huang - how the tech superstar became mired in scandal",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmze750zg0jeo?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -639,13 +639,13 @@
   {
    "source": "BBC_Business",
    "title": "The engine parts that 'fight the laws of the universe'",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cwe9lmp1pyyxo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Graduates are managing AI - but are they learning much else?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c820vz6wyp65o?at_medium=RSS&at_campaign=rss"
   },
   {
@@ -657,25 +657,25 @@
   {
    "source": "BBC_Business",
    "title": "The grads ditching the UK for a fresh start abroad",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cmzxj4e8w44vo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "Mysterious Mercury is about to get a visitor - after spacecraft's eight-year epic voyage",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/c39w9l4v1p9ro?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_World",
    "title": "'I tell my son it's just fireworks': Life inside Yemeni city besieged by Houthis",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/articles/cx7v2d8q879eo?at_medium=RSS&at_campaign=rss"
   },
   {
    "source": "BBC_Business",
    "title": "Indian driver wins $1.3m in life-changing lottery prize",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bbc.co.uk/news/videos/cke89vdn75gyo?at_medium=RSS&at_campaign=rss"
   }
  ],

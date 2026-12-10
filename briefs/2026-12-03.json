@@ -70,8 +70,8 @@
    "country": "EUR",
    "title": "French 10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-03-2026",
@@ -79,7 +79,7 @@
    "country": "NZD",
    "title": "ANZ Commodity Prices m/m",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "0.6%"
   },
   {
@@ -106,7 +106,7 @@
    "country": "JPY",
    "title": "10-y Bond Auction",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "2.77|3.2"
   },
   {
@@ -151,8 +151,8 @@
    "country": "EUR",
    "title": "ECB President Lagarde Speaks",
    "impact": "Medium",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-03-2026",
@@ -187,7 +187,7 @@
    "country": "USD",
    "title": "Challenger Job Cuts y/y",
    "impact": "Low",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "-71.3%"
   },
   {
@@ -331,8 +331,8 @@
    "country": "EUR",
    "title": "German Buba President Nagel Speaks",
    "impact": "Low",
-   "forecast": NaN,
-   "previous": NaN
+   "forecast": null,
+   "previous": null
   },
   {
    "date": "12-04-2026",
@@ -358,7 +358,7 @@
    "country": "USD",
    "title": "Prelim UoM Inflation Expectations",
    "impact": "Medium",
-   "forecast": NaN,
+   "forecast": null,
    "previous": "4.3%"
   }
  ],
@@ -585,19 +585,19 @@
   {
    "source": "BangkokPost_World",
    "title": "Spanish right, far right begin talks to form next govt",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365785/spanish-right-far-right-begin-talks-to-form-next-govt"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Toyota seeks clear rules for 'Made in Thailand' EV scheme",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/motoring/3366100/toyota-seeks-clear-rules-for-made-in-thailand-ev-scheme"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Pickup trade-in scheme gets ministry approval",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/motoring/3366085/pickup-tradein-scheme-gets-ministry-approval"
   },
   {
@@ -609,31 +609,31 @@
   {
    "source": "BangkokPost_World",
    "title": "EU says Meta failing to protect Facebook, Instagram users from scam ads",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365795/eu-says-meta-failing-to-protect-facebook-instagram-users-from-scam-ads"
   },
   {
    "source": "BangkokPost_World",
    "title": "El Nino warming spell is strongest ever recorded: UN",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365799/el-nino-warming-spell-is-strongest-ever-recorded-un"
   },
   {
    "source": "BangkokPost_World",
    "title": "France logs its hottest year on record in 2026",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365804/france-logs-its-hottest-year-on-record-in-2026"
   },
   {
    "source": "BangkokPost_World",
    "title": "Jerusalem staple kaak bread enters UNESCO heritage list",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365844/jerusalem-staple-kaak-bread-enters-unesco-heritage-list"
   },
   {
    "source": "BangkokPost_World",
    "title": "Record El Nino fuels extremes as global heat rises",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3365834/record-el-nino-fuels-extremes-as-global-heat-rises"
   },
   {
@@ -651,19 +651,19 @@
   {
    "source": "BangkokPost_World",
    "title": "Carney unveils new climate plan, says Canada to miss emissions targets",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/world/3366295/carney-unveils-new-climate-plan-says-canada-to-miss-emissions-targets"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Short selling and share rules to revive confidence",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/investment/3365459/short-selling-and-share-rules-to-revive-confidence"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "NBTC board appoints acting chairman",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3365419/nbtc-board-appoints-acting-chairman"
   },
   {
@@ -675,73 +675,73 @@
   {
    "source": "BangkokPost_Biz",
    "title": "Thailand Eyes Regional Life Sciences Hub Through Healthcare Investment",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3365074/thailand-eyes-regional-life-sciences-hub-through-healthcare-investment"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Chinese tourists\u2019 safety worries continue to bite Thailand",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3365659/chinese-tourists-safety-worries-continue-to-bite-thailand"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Why sail with green?",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/motoring/3365686/why-sail-with-green"
   },
   {
    "source": "BangkokPost_Biz",
    "title": "Constitutional Court accepts NBTC chairman\u2019s legal challenge",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.bangkokpost.com/business/general/3365749/constitutional-court-accepts-nbtc-chairmans-legal-challenge"
   },
   {
    "source": "Investing_Markets",
    "title": "Nvidia CEO said he was not \u2019in love\u2019 with Alice Huang during\u00a0affair",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/nvidia-ceo-said-he-did-not-disclose-sexual-relationship-with-alice-huang-5065203"
   },
   {
    "source": "SeekingAlpha",
    "title": "Owens Corning raises quarterly dividend by 5% to  $0.83/share",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679362-owens-corning-raises-quarterly-dividend-by-5-to-083share?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "Investing_Markets",
    "title": "Analyst warns Nvidia could face 10-Q filing complications after Senate hearing",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/analyst-warns-nvidia-could-face-10q-filing-complications-after-senate-hearing-5065356"
   },
   {
    "source": "Investing_Markets",
    "title": "Nvidia\u2019s policy overhang shifts shape after Huang\u2019s congressional testimony",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/nvidias-policy-overhang-shifts-shape-after-huangs-congressional-testimony-93CH-5065353"
   },
   {
    "source": "CNBC_Top",
    "title": "Tesla Chair Robyn Denholm says company hasn't reached merger agreement with SpaceX",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.cnbc.com/2026/12/03/tesla-sa.html"
   },
   {
    "source": "SeekingAlpha",
    "title": "IDT Corporation Non-GAAP EPS of $1.18 beats by $0.15, revenue of $348M beats by $17M",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679358-idt-corporation-non-gaap-eps-of-1_18-beats-by-0_15-revenue-of-348m-beats-by-17m?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "T-Mobile US declares $1.17 dividend",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679363-t-mobile-us-declares-1_17-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
    "source": "SeekingAlpha",
    "title": "Service Properties says activist's nomination notice is invalid",
-   "entities": NaN,
+   "entities": null,
    "link": "https://seekingalpha.com/news/4679347-service-properties-says-activists-nomination-notice-is-invalid?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"
   },
   {
@@ -759,19 +759,19 @@
   {
    "source": "Investing_Economy",
    "title": "Europe\u2019s STOXX 600 ends slightly higher as defence, tech offset financials\u2019 slide",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/european-shares-gain-on-industrials-tech-boost-ahead-of-huang-testimony-economic-data-5063612"
   },
   {
    "source": "Investing_Economy",
    "title": "Brazil\u2019s Lula shelves discussions to rein in health, education spending, Estadao reports",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/brazils-lula-shelves-discussions-to-rein-in-health-education-spending-estadao-reports-5065204"
   },
   {
    "source": "Investing_Economy",
    "title": "Faxes and analogue phones: Europe\u2019s largest fund manager readies for cyber risks",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/faxes-and-analogue-phones-europes-largest-fund-manager-readies-for-cyber-risks-5065175"
   },
   {
@@ -789,7 +789,7 @@
   {
    "source": "Investing_Economy",
    "title": "Nvidia CEO faces ridicule and rebuke from both parties over affair scandal",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/us-senators-to-grill-nvidia-ceo-jensen-huang-over-china-in-first-public-hearing-5063876"
   },
   {
@@ -801,7 +801,7 @@
   {
    "source": "Investing_Economy",
    "title": "Wall Street ends mixed after US senators grill Nvidia CEO",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/economy-news/wall-st-futures-fall-as-investors-await-huangs-senate-hearing-5063926"
   },
   {
@@ -819,7 +819,7 @@
   {
    "source": "Investing_Markets",
    "title": "ETF diversification and hedging strategies to offset chip sector concentration",
-   "entities": NaN,
+   "entities": null,
    "link": "https://www.investing.com/news/stock-market-news/etf-diversification-and-hedging-strategies-to-offset-chip-sector-concentration-93CH-5065351"
   }
  ],
