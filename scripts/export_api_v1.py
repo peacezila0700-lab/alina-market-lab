@@ -206,6 +206,9 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 | **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
 | **Daily Time-Machine Index** | `{base}/history/index.json` | รายชื่อเดือน (`months`) และวันที่ย้อนหลังทั้งหมด (`dates`) เรียงจากล่าสุด → เก่าสุด |
 | **Daily Time-Machine Month** | `{base}/history/{{YYYY-MM}}.json` | ข้อมูลรายวันครบทั้ง OHLC, Risk/Macro, สาเหตุที่ราคาขึ้น-ลง, ข่าว, และสรุปผลบอทของทุกวันในเดือนนั้น |
+| **Pro Derivatives & Macro** | `{base}/derivatives_macro.json` | Hyperliquid/OKX Funding & OI, Orderbook OBI/CVD, Deribit Max Pain/DVOL, FRED Net Liquidity/OAS, Polymarket Odds, SEC EDGAR, ราคาทองไทย 96.5% |
+| **Pro Quant Alpha v5** | `{base}/pro_alpha.json` | DSR N=50, CSCV PBO, Triple-Barrier, 3-State HMM, Hurst Router, Kalman 1D, Pairs Z-Score, HRP Weights, 3 Institutional Super-Bots, Crash Simulator, Analogs |
+| **Pro Screener & Structure** | `{base}/screener_structure.json` | Global 7-Sector Rotation, Vol Squeeze Radar, VPVR (VAL/POC/VAH), Anchored VWAPs, FVG & Liquidity Sweeps, Priority Smart Alerts |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`
@@ -399,6 +402,9 @@ def export_all_api_v1() -> dict[str, Any]:
     catalysts = _load_json(ROOT / "data" / "news" / "catalysts_latest.json")
     health = _load_json(ROOT / "data" / "collect" / "pipeline_health.json")
     paper = _load_json(ROOT / "data" / "indicator_alerts" / "paper_equity.json")
+    pro_derivs = _load_json(ROOT / "data" / "pro" / "derivatives_macro.json")
+    pro_alpha = _load_json(ROOT / "data" / "pro" / "quant_alpha_v5.json")
+    pro_screener = _load_json(ROOT / "data" / "pro" / "screener_structure.json")
 
     derivs = fetch_derivatives_and_sentiment()
     port_risk = compute_portfolio_risk_engine()
@@ -468,6 +474,23 @@ def export_all_api_v1() -> dict[str, Any]:
         "live_bots_long_d1_ensemble": (modes.get("long_d1") or {}).get("ensemble_benchmarks") or {},
         "top_non_redundant_ensemble": ensemble,
         "vip_source_accuracy": (catalysts.get("source_accuracy_leaderboard") or [])[:8],
+        "pro_v5": {
+            "thai_gold_965": pro_derivs.get("thai_gold_965"),
+            "polymarket_top3": (pro_derivs.get("polymarket_odds") or [])[:3],
+            "market_hmm": (pro_alpha.get("regimes_and_signals") or {}).get("market_hmm"),
+            "hrp_weights": (pro_alpha.get("portfolio_and_superbots") or {}).get("hrp_weights"),
+            "dynamic_cash_buffer_pct": (pro_alpha.get("portfolio_and_superbots") or {}).get("dynamic_cash_buffer_pct"),
+            "superbots": {
+                k: {
+                    "net_ret_pct": v.get("net_ret_pct"),
+                    "max_dd_pct": v.get("max_dd_pct"),
+                    "sharpe": v.get("sharpe"),
+                }
+                for k, v in (((pro_alpha.get("portfolio_and_superbots") or {}).get("superbots")) or {}).items()
+            },
+            "smart_alerts": (pro_screener.get("smart_alerts") or [])[:6],
+            "central_bank_tone": (catalysts.get("pro_v5") or {}).get("central_bank_tone"),
+        },
     }
 
     (API_DIR / "overview.json").write_text(json.dumps(overview, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -477,6 +500,9 @@ def export_all_api_v1() -> dict[str, Any]:
     (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "derivatives_macro.json").write_text(json.dumps(pro_derivs, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "pro_alpha.json").write_text(json.dumps(pro_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "screener_structure.json").write_text(json.dumps(pro_screener, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     # Mirror Time-Machine daily history index & monthly shards into api/v1/history/
     hist_src = ROOT / "data" / "history"
@@ -500,6 +526,9 @@ def export_all_api_v1() -> dict[str, Any]:
             "catalysts.json",
             "quant_alpha.json",
             "ai_context.json",
+            "derivatives_macro.json",
+            "pro_alpha.json",
+            "screener_structure.json",
             *hist_files[:2],
         ],
         "history_files": hist_files,

@@ -52,6 +52,9 @@ jobs:
           fi
           if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
           if [ -f scripts/live_bot_league.py ]; then python3 scripts/live_bot_league.py || echo "WARN: live bot league failed"; fi
+          if [ -f scripts/pro_derivatives_macro.py ]; then python3 scripts/pro_derivatives_macro.py || echo "WARN: pro derivatives failed"; fi
+          if [ -f scripts/pro_quant_alpha.py ]; then python3 scripts/pro_quant_alpha.py || echo "WARN: pro quant alpha failed"; fi
+          if [ -f scripts/pro_screener_and_alerts.py ]; then python3 scripts/pro_screener_and_alerts.py || echo "WARN: pro screener failed"; fi
           if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
           if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
       - name: Push persistent live state to Release (zero git commits)

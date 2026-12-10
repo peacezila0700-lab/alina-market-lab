@@ -27,6 +27,35 @@
       --purple: #a78bfa;
       --tab-h: 64px;
     }
+    body.theme-light {
+      --bg: #f3f6fa;
+      --bg2: #ffffff;
+      --card: #ffffff;
+      --card2: #edf2f8;
+      --border: #cfd9e6;
+      --fg: #0f172a;
+      --muted: #475569;
+      --up: #059669;
+      --down: #dc2626;
+      --accent: #0284c7;
+      --warn: #d97706;
+    }
+    body.theme-light .topbar,
+    body.theme-light .tabbar { background: rgba(255, 255, 255, 0.95); }
+    body.theme-light .out-box,
+    body.theme-light .chat-box,
+    body.theme-light input[type="text"],
+    body.theme-light input[type="password"],
+    body.theme-light input[type="number"],
+    body.theme-light input[type="search"],
+    body.theme-light select { background: #f8fafc; color: #0f172a; }
+    body.theme-light .msg.user { background: #0284c7; color: #ffffff; }
+    body.theme-cb {
+      --up: #0072b2;
+      --down: #e69f00;
+      --accent: #56b4e9;
+      --warn: #f0e442;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0;
@@ -224,7 +253,7 @@
       background: rgba(11, 16, 23, 0.97);
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
+      display: grid; grid-template-columns: repeat(6, 1fr);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     }
     .tab-item {
@@ -249,7 +278,10 @@
         <span>ALINA Live</span>
         <span id="livePill" class="live-pill sync"><span class="dot"></span><span id="liveTxt">SYNC</span></span>
       </div>
-      <div class="top-actions">
+      <div class="top-actions" style="flex-wrap:wrap">
+        <button id="themeToggleBtn" class="icon-btn" onclick="toggleProTheme()">🌙 มืด</button>
+        <button id="ccyToggleBtn" class="icon-btn" onclick="toggleProCurrency()">฿ THB</button>
+        <button class="icon-btn" onclick="openGlossaryModal()">❓ คำศัพท์</button>
         <button id="installBtn" class="icon-btn accent" style="display:none">📲 ติดตั้งแอป</button>
         <button id="refreshBtn" class="icon-btn">🔄 รีเฟรช</button>
       </div>
@@ -469,8 +501,12 @@
           <button class="chip" onclick="sendQuickAi('ทองคำกับค่าเงินตอนนี้แนวโน้มเป็นยังไง ต้องระวังอะไร')">🥇 ทองคำตอนนี้</button>
           <button class="chip" onclick="sendQuickAi('เช็กความเสี่ยงตลาด VIX, OOD Guard และข่าวใหญ่ที่ต้องระวัง')">🛡️ เช็กความเสี่ยง</button>
           <button class="chip" onclick="sendQuickAi('ช่วยหาสาเหตุแบบละเอียดว่าทำไมราคาตลาด BTC ทอง และหุ้นถึงขยับแรงวันนี้ มีข่าวจริงหรือข่าวลืออะไร')">🔍 หาสาเหตุราคาขยับด่วน</button>
+          <button class="chip act" onclick="runAiCommitteePrompt()">🏛️ ประชุม 4 AI</button>
+          <button class="chip" onclick="speakProMorningBrief()">🔊 ฟังสรุป 60 วิ</button>
+          <button class="chip" onclick="factCheckLastAiMessage()">✅ ตรวจตัวเลข AI</button>
           <button class="chip" onclick="clearAiChat()">🗑️ ล้างแชต</button>
         </div>
+        <div id="aiFactCheckBox" class="out-box" style="display:none;margin-bottom:8px;max-height:140px"></div>
         <div id="chatBox" class="chat-box">
           <div class="msg ai">สวัสดีครับ! ผมคือ ALINA AI 🤖
 ผมเห็นราคาสดแบบ Real-Time + สัญญาณ 20 อินดิเคเตอร์ + ข่าว + โอกาสถูก % ของระบบทั้งหมดแล้ว
@@ -606,6 +642,11 @@
         </a>
       </div>
     </section>
+
+    <!-- TAB 6: PRO v5 SUITE -->
+    <section id="page-pro" class="page">
+      <div id="proV5Root" class="card">กำลังโหลด ALINA Pro v5...</div>
+    </section>
   </main>
 
   <nav class="tabbar">
@@ -614,6 +655,7 @@
     <button class="tab-item" data-tab="chart" onclick="switchTab('chart')"><span class="ico">🕯️</span><span>กราฟสด</span></button>
     <button class="tab-item" data-tab="cmd" onclick="switchTab('cmd')"><span class="ico">🎛️</span><span>คำสั่ง</span></button>
     <button class="tab-item" data-tab="ai" onclick="switchTab('ai')"><span class="ico">🤖</span><span>คุยกับ AI</span></button>
+    <button class="tab-item" data-tab="pro" onclick="switchTab('pro')"><span class="ico">🚀</span><span>โปร v5</span></button>
   </nav>
 
 <script>
@@ -2724,5 +2766,6 @@ window.addEventListener("resize", () => {
   if ($("page-port").classList.contains("active")) { drawEquityChart(); drawArenaCharts(); drawBots100EqChart(); }
 });
 </script>
+<script src="./pro_v5.js" defer></script>
 </body>
 </html>

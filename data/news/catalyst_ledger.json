@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_utc": "2026-12-10T05:42:37Z",
-  "total_entries": 14,
-  "added_this_run": 2,
+  "updated_utc": "2026-12-10T07:29:47Z",
+  "total_entries": 16,
+  "added_this_run": 1,
   "graded_this_run": 0,
   "source_accuracy_leaderboard": [
     {
@@ -17,7 +17,7 @@
     {
       "source_name": "CoinDesk",
       "source_type": "OUTLET",
-      "n_claims": 3,
+      "n_claims": 4,
       "n_graded_1d": 0,
       "hit_rate_1d_pct": null,
       "avg_move_1d_pct": null,
@@ -43,6 +43,15 @@
     },
     {
       "source_name": "Elon Musk",
+      "source_type": "VIP",
+      "n_claims": 1,
+      "n_graded_1d": 0,
+      "hit_rate_1d_pct": null,
+      "avg_move_1d_pct": null,
+      "verdict_th": "⏳ กำลังเก็บสถิติ (รอครบ 24 ชม. เพื่อตรวจความแม่น)"
+    },
+    {
+      "source_name": "Donald Trump",
       "source_type": "VIP",
       "n_claims": 1,
       "n_graded_1d": 0,
@@ -246,6 +255,38 @@
       "asset": "BTC",
       "direction": "BEAR",
       "headline_th": "Michael Saylor Just Weighed In on Bitcoin's \"Quantum Leap.\" Here's What Investors Should Know. - Nasdaq",
+      "entry_price": 48241.2891,
+      "grade_1d": null,
+      "ret_1d_pct": null,
+      "grade_5d": null,
+      "ret_5d_pct": null
+    },
+    {
+      "id": "5272980f3e2a",
+      "logged_utc": "2026-12-10T07:25:59Z",
+      "source_name": "CoinDesk",
+      "source_type": "OUTLET",
+      "source_url": "https://www.coindesk.com/markets/2026/12/10/new-lummis-bill-would-bar-bitcoin-etfs-from-ditching-coins-after-a-quantum-fork",
+      "verification_status": "SINGLE_SOURCE",
+      "asset": "BTC",
+      "direction": "BEAR",
+      "headline_th": "New Lummis bill would bar bitcoin ETFs from ditching coins after a quantum fork",
+      "entry_price": 48241.2891,
+      "grade_1d": null,
+      "ret_1d_pct": null,
+      "grade_5d": null,
+      "ret_5d_pct": null
+    },
+    {
+      "id": "36c716f79bef",
+      "logged_utc": "2026-12-10T07:29:47Z",
+      "source_name": "Donald Trump",
+      "source_type": "VIP",
+      "source_url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE9zbThkRUhUeEJldnJYc2JSTHQtbmh0VWZMQzlfN05RVlBDLUJ1cjk2OVB2N0pRNU1kUzAxbXBvQWNyY3hfSHdPWE5KN0diVkdmSDJleUc5U0xKOERqTjZZbDlZNEdDODJyUmxIajhJYmZkbENUYW9qeWUzZXp6Zw?oc=5",
+      "verification_status": "CONFIRMED_MULTI_SOURCE",
+      "asset": "BTC",
+      "direction": "BEAR",
+      "headline_th": "Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
       "entry_price": 48241.2891,
       "grade_1d": null,
       "ret_1d_pct": null,

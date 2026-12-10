@@ -41,6 +41,10 @@ RSS_FEEDS = [
     ("Google News VIPs", "OUTLET", "https://news.google.com/rss/search?q=%22Jerome+Powell%22+OR+%22Donald+Trump%22+OR+%22Elon+Musk%22+OR+%22Michael+Saylor%22+markets+OR+bitcoin&hl=en-US&gl=US&ceid=US:en"),
     ("Google News Gold/Macro", "OUTLET", "https://news.google.com/rss/search?q=Gold+price+OR+Federal+Reserve+OR+inflation+markets&hl=en-US&gl=US&ceid=US:en"),
 ]
+RSS_FEEDS += [
+    ("Google News TH ทองคำ/หุ้น", "OUTLET", "https://news.google.com/rss/search?q=%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%97%E0%B8%AD%E0%B8%87+OR+%E0%B8%AB%E0%B8%B8%E0%B9%89%E0%B8%99%E0%B9%84%E0%B8%97%E0%B8%A2+OR+%E0%B8%9A%E0%B8%B4%E0%B8%97%E0%B8%84%E0%B8%AD%E0%B8%A2%E0%B8%99%E0%B9%8C&hl=th&gl=TH&ceid=TH:th"),
+    ("Google News Asia Markets", "OUTLET", "https://news.google.com/rss/search?q=Nikkei+OR+%22Hang+Seng%22+OR+BOJ+OR+PBOC+markets&hl=en-US&gl=US&ceid=US:en"),
+]
 
 VIP_ENTITIES = [
     ("Jerome Powell / Fed", ["powell", "federal reserve", "fomc", "fed chair"]),
@@ -492,6 +496,94 @@ def update_and_grade_ledger(
     return ledger_out
 
 
+def _parse_pub(pub: str) -> datetime | None:
+    if not pub:
+        return None
+    try:
+        from email.utils import parsedate_to_datetime
+
+        dt = parsedate_to_datetime(pub)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return datetime.fromisoformat(pub.replace("Z", "+00:00"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _score_novelty(headlines: list[dict[str, Any]], half_life_h: float = 6.0) -> list[dict[str, Any]]:
+    """Novelty (1 - max token-Jaccard vs earlier items) x exp half-life decay by age."""
+    now = datetime.now(timezone.utc)
+    toks = [set(re.findall(r"[a-z0-9]{3,}", str(h.get("title", "")).lower())) for h in headlines]
+    rows: list[dict[str, Any]] = []
+    for i, h in enumerate(headlines):
+        sim = 0.0
+        for j in range(i):
+            u = toks[i] | toks[j]
+            if u:
+                sim = max(sim, len(toks[i] & toks[j]) / len(u))
+        dt = _parse_pub(str(h.get("published") or ""))
+        age_h = max(0.0, (now - dt).total_seconds() / 3600.0) if dt else 12.0
+        decay = 0.5 ** (age_h / half_life_h)
+        rows.append({
+            "outlet": h.get("outlet"),
+            "title": str(h.get("title", ""))[:140],
+            "novelty": round(1.0 - sim, 2),
+            "age_h": round(age_h, 1),
+            "score": round((1.0 - sim) * decay * 100.0, 1),
+        })
+    rows.sort(key=lambda r: r["score"], reverse=True)
+    return rows[:10]
+
+
+def _central_bank_tone(headlines: list[dict[str, Any]]) -> dict[str, Any]:
+    hawk = ("hawkish", "rate hike", "raise rates", "inflation persist", "tighten", "higher for longer")
+    dove = ("dovish", "rate cut", "cut rates", "easing", "pause", "lower rates", "stimulus")
+    kw = ("fed", "powell", "ecb", "lagarde", "boj", "central bank", "fomc", "bank of")
+    h = d = n = 0
+    for it in headlines:
+        low = str(it.get("title", "")).lower()
+        if not any(k in low for k in kw):
+            continue
+        n += 1
+        h += any(w in low for w in hawk)
+        d += any(w in low for w in dove)
+    tone = "HAWKISH" if h > d else ("DOVISH" if d > h else "NEUTRAL")
+    return {"tone": tone, "hawkish_hits": h, "dovish_hits": d, "n_cb_headlines": n}
+
+
+def _auto_post_mortem(prices: dict[str, dict[str, float]], causes: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    top_sym = ""
+    top_abs = -1.0
+    for sym, p in prices.items():
+        r = float(p.get("ret_24h_pct") or 0.0)
+        if abs(r) > top_abs:
+            top_abs = abs(r)
+            top_sym = sym
+        thresh = 2.0 if sym in ("BTC", "ETH") else 0.8
+        if abs(r) >= thresh:
+            c = causes.get(sym) or {}
+            out.append({
+                "asset": sym,
+                "move_24h_pct": round(r, 2),
+                "threshold_pct": thresh,
+                "summary_th": str(c.get("why_moved_th") or "ยังไม่พบสาเหตุยืนยัน (ไม่มี Gemini key / ไม่มีข่าวตรง)")[:240],
+            })
+    if not out and top_sym:
+        p = prices[top_sym]
+        r = float(p.get("ret_24h_pct") or 0.0)
+        c = causes.get(top_sym) or {}
+        out.append({
+            "asset": top_sym,
+            "move_24h_pct": round(r, 2),
+            "top_mover": True,
+            "summary_th": str(c.get("why_moved_th") or "ความเคลื่อนไหวสูงสุดรอบ 24 ชม. (ตลาดแกว่งแคบ)")[:240],
+        })
+    return out[:6]
+
+
 def run_catalyst_tracker(
     api_key: str | None = None,
     out_latest: Path = OUT_LATEST,
@@ -559,6 +651,11 @@ def run_catalyst_tracker(
         "market_pulse_th": (gem or {}).get("market_pulse_th")
         or (f"ดึงข่าวล่าสุด {len(headlines)} หัวข้อจากสำนักข่าวหลักแล้ว (เชื่อม GEMINI_API_KEY ใน GitHub Secrets เพื่อเปิดโหมดค้นข่าวสด + ทวีตคนดังอัตโนมัติ)"),
         "dip_or_wait": dip_or_wait,
+        "pro_v5": {
+            "headline_novelty": _score_novelty(headlines),
+            "central_bank_tone": _central_bank_tone(headlines),
+            "post_mortem": _auto_post_mortem(prices, asset_causes),
+        },
         "recent_claims": ledger["entries"][-15:][::-1],
         "source_accuracy_leaderboard": ledger["source_accuracy_leaderboard"][:20],
         "disclaimer": "OBSERVATION & AUDIT ONLY — วิเคราะห์สาเหตุข่าวและเก็บสถิติความแม่นยำแหล่งข่าว ไม่ใช่คำแนะนำซื้อขาย",

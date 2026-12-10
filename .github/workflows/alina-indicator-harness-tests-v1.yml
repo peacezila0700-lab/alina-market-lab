@@ -2,6 +2,8 @@ name: ALINA indicator harness tests
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
   push:
     branches: [main]
     paths:
@@ -33,7 +35,11 @@ on:
       - "scripts/chart_renderer.py"
       - "scripts/quant_intelligence.py"
       - "scripts/quant_alpha_v2.py"
+      - "scripts/pro_derivatives_macro.py"
+      - "scripts/pro_quant_alpha.py"
+      - "scripts/pro_screener_and_alerts.py"
       - "index.html"
+      - "pro_v5.js"
       - "sw.js"
       - "tests/test_indicator_harness.py"
       - "tests/test_indicator_alerts.py"
@@ -46,6 +52,7 @@ on:
       - "tests/test_live_bot_league.py"
       - "tests/test_platform_v4_hardening.py"
       - "tests/test_zero_bloat_and_time_machine.py"
+      - "tests/test_pro_v5_platform.py"
 
 permissions:
   contents: read
@@ -87,5 +94,5 @@ jobs:
               sys.exit(1)
           print(f"Zero-Secret CI Scan OK ({len(files)} files)")
           '
-      - name: Run indicator harness, pipeline & v4 hardening tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py
+      - name: Run indicator harness, pipeline & v5 Pro tests
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py tests/test_pro_v5_platform.py

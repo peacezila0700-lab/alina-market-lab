@@ -16,6 +16,9 @@
 | **Compact AI Context** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
 | **Daily Time-Machine Index** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/history/index.json` | รายชื่อเดือน (`months`) และวันที่ย้อนหลังทั้งหมด (`dates`) เรียงจากล่าสุด → เก่าสุด |
 | **Daily Time-Machine Month** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/history/{YYYY-MM}.json` | ข้อมูลรายวันครบทั้ง OHLC, Risk/Macro, สาเหตุที่ราคาขึ้น-ลง, ข่าว, และสรุปผลบอทของทุกวันในเดือนนั้น |
+| **Pro Derivatives & Macro** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/derivatives_macro.json` | Hyperliquid/OKX Funding & OI, Orderbook OBI/CVD, Deribit Max Pain/DVOL, FRED Net Liquidity/OAS, Polymarket Odds, SEC EDGAR, ราคาทองไทย 96.5% |
+| **Pro Quant Alpha v5** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/pro_alpha.json` | DSR N=50, CSCV PBO, Triple-Barrier, 3-State HMM, Hurst Router, Kalman 1D, Pairs Z-Score, HRP Weights, 3 Institutional Super-Bots, Crash Simulator, Analogs |
+| **Pro Screener & Structure** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/screener_structure.json` | Global 7-Sector Rotation, Vol Squeeze Radar, VPVR (VAL/POC/VAH), Anchored VWAPs, FVG & Liquidity Sweeps, Priority Smart Alerts |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`

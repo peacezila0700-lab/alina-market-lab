@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "pro_v5.js"
       - "sw.js"
       - "manifest.json"
       - "app-icon.svg"
@@ -13,6 +14,9 @@ on:
       - "scripts/live_state_sync.py"
       - "scripts/daily_history_archive.py"
       - "scripts/export_api_v1.py"
+      - "scripts/pro_derivatives_macro.py"
+      - "scripts/pro_quant_alpha.py"
+      - "scripts/pro_screener_and_alerts.py"
       - ".github/workflows/deploy_pages.yml"
 
 permissions:

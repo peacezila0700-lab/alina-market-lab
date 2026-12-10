@@ -106,6 +106,10 @@ BOT_COMMANDS: list[dict[str, str]] = [
     {"command": "risk", "description": "ตรวจ Daily Risk Radar"},
     {"command": "health", "description": "ตรวจสุขภาพระบบและข้อมูล"},
     {"command": "levels", "description": "แนวรับ-ต้านวัดจากสถิติ (เช่น /levels SPY)"},
+    {"command": "pro", "description": "สรุป ALINA Pro v5 ครบชุด (Flow/Quant/Super-Bots/Alerts)"},
+    {"command": "superbots", "description": "ผลงาน 3 Institutional Super-Bots พอร์ต ฿10,000"},
+    {"command": "flow", "description": "Orderbook OBI/CVD, Funding/OI, Max Pain, ทองไทย 96.5%"},
+    {"command": "structure", "description": "VPVR POC/VAH/VAL, Anchored VWAP, FVG, Squeeze Radar"},
     {"command": "web", "description": "ลิงก์เปิดเว็บกราฟมือถือ GitHub Pages"},
 ]
 
@@ -920,6 +924,100 @@ def cmd_equity(root: Path = ROOT) -> str:
     )
 
 
+def cmd_pro(root: Path = ROOT) -> str:
+    dm = _load_json_safe(root / "data" / "pro" / "derivatives_macro.json")
+    qa = _load_json_safe(root / "data" / "pro" / "quant_alpha_v5.json")
+    sc = _load_json_safe(root / "data" / "pro" / "screener_structure.json")
+    if not (dm or qa or sc):
+        return "ยังไม่มีข้อมูล ALINA Pro v5 (รอ pipeline รันรอบถัดไป)"
+    tg = dm.get("thai_gold_965") or {}
+    hmm = (qa.get("regimes_and_signals") or {}).get("market_hmm") or {}
+    hrp = (qa.get("portfolio_and_superbots") or {}).get("hrp_weights") or {}
+    cash = (qa.get("portfolio_and_superbots") or {}).get("dynamic_cash_buffer_pct")
+    sbs = (qa.get("portfolio_and_superbots") or {}).get("superbots") or {}
+    al = (sc.get("smart_alerts") or [])[:4]
+    lines = [
+        "🚀 ALINA Pro v5 Executive Summary",
+        f"• ทองแท่ง 96.5%: ≈ ฿{int(tg.get('fair_thb_per_baht') or 0):,}/บาท (XAU ${tg.get('xau_usd', '?')} · USDTHB {tg.get('usdthb', '?')})",
+        f"• Market HMM: {hmm.get('dominant_state', '?')} (Bull {(hmm.get('BULL_CALM', 0)*100):.0f}% / Chop {(hmm.get('SIDEWAYS_CHOP', 0)*100):.0f}% / Crisis {(hmm.get('HIGH_VOL_CRISIS', 0)*100):.0f}%)",
+        f"• Cash Buffer: {cash}% | HRP: " + ", ".join(f"{k} {v*100:.0f}%" for k, v in hrp.items()),
+    ]
+    if sbs:
+        lines.append("• Super-Bots ฿10k:")
+        for k, b in sbs.items():
+            lines.append(f"  - {k}: ฿{b.get('equity_end_thb', 10000):,.0f} ({b.get('net_ret_pct', 0):+.2f}% | DD {b.get('max_dd_pct', 0):.1f}%)")
+    if al:
+        lines.append("• Smart Alerts:")
+        for a in al:
+            lines.append(f"  - [{a.get('priority')}] {a.get('asset')}: {a.get('msg')}")
+    return "\n".join(lines)
+
+
+def cmd_superbots(root: Path = ROOT) -> str:
+    qa = _load_json_safe(root / "data" / "pro" / "quant_alpha_v5.json")
+    sbs = ((qa.get("portfolio_and_superbots") or {}).get("superbots")) or {}
+    if not sbs:
+        return "ยังไม่มีข้อมูล Super-Bots (`data/pro/quant_alpha_v5.json`)"
+    pbo = ((qa.get("dsr_pbo") or {}).get("pbo_cscv") or {})
+    lines = [
+        "🏦 Institutional Super-Bots (เริ่ม ฿10,000 · Causal Next-Bar-Open)",
+        f"• CSCV PBO (ความเสี่ยง Overfit): {pbo.get('pbo_pct', '?')}% ({pbo.get('verdict', '')})",
+    ]
+    for name, b in sbs.items():
+        lines.append(
+            f"• {name}: ฿{b.get('equity_end_thb', 10000):,.0f} ({b.get('net_ret_pct', 0):+.2f}%)\n"
+            f"  Sharpe {b.get('sharpe', 0):.2f} | Calmar {b.get('calmar', 0):.2f} | MaxDD {b.get('max_dd_pct', 0):.1f}% | Trades {b.get('n_trades', 0)}"
+        )
+    return "\n".join(lines)
+
+
+def cmd_flow(root: Path = ROOT) -> str:
+    dm = _load_json_safe(root / "data" / "pro" / "derivatives_macro.json")
+    if not dm:
+        return "ยังไม่มีข้อมูล Flow & Macro (`data/pro/derivatives_macro.json`)"
+    obi = (dm.get("orderbook_imbalance") or {}).get("BTC") or {}
+    cvd = (dm.get("taker_cvd") or {}).get("BTC") or {}
+    btc_d = (dm.get("derivatives_by_asset") or {}).get("BTC") or {}
+    opts = (dm.get("options") or {}).get("BTC") or {}
+    liq = (dm.get("macro_liquidity") or {}).get("fed_net_liquidity") or {}
+    tg = dm.get("thai_gold_965") or {}
+    ok_cnt = sum(1 for v in (dm.get("feed_health") or {}).values() if v.get("status") == "OK")
+    tot_cnt = len(dm.get("feed_health") or {})
+    lines = [
+        f"🌊 Derivatives & Macro Flow (Feeds {ok_cnt}/{tot_cnt} OK)",
+        f"• ทองแท่ง 96.5%: ฿{int(tg.get('fair_thb_per_baht') or 0):,}/บาท (รับซื้อ ~฿{tg.get('bar_bid_approx_thb', '?'):,} / ขาย ~฿{tg.get('bar_ask_approx_thb', '?'):,})",
+        f"• BTC Funding 8h: {btc_d.get('oi_weighted_funding_8h_pct', '?')}% (Ann {btc_d.get('funding_ann_pct', '?')}%) | OI ${btc_d.get('agg_oi_usd_m', '?')}M",
+        f"• BTC OBI (Top-20): {obi.get('obi_pct', '?')}% ({obi.get('bias', '?')}) | CVD Net ${cvd.get('net_cvd_usd_m', '?')}M (Buy {cvd.get('taker_buy_pct', '?')}%)",
+        f"• Deribit BTC Max Pain: ${opts.get('max_pain', '?')} (DVOL {opts.get('dvol', '?')} | PCR {opts.get('put_call_oi_ratio', '?')})",
+        f"• Fed Net Liquidity: ${liq.get('net_liq_usd_bn', '?')}B ({liq.get('regime', '?')})",
+    ]
+    return "\n".join(lines)
+
+
+def cmd_structure(arg: str = "", root: Path = ROOT) -> str:
+    sc = _load_json_safe(root / "data" / "pro" / "screener_structure.json")
+    if not sc:
+        return "ยังไม่มีข้อมูล Screener & Structure (`data/pro/screener_structure.json`)"
+    sym = (arg.strip().split()[0].upper() if arg.strip() else "BTC")
+    st = (sc.get("structure") or {}).get(sym) or {}
+    lines = [f"📐 Market Structure & Screener ({sym})"]
+    if st:
+        vp = st.get("vpvr") or {}
+        av = st.get("anchored_vwap") or {}
+        lines.extend([
+            f"• Close: {st.get('close', '?')} | D1 RSI Div: {st.get('rsi_divergence_d1', 'NONE')} | Sweep: {st.get('last_bar_sweep', 'NONE')}",
+            f"• VPVR: VAL {vp.get('val', '?')} | POC {vp.get('poc', '?')} | VAH {vp.get('vah', '?')}",
+            f"• Anchored VWAP (SwingLo/Hi): {(av.get('swing_low') or {}).get('vwap', '?')} / {(av.get('swing_high') or {}).get('vwap', '?')}",
+        ])
+    sec = ((sc.get("sector_rotation") or {}).get("sector_ranking") or [])[:3]
+    if sec:
+        lines.append("• Top Sectors 20d: " + " | ".join(f"{r['sector']} ({r['avg_ret_20d_pct']:+.1f}%)" for r in sec))
+    sq = [r["symbol"] for r in (sc.get("squeeze_radar") or []) if r.get("squeeze")][:4]
+    if sq:
+        lines.append("• Volatility Squeeze: " + ", ".join(sq))
+    return "\n".join(lines)
+
+
 def deliver_visual_photo(
     token: str,
     chat_id: str,
@@ -1080,6 +1178,14 @@ def handle_text(text: str, provider: str = "dry-run", root: Path = ROOT) -> str:
         return cmd_set()
     if low.startswith("/levels"):
         return cmd_levels(arg)
+    if low.startswith("/pro"):
+        return cmd_pro(root=root)
+    if low.startswith("/superbots"):
+        return cmd_superbots(root=root)
+    if low.startswith("/flow"):
+        return cmd_flow(root=root)
+    if low.startswith("/structure"):
+        return cmd_structure(arg, root=root)
 
     if provider == "none":
         return (

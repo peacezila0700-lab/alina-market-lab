@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
 
 SINGLE_FILES: tuple[str, ...] = (
     "index.html",
+    "pro_v5.js",
     "manifest.json",
     "sw.js",
     "app-icon.svg",
@@ -61,6 +62,13 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
     if api_dir.is_dir():
         for src in sorted(api_dir.rglob("*.json")):
             if src.is_file():
+                _copy_file(src, src.relative_to(root).as_posix())
+
+    # Copy data/pro/*.json and *.json.gz
+    pro_dir = root / "data" / "pro"
+    if pro_dir.is_dir():
+        for src in sorted(pro_dir.glob("*.json*")):
+            if src.is_file() and (src.name.endswith(".json") or src.name.endswith(".json.gz")):
                 _copy_file(src, src.relative_to(root).as_posix())
 
     # Copy data/history/*.json
