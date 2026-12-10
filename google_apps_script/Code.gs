@@ -953,6 +953,37 @@ function handleTextCommand(rawText) {
   if (low.startsWith("/note")) return { text: cmdNote(arg) };
   if (low.startsWith("/prob") || low.startsWith("/ood")) return { text: cmdProb(arg) };
   if (low.startsWith("/debate")) return { text: cmdDebate(arg) };
+  if (low.startsWith("/thai")) {
+    const deriv = fetchRepoJson("api/v1/derivatives_macro.json") || {};
+    const hr = fetchRepoJson("data/indicator_alerts/hourly_snapshot.json") || {};
+    const tg = deriv.thai_gold_965 || {};
+    const thb = ((hr.symbols || {}).USDTHB || {}).close || tg.usdthb || "?";
+    const xau = ((hr.symbols || {}).GOLD || {}).close || tg.xau_usd || "?";
+    const btc = (hr.symbols || {}).BTC || {};
+    const fair = tg.fair_thb_per_baht || ((Number(xau) > 0 && Number(thb) > 0) ? Math.round(Number(xau) * Number(thb) * 0.47296) : "?");
+    return {
+      text: [
+        "🇹🇭 ALINA สรุปทองไทย 96.5% & ค่าบาท",
+        `• ทองคำโลก (XAU): $${fmtPx(xau)} | เงินบาท (USDTHB): ${fmtPx(thb)}`,
+        `• Fair Value ทองคำแท่ง 96.5%: ฿${Number(fair || 0).toLocaleString()} / บาท`,
+        `• BTC ล่าสุด: $${fmtPx(btc.close)} (${btc.bias || "?"} · 1h ${fmtPct(btc.ret_1h_pct)})`,
+        `• อัปเดต: ${hr.generated_th || deriv.generated_utc || "?"}`,
+      ].join("\n"),
+    };
+  }
+  if (low.startsWith("/topbots") || low.startsWith("/bots")) {
+    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
+    const list = (((bots.modes || {})[mode] || {}).overall_leaderboard) || [];
+    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 50 ตัว" };
+    return {
+      text: [
+        `🤖 Top 5 บอทลีก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
+        ...list.slice(0, 5).map((b, i) => `${i + 1}. ${b.indicator}: ${fmtPct(b.cum_ret_pct ?? b.mean_cum_ret_pct)} (฿${Math.round(Number(b.equity_thb || 10000)).toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`),
+        `• ดูครบ 50 ตัว: ${WEB_DASHBOARD_URL}`,
+      ].join("\n"),
+    };
+  }
   if (low.startsWith("/get")) return { text: "📦 กำลังส่งไฟล์ .zip จาก Telegram Cloud Vault...", sendArchiveKey: arg || "latest" };
 
   if (low.startsWith("/chart") || low.startsWith("/cone") || low.startsWith("/gauge") || low.startsWith("/equity") || low.startsWith("/lbchart")) {
@@ -1186,7 +1217,18 @@ function doPost(e) {
       sendArchiveByKey(chatId, out.sendArchiveKey, markup);
     } else {
       const text = String(out.text || "OK");
-      tgApi("sendMessage", { chat_id: chatId, text: text.slice(0, 3950), reply_markup: markup });
+      if (text.length <= 3900) {
+        tgApi("sendMessage", { chat_id: chatId, text, reply_markup: markup });
+      } else {
+        for (let i = 0; i < text.length; i += 3800) {
+          const part = text.slice(i, i + 3800);
+          tgApi("sendMessage", {
+            chat_id: chatId,
+            text: part,
+            reply_markup: i + 3800 >= text.length ? markup : undefined,
+          });
+        }
+      }
     }
   } catch (err) {
     Logger.log("doPost error: " + String(err));

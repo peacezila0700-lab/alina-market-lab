@@ -19,3 +19,4 @@ pack/
 node_modules/
 dist/
 _site/
+public/assets/aistudio/

@@ -93,20 +93,36 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
             if src.is_file():
                 _copy_file(src, src.relative_to(root).as_posix())
 
+    bad_json: list[str] = []
+    for jf in target.rglob("*.json"):
+        try:
+            import json as _json
+            _json.loads(jf.read_text(encoding="utf-8"))
+        except Exception:
+            bad_json.append(jf.relative_to(target).as_posix())
+
+    total_mb = round(total_bytes / (1024.0 * 1024.0), 2)
     return {
         "out_dir": str(target),
         "files_copied": copied,
         "total_bytes": total_bytes,
-        "total_mb": round(total_bytes / (1024.0 * 1024.0), 2),
+        "total_mb": total_mb,
+        "bad_json": bad_json,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Stage compact _site directory for GitHub Pages")
     ap.add_argument("--out", default=str(ROOT / "_site"))
+    ap.add_argument("--max-mb", type=float, default=45.0)
     args = ap.parse_args(argv)
     res = stage_site(root=ROOT, out_dir=Path(args.out))
     print(f"Pages site staged: {res['files_copied']} files ({res['total_mb']:.2f} MB) -> {res['out_dir']}")
+    if res["bad_json"]:
+        print(f"ERROR: Invalid staged JSON files: {res['bad_json']}", file=sys.stderr)
+        return 2
+    if res["total_mb"] > args.max_mb:
+        print(f"WARN: Staged site exceeds {args.max_mb:.1f} MB ({res['total_mb']:.2f} MB)", file=sys.stderr)
     return 0
 
 

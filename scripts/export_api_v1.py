@@ -267,12 +267,25 @@ def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
                 "blackout_active_now": bool(e_val.get("blackout_active_now", False)),
             }
 
+        sq_in = m.get("bot_squads") or {}
+        sq_compact = {
+            "squad_capital": sq_in.get("squad_capital", 100_000.0),
+            "updated_utc": sq_in.get("updated_utc"),
+            "benchmarks": sq_in.get("benchmarks") or {},
+            "regime_split": sq_in.get("regime_split") or {},
+            "audit": sq_in.get("audit") or {},
+            "squad_verdict": sq_in.get("squad_verdict") or {},
+            "auto_report": sq_in.get("auto_report") or {},
+            "squads": sq_in.get("squads") or [],
+        }
+
         modes_out[mk] = {
             "label_th": m.get("label_th"),
             "timeframe": m.get("timeframe"),
             "last_processed_bar_utc": m.get("last_processed_bar_utc") or {},
             "overall_leaderboard": m.get("overall_leaderboard") or [],
             "ensemble_benchmarks": ens_compact,
+            "bot_squads": sq_compact,
             "asset_meta": asset_meta,
             "top5_by_asset": top5_by_asset,
         }

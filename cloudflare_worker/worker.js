@@ -160,6 +160,7 @@ async function tgPost(token, method, body) {
 }
 
 function fmtPx(px) {
+  if (px === null || px === undefined || px === "") return "?";
   const n = Number(px);
   if (!Number.isFinite(n)) return String(px);
   if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -722,6 +723,69 @@ async function handleCommand(rawCmd, env = {}) {
     return { text: `📒 บันทึก [${nid}] (${sym}) แล้ว: ${body.slice(0, 120)} (ดูย้อนหลัง: /notes)` };
   }
 
+  if (low.startsWith("/thai")) {
+    const [deriv, hr] = await Promise.all([
+      fetchJson("api/v1/derivatives_macro.json"),
+      fetchJson("data/indicator_alerts/hourly_snapshot.json"),
+    ]);
+    const tg = deriv?.thai_gold_965 || {};
+    const thb = hr?.symbols?.USDTHB?.close ?? tg.usdthb ?? "?";
+    const xau = hr?.symbols?.GOLD?.close ?? tg.xau_usd ?? "?";
+    const btc = hr?.symbols?.BTC || {};
+    const fair = tg.fair_thb_per_baht ?? ((Number(xau) > 0 && Number(thb) > 0) ? Math.round(Number(xau) * Number(thb) * 0.47296) : "?");
+    return {
+      text: [
+        `🇹🇭 ALINA สรุปทองไทย 96.5% & ค่าบาท`,
+        `• ทองคำโลก (XAU): $${fmtPx(xau)} | เงินบาท (USDTHB): ${fmtPx(thb)}`,
+        `• Fair Value ทองคำแท่ง 96.5%: ฿${Number.isFinite(Number(fair)) ? Number(fair).toLocaleString() : "?"} / บาท`,
+        `• BTC ล่าสุด: $${fmtPx(btc.close)} (${btc.bias || "?"} · 1h ${fmtPct(btc.ret_1h_pct)})`,
+        `• อัปเดต: ${hr?.generated_th || deriv?.generated_utc || "?"}`,
+      ].join("\n"),
+    };
+  }
+
+  if (low.startsWith("/topbots") || low.startsWith("/bots")) {
+    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const bots = await fetchJson("api/v1/live_bots_summary.json");
+    const list = bots?.modes?.[mode]?.overall_leaderboard || [];
+    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 50 ตัว" };
+    return {
+      text: [
+        `🤖 Top 5 บอทลีก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
+        ...list.slice(0, 5).map((b, i) => `${i + 1}. ${b.indicator}: ${fmtPct(b.cum_ret_pct ?? b.mean_cum_ret_pct)} (฿${Math.round(Number(b.equity_thb || 10000)).toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`),
+        `• ดูครบ 50 ตัว: ${WEB_URL}`,
+      ].join("\n"),
+    };
+  }
+
+  if (low.startsWith("/squads") || low.startsWith("/teams")) {
+    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const bots = await fetchJson("api/v1/live_bots_summary.json");
+    const root = bots?.modes?.[mode]?.bot_squads || {};
+    const sqs = root.squads || [];
+    if (!sqs.length) return { text: "ยังไม่มีข้อมูลทีมบอท 9 กลุ่ม (รอรอบอัปเดตถัดไป)" };
+    const vd = root.squad_verdict || {};
+    const vdTxt = vd.best_overall_name
+      ? `📌 สรุป: นำสุด ${vd.best_overall_name} (฿${Math.round(Number(vd.best_overall_100k || 100000)).toLocaleString()}) · ${vd.better_tier === "elite" ? "หัวกะทินำกลุ่มเดิม" : "กลุ่มเดิมนำ"} · ${vd.better_exec === "vote" ? "โหวตรวมดีกว่า" : "แยกกระเป๋าดีกว่า"}`
+      : "";
+    return {
+      text: [
+        `🏆 ศึก 9 กลุ่มบอท (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · 6 เดิม + 3 หัวกะทิ · ทุนกลุ่มละ ฿100,000):`,
+        ...(vdTxt ? [vdTxt] : []),
+        ...sqs.slice(0, 9).map((s, i) => {
+          const b = s.best_mode === "vote" ? s.vote : s.split;
+          const eq = Math.round(Number(b?.equity_100k ?? (Number(b?.avg_equity || 10000) * 10)));
+          const pnl = eq - 100000;
+          const pnlStr = `${pnl >= 0 ? "+" : "-"}฿${Math.abs(pnl).toLocaleString()}`;
+          const mLbl = s.best_mode === "vote" ? "โหวตรวม" : "แยกกระเป๋า";
+          const tLbl = s.tier === "elite" ? "TOPรวม" : "เดิม";
+          return `${i + 1}. [${tLbl}] ${s.name_th} [${mLbl}]: ฿${eq.toLocaleString()} (${pnlStr} | ${fmtPct(b?.cum_ret_pct)})`;
+        }),
+        `• ดูกราฟและผลแข่งสด: ${WEB_URL}`,
+      ].join("\n"),
+    };
+  }
+
   if (low.startsWith("/get")) {
     return { text: "📦 กำลังส่งไฟล์ .zip จาก Telegram Cloud Vault...", sendArchiveKey: arg || "latest" };
   }
@@ -731,7 +795,7 @@ async function handleCommand(rawCmd, env = {}) {
     if (aiText) return { text: aiText };
   }
 
-  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /debate BTC /prob /cone BTC /levels BTC /simple /chart BTC /gauge /hourly /menu /web` };
+  return { text: `⚡ ALINA Worker 24 ชม. (<0.5 วิ) — พิมพ์ /debate BTC /prob /cone BTC /levels BTC /thai /topbots /simple /chart BTC /gauge /hourly /menu /web` };
 }
 
 async function callGeminiPromptWorker(sysPrompt, userPrompt, apiKey) {
@@ -823,6 +887,22 @@ async function callGeminiWorker(question, apiKey) {
   return res.ok ? res.text : `⚠️ Gemini AI กำลังมีผู้ใช้งานหนาแน่นชั่วคราว (${res.error}) — ลองใหม่อีกครั้ง หรือกดปุ่มด้านล่างใช้งานได้ทันที`;
 }
 
+async function sendChunkedTg(token, chatId, fullText, markup) {
+  const txt = String(fullText || "");
+  if (txt.length <= 3900) {
+    return tgPost(token, "sendMessage", { chat_id: chatId, text: txt, reply_markup: markup });
+  }
+  const chunks = [];
+  for (let i = 0; i < txt.length; i += 3800) chunks.push(txt.slice(i, i + 3800));
+  for (let i = 0; i < chunks.length; i++) {
+    await tgPost(token, "sendMessage", {
+      chat_id: chatId,
+      text: chunks[i],
+      reply_markup: i === chunks.length - 1 ? markup : undefined,
+    });
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method !== "POST") return new Response("ALINA 24/7 Telegram Webhook Worker OK", { status: 200 });
@@ -846,7 +926,7 @@ export default {
         caption: String(out.text || "").slice(0, 950),
         reply_markup: markup,
       });
-      if (!pRes?.ok) await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: out.text, reply_markup: markup });
+      if (!pRes?.ok) await sendChunkedTg(env.TELEGRAM_BOT_TOKEN, chatId, out.text, markup);
     } else if (out.sendArchiveKey) {
       const idx = await fetchJson("data/recaps/telegram_archive_index.json");
       const entries = idx?.entries || [];
@@ -857,11 +937,28 @@ export default {
       if (entry?.telegram?.file_id) {
         await tgPost(env.TELEGRAM_BOT_TOKEN, "sendDocument", { chat_id: chatId, document: entry.telegram.file_id, caption: `#vault ${entry.hashtag || ""} — ALINA ${entry.period} ${entry.key}`, reply_markup: markup });
       } else {
-        await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: "ยังไม่พบ file_id ของไฟล์ .zip รอบนี้ในดัชนี Archive", reply_markup: markup });
+        await sendChunkedTg(env.TELEGRAM_BOT_TOKEN, chatId, "ยังไม่พบ file_id ของไฟล์ .zip รอบนี้ในดัชนี Archive", markup);
       }
     } else {
-      await tgPost(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: chatId, text: String(out.text).slice(0, 3950), reply_markup: markup });
+      await sendChunkedTg(env.TELEGRAM_BOT_TOKEN, chatId, String(out.text || "OK"), markup);
     }
     return new Response("ok", { status: 200 });
+  },
+
+  async scheduled(event, env, ctx) {
+    if (!env?.GITHUB_PAT) return;
+    const repo = env.GITHUB_REPO || "peacezila0700-lab/alina-market-lab";
+    const dispatch = async (wf, inputs) => {
+      await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.GITHUB_PAT}`,
+          "Accept": "application/vnd.github+json",
+          "User-Agent": "alina-cloudflare-cron",
+        },
+        body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
+      });
+    };
+    ctx.waitUntil(dispatch("hourly_pulse.yml", { force_send: "false" }));
   },
 };

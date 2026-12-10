@@ -96,3 +96,11 @@ jobs:
           '
       - name: Run indicator harness, pipeline & v5 Pro tests
         run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py tests/test_pro_v5_platform.py
+      - name: Verify frontend JS syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          node --check sw.js
+          node --check pro_v5.js
+          node --check cloudflare_worker/worker.js

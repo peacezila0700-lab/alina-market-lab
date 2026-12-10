@@ -1,4 +1,4 @@
-/* ALINA Pro v5 — Flow/Macro, Quant/Super-Bots, Lab/Battle, Psychology & AI Enhancements */
+/* ALINA Pro v5 — Flow/Macro, Quant Models, Lab/Battle, Psychology & AI Enhancements */
 (() => {
   "use strict";
 
@@ -6,6 +6,7 @@
   const PRO_CCY_KEY = "alina_ccy_v5";
   const MAN_BOT_KEY = "alina_man_vs_bot_v5";
   const PSYCH_KEY = "alina_psych_log_v5";
+  const SQUADS_KEY = "alina_custom_squads_v5";
 
   const PRO = {
     derivs: null,
@@ -28,6 +29,14 @@
     compRsi: 50,
     compCurve: null,
     compSummary: "",
+    compMcSummary: "",
+    tgSpot: null,
+    tgThb: null,
+    basketAsset: "BTC",
+    basketMode: "EQUAL",
+    basketPreset: "",
+    basketPicks: ["", "", "", ""],
+    basketNote: "",
     replayAsset: "BTC",
     replayIdx: 60,
     replayTimer: null,
@@ -80,6 +89,12 @@
   }
   function getCurrency() {
     return localStorage.getItem(PRO_CCY_KEY) === "USD" ? "USD" : "THB";
+  }
+  const SQUAD_BANKROLL = 100000;
+  function fmtDiffMoney(thbDiff, digits = 0) {
+    const v = Number(thbDiff);
+    if (!Number.isFinite(v)) return "—";
+    return `${v >= 0 ? "+" : "-"}${fmtMoney(Math.abs(v), digits)}`;
   }
   function fmtMoney(thbAmount, digits = 0) {
     const v = Number(thbAmount);
@@ -254,7 +269,7 @@
     const sub = PRO.subTab || "flow";
     const tabs = [
       ["flow", "🌊 Flow & Macro"],
-      ["quant", "🧠 Quant & Super-Bots"],
+      ["quant", "🧠 สูตรจำลอง & สถิติ"],
       ["lab", "🧪 Lab & Battle"],
       ["psych", "🧘 จิตวิทยา & วินัย"],
     ];
@@ -293,7 +308,12 @@
       </div>
     `;
 
-    if (sub === "quant") requestAnimationFrame(drawSuperbotChart);
+    if (sub === "quant") {
+      requestAnimationFrame(() => {
+        drawSuperbotChart();
+        if (typeof drawBasketChart === "function") drawBasketChart();
+      });
+    }
     if (sub === "lab") {
       requestAnimationFrame(() => {
         drawComposerChart();
@@ -349,15 +369,55 @@
     const feedKeys = Object.entries(fh);
     const okFeeds = feedKeys.filter(([, v]) => v && v.status === "OK").length;
 
+    const spotNow = Number(tg.xau_usd || getSpotPrice("GOLD") || 2650);
+    const fxNow = Number(tg.usdthb || getFxThb() || 34.0);
+    const whatIfSpot = PRO.tgSpot !== null ? PRO.tgSpot : spotNow;
+    const whatIfThb = PRO.tgThb !== null ? PRO.tgThb : fxNow;
+    const whatIfFair = Math.round(whatIfSpot * whatIfThb * 0.47296);
+
+    const cr = (getDb() && getDb().intel && getDb().intel.cross_asset_correlation) || {};
+    const crowded = cr.crowded_pairs || [];
+    const corrMatrix = cr.matrix || null;
+    let corrGridHtml = "";
+    if (corrMatrix && typeof corrMatrix === "object") {
+      const syms = Object.keys(corrMatrix).slice(0, 6);
+      corrGridHtml = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><tr><th></th>${syms.map((s) => `<th style="padding:3px">${safeHtml(s)}</th>`).join("")}</tr>` +
+        syms.map((r) => `<tr><th style="text-align:left;padding:3px">${safeHtml(r)}</th>${syms.map((c) => {
+          const val = Number((corrMatrix[r] || {})[c]);
+          const bg = !Number.isFinite(val) ? "transparent" : val >= 0.7 ? "rgba(255,93,93,.22)" : val <= -0.35 ? "rgba(46,204,113,.22)" : "rgba(148,163,184,.08)";
+          return `<td style="padding:3px;border:1px solid var(--border);background:${bg}">${Number.isFinite(val) ? val.toFixed(2) : "—"}</td>`;
+        }).join("")}</tr>`).join("") + `</table></div>`;
+    } else if (crowded.length) {
+      corrGridHtml = `<div class="ind-strip">${crowded.slice(0, 6).map((p) => {
+        const rv = Number(p.corr ?? p.r ?? 0);
+        return `<div class="ind-box"><div class="k">${safeHtml(p.pair || (p.a + "/" + p.b))}</div><div class="v ${Math.abs(rv) >= 0.7 ? "warn" : ""}">r = ${num(rv, 2)}</div></div>`;
+      }).join("")}</div>`;
+    } else {
+      corrGridHtml = `<div class="ind-strip">${dxyHtml || '<div class="sub">ยังไม่มีคู่ Correlation สูงผิดปกติ</div>'}</div>`;
+    }
+
     return `
       <div class="card" style="border-color:var(--warn)">
         <div class="card-title">
-          <span>🥇 ทองคำแท่งไทย 96.5% Fair Value (XAU × USDTHB)</span>
+          <span>🥇 ทองคำแท่งไทย 96.5% Fair Value + What-If Calculator</span>
           <span class="sub">${safeHtml(d.generated_utc || "")}</span>
         </div>
-        <div class="kv"><span class="k">ราคากลางยุติธรรม 1 บาท</span><span class="v warn" style="font-size:16px">฿${Number(tg.fair_thb_per_baht || 0).toLocaleString()}</span></div>
-        <div class="kv"><span class="k">ประมาณการรับซื้อ / ขายออกสมาคมฯ</span><span class="v">฿${Number(tg.bar_bid_approx_thb || 0).toLocaleString()} / ฿${Number(tg.bar_ask_approx_thb || 0).toLocaleString()}</span></div>
-        <div class="sub" style="margin-top:6px">${safeHtml(tg.note_th || "")}</div>
+        <div class="kv"><span class="k">ราคากลางยุติธรรม 1 บาท (ปัจจุบัน)</span><span class="v warn" style="font-size:16px">฿${Number(tg.fair_thb_per_baht || Math.round(spotNow * fxNow * 0.47296)).toLocaleString()}</span></div>
+        <div class="kv"><span class="k">ประมาณการรับซื้อ / ขายออกสมาคมฯ</span><span class="v">฿${Number(tg.bar_bid_approx_thb || Math.max(0, whatIfFair - 100)).toLocaleString()} / ฿${Number(tg.bar_ask_approx_thb || whatIfFair).toLocaleString()}</span></div>
+        <div class="inset-box" style="margin-top:8px">
+          <div class="topbar-row" style="margin-bottom:6px">
+            <span class="sub" style="font-weight:700">🧮 ทดลองจำลองราคาทองโลก ($) &amp; เงินบาท</span>
+            <button class="icon-btn" style="padding:2px 8px;min-height:26px" onclick="PRO_RESET_TG_CALC()">🔄 ค่าตลาดสด</button>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:nowrap">
+            <label class="sub" style="flex:1">Gold Spot ($)<input id="tgSpotIn" type="number" step="10" value="${num(whatIfSpot, 1)}" oninput="PRO_CALC_THAI_GOLD()" /></label>
+            <label class="sub" style="flex:1">USD/THB (฿)<input id="tgThbIn" type="number" step="0.1" value="${num(whatIfThb, 2)}" oninput="PRO_CALC_THAI_GOLD()" /></label>
+          </div>
+          <div id="tgCalcOut" style="margin-top:7px;font-weight:800;font-size:13.5px" class="warn">
+            💰 ทองไทย 96.5% ตามสมมติฐาน: ฿${whatIfFair.toLocaleString()} / บาททอง (รับซื้อ ~฿${Math.max(0, whatIfFair - 100).toLocaleString()})
+          </div>
+        </div>
+        <div class="sub" style="margin-top:6px">${safeHtml(tg.note_th || "คำนวณจาก XAUUSD × USDTHB × 0.47296")}</div>
       </div>
 
       <div class="card">
@@ -417,6 +477,11 @@
       </div>
 
       <div class="card">
+        <div class="card-title"><span>🔗 Cross-Asset Correlation Matrix (${cr.window_days || 60} วัน)</span></div>
+        ${corrGridHtml}
+      </div>
+
+      <div class="card">
         <div class="card-title"><span>🛰️ Live Feed Health &amp; Latency Matrix (${okFeeds}/${feedKeys.length} OK)</span></div>
         <div class="ind-strip">
           ${feedKeys.map(([k, v]) => `
@@ -430,6 +495,19 @@
       </div>
     `;
   }
+  window.PRO_CALC_THAI_GOLD = function () {
+    const sp = Number(document.getElementById("tgSpotIn")?.value || 0);
+    const fx = Number(document.getElementById("tgThbIn")?.value || 0);
+    if (!(sp > 0 && fx > 0)) return;
+    PRO.tgSpot = sp; PRO.tgThb = fx;
+    const fair = Math.round(sp * fx * 0.47296);
+    const el = document.getElementById("tgCalcOut");
+    if (el) el.innerHTML = `💰 ทองไทย 96.5% ตามสมมติฐาน: ฿${fair.toLocaleString()} / บาททอง (รับซื้อ ~฿${Math.max(0, fair - 100).toLocaleString()})`;
+  };
+  window.PRO_RESET_TG_CALC = function () {
+    PRO.tgSpot = null; PRO.tgThb = null;
+    renderProV5();
+  };
 
   // ===================== SUB-TAB 2: QUANT & SUPER-BOTS =====================
   function renderQuantSubTab() {
@@ -450,19 +528,19 @@
     return `
       <div class="card" style="border-color:var(--up)">
         <div class="card-title">
-          <span>🏦 3 Institutional Super-Bots (เริ่ม ${fmtMoney(10000)} · Strictly Causal)</span>
-          <span class="sub">Cash Buffer: ${ps.dynamic_cash_buffer_pct ?? "?"}%</span>
+          <span>พอร์ตจำลอง 3 สูตรหลัก (เริ่ม ${fmtMoney(10000)} · ไม่แอบดูอนาคต)</span>
+          <span class="sub">กันเงินสดสำรอง: ${ps.dynamic_cash_buffer_pct ?? "?"}%</span>
         </div>
         <div class="chart-wrap" style="height:200px;margin-bottom:10px"><canvas id="proSuperbotCanvas"></canvas></div>
         ${Object.entries(sbs).map(([k, b]) => `
           <div style="padding:8px 0;border-bottom:1px solid var(--border)">
             <div class="kv" style="border:0;padding:0">
-              <span class="k"><strong>${safeHtml(k)}</strong><br/><small>${safeHtml(b.label_th || "")}</small></span>
+              <span class="k"><strong>${safeHtml(b.label_th || k)}</strong><br/><small>${safeHtml(k)}</small></span>
               <span class="v ${Number(b.net_ret_pct) >= 0 ? "up" : "down"}"><strong>${fmtMoney(b.equity_end_thb)}</strong> (${num(b.net_ret_pct, 2)}%)</span>
             </div>
-            <div class="sub">Sharpe ${num(b.sharpe, 2)} · Calmar ${num(b.calmar, 2)} · MaxDD ${num(b.max_dd_pct, 1)}% · Trades ${b.n_trades} · WR ${num(b.win_rate_pct, 1)}%</div>
-            <div class="sub">Cost Stress: ${Object.entries(b.cost_sensitivity_1x_to_5x || {}).map(([m, v]) => `${m}:${num(v, 1)}%`).join(" · ")}</div>
-          </div>`).join("") || `<div class="sub">ยังไม่มีข้อมูล Super-Bots</div>`}
+            <div class="sub">Sharpe ${num(b.sharpe, 2)} · คุ้มเสี่ยง ${num(b.calmar, 2)}x · ย่อสุด ${num(b.max_dd_pct, 1)}% · ${b.n_trades} ไม้ · ชนะ ${num(b.win_rate_pct, 1)}%</div>
+            <div class="sub">ด่านค่าฟีเพิ่ม: ${Object.entries(b.cost_sensitivity_1x_to_5x || {}).map(([m, v]) => `${m}:${num(v, 1)}%`).join(" · ")}</div>
+          </div>`).join("") || `<div class="sub">ยังไม่มีข้อมูลพอร์ตจำลอง 3 สูตรหลัก</div>`}
         <div class="sub" style="margin-top:8px">
           🔄 <strong>Research-to-Live Parity:</strong> Arena Top ${safeHtml(parity.arena_top_indicator || "—")} (${num(parity.arena_top_ret_pct, 2)}%) vs Live D1 ${safeHtml(parity.live_d1_top_bot || "—")} (${num(parity.live_d1_top_ret_pct, 2)}%) · Gap ${num(parity.d1_vs_arena_gap_pct, 2)}%
         </div>
@@ -551,7 +629,494 @@
         <div class="sub" style="font-weight:700;margin:8px 0 4px">🧬 Indicator Redundancy Clusters (Corr ≥ 0.80)</div>
         ${(hl.redundancy_clusters || []).slice(0, 4).map((cl) => `<div class="news-item"><strong>${safeHtml(cl.cluster_id)}</strong> (r=${num(cl.mean_corr, 2)}): ${safeHtml((cl.members || []).join(", "))}</div>`).join("") || `<div class="sub">ไม่มีกลุ่มซ้ำซ้อน ≥ 0.80</div>`}
       </div>
+
+      ${renderBasketCardHtml()}
+      ${renderAiSquadGuildSummaryCard()}
     `;
+  }
+
+  function getSavedSquads() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SQUADS_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function setSavedSquads(arr) {
+    localStorage.setItem(SQUADS_KEY, JSON.stringify((arr || []).slice(0, 12)));
+    renderProV5();
+  }
+
+  function renderAiSquadGuildSummaryCard() {
+    const modes = getDb()?.bots100?.modes || {};
+    const shRoot = modes.short_h1?.bot_squads || {};
+    const lgRoot = modes.long_d1?.bot_squads || {};
+    const shSq = shRoot.squads || [];
+    const lgSq = lgRoot.squads || [];
+    if (!shSq.length && !lgSq.length) return "";
+    const rowHtml = (r, idx) => {
+      const best = r.best_mode === "vote" ? r.vote : r.split;
+      const modeLbl = r.best_mode === "vote" ? "🗳️ โหวตรวม" : "💼 แยกกระเป๋า";
+      const eq100 = Number(best?.equity_100k ?? (Number(best?.avg_equity || 10000) * (SQUAD_BANKROLL / 10000)));
+      const pnl100 = eq100 - SQUAD_BANKROLL;
+      const tierTag = r.tier === "elite" ? `<span class="badge b-up" style="font-size:10px">TOPรวม</span>` : `<span class="badge b-mid" style="font-size:10px">กลุ่มเดิม</span>`;
+      return `
+        <div class="kv" style="font-variant-numeric:tabular-nums">
+          <span>
+            <strong>#${idx + 1} ${safeHtml(r.name_th)}</strong> ${tierTag} <span class="sub">(${modeLbl})</span><br/>
+            <span class="sub">${safeHtml((r.members || []).slice(0, 4).join(", "))}${r.regime_note ? ` · ${safeHtml(r.regime_note)}` : ""}</span>
+          </span>
+          <span class="v ${pnl100 >= 0 ? "up" : "down"}" style="text-align:right">
+            <strong>${fmtMoney(eq100)}</strong><br/>
+            <span class="sub">${fmtDiffMoney(pnl100)} (${num(best?.cum_ret_pct, 1)}%)</span>
+          </span>
+        </div>`;
+    };
+    const vd = shRoot.squad_verdict || lgRoot.squad_verdict || {};
+    const bm = shRoot.benchmarks || lgRoot.benchmarks || {};
+    const au = shRoot.audit || lgRoot.audit || {};
+    const execHint = vd.better_exec === "vote" ? "โหวตรวมออกไม้เดียวดีกว่า" : "แยกกระเป๋าช่วยกันเทรดดีกว่า";
+    const bhLine = bm.buy_hold_100k ? ` · เทียบซื้อถือเฉยๆ ${fmtMoney(bm.buy_hold_100k)} (${num(bm.buy_hold_ret_pct, 1)}%) · ผ่านด่านค่าฟี 2x: ${au.stress_pass_count ?? "—"}/${au.total_squads ?? 10} กลุ่ม` : "";
+    return `
+      <div class="card">
+        <div class="card-title">
+          <span>ผลแข่ง 10 กลุ่มบอทสด (6 สายหลัก + 4 คัดตัวท็อป · ทุน ${fmtMoney(SQUAD_BANKROLL)})</span>
+          <button class="icon-btn accent" onclick="window.switchTab('port')">เปิดหน้า 10 กลุ่ม →</button>
+        </div>
+        ${vd.best_overall_name ? `<div class="inset-box sub" style="margin-bottom:8px"><strong>สรุปสด:</strong> กลุ่มนำคือ <strong>${safeHtml(vd.best_overall_name)}</strong> (${fmtMoney(vd.best_overall_100k)}) · สไตล์ที่ได้เปรียบ: <strong>${execHint}</strong>${bhLine}</div>` : ""}
+        ${shSq.length ? `<div class="sub" style="font-weight:700;margin-bottom:4px">⚡ รอบสั้น H1 (Top 3)</div>` + shSq.slice(0, 3).map(rowHtml).join("") : ""}
+        ${lgSq.length ? `<div class="sub" style="font-weight:700;margin:8px 0 4px">🐢 รอบยาว D1 (Top 3)</div>` + lgSq.slice(0, 3).map(rowHtml).join("") : ""}
+      </div>
+    `;
+  }
+
+  function getBasketPickPool(preset, aData) {
+    const inds = aData?.indicators || [];
+    let picks = [];
+    let note = "";
+    let mode = "EQUAL";
+    let label = preset;
+    let tier = "base";
+    if (preset === "TOP_CROSS") {
+      tier = "elite";
+      picks = inds.slice(0, 4).map((r) => r.indicator);
+      label = "รวมบอทกำไรสูงสุด";
+      note = "ดึง Top 4 ตัวที่ทำกำไรสูงสุดจากทุกกลุ่มมารวมกัน";
+      mode = "INV_VOL";
+    } else if (preset === "BEST_EACH" || preset === "ALL_STAR") {
+      tier = "elite";
+      const byRole = [
+        (r) => /supertrend|ema|ichimoku|adx|ssl|hma|kalman/i.test(r.indicator),
+        (r) => /rsi|bb_|stoch|cci|div|wavetrend|williams|qqe/i.test(r.indicator),
+        (r) => /donchian|keltner|squeeze|ut_bot|breakout|turbo|hurst/i.test(r.indicator),
+        (r) => /vwap|obv|mfi|cmf|smc|liquidity/i.test(r.indicator),
+      ];
+      byRole.forEach((fn) => {
+        const hit = inds.find((r) => fn(r) && !picks.includes(r.indicator));
+        if (hit) picks.push(hit.indicator);
+      });
+      label = "รวมอันดับ 1 ของแต่ละสาย";
+      note = "คัดตัวเก่งอันดับ 1 ของแต่ละสาย (ตามเทรนด์ + รอช้อน + ทะลุกรอบ + ปริมาณเงิน) มารวมทีม";
+      mode = "VOTE_MAJORITY";
+    } else if (preset === "AUTO_SWITCH") {
+      tier = "elite";
+      const specA = getBasketPickPool("TOP_CROSS", aData);
+      const specB = getBasketPickPool("BEST_EACH", aData);
+      picks = Array.from(new Set(specA.picks.slice(0, 2).concat(specB.picks.slice(0, 2)))).slice(0, 4);
+      label = "สลับอัตโนมัติระหว่าง 2 กลุ่มท็อป";
+      note = "สลับถือระหว่าง รวมบอทกำไรสูงสุด ⇄ รวมอันดับ 1 ของแต่ละสาย ตามผลงานย้อนหลังอัตโนมัติ";
+      mode = "AUTO_SWITCH";
+    } else if (preset === "LOW_DD") {
+      const ranked = inds.slice().sort((a, b) => {
+        const sa = Number(a.net_ret_pct || 0) / Math.max(2, Math.abs(Number(a.max_dd_pct || -10)));
+        const sb = Number(b.net_ret_pct || 0) / Math.max(2, Math.abs(Number(b.max_dd_pct || -10)));
+        return sb - sa;
+      });
+      picks = ranked.slice(0, 4).map((r) => r.indicator);
+      label = "🛡️ กลุ่มเดิม: เซฟตี้ DD ต่ำ";
+      note = "กลุ่มเดิมสไตล์เน้นความนิ่ง กำไรเทียบความเสี่ยงดีสุด";
+      mode = "INV_VOL";
+    } else {
+      const turbos = inds.filter((r) => /turbo|breakout|squeeze|ut_bot/i.test(r.indicator) || String(r.group || "").includes("ซิ่ง"));
+      picks = (turbos.length >= 3 ? turbos : inds).slice(0, 4).map((r) => r.indicator);
+      label = "⚡ กลุ่มเดิม: สายซิ่ง Turbo";
+      note = "กลุ่มเดิมสไตล์ Turbo & Breakout โหวตรวมจังหวะแรง";
+      mode = "VOTE_MAJORITY";
+    }
+    while (picks.length < 4 && inds.length > picks.length) {
+      const nx = inds.find((r) => !picks.includes(r.indicator));
+      if (!nx) break;
+      picks.push(nx.indicator);
+    }
+    return { preset, tier, label, picks, mode, note };
+  }
+
+  function simulateAlternatingDuo(aData) {
+    const specA = getBasketPickPool("TOP_CROSS", aData);
+    const specB = getBasketPickPool("BEST_EACH", aData);
+    const simA = simulateBasketExact(aData, specA.picks, specA.mode);
+    const simB = simulateBasketExact(aData, specB.picks, specB.mode);
+    if (!simA || !simB) return null;
+    const len = Math.min(simA.curve.length, simB.curve.length);
+    if (len < 6) return simA;
+    const swWin = Math.min(14, Math.max(6, Math.floor(len / 8)));
+    const curve = [SQUAD_BANKROLL];
+    const portRets = [];
+    let peak = SQUAD_BANKROLL, maxDd = 0, switches = 0;
+    let prevPick = "A";
+    for (let i = 1; i < len; i++) {
+      const back = Math.max(0, i - 1 - swWin);
+      const rRollA = (simA.curve[i - 1] / Math.max(simA.curve[back], 1e-9)) - 1;
+      const rRollB = (simB.curve[i - 1] / Math.max(simB.curve[back], 1e-9)) - 1;
+      const pick = rRollA >= rRollB ? "A" : "B";
+      let stepR = pick === "A"
+        ? (simA.curve[i] / Math.max(simA.curve[i - 1], 1e-9)) - 1
+        : (simB.curve[i] / Math.max(simB.curve[i - 1], 1e-9)) - 1;
+      if (i > 1 && pick !== prevPick) {
+        switches += 1;
+        stepR -= 0.0005;
+      }
+      prevPick = pick;
+      portRets.push(stepR);
+      const nextEq = curve[curve.length - 1] * Math.max(0.05, 1 + stepR);
+      curve.push(nextEq);
+      if (nextEq > peak) peak = nextEq;
+      const dd = ((nextEq / peak) - 1) * 100;
+      if (dd < maxDd) maxDd = dd;
+    }
+    const meanR = portRets.reduce((a, b) => a + b, 0) / Math.max(1, portRets.length);
+    const sdR = Math.sqrt(portRets.reduce((a, b) => a + (b - meanR) ** 2, 0) / Math.max(1, portRets.length));
+    const sharpe = sdR > 0 ? (meanR / sdR) * Math.sqrt(252) : 0;
+    const endEq = curve[curve.length - 1];
+    const activeSim = prevPick === "A" ? simA : simB;
+    const activePickName = prevPick === "A" ? "รวมบอทกำไรสูงสุด" : "รวมอันดับ 1 ของแต่ละสาย";
+    return {
+      chosen: activeSim.chosen,
+      weights: activeSim.weights,
+      curve,
+      endEq,
+      pnlBaht: endEq - SQUAD_BANKROLL,
+      retPct: (endEq / SQUAD_BANKROLL - 1) * 100,
+      maxDd,
+      sharpe,
+      trades: switches,
+      switches,
+      activePickName,
+      bh: simA.bh,
+    };
+  }
+
+  function simulateBasketExact(aData, pickNames, mode) {
+    const inds = aData?.indicators || [];
+    const chosen = (pickNames || []).map((nm) => inds.find((r) => r.indicator === nm)).filter(Boolean);
+    if (!chosen.length) return null;
+    const minLen = Math.min(...chosen.map((c) => (c.equity_curve || []).length));
+    if (minLen < 5) return null;
+
+    const retsList = chosen.map((c) => {
+      const ec = c.equity_curve;
+      const arr = [];
+      for (let i = 1; i < minLen; i++) arr.push((ec[i] / Math.max(ec[i - 1], 1e-9)) - 1);
+      return arr;
+    });
+
+    const curve = [SQUAD_BANKROLL];
+    const portRets = [];
+    let peak = SQUAD_BANKROLL, maxDd = 0, trades = 0;
+    let weights = chosen.map(() => 1 / chosen.length);
+
+    if (mode === "VOTE_MAJORITY") {
+      const closes = (aData.closes || []).slice(-minLen);
+      let pos = 0;
+      for (let i = 0; i < minLen - 1; i++) {
+        const barR = closes.length > i + 1 ? (closes[i + 1] / Math.max(closes[i], 1e-9) - 1) : 0;
+        let nextEq = curve[curve.length - 1] * Math.max(0.05, 1 + pos * barR);
+        let sumVotes = 0;
+        for (let k = 0; k < chosen.length; k++) {
+          const indR = retsList[k][i];
+          if (Math.abs(indR) >= 1e-8 && Math.abs(barR) >= 1e-9) {
+            sumVotes += (indR * barR > 0 ? 1 : -1);
+          }
+        }
+        const nextPos = sumVotes >= 1 ? 1 : sumVotes <= -1 ? -1 : 0;
+        if (nextPos !== pos) {
+          trades += 1;
+          nextEq *= (1 - 0.0008);
+          pos = nextPos;
+        }
+        portRets.push(nextEq / Math.max(curve[curve.length - 1], 1e-9) - 1);
+        curve.push(nextEq);
+        if (nextEq > peak) peak = nextEq;
+        const dd = ((nextEq / peak) - 1) * 100;
+        if (dd < maxDd) maxDd = dd;
+      }
+    } else {
+      const vols = retsList.map((r) => {
+        const m = r.reduce((a, b) => a + b, 0) / r.length;
+        const v = Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, r.length));
+        return Math.max(v, 1e-4);
+      });
+      const rawW = mode === "INV_VOL" ? vols.map((v) => 1 / v) : vols.map(() => 1);
+      const sumW = rawW.reduce((a, b) => a + b, 0) || 1;
+      weights = rawW.map((w) => w / sumW);
+
+      for (let i = 0; i < minLen - 1; i++) {
+        let r = 0;
+        for (let k = 0; k < chosen.length; k++) r += weights[k] * retsList[k][i];
+        portRets.push(r);
+        const nextEq = curve[curve.length - 1] * Math.max(0.05, 1 + r);
+        curve.push(nextEq);
+        if (nextEq > peak) peak = nextEq;
+        const dd = ((nextEq / peak) - 1) * 100;
+        if (dd < maxDd) maxDd = dd;
+      }
+    }
+
+    const meanR = portRets.reduce((a, b) => a + b, 0) / Math.max(1, portRets.length);
+    const sdR = Math.sqrt(portRets.reduce((a, b) => a + (b - meanR) ** 2, 0) / Math.max(1, portRets.length));
+    const sharpe = sdR > 0 ? (meanR / sdR) * Math.sqrt(252) : 0;
+    const endEq = curve[curve.length - 1];
+    const retPct = (endEq / SQUAD_BANKROLL - 1) * 100;
+    const bhScale = SQUAD_BANKROLL / 10000;
+    const bhScaled = (aData.bh_curve || []).map((v) => Number(v) * bhScale);
+    return { chosen, weights, curve, endEq, pnlBaht: endEq - SQUAD_BANKROLL, retPct, maxDd, sharpe, trades, bh: bhScaled };
+  }
+
+  function computeAiAutoSquads(aData) {
+    if (!aData?.indicators?.length) return [];
+    const presets = ["TOP_CROSS", "BEST_EACH", "AUTO_SWITCH", "LOW_DD", "TURBO"];
+    const list = presets.map((preset) => {
+      const spec = getBasketPickPool(preset, aData);
+      const sim = preset === "AUTO_SWITCH"
+        ? simulateAlternatingDuo(aData)
+        : simulateBasketExact(aData, spec.picks, spec.mode);
+      return sim ? { ...spec, sim, endEq: sim.curve[sim.curve.length - 1] } : null;
+    }).filter(Boolean);
+    list.sort((a, b) => b.endEq - a.endEq);
+    return list;
+  }
+
+  window.PRO_AI_DRAFT_SQUAD = function (preset) {
+    const aData = getDb()?.arena?.by_asset?.[PRO.basketAsset];
+    if (!aData?.indicators?.length) return window.showToast?.("⚠️ กำลังรอข้อมูล Arena 50 ตัวครับ");
+    const spec = getBasketPickPool(preset, aData);
+    PRO.basketPreset = preset;
+    PRO.basketPicks = [spec.picks[0] || "", spec.picks[1] || "", spec.picks[2] || "", spec.picks[3] || ""];
+    PRO.basketMode = spec.mode === "AUTO_SWITCH" ? "INV_VOL" : spec.mode;
+    PRO.basketNote = spec.note;
+    renderProV5();
+  };
+
+  window.PRO_SAVE_CUSTOM_SQUAD = function () {
+    const res = computeMultiBotBasket();
+    if (!res || !res.chosen.length) return window.showToast?.("⚠️ เลือกบอทอย่างน้อย 2 ตัวก่อนบันทึก");
+    const inp = document.getElementById("customSquadNameInp");
+    const rawName = (inp?.value || "").trim();
+    const modeTag = PRO.basketMode === "VOTE_MAJORITY" ? "โหวต" : PRO.basketMode === "INV_VOL" ? "RiskParity" : "แยกทุน";
+    const name = rawName || `ทีม ${PRO.basketAsset} (${modeTag} · ${res.chosen.length} ตัว)`;
+    const arr = getSavedSquads();
+    arr.unshift({
+      name,
+      asset: PRO.basketAsset,
+      mode: PRO.basketMode,
+      picks: res.chosen.map((c) => c.indicator),
+      retPct: Number(res.retPct.toFixed(2)),
+      maxDd: Number(res.maxDd.toFixed(2)),
+      sharpe: Number(res.sharpe.toFixed(2)),
+      endEq: Math.round(res.curve[res.curve.length - 1]),
+      savedAt: new Date().toISOString().slice(0, 10),
+    });
+    if (inp) inp.value = "";
+    setSavedSquads(arr);
+    window.showToast?.(`💾 บันทึก "${name}" เข้าลิสต์ทีมของคุณแล้ว`);
+  };
+
+  window.PRO_LOAD_CUSTOM_SQUAD = function (idx) {
+    const arr = getSavedSquads();
+    const sq = arr[idx];
+    if (!sq) return;
+    PRO.basketAsset = sq.asset || "BTC";
+    PRO.basketPreset = "";
+    PRO.basketMode = sq.mode || "EQUAL";
+    const pk = sq.picks || [];
+    PRO.basketPicks = [pk[0] || "", pk[1] || "", pk[2] || "", pk[3] || ""];
+    PRO.basketNote = `📂 กำลังแสดงทีม "${sq.name}"`;
+    renderProV5();
+  };
+
+  window.PRO_DEL_CUSTOM_SQUAD = function (idx) {
+    const arr = getSavedSquads();
+    arr.splice(idx, 1);
+    setSavedSquads(arr);
+  };
+
+  function computeMultiBotBasket() {
+    const aData = getDb()?.arena?.by_asset?.[PRO.basketAsset];
+    const inds = aData?.indicators || [];
+    if (!inds.length) return null;
+    if (PRO.basketPreset === "AUTO_SWITCH") {
+      return simulateAlternatingDuo(aData);
+    }
+    if (!PRO.basketPicks.some(Boolean)) {
+      const autoList = computeAiAutoSquads(aData);
+      if (autoList.length) {
+        const win = autoList[0];
+        PRO.basketPreset = win.preset;
+        PRO.basketPicks = [win.picks[0] || "", win.picks[1] || "", win.picks[2] || "", win.picks[3] || ""];
+        PRO.basketMode = win.mode === "AUTO_SWITCH" ? "INV_VOL" : win.mode;
+        PRO.basketNote = `🏆 AI จับคู่ให้อัตโนมัติ (${win.label}): ${win.note}`;
+        if (win.preset === "AUTO_SWITCH") return win.sim;
+      } else {
+        PRO.basketPicks = [inds[0]?.indicator || "", inds[1]?.indicator || "", inds[Math.min(2, inds.length - 1)]?.indicator || "", ""];
+      }
+    }
+    return simulateBasketExact(aData, PRO.basketPicks, PRO.basketMode);
+  }
+
+  const RACE_COLS = ["#2ecc71", "#4cc9f0", "#f59e0b", "#a78bfa", "#ec4899"];
+
+  function renderBasketCardHtml() {
+    const aData = getDb()?.arena?.by_asset?.[PRO.basketAsset];
+    const inds = aData?.indicators || [];
+    const res = computeMultiBotBasket();
+    const autoList = computeAiAutoSquads(aData);
+    const saved = getSavedSquads();
+    const isSwitch = PRO.basketPreset === "AUTO_SWITCH";
+    const isVote = !isSwitch && PRO.basketMode === "VOTE_MAJORITY";
+    const bestInd = inds[0];
+    const topElite = autoList.find((x) => x.tier === "elite");
+    const topBase = autoList.find((x) => x.tier === "base");
+    const voteAvg = autoList.filter((x) => x.mode === "VOTE_MAJORITY");
+    const splitAvg = autoList.filter((x) => x.mode === "INV_VOL");
+    const avgOf = (arr) => arr.length ? arr.reduce((a, b) => a + b.endEq, 0) / arr.length : SQUAD_BANKROLL;
+    const bestMethodTxt = avgOf(splitAvg) >= avgOf(voteAvg) ? "💼 แยกกระเป๋าช่วยเทรด" : "🗳️ โหวตรวมไม้เดียว";
+
+    const statLine = res
+      ? `<strong>กำลังซูมดู:</strong> ${isSwitch ? `🔄 สลับ 2 สายบน (${safeHtml(res.activePickName || "")} · สลับ ${res.switches || 0} รอบ)` : isVote ? "🗳️ กลุ่มโหวตออกไม้เดียว" : "💼 กลุ่มแยกกระเป๋าช่วยกันเทรด"} · จบที่ <strong>${fmtMoney(res.endEq)}</strong> (<span class="${res.pnlBaht >= 0 ? "up" : "down"}">${fmtDiffMoney(res.pnlBaht)} · ${num(res.retPct, 1)}%</span> · ย่อลึกสุด <span class="down">${num(res.maxDd, 1)}%</span>)<br/><span class="sub">สมาชิก: ${res.chosen.map((c, i) => `${safeHtml(c.indicator)}${isVote ? "" : ` (${(res.weights[i] * 100).toFixed(0)}%)`}`).join(", ")}</span>`
+      : "กำลังรอข้อมูล Arena เพื่อจับคู่กลุ่มแข่งกัน...";
+    return `
+      <div class="card" style="border-color:var(--accent)">
+        <div class="card-title">
+          <span>แข่ง 5 กลุ่มคัดตัวท็อป vs สายหลัก (ทุนกลุ่มละ ${fmtMoney(SQUAD_BANKROLL)})</span>
+          <select onchange="PRO_SET_BASKET('asset',this.value)" style="width:94px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option ${PRO.basketAsset === s ? "selected" : ""} value="${s}">${s}</option>`).join("")}</select>
+        </div>
+        ${autoList.length ? `
+          <div class="inset-box sub" style="margin-bottom:8px;border-color:rgba(76,201,240,.35)">
+            <strong>สรุปผลให้ดูง่ายๆ (${safeHtml(PRO.basketAsset)} 180 วัน):</strong><br/>
+            • <strong>ตัวเดี่ยวดีสุด:</strong> ${safeHtml(bestInd?.indicator || "—")} (${num(bestInd?.net_ret_pct, 1)}%)<br/>
+            • <strong>กลุ่มแบบไหนดี:</strong> ${topElite && (!topBase || topElite.endEq >= topBase.endEq) ? `กลุ่มคัดตัวท็อป (${safeHtml(topElite.label)} ได้ ${fmtMoney(topElite.endEq)}) ชนะกลุ่มสายหลัก (${fmtMoney(topBase?.endEq || SQUAD_BANKROLL)})` : `กลุ่มสายหลัก (${safeHtml(topBase?.label || "—")} ได้ ${fmtMoney(topBase?.endEq || SQUAD_BANKROLL)})`}<br/>
+            • <strong>การทำงานแบบไหนดี:</strong> ${bestMethodTxt} (เฉลี่ย ${fmtMoney(Math.max(avgOf(splitAvg), avgOf(voteAvg)))})
+          </div>
+          <div style="margin-bottom:8px;font-variant-numeric:tabular-nums">
+            ${autoList.map((sq, idx) => {
+              const active = sq.preset === PRO.basketPreset;
+              const mLbl = sq.mode === "AUTO_SWITCH" ? `🔄 สลับ ${sq.sim.switches || 0} รอบ (${sq.sim.activePickName || ""})` : sq.mode === "VOTE_MAJORITY" ? "🗳️ โหวตรวม" : "💼 แยกกระเป๋า";
+              const col = RACE_COLS[idx % RACE_COLS.length];
+              const isUp = sq.sim.pnlBaht >= 0;
+              return `<div class="kv" style="cursor:pointer;${active ? "background:var(--sel-bot-bg);border-radius:9px;padding:8px 9px;border:1px solid rgba(76,201,240,.35);" : "padding:7px 4px;"}" onclick="PRO_AI_DRAFT_SQUAD('${sq.preset}')">
+                <span>
+                  <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:6px"></span>
+                  <strong>#${idx + 1} ${safeHtml(sq.label)}</strong> · <span class="sub">${mLbl}</span><br/>
+                  <span class="sub">${safeHtml(sq.picks.join(", "))}</span>
+                </span>
+                <span class="v ${isUp ? "up" : "down"}" style="text-align:right;flex-shrink:0">
+                  <strong style="font-size:14px">${fmtMoney(sq.endEq)}</strong><br/>
+                  <span class="sub" style="font-weight:700;color:${isUp ? "var(--up)" : "var(--down)"}">${fmtDiffMoney(sq.sim.pnlBaht)} (${num(sq.sim.retPct, 1)}%)</span>
+                </span>
+              </div>`;
+            }).join("")}
+          </div>
+        ` : ""}
+        <div id="proBasketStats" class="inset-box sub" style="margin-bottom:8px;font-variant-numeric:tabular-nums">${statLine}</div>
+        <div class="chart-wrap" style="height:220px;margin-bottom:8px"><canvas id="proBasketCanvas"></canvas></div>
+        <details style="margin-top:4px">
+          <summary class="sub" style="cursor:pointer;font-weight:700">🎛️ อยากจัดทีมเองเพิ่มเติม (ตัวเลือกเสริม · บันทึกไว้แล้ว ${saved.length})</summary>
+          <div class="form-row" style="margin:8px 0">
+            <select onchange="PRO_SET_BASKET('mode',this.value)" style="flex:1">
+              <option value="EQUAL" ${PRO.basketMode === "EQUAL" ? "selected" : ""}>💼 แยกกระเป๋าเท่ากัน (Equal Split)</option>
+              <option value="INV_VOL" ${PRO.basketMode === "INV_VOL" ? "selected" : ""}>🛡️ แยกกระเป๋าคุมความเสี่ยง (Inv-Vol)</option>
+              <option value="VOTE_MAJORITY" ${PRO.basketMode === "VOTE_MAJORITY" ? "selected" : ""}>🗳️ โหวตรวมออกไม้เดียว (Squad Vote)</option>
+            </select>
+          </div>
+          <div class="comp-ind-grid" style="margin-bottom:8px;grid-template-columns:repeat(2,1fr)">
+            ${[0, 1, 2, 3].map((idx) => `<select onchange="PRO_SET_BASKET(${idx},this.value)"><option value="">-- บอท #${idx + 1} --</option>${inds.map((r) => `<option ${PRO.basketPicks[idx] === r.indicator ? "selected" : ""} value="${safeHtml(r.indicator)}">${safeHtml(r.indicator)}</option>`).join("")}</select>`).join("")}
+          </div>
+          <div class="row" style="margin-bottom:6px">
+            <input id="customSquadNameInp" type="text" placeholder="ตั้งชื่อทีมส่วนตัว (เว้นว่างให้ AI ตั้งให้)..." />
+            <button class="btn-primary" onclick="PRO_SAVE_CUSTOM_SQUAD()">💾 บันทึกทีม</button>
+          </div>
+          ${saved.map((s, i) => `
+            <div class="kv" style="font-variant-numeric:tabular-nums">
+              <span style="cursor:pointer" onclick="PRO_LOAD_CUSTOM_SQUAD(${i})"><strong>${safeHtml(s.name)}</strong> · ${safeHtml(s.asset)} · ${safeHtml(s.mode === "VOTE_MAJORITY" ? "โหวต" : "แยกทุน")}<br/><span class="sub">${safeHtml((s.picks || []).join(", "))}</span></span>
+              <span class="v ${Number(s.retPct) >= 0 ? "up" : "down"}">${fmtMoney(Number(s.endEq || 0) < 30000 ? Number(s.endEq || 0) * 10 : s.endEq)} (${num(s.retPct, 1)}%) <button class="btn-danger" style="padding:2px 7px;font-size:11px;margin-left:4px" onclick="PRO_DEL_CUSTOM_SQUAD(${i})">×</button></span>
+            </div>`).join("")}
+        </details>
+      </div>
+    `;
+  }
+  window.PRO_SET_BASKET = function (key, val) {
+    PRO.basketPreset = "";
+    if (key === "asset") { PRO.basketAsset = val; PRO.basketPicks = ["", "", "", ""]; PRO.basketNote = ""; }
+    else if (key === "mode") PRO.basketMode = val;
+    else PRO.basketPicks[Number(key)] = val;
+    renderProV5();
+  };
+
+  function drawBasketChart() {
+    const cv = document.getElementById("proBasketCanvas");
+    const aData = getDb()?.arena?.by_asset?.[PRO.basketAsset];
+    const autoList = computeAiAutoSquads(aData);
+    const res = computeMultiBotBasket();
+    if (!cv || (!autoList.length && (!res || res.curve.length < 2))) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cv.parentElement.clientWidth || 320, H = cv.parentElement.clientHeight || 220;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const curves = autoList.map((sq) => sq.sim.curve);
+    const bh = (res?.bh || autoList[0]?.sim?.bh || []).slice(0, (res?.curve || curves[0] || []).length);
+    const all = curves.flat().concat(res ? res.curve : []).concat(bh);
+    const minV = Math.min(SQUAD_BANKROLL, ...all) * 0.99, maxV = Math.max(SQUAD_BANKROLL, ...all) * 1.01;
+    const padL = 10, padR = 64, padT = 68, padB = 16;
+    const xOf = (i, len) => padL + (i / Math.max(1, len - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV || 1)) * (H - padT - padB);
+    ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 1;
+    [minV, SQUAD_BANKROLL, maxV].forEach((v) => {
+      const y = yOf(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif"; ctx.fillText(fmtMoney(v), W - padR + 4, y + 3);
+    });
+    const yBase = yOf(SQUAD_BANKROLL);
+    ctx.save(); ctx.strokeStyle = "rgba(148,163,184,0.38)"; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, yBase); ctx.lineTo(W - padR, yBase); ctx.stroke(); ctx.restore();
+
+    if (bh.length > 1) {
+      ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+      bh.forEach((v, i) => { const x = xOf(i, bh.length), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+    }
+
+    let matchedAny = false;
+    autoList.forEach((sq, idx) => {
+      const arr = sq.sim.curve;
+      if (arr.length < 2) return;
+      const col = RACE_COLS[idx % RACE_COLS.length];
+      const isAct = sq.preset === PRO.basketPreset;
+      if (isAct) matchedAny = true;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isAct ? 2.6 : 1.5;
+      ctx.globalAlpha = isAct ? 1.0 : 0.72;
+      ctx.beginPath();
+      arr.forEach((v, i) => { const x = xOf(i, arr.length), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+      ctx.globalAlpha = 1.0;
+      ctx.fillStyle = col; ctx.font = isAct ? "bold 10.5px sans-serif" : "10px sans-serif";
+      const shortNm = sq.label.replace(/^[^\s]+\s*/, "").slice(0, 22);
+      ctx.fillText(`#${idx + 1} ${shortNm}: ${fmtMoney(sq.endEq)}`, 10, 12 + idx * 12);
+    });
+
+    if (!matchedAny && res && res.curve.length > 1) {
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.4; ctx.beginPath();
+      res.curve.forEach((v, i) => { const x = xOf(i, res.curve.length), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+    }
   }
 
   function drawSuperbotChart() {
@@ -615,10 +1180,16 @@
     if (!px) return window.showToast?.("⚠️ ยังไม่มีราคาสินทรัพย์นี้");
     const m = getManBot();
     if (m.pos) return window.showToast?.("ปิดไม้เดิมก่อนเปิดไม้ใหม่ครับ");
-    m.pos = { sym, side, entryPx: px, ts: new Date().toISOString() };
+    const slPct = Number(document.getElementById("manSlPct")?.value || 0);
+    const tpPct = Number(document.getElementById("manTpPct")?.value || 0);
+    m.pos = {
+      sym, side, entryPx: px, ts: new Date().toISOString(),
+      slPct: slPct > 0 ? slPct : null,
+      tpPct: tpPct > 0 ? tpPct : null,
+    };
     saveManBot(m);
   };
-  window.manCloseTrade = function () {
+  window.manCloseTrade = function (reason = "") {
     const m = getManBot();
     if (!m.pos) return;
     const px = getSpotPrice(m.pos.sym) || m.pos.entryPx;
@@ -626,14 +1197,57 @@
     const netPct = rawPct - 0.0016; // 0.16% round-trip cost
     const pnl = m.cash * netPct;
     m.cash = Math.max(50, m.cash + pnl);
-    m.history.unshift({ ...m.pos, exitPx: px, netPct: netPct * 100, endCash: m.cash });
-    m.history = m.history.slice(0, 12);
+    m.history.unshift({ ...m.pos, exitPx: px, netPct: netPct * 100, endCash: m.cash, reason: reason || "MANUAL" });
+    m.history = m.history.slice(0, 30);
     m.pos = null;
     saveManBot(m);
+    if (reason) window.showToast?.(`⚡ ปิดไม้อัตโนมัติ (${reason}) สุทธิ ${num(netPct * 100, 2)}%`);
   };
   window.manResetDesk = function () {
     saveManBot({ cash: 10000, pos: null, history: [] });
   };
+  window.exportManBotCsv = function () {
+    const m = getManBot();
+    if (!m.history || !m.history.length) return window.showToast?.("⚠️ ยังไม่มีประวัติการเทรดสำหรับส่งออก");
+    const rows = ["time,symbol,side,entry_px,exit_px,net_ret_pct,end_cash_thb,reason"].concat(
+      m.history.map((h) => [h.ts, h.sym, h.side, h.entryPx, h.exitPx, num(h.netPct, 3), num(h.endCash, 2), h.reason || "MANUAL"].join(","))
+    );
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" }));
+    a.href = url;
+    a.download = `alina_man_vs_bots_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    window.showToast?.("📥 ส่งออกประวัติเทรด Man vs Bots (.csv) แล้ว");
+  };
+
+  function runMonteCarloBootstrap(barRets, nSims = 500) {
+    if (!barRets || barRets.length < 10) return null;
+    const m = barRets.length;
+    const endRets = [], maxDds = [];
+    let seed = 42;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let s = 0; s < nSims; s++) {
+      let eq = 1.0, peak = 1.0, mdd = 0.0;
+      for (let j = 0; j < m; j++) {
+        const r = barRets[Math.floor(rand() * m)];
+        eq *= Math.max(0.05, 1 + r);
+        if (eq > peak) peak = eq;
+        const dd = (eq / peak - 1) * 100;
+        if (dd < mdd) mdd = dd;
+      }
+      endRets.push((eq - 1) * 100);
+      maxDds.push(mdd);
+    }
+    endRets.sort((a, b) => a - b);
+    maxDds.sort((a, b) => a - b); // most negative at index 0
+    return {
+      medianRet: endRets[Math.floor(nSims * 0.5)],
+      p5Ret: endRets[Math.floor(nSims * 0.05)],
+      p95Ret: endRets[Math.floor(nSims * 0.95)],
+      p95MaxDd: maxDds[Math.floor(nSims * 0.05)],
+    };
+  }
 
   window.runProComposer = function () {
     const sym = PRO.compAsset;
@@ -657,24 +1271,23 @@
       slow = Math.min(60, fast + 3);
       if (slowEl) slowEl.value = String(slow);
       const lblS = document.getElementById("lblSlow");
-      if (lblS) lblS.textContent = String(slow);
+      if (lsFallback(lblS)) lblS.textContent = String(slow);
     }
+    function lsFallback(el) { return Boolean(el); }
     const rsiTh = Number(rsiEl && rsiEl.value ? rsiEl.value : PRO.compRsi) || PRO.compRsi;
     PRO.compEmaFast = fast; PRO.compEmaSlow = slow; PRO.compRsi = rsiTh;
 
     let emaF = closes[0], emaS = closes[0];
     const kF = 2 / (fast + 1), kS = 2 / (slow + 1);
     const eq = [10000];
+    const stratBarRets = [];
     let avgG = 0, avgL = 0, pos = 0;
     let peak = 10000, maxDd = 0, trades = 0;
     for (let i = 1; i < closes.length; i++) {
       const barR = (closes[i] / Math.max(closes[i - 1], 1e-9)) - 1;
       const prevPos = pos;
-      const nextEq = eq[eq.length - 1] * Math.max(0.05, 1 + pos * barR);
-      eq.push(nextEq);
+      let nextEq = eq[eq.length - 1] * Math.max(0.05, 1 + pos * barR);
       if (nextEq > peak) peak = nextEq;
-      const dd = peak > 0 ? ((nextEq / peak) - 1) * 100 : 0;
-      if (dd < maxDd) maxDd = dd;
 
       emaF = closes[i] * kF + emaF * (1 - kF);
       emaS = closes[i] * kS + emaS * (1 - kS);
@@ -702,14 +1315,23 @@
       }
       if (pos !== prevPos) {
         trades += 1;
-        eq[eq.length - 1] *= (1 - 0.0008); // apply realistic 8 bps one-way friction on flip
+        nextEq *= (1 - 0.0008); // realistic 8 bps one-way friction on flip
       }
+      stratBarRets.push((nextEq / Math.max(eq[eq.length - 1], 1e-9)) - 1);
+      eq.push(nextEq);
+      if (nextEq > peak) peak = nextEq;
+      const dd = peak > 0 ? ((nextEq / peak) - 1) * 100 : 0;
+      if (dd < maxDd) maxDd = dd;
     }
     PRO.compCurve = eq;
+    const mc = runMonteCarloBootstrap(stratBarRets, 500);
     const ret = (eq[eq.length - 1] / 10000 - 1) * 100;
     const bhEnd = Number(assetData.bh_end_thb || 10000);
     const bhRet = (bhEnd / 10000 - 1) * 100;
-    const summaryHtml = `ผลพอร์ตจำลอง (${safeHtml(sym)}): <strong>${fmtMoney(eq[eq.length - 1])}</strong> (<span class="${ret >= 0 ? "up" : "down"}">${num(ret, 2)}%</span> · DD <span class="down">${num(maxDd, 1)}%</span> · ${trades} ไม้) | B&amp;H ${num(bhRet, 1)}% | EMA(${fast}/${slow}) + RSI(${rsiTh}) + ${picked.length} ตัว`;
+    const mcHtml = mc
+      ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">🎲 Monte Carlo (500 สุ่ม): Median <strong class="${mc.medianRet >= 0 ? "up" : "down"}">${num(mc.medianRet, 1)}%</strong> · กรณีแย่ 5% (P5) <strong class="down">${num(mc.p5Ret, 1)}%</strong> · P95 Worst DD <strong class="down">${num(mc.p95MaxDd, 1)}%</strong></div>`
+      : "";
+    const summaryHtml = `ผลพอร์ตจำลอง (${safeHtml(sym)}): <strong>${fmtMoney(eq[eq.length - 1])}</strong> (<span class="${ret >= 0 ? "up" : "down"}">${num(ret, 2)}%</span> · DD <span class="down">${num(maxDd, 1)}%</span> · ${trades} ไม้) | B&amp;H ${num(bhRet, 1)}% | EMA(${fast}/${slow}) + RSI(${rsiTh}) + ${picked.length} ตัว${mcHtml}`;
     PRO.compSummary = summaryHtml;
     if (resEl) resEl.innerHTML = summaryHtml;
     drawComposerChart();
@@ -920,7 +1542,7 @@
   window.downloadProTearSheetHtml = function () {
     const q = PRO.alpha || {};
     const sbs = ((q.portfolio_and_superbots || {}).superbots) || {};
-    const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ALINA Pro v5 Tear-Sheet</title><style>body{font-family:sans-serif;background:#090d12;color:#ecf2f8;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #223145;padding:8px;text-align:left}</style></head><body><h1>ALINA Pro v5 Institutional Tear-Sheet</h1><p>Generated: ${safeHtml(q.generated_utc || new Date().toISOString())} | PBO: ${safeHtml(String((q.dsr_pbo?.pbo_cscv || {}).pbo_pct ?? "?"))}%</p><h2>Super-Bots (฿10,000)</h2><table><tr><th>Bot</th><th>End Equity</th><th>Net Return</th><th>Max DD</th><th>Sharpe</th></tr>${Object.entries(sbs).map(([k, v]) => `<tr><td>${safeHtml(k)}</td><td>${fmtMoney(v.equity_end_thb)}</td><td>${num(v.net_ret_pct, 2)}%</td><td>${num(v.max_dd_pct, 2)}%</td><td>${num(v.sharpe, 2)}</td></tr>`).join("")}</table></body></html>`;
+    const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ALINA Pro v5 Tear-Sheet</title><style>body{font-family:sans-serif;background:#090d12;color:#ecf2f8;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #223145;padding:8px;text-align:left}</style></head><body><h1>ALINA Pro v5 Report</h1><p>Generated: ${safeHtml(q.generated_utc || new Date().toISOString())} | PBO: ${safeHtml(String((q.dsr_pbo?.pbo_cscv || {}).pbo_pct ?? "?"))}%</p><h2>พอร์ตจำลอง 3 สูตรหลัก (฿10,000)</h2><table><tr><th>สูตร</th><th>ยอดจบ</th><th>ผลตอบแทนสุทธิ</th><th>ย่อลึกสุด</th><th>Sharpe</th></tr>${Object.entries(sbs).map(([k, v]) => `<tr><td>${safeHtml(v.label_th || k)}</td><td>${fmtMoney(v.equity_end_thb)}</td><td>${num(v.net_ret_pct, 2)}%</td><td>${num(v.max_dd_pct, 2)}%</td><td>${num(v.sharpe, 2)}</td></tr>`).join("")}</table></body></html>`;
     const a = document.createElement("a");
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
     a.href = url;
@@ -978,7 +1600,19 @@
       const px = getSpotPrice(man.pos.sym) || man.pos.entryPx;
       manOpenPct = man.pos.side === "LONG" ? (px / man.pos.entryPx - 1) * 100 : (man.pos.entryPx / px - 1) * 100;
       manLiveEq = man.cash * (1 + manOpenPct / 100);
+      if ((man.pos.slPct && manOpenPct <= -man.pos.slPct) || (man.pos.tpPct && manOpenPct >= man.pos.tpPct)) {
+        const hitReason = (man.pos.slPct && manOpenPct <= -man.pos.slPct) ? "SL" : "TP";
+        if (!window._manAutoClosing) {
+          window._manAutoClosing = true;
+          setTimeout(() => { window._manAutoClosing = false; window.manCloseTrade?.(hitReason); }, 0);
+        }
+      }
     }
+    const ps = getPsychState();
+    const recM = (ps.entries || []).slice(0, 5).filter((e) => e.tag !== "NONE").length;
+    const avgM = (ps.entries || []).length ? ps.entries.slice(0, 5).reduce((a, b) => a + Number(b.mood || 3), 0) / Math.min(5, ps.entries.length) : 4;
+    const labTilt = Math.max(0, Math.min(100, Math.round(recM * 18 + (5 - avgM) * 15)));
+
     const topLiveBot = getDb()?.bots100?.modes?.long_d1?.overall_leaderboard?.[0];
     const topLiveBotH1 = getDb()?.bots100?.modes?.short_h1?.overall_leaderboard?.[0];
     const topSb = Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {}).sort((a, b) => b[1].net_ret_pct - a[1].net_ret_pct)[0];
@@ -1014,28 +1648,34 @@
         <div class="sub" style="margin-top:5px">Squeeze Radar (Vol pct ≤ 15%): ${squeeze.filter((x) => x.squeeze).map((x) => `${safeHtml(x.symbol)}(${x.vol_percentile_1y}%)`).join(", ") || "ไม่มีตัวที่บีบตัวสุดขีด"}</div>
       </div>
 
-      <div class="card" style="border-color:var(--warn)">
+      <div class="card" style="border-color:${labTilt >= 70 ? "var(--down)" : "var(--warn)"}">
         <div class="card-title">
           <span>⚔️ สนามสู้กับบอท: Man vs 50 Bots (เริ่ม ${fmtMoney(10000)})</span>
-          <button class="icon-btn" onclick="manResetDesk()">🔄 รีเซ็ต ฿10k</button>
+          <div class="row">
+            ${man.history.length ? `<button class="icon-btn" onclick="exportManBotCsv()">📥 CSV</button>` : ""}
+            <button class="icon-btn" onclick="manResetDesk()">🔄 รีเซ็ต ฿10k</button>
+          </div>
         </div>
+        ${labTilt >= 70 ? `<div class="badge b-dn" style="display:block;margin-bottom:8px">🚨 Cooling-Off Tilt Guard: Tilt Score อยู่ที่ ${labTilt}/100 — ระวังอารมณ์ร้อนก่อนกดเปิดไม้!</div>` : ""}
         <div class="ind-strip" style="margin-bottom:10px">
           <div class="ind-box"><div class="k">พอร์ตคุณ (Man)</div><div class="v ${manLiveEq >= 10000 ? "up" : "down"}">${fmtMoney(manLiveEq)} (${num((manLiveEq / 10000 - 1) * 100, 2)}%)</div></div>
           <div class="ind-box"><div class="k">#1 Live D1 Bot</div><div class="v ${topLiveBot && Number(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct) >= 0 ? "up" : "down"}">${topLiveBot ? `${safeHtml(topLiveBot.indicator)} (${num(topLiveBot.cum_ret_pct ?? topLiveBot.mean_cum_ret_pct, 2)}%)` : "กำลังโหลด..."}</div></div>
           <div class="ind-box"><div class="k">#1 Live H1 Bot</div><div class="v ${topLiveBotH1 && Number(topLiveBotH1.cum_ret_pct) >= 0 ? "up" : "down"}">${topLiveBotH1 ? `${safeHtml(topLiveBotH1.indicator)} (${num(topLiveBotH1.cum_ret_pct, 2)}%)` : "—"}</div></div>
-          <div class="ind-box"><div class="k">#1 Super-Bot</div><div class="v up">${topSb ? `${safeHtml(topSb[0].replace("_Bot", ""))} (${num(topSb[1].net_ret_pct, 2)}%)` : "—"}</div></div>
+          <div class="ind-box"><div class="k">สูตรจำลองอันดับ 1</div><div class="v up">${topSb ? `${safeHtml(topSb[1].label_th || topSb[0].replace("_Bot", ""))} (${num(topSb[1].net_ret_pct, 2)}%)` : "—"}</div></div>
         </div>
         ${man.pos
-          ? `<div class="kv" style="margin-bottom:6px"><span class="k">ถืออยู่: <strong>${safeHtml(man.pos.sym)} ${safeHtml(man.pos.side)}</strong> @ ${num(man.pos.entryPx, 2)}</span><span class="v ${manOpenPct >= 0 ? "up" : "down"}">${num(manOpenPct, 2)}% <button class="btn-danger" onclick="manCloseTrade()">ปิดไม้ทันที</button></span></div>`
+          ? `<div class="kv" style="margin-bottom:6px"><span class="k">ถืออยู่: <strong>${safeHtml(man.pos.sym)} ${safeHtml(man.pos.side)}</strong> @ ${num(man.pos.entryPx, 2)}${man.pos.slPct ? ` · SL -${man.pos.slPct}%` : ""}${man.pos.tpPct ? ` · TP +${man.pos.tpPct}%` : ""}</span><span class="v ${manOpenPct >= 0 ? "up" : "down"}">${num(manOpenPct, 2)}% <button class="btn-danger" onclick="manCloseTrade()">ปิดไม้ทันที</button></span></div>`
           : `<div class="form-row" style="margin-bottom:8px">
-              <select id="manSymSel" style="min-width:96px">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option value="${s}">${s}</option>`).join("")}</select>
-              <button class="btn-primary" onclick="manOpenTrade('LONG')">🟢 เปิด LONG</button>
-              <button class="btn-danger" onclick="manOpenTrade('SHORT')">🔴 เปิด SHORT</button>
+              <select id="manSymSel" style="min-width:86px;flex:1">${["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) => `<option value="${s}">${s}</option>`).join("")}</select>
+              <input id="manSlPct" type="number" step="0.5" placeholder="SL%" style="width:70px" title="Stop Loss %" />
+              <input id="manTpPct" type="number" step="0.5" placeholder="TP%" style="width:70px" title="Take Profit %" />
+              <button class="btn-primary" onclick="manOpenTrade('LONG')">🟢 LONG</button>
+              <button class="btn-danger" onclick="manOpenTrade('SHORT')">🔴 SHORT</button>
             </div>`}
         ${man.history.length
           ? `<div class="sub" style="margin-top:6px;font-weight:700">📋 ประวัติปิดไม้ของคุณ (${man.history.length} ไม้ล่าสุด)</div>` +
             man.history.slice(0, 4).map((h) => `<div class="kv"><span>${safeHtml(h.sym)} ${safeHtml(h.side)} (${num(h.entryPx, 2)} → ${num(h.exitPx, 2)})</span><span class="v ${h.netPct >= 0 ? "up" : "down"}">${num(h.netPct, 2)}% · ${fmtMoney(h.endCash)}</span></div>`).join("")
-          : `<div class="sub">เปิดไม้ทดลองแข่งกับ #1 Live D1 Bot ได้เลย (หักค่าฟีจำลอง 0.16% ไป-กลับ)</div>`}
+          : `<div class="sub">เปิดไม้ทดลองแข่งกับ #1 Live D1 Bot ได้เลย (ใส่ SL%/TP% อัตโนมัติได้ · หักค่าฟี 0.16%)</div>`}
       </div>
 
       <div class="card">
@@ -1377,7 +2017,7 @@
       `GOLD ล่าสุด: ${getSpotPrice("GOLD").toLocaleString()}`,
       `ทองไทย 96.5%: ฿${Number(PRO.derivs?.thai_gold_965?.fair_thb_per_baht || 0).toLocaleString()}`,
       `VIX ล่าสุด: ${getDb()?.brief?.state?.vix ?? "—"}`,
-      `Super-Bot Top: ${Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {})[0]?.[1]?.net_ret_pct ?? "—"}%`,
+      `สูตรจำลองอันดับ 1: ${Object.entries(PRO.alpha?.portfolio_and_superbots?.superbots || {})[0]?.[1]?.net_ret_pct ?? "—"}%`,
     ];
     out.style.display = "block";
     out.innerHTML = `<strong>✅ Fact-Check ตัวเลขในคำตอบ AI ล่าสุด:</strong><br/>ตัวเลขที่ตรวจพบ: ${safeHtml(nums.join(", ") || "ไม่มีตัวเลข")}<br/>ค่าจริงอ้างอิงในระบบ: ${safeHtml(refs.join(" | "))}`;
@@ -1389,7 +2029,10 @@
   window.addEventListener("resize", () => {
     const pg = document.getElementById("page-pro");
     if (!pg || !pg.classList.contains("active")) return;
-    if (PRO.subTab === "quant") drawSuperbotChart();
+    if (PRO.subTab === "quant") {
+      drawSuperbotChart();
+      drawBasketChart();
+    }
     if (PRO.subTab === "lab") {
       drawComposerChart();
       drawH2hChart();
@@ -1402,5 +2045,17 @@
     if (s) PRO.subTab = s;
     if (t && document.getElementById("page-" + t)) window.switchTab(t);
   } catch { /* ignore */ }
+  setInterval(() => {
+    const m = getManBot();
+    if (!m.pos || (!m.pos.slPct && !m.pos.tpPct) || window._manAutoClosing) return;
+    const px = getSpotPrice(m.pos.sym);
+    if (!px) return;
+    const pct = m.pos.side === "LONG" ? (px / m.pos.entryPx - 1) * 100 : (m.pos.entryPx / px - 1) * 100;
+    if ((m.pos.slPct && pct <= -m.pos.slPct) || (m.pos.tpPct && pct >= m.pos.tpPct)) {
+      const hitReason = (m.pos.slPct && pct <= -m.pos.slPct) ? "SL" : "TP";
+      window._manAutoClosing = true;
+      setTimeout(() => { window._manAutoClosing = false; window.manCloseTrade?.(hitReason); }, 0);
+    }
+  }, 4000);
   ensureProV5Loaded();
 })();

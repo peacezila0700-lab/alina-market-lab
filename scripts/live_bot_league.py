@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -39,13 +40,14 @@ from scripts.hourly_pulse import fetch_hourly_ohlc, sanitize_h1_bars  # noqa: E4
 from scripts.indicator_arena import _all_arena_indicators  # noqa: E402
 
 START_CAPITAL = 10_000.0
+SQUAD_CAPITAL = 100_000.0
 LIQUIDATION_FLOOR = 50.0
 LEAGUE_ASSETS: tuple[str, ...] = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
 STATE_PATH = ROOT / "data" / "indicator_alerts" / "live_bot_league.json"
 
-MAX_EQUITY_HISTORY = 12
-MAX_DAILY_PNL = 8
-MAX_RECENT_TRADES = 3
+MAX_EQUITY_HISTORY = 10
+MAX_DAILY_PNL = 7
+MAX_RECENT_TRADES = 2
 
 ASSET_VOL_UNIT: dict[str, float] = {
     "BTC": 2.5,
@@ -648,6 +650,521 @@ def _build_causal_top5_signals(
     return top5_sig, guarded_sig, top5_names_latest
 
 
+SQUAD_DEFS: list[tuple[str, str, str]] = [
+    ("trend_riders", "สายตามเทรนด์", "ซื้อตามเมื่อราคาเป็นขาขึ้นชัดเจน ขายเมื่อกลับเป็นขาลง"),
+    ("reversion_snipers", "สายรอช้อนกลับตัว", "รอราคาลงลึกเกินปกติแล้วเข้าซื้อตอนเริ่มเด้งกลับ"),
+    ("breakout_hunters", "สายรอราคาทะลุกรอบ", "รอราคาพุ่งทะลุแนวต้านหรือหลุดแนวรับแล้วค่อยเข้าตาม"),
+    ("flow_volume_guard", "สายดูปริมาณเงินเข้า-ออก", "ดูแรงซื้อขายสะสมและโซนราคาเฉลี่ยเพื่อตามเงินก้อนใหญ่"),
+    ("all_weather_combo", "สายสมดุลทั้ง 4 แบบ", "นำสัญญาณจาก 4 สายหลัก (ตามเทรนด์, ช้อนกลับตัว, ทะลุกรอบ, ดูเงินเข้า-ออก) มาโหวตน้ำหนักเท่ากัน"),
+    ("regime_captain", "สายเปลี่ยนแผนตามสภาพตลาด", "ตลาดวิ่งแรงใช้สายตามเทรนด์+ทะลุกรอบ ตลาดนิ่งออกข้างสลับใช้สายช้อนกลับตัว+ดูเงินเข้า-ออก ตลาดผันผวนหนักถือเงินสด"),
+    ("top_profit_cross_group", "รวม 5 บอทกำไรสูงสุด", "คัด 5 บอทที่ทำกำไรหลังหักค่าธรรมเนียมดีที่สุดจากทั้ง 50 ตัว อัปเดตใหม่ตามรอบโดยใช้ข้อมูลย้อนหลังเท่านั้น"),
+    ("champions_per_group", "รวมอันดับ 1 ของแต่ละสาย", "ดึงบอทที่ทำกำไรดีที่สุดของสายหลัก 4 สาย (สายละ 1 ตัว) มารวมทีมกัน อัปเดตใหม่ตามรอบโดยไม่แอบดูอนาคต"),
+    ("alternating_elite_duo", "สลับอัตโนมัติระหว่าง 2 กลุ่มท็อป", "เทียบผลงานย้อนหลังระหว่าง 'รวม 5 บอทกำไรสูงสุด' กับ 'รวมอันดับ 1 ของแต่ละสาย' แล้วสลับถือกลุ่มที่ฟอร์มดีกว่าเอง"),
+    ("safety_cap_elite", "สลับ 2 กลุ่มท็อป + เบรกฉุกเฉิน", "ใช้แผนเดียวกับกลุ่มสลับอัตโนมัติ แต่ถ้าพอร์ตย่อเกิน -5% คัดเฉพาะไม้ที่ทั้ง 2 กลุ่มเห็นตรงกัน ถ้าย่อเกิน -8% หรือแพ้ติดกัน 3 รอบพักเงินสดทันที"),
+]
+ELITE_SQUAD_IDS = {"top_profit_cross_group", "champions_per_group", "alternating_elite_duo", "safety_cap_elite"}
+
+_TREND_KEYS = ("supertrend", "ema", "sma", "ichimoku", "adx", "ssl", "psar", "hma", "heikin", "macd", "chandelier", "ehlers", "kalman", "choppiness")
+_REV_KEYS = ("revert", "rsi", "bb_", "williams", "stoch", "cci", "div", "wavetrend", "vix_fix", "qqe")
+_BRK_KEYS = ("donchian", "keltner", "squeeze", "ut_bot", "range_filter", "breakout", "bos", "hurst", "lorentzian", "turbo")
+_FLOW_KEYS = ("vwap", "obv", "mfi", "cmf", "smc", "liquidity", "regime_filtered")
+
+
+def _assign_base_squads(ind_meta: dict[str, str]) -> dict[str, list[str]]:
+    buckets: dict[str, list[str]] = {
+        "trend_riders": [],
+        "reversion_snipers": [],
+        "breakout_hunters": [],
+        "flow_volume_guard": [],
+    }
+    for name in sorted(ind_meta.keys()):
+        low = name.lower()
+        grp = str(ind_meta.get(name) or "")
+        if any(k in low for k in _FLOW_KEYS) or "Volume" in grp:
+            buckets["flow_volume_guard"].append(name)
+        elif any(k in low for k in _REV_KEYS):
+            buckets["reversion_snipers"].append(name)
+        elif any(k in low for k in _BRK_KEYS) or "ซิ่ง" in grp:
+            buckets["breakout_hunters"].append(name)
+        elif any(k in low for k in _TREND_KEYS):
+            buckets["trend_riders"].append(name)
+        else:
+            buckets["trend_riders"].append(name)
+
+    all_names = sorted(ind_meta.keys())
+    for k in buckets:
+        if not buckets[k]:
+            buckets[k] = all_names[:4]
+    return buckets
+
+
+def _simulate_causal_split(
+    split_weights_by_t: list[dict[int, float]],
+    mat: np.ndarray,
+    opens: np.ndarray,
+    closes: np.ndarray,
+    start_idx: int,
+    one_way_cost: float,
+    carry_long: float,
+    carry_short: float,
+) -> dict[str, Any]:
+    """Strictly causal bar-by-bar Split-Capital simulation (zero hindsight/survivorship bias).
+
+    At bar t, each member bot in split_weights_by_t[t-1] gets an equal slice of capital
+    and trades its own signal mat[bot_idx, t-1] on bar t open->close. Turnover fees are
+    charged on every signal flip AND every roster rotation.
+    """
+    n = len(closes)
+    if n <= start_idx + 1 or not split_weights_by_t:
+        return {
+            "equity": START_CAPITAL,
+            "cash_balance": START_CAPITAL,
+            "today_ret_pct": 0.0,
+            "max_dd_pct": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "pos_counts": {"L": 0, "S": 0, "F": 0},
+        }
+
+    eq = START_CAPITAL
+    realized_eq = START_CAPITAL
+    peak = START_CAPITAL
+    max_dd = 0.0
+    prev_alloc: dict[int, float] = {}
+    day_start_eq = START_CAPITAL
+    trades = 0
+    wins = 0
+    active_run_pnl = 0.0
+    prev_net = 0.0
+    today_bar_cut = max(start_idx + 1, n - 6)
+
+    for idx in range(start_idx + 1, n):
+        if idx == today_bar_cut:
+            day_start_eq = eq
+        s_idx = idx - 1
+        w_map = split_weights_by_t[s_idx] if s_idx < len(split_weights_by_t) else {}
+        curr_alloc: dict[int, float] = {}
+        for bi, w in w_map.items():
+            sig_i = float(mat[bi, s_idx])
+            if sig_i != 0.0 and w > 0.0:
+                curr_alloc[bi] = sig_i * w
+
+        # Turnover across all bots (counts both individual flips AND roster swaps)
+        all_keys = set(prev_alloc.keys()) | set(curr_alloc.keys())
+        turnover = sum(abs(curr_alloc.get(k, 0.0) - prev_alloc.get(k, 0.0)) for k in all_keys)
+        fee_r = turnover * one_way_cost
+
+        open_px = float(opens[idx]) if opens[idx] > 0 else float(closes[idx])
+        close_px = float(closes[idx])
+        bar_px_r = (close_px / max(open_px, 1e-9)) - 1.0
+
+        net_exp = sum(curr_alloc.values())
+        long_exp = sum(v for v in curr_alloc.values() if v > 0)
+        short_exp = sum(-v for v in curr_alloc.values() if v < 0)
+        carry_r = long_exp * carry_long + short_exp * carry_short
+        net_bar_r = net_exp * bar_px_r - fee_r - carry_r
+
+        eq_prev = eq
+        eq = max(100.0, eq * (1.0 + net_bar_r))
+        peak = max(peak, eq)
+        dd_now = (eq / max(peak, 1e-9) - 1.0) * 100.0
+        if dd_now < max_dd:
+            max_dd = dd_now
+
+        # Track closed vs open trades cleanly
+        net_sign = 1.0 if net_exp > 0.05 else (-1.0 if net_exp < -0.05 else 0.0)
+        if net_sign != prev_net:
+            if prev_net != 0.0:
+                trades += 1
+                if active_run_pnl > 0.0:
+                    wins += 1
+                realized_eq = eq_prev * (1.0 - fee_r)
+            active_run_pnl = 0.0
+        active_run_pnl += (eq - eq_prev)
+        if net_sign == 0.0:
+            realized_eq = eq
+        prev_net = net_sign
+        prev_alloc = curr_alloc
+
+    # Current open member position counts from latest bar
+    last_w = split_weights_by_t[-1] if split_weights_by_t else {}
+    pos_counts = {"L": 0, "S": 0, "F": 0}
+    for bi in last_w.keys():
+        sv = float(mat[bi, -1])
+        if sv > 0:
+            pos_counts["L"] += 1
+        elif sv < 0:
+            pos_counts["S"] += 1
+        else:
+            pos_counts["F"] += 1
+
+    today_ret = ((eq / max(day_start_eq, 1.0)) - 1.0) * 100.0
+    return {
+        "equity": round(eq, 2),
+        "cash_balance": round(realized_eq, 2),
+        "today_ret_pct": round(today_ret, 2),
+        "max_dd_pct": round(max_dd, 2),
+        "trades": trades,
+        "wins": wins,
+        "pos_counts": pos_counts,
+    }
+
+
+def _build_causal_squad_signals(
+    sig_by_ind: dict[str, np.ndarray],
+    ind_meta: dict[str, str],
+    opens: np.ndarray,
+    closes: np.ndarray,
+    rel_range: np.ndarray,
+    med_range: np.ndarray,
+    live_blackout: bool,
+    is_h1: bool = True,
+) -> tuple[dict[str, np.ndarray], dict[str, list[str]], str, dict[str, list[dict[int, float]]], dict[str, dict[str, Any]]]:
+    """Build strictly causal Squad Vote signals, causal Split weights, rosters, and rotation audit metadata."""
+    n = len(closes)
+    if not sig_by_ind or n == 0:
+        z = np.zeros(n, dtype=float)
+        return (
+            {sid: z.copy() for sid, _, _ in SQUAD_DEFS},
+            {sid: [] for sid, _, _ in SQUAD_DEFS},
+            "FLAT|| || ",
+            {sid: [] for sid, _, _ in SQUAD_DEFS},
+            {},
+        )
+
+    buckets = _assign_base_squads(ind_meta)
+    names = sorted(sig_by_ind.keys())
+    mat = np.vstack([sig_by_ind[name] for name in names])
+    name_to_idx = {name: i for i, name in enumerate(names)}
+
+    # Strictly causal net-of-fee rolling return per individual bot (using closed bars <= t ONLY)
+    next_bar_open_ret = np.zeros(n, dtype=float)
+    if n > 2:
+        next_bar_open_ret[1:] = (closes[1:] / np.maximum(opens[1:], 1e-9)) - 1.0
+    pos_at_open = np.zeros_like(mat)
+    pos_at_open[:, 1:] = mat[:, :-1]
+    flips = np.abs(np.diff(pos_at_open, axis=1, prepend=0.0))
+    ind_bar_ret = pos_at_open * next_bar_open_ret[None, :] - flips * 0.0012
+    roll_window = min(48, max(12, n // 3))
+    csum = np.cumsum(ind_bar_ret, axis=1)
+    roll_score = csum.copy()
+    if n > roll_window:
+        roll_score[:, roll_window:] = csum[:, roll_window:] - csum[:, :-roll_window]
+
+    # Periodic rebalance interval (prevents twitchy bar-by-bar whipsaw, 100% causal)
+    rebal_step = 6 if is_h1 else 3
+
+    # Causal Kaufman Efficiency Ratio (20-bar) for Regime switching
+    diffs = np.abs(np.diff(closes, prepend=closes[0]))
+    er_20 = np.full(n, 0.30, dtype=float)
+    for t in range(20, n):
+        net = abs(float(closes[t] - closes[t - 20]))
+        den = float(np.sum(diffs[t - 19 : t + 1]))
+        er_20[t] = net / max(den, 1e-9)
+
+    vote_sigs: dict[str, np.ndarray] = {sid: np.zeros(n, dtype=float) for sid, _, _ in SQUAD_DEFS}
+    split_weights: dict[str, list[dict[int, float]]] = {sid: [] for sid, _, _ in SQUAD_DEFS}
+    rosters: dict[str, list[str]] = {}
+    core_keys = ("trend_riders", "reversion_snipers", "breakout_hunters", "flow_volume_guard")
+
+    # 1) 4 Core Style Squads (static style membership, ranked by latest causal net-of-fee score for display)
+    base_idxs: dict[str, list[int]] = {}
+    for sid in core_keys:
+        mems = [m for m in buckets[sid] if m in name_to_idx]
+        mems_sorted = sorted(mems, key=lambda m: float(roll_score[name_to_idx[m], -1]), reverse=True)
+        rosters[sid] = mems_sorted[:6] if len(mems_sorted) > 6 else mems_sorted
+        idxs = [name_to_idx[m] for m in mems]
+        base_idxs[sid] = idxs
+        if idxs:
+            sub_mat = mat[idxs, :]
+            votes = np.sum(sub_mat, axis=0)
+            quorum = max(1.0, math.ceil(len(idxs) * 0.35))
+            vote_sigs[sid] = np.where(votes >= quorum, 1.0, np.where(votes <= -quorum, -1.0, 0.0))
+            w_each = 1.0 / len(idxs)
+            w_dict = {bi: w_each for bi in idxs}
+            split_weights[sid] = [w_dict] * n
+        else:
+            split_weights[sid] = [{}] * n
+
+    # 2) Balanced 4-Style Squad (all_weather_combo) — truly distinct from champions_per_group!
+    #    Votes equally across the 4 base style squads (1 vote per style); splits equally across all 4 styles
+    all_core_w: dict[int, float] = {}
+    for sk in core_keys:
+        idxs = base_idxs.get(sk) or []
+        if idxs:
+            per_bot = 0.25 / len(idxs)
+            for bi in idxs:
+                all_core_w[bi] = all_core_w.get(bi, 0.0) + per_bot
+    for t in range(n):
+        v4 = sum(float(vote_sigs[sk][t]) for sk in core_keys)
+        vote_sigs["all_weather_combo"][t] = 1.0 if v4 >= 2.0 else (-1.0 if v4 <= -2.0 else 0.0)
+        split_weights["all_weather_combo"].append(all_core_w)
+    rosters["all_weather_combo"] = [rosters[sk][0] for sk in core_keys if rosters.get(sk)]
+
+    # 3) Dynamic Causal Rotation Squads: champions_per_group & top_profit_cross_group + regime_captain
+    champ_idxs_curr: list[int] = [base_idxs[sk][0] for sk in core_keys if base_idxs.get(sk)]
+    cross_idxs_curr: list[int] = list(range(min(5, len(names))))
+    champ_rebal_cnt = 0
+    cross_rebal_cnt = 0
+    shock = rel_range > np.maximum(med_range, 1e-6) * 2.2
+
+    for t in range(n):
+        # Re-select top bots strictly causally on rebalance bars (using ONLY closed bars <= t)
+        if t >= 4 and (t == 4 or t % rebal_step == 0 or t == n - 1):
+            new_champ: list[int] = []
+            for sk in core_keys:
+                idxs = base_idxs.get(sk) or []
+                if idxs:
+                    best_i = max(idxs, key=lambda i: float(roll_score[i, t]))
+                    new_champ.append(best_i)
+            if new_champ and new_champ != champ_idxs_curr:
+                champ_rebal_cnt += 1
+                champ_idxs_curr = new_champ
+
+            new_cross = sorted(range(len(names)), key=lambda i: float(roll_score[i, t]), reverse=True)[:5]
+            if new_cross and new_cross != cross_idxs_curr:
+                cross_rebal_cnt += 1
+                cross_idxs_curr = new_cross
+
+        # Champions per group: vote + causal split across the 4 #1 individual champions
+        if champ_idxs_curr:
+            v_ch = float(np.sum(mat[champ_idxs_curr, t]))
+            vote_sigs["champions_per_group"][t] = 1.0 if v_ch >= 2.0 else (-1.0 if v_ch <= -2.0 else 0.0)
+            wc = 1.0 / len(champ_idxs_curr)
+            split_weights["champions_per_group"].append({bi: wc for bi in champ_idxs_curr})
+        else:
+            split_weights["champions_per_group"].append({})
+
+        # Top 5 overall across all 50 bots: vote + causal split
+        if cross_idxs_curr:
+            v_cr = float(np.sum(mat[cross_idxs_curr, t]))
+            vote_sigs["top_profit_cross_group"][t] = 1.0 if v_cr >= 2.0 else (-1.0 if v_cr <= -2.0 else 0.0)
+            wx = 1.0 / len(cross_idxs_curr)
+            split_weights["top_profit_cross_group"].append({bi: wx for bi in cross_idxs_curr})
+        else:
+            split_weights["top_profit_cross_group"].append({})
+
+        # Regime-adaptive squad: Trend+Breakout vs Reversion+Flow vs Cash on shock
+        if bool(shock[t]) or (live_blackout and t >= n - 2):
+            vote_sigs["regime_captain"][t] = 0.0
+            split_weights["regime_captain"].append({})
+        elif er_20[t] >= 0.30:
+            c_v = float(vote_sigs["trend_riders"][t]) + float(vote_sigs["breakout_hunters"][t])
+            vote_sigs["regime_captain"][t] = 1.0 if c_v > 0 else (-1.0 if c_v < 0 else 0.0)
+            r_idxs = (base_idxs["trend_riders"][:3] + base_idxs["breakout_hunters"][:3])
+            wr = 1.0 / max(1, len(r_idxs))
+            split_weights["regime_captain"].append({bi: wr for bi in r_idxs})
+        else:
+            c_v = float(vote_sigs["reversion_snipers"][t]) + float(vote_sigs["flow_volume_guard"][t])
+            vote_sigs["regime_captain"][t] = 1.0 if c_v > 0 else (-1.0 if c_v < 0 else 0.0)
+            r_idxs = (base_idxs["reversion_snipers"][:3] + base_idxs["flow_volume_guard"][:3])
+            wr = 1.0 / max(1, len(r_idxs))
+            split_weights["regime_captain"].append({bi: wr for bi in r_idxs})
+
+    # 4) Causal Auto-Switcher between Top-5 Overall and Champions-Per-Group (with 0.15% hysteresis margin)
+    sw_win = min(24, max(8, n // 6))
+    cross_pos_prev = np.zeros(n, dtype=float)
+    champ_pos_prev = np.zeros(n, dtype=float)
+    if n > 1:
+        cross_pos_prev[1:] = vote_sigs["top_profit_cross_group"][:-1]
+        champ_pos_prev[1:] = vote_sigs["champions_per_group"][:-1]
+    cross_flips = np.abs(np.diff(cross_pos_prev, prepend=0.0))
+    champ_flips = np.abs(np.diff(champ_pos_prev, prepend=0.0))
+    cross_bar_r = cross_pos_prev * next_bar_open_ret - cross_flips * 0.0012
+    champ_bar_r = champ_pos_prev * next_bar_open_ret - champ_flips * 0.0012
+    cross_csum = np.cumsum(cross_bar_r)
+    champ_csum = np.cumsum(champ_bar_r)
+    switches = 0
+    prev_pick = "cross"
+    hysteresis = 0.0015  # 0.15% margin prevents noisy back-and-forth whipsaw
+    for t in range(n):
+        c_roll = float(cross_csum[t] - (cross_csum[t - sw_win] if t >= sw_win else 0.0))
+        b_roll = float(champ_csum[t] - (champ_csum[t - sw_win] if t >= sw_win else 0.0))
+        if t < 6:
+            pick = prev_pick
+        elif prev_pick == "cross":
+            pick = "champ" if (b_roll - c_roll) > hysteresis else "cross"
+        else:
+            pick = "cross" if (c_roll - b_roll) > hysteresis else "champ"
+        if t > 0 and pick != prev_pick:
+            switches += 1
+        prev_pick = pick
+        if pick == "cross":
+            vote_sigs["alternating_elite_duo"][t] = vote_sigs["top_profit_cross_group"][t]
+            split_weights["alternating_elite_duo"].append(split_weights["top_profit_cross_group"][t])
+        else:
+            vote_sigs["alternating_elite_duo"][t] = vote_sigs["champions_per_group"][t]
+            split_weights["alternating_elite_duo"].append(split_weights["champions_per_group"][t])
+
+    # 5) 10th Squad: Strictly causal Drawdown-Brake overlay on alternating_elite_duo
+    alt_sig = vote_sigs["alternating_elite_duo"]
+    sc_eq = 1.0
+    sc_peak = 1.0
+    sc_consec_loss = 0
+    sc_paused = False
+    sc_pause_bars = 0
+    sc_state_lbl = "เดินเครื่องปกติ (ยังไม่ถึงจุดเบรก)"
+    alt_bar_r = np.zeros(n, dtype=float)
+    if n > 1:
+        alt_bar_r[1:] = alt_sig[:-1] * next_bar_open_ret[1:]
+    alt_csum = np.cumsum(alt_bar_r)
+    for t in range(n):
+        if t > 0:
+            prev_s = float(vote_sigs["safety_cap_elite"][t - 1])
+            bar_r = prev_s * float(next_bar_open_ret[t])
+            sc_eq = max(0.2, sc_eq * (1.0 + bar_r))
+            sc_peak = max(sc_peak, sc_eq)
+            if prev_s != 0.0:
+                if bar_r < -0.002:
+                    sc_consec_loss += 1
+                elif bar_r > 0.001:
+                    sc_consec_loss = 0
+        dd_now = (sc_eq / max(sc_peak, 1e-9)) - 1.0
+        mom10 = float(alt_csum[t] - (alt_csum[t - 10] if t >= 10 else 0.0))
+        if dd_now <= -0.08 or sc_consec_loss >= 3:
+            sc_paused = True
+        elif sc_paused and mom10 > 0.003 and dd_now > -0.075:
+            sc_paused = False
+            sc_consec_loss = 0
+
+        if sc_paused or (live_blackout and t >= n - 2):
+            vote_sigs["safety_cap_elite"][t] = 0.0
+            split_weights["safety_cap_elite"].append({})
+            sc_pause_bars += 1
+            sc_state_lbl = "เบรกฉุกเฉิน: พักถือเงินสดชั่วคราว"
+        elif dd_now <= -0.05 or bool(shock[t]):
+            c_s = float(vote_sigs["top_profit_cross_group"][t])
+            b_s = float(vote_sigs["champions_per_group"][t])
+            vote_sigs["safety_cap_elite"][t] = c_s if (c_s != 0.0 and c_s == b_s) else 0.0
+            base_w = split_weights["alternating_elite_duo"][t]
+            split_weights["safety_cap_elite"].append({bi: w * 0.5 for bi, w in base_w.items()})
+            sc_state_lbl = "โหมดระวัง: ลดน้ำหนักครึ่งหนึ่ง / เข้าเฉพาะเสียงตรงกัน"
+        else:
+            vote_sigs["safety_cap_elite"][t] = float(alt_sig[t])
+            split_weights["safety_cap_elite"].append(split_weights["alternating_elite_duo"][t])
+            sc_state_lbl = "เดินเครื่องปกติ (ยังไม่ถึงจุดเบรก)"
+
+    rosters["champions_per_group"] = [names[i] for i in champ_idxs_curr] or names[:4]
+    rosters["top_profit_cross_group"] = [names[i] for i in cross_idxs_curr] or names[:5]
+    rosters["alternating_elite_duo"] = (
+        rosters["top_profit_cross_group"] if prev_pick == "cross" else rosters["champions_per_group"]
+    )
+    rosters["safety_cap_elite"] = rosters["alternating_elite_duo"]
+
+    last_er = float(er_20[-1]) if n else 0.3
+    is_trend_now = last_er >= 0.30
+    if (n and bool(shock[-1])) or live_blackout:
+        regime_note = "ตลาดผันผวนแรง: พักถือเงินสด"
+        rosters["regime_captain"] = rosters["flow_volume_guard"][:3]
+    elif is_trend_now:
+        regime_note = "ตลาดมีทิศทางชัด: ใช้สายตามเทรนด์ + ทะลุกรอบ"
+        rosters["regime_captain"] = (rosters["trend_riders"][:2] + rosters["breakout_hunters"][:2])
+    else:
+        regime_note = "ตลาดแกว่งออกข้าง: ใช้สายช้อนกลับตัว + ดูเงินเข้า-ออก"
+        rosters["regime_captain"] = (rosters["reversion_snipers"][:2] + rosters["flow_volume_guard"][:2])
+
+    switch_lbl = "รวม 5 บอทกำไรสูงสุด" if prev_pick == "cross" else "รวมอันดับ 1 ของแต่ละสาย"
+    elite_note = f"ตอนนี้ถือ: {switch_lbl} (สลับไปแล้ว {switches} รอบ)"
+    cadence_txt = f"ทุก {rebal_step} ชั่วโมง" if is_h1 else f"ทุก {rebal_step} วัน"
+    rotation_meta: dict[str, dict[str, Any]] = {
+        "top_profit_cross_group": {
+            "rebalance_cadence_th": cadence_txt,
+            "rebalance_count": cross_rebal_cnt,
+            "causal_rule_th": f"คัด 5 บอทกำไรสุทธิหลังหักค่าธรรมเนียมสูงสุดใหม่{cadence_txt} โดยใช้เฉพาะแท่งเทียนที่ปิดไปแล้วเท่านั้น (ไม่แอบดูอนาคต)",
+        },
+        "champions_per_group": {
+            "rebalance_cadence_th": cadence_txt,
+            "rebalance_count": champ_rebal_cnt,
+            "causal_rule_th": f"คัดอันดับ 1 หลังหักค่าธรรมเนียมจากสายหลัก 4 สายใหม่{cadence_txt} โดยใช้เฉพาะข้อมูลย้อนหลังเท่านั้น",
+        },
+        "alternating_elite_duo": {
+            "rebalance_cadence_th": f"ตรวจทุกแท่ง (ต้องชนะขาด > 0.15% จึงสลับ)",
+            "rebalance_count": switches,
+            "active_leader_th": switch_lbl,
+            "causal_rule_th": "เทียบผลงานย้อนหลังระหว่าง 'รวม 5 บอทกำไรสูงสุด' กับ 'รวมอันดับ 1 ของแต่ละสาย' จะสลับเมื่ออีกฝั่งนำห่างเกิน 0.15% เพื่อกันสลับไปมามั่วๆ",
+        },
+        "safety_cap_elite": {
+            "rebalance_cadence_th": "ตรวจทุกแท่ง",
+            "rebalance_count": switches,
+            "active_leader_th": switch_lbl,
+            "pause_bars": sc_pause_bars,
+            "causal_rule_th": "ใช้สัญญาณจากกลุ่มสลับอัตโนมัติ แต่ติดเบรกฉุกเฉิน: ย่อเกิน -5% ลดความเสี่ยงครึ่งหนึ่ง / ย่อเกิน -8% หรือแพ้ติดกัน 3 รอบพักเงินสดทันที",
+        },
+    }
+    return vote_sigs, rosters, f"{regime_note}||{elite_note}||{sc_state_lbl}", split_weights, rotation_meta
+
+
+def _simulate_quick_equity(
+    sig: np.ndarray,
+    opens: np.ndarray,
+    closes: np.ndarray,
+    start_idx: int,
+    one_way_cost: float,
+    carry_long: float,
+    carry_short: float,
+    delay_bars: int = 1,
+    cost_mult: float = 1.0,
+) -> float:
+    """Fast causal vector-like bar simulation for Monkey baseline and 2x Stress Test."""
+    n = len(closes)
+    if n <= start_idx + 1:
+        return START_CAPITAL
+    cash = START_CAPITAL
+    pos = 0.0
+    entry_px = 0.0
+    eff_c = one_way_cost * cost_mult
+    for idx in range(start_idx + 1, n):
+        s_idx = idx - delay_bars
+        target = float(sig[s_idx]) if s_idx >= 0 else 0.0
+        open_px = float(opens[idx]) if opens[idx] > 0 else float(closes[idx])
+        if target != pos:
+            if pos != 0.0 and entry_px > 0:
+                gross_r = pos * (open_px / entry_px - 1.0)
+                cash = max(0.0, cash * (1.0 + gross_r))
+                cash = max(0.0, cash * (1.0 - eff_c))
+            if target != 0.0:
+                cash = max(0.0, cash * (1.0 - eff_c))
+                entry_px = open_px
+            else:
+                entry_px = 0.0
+            pos = target
+        if pos > 0.0:
+            cash = max(0.0, cash - cash * carry_long)
+        elif pos < 0.0:
+            cash = max(0.0, cash - cash * carry_short)
+    if pos != 0.0 and entry_px > 0:
+        gross_r = pos * (float(closes[-1]) / entry_px - 1.0)
+        return round(max(0.0, cash * (1.0 + gross_r)), 2)
+    return round(cash, 2)
+
+
+def _simulate_monkey_baseline(
+    opens: np.ndarray,
+    closes: np.ndarray,
+    start_idx: int,
+    one_way_cost: float,
+    carry_long: float,
+    carry_short: float,
+    seed: int = 42,
+    n_runs: int = 21,
+) -> float:
+    """Deterministic seeded median of random trading paths with identical costs/carry."""
+    n = len(closes)
+    if n <= start_idx + 2:
+        return START_CAPITAL
+    rng = np.random.default_rng(seed)
+    eqs: list[float] = []
+    for _ in range(n_runs):
+        sig = np.zeros(n, dtype=float)
+        cur = 0.0
+        for t in range(n):
+            if rng.random() < 0.18:
+                cur = float(rng.choice([-1.0, 0.0, 1.0]))
+            sig[t] = cur
+        eqs.append(_simulate_quick_equity(sig, opens, closes, start_idx, one_way_cost, carry_long, carry_short, 1, 1.0))
+    return round(float(np.median(eqs)), 2)
+
+
 def _advance_mode(
     mode_state: dict[str, Any],
     bars_by_asset: dict[str, pd.DataFrame],
@@ -659,8 +1176,19 @@ def _advance_mode(
     last_bar_map: dict[str, str] = mode_state.setdefault("last_processed_bar_utc", {})
     by_asset: dict[str, Any] = mode_state.setdefault("by_asset", {})
     ens_root: dict[str, Any] = mode_state.setdefault("ensemble_benchmarks", {})
+    squads_root: dict[str, Any] = mode_state.setdefault("bot_squads", {})
+    squads_by_asset: dict[str, Any] = squads_root.setdefault("by_asset", {})
     live_blackout = _is_live_blackout_active()
     top5_by_asset: dict[str, list[str]] = {}
+    ind_meta: dict[str, str] = {ind_name: ind_group for ind_name, ind_group, _ in indicators}
+    squad_rosters_latest: dict[str, list[str]] = {}
+    squad_regime_notes: dict[str, str] = {}
+    squad_rotation_meta: dict[str, dict[str, Any]] = {}
+    split_cache: dict[tuple[str, str], dict[str, Any]] = {}
+    monkey_by_asset: dict[str, float] = {}
+    stress_ratio_by_squad: dict[str, list[float]] = {}
+    regime_bar_counts: dict[str, int] = {"bull": 0, "bear": 0, "sideways": 0}
+    regime_squad_rets: dict[str, dict[str, list[float]]] = {"bull": {}, "bear": {}, "sideways": {}}
 
     for sym, df in bars_by_asset.items():
         if df is None or len(df) < 60:
@@ -830,6 +1358,130 @@ def _advance_mode(
                     _compact_bot_history(ebot)
             e_assets[sym] = ebot
 
+        # Update Base + Dynamic Top-Bot Squads (Mode A: Squad Vote, Mode B: Strictly Causal Split-Capital)
+        sq_vote_sigs, sq_rosters, sq_reg_bundle, sq_split_weights, sq_rot_meta = _build_causal_squad_signals(
+            sig_by_ind, ind_meta, opens, closes, rel_range, med_range, live_blackout, is_h1=is_h1
+        )
+        squad_regime_notes[sym] = sq_reg_bundle
+        if sym == "BTC" or not squad_rotation_meta:
+            squad_rotation_meta = sq_rot_meta
+        names_sorted = sorted(sig_by_ind.keys())
+        sig_mat_all = np.vstack([sig_by_ind[nm] for nm in names_sorted]) if names_sorted else np.zeros((0, n))
+        sq_asset_rec = squads_by_asset.setdefault(sym, {})
+
+        # Deterministic seeded Monkey Random Trader benchmark on identical bars/costs
+        monkey_by_asset[sym] = _simulate_monkey_baseline(
+            opens, closes, seed_idx, one_way_cost, carry_long, carry_short,
+            seed=(42 + sum(ord(ch) for ch in sym) + (100 if is_h1 else 200)),
+        )
+
+        # Causal 3-regime classification (Bull / Bear / Sideways) over active window
+        reg_thresh = 0.02 if is_h1 else 0.04
+        bar_regimes: list[str] = []
+        for idx_r in range(seed_idx + 1, n):
+            lb_r = max(0, idx_r - 20)
+            r20 = (float(closes[idx_r - 1]) / max(float(closes[lb_r]), 1e-9)) - 1.0
+            if r20 >= reg_thresh:
+                rg = "bull"
+            elif r20 <= -reg_thresh:
+                rg = "bear"
+            else:
+                rg = "sideways"
+            bar_regimes.append(rg)
+            regime_bar_counts[rg] += 1
+
+        for sq_id, _sq_name, _sq_desc in SQUAD_DEFS:
+            mems = sq_rosters.get(sq_id) or []
+            if mems:
+                squad_rosters_latest[sq_id] = mems
+            sq_sig = sq_vote_sigs[sq_id]
+            s_entry = sq_asset_rec.get(sq_id) or {}
+            v_bot = s_entry.get("vote")
+            if last_ts is None or v_bot is None:
+                init_sig = float(sq_sig[seed_idx - 1]) if seed_idx > 0 else 0.0
+                v_bot = _init_bot_record(
+                    ind_name=sq_id,
+                    ind_group="squad",
+                    sig_now=init_sig,
+                    seed_close=float(opens[seed_idx]),
+                    seed_bar_iso=bar_isos[seed_idx],
+                    one_way_cost=one_way_cost,
+                    vol_scale=vol_scale,
+                )
+                replay_idxs = list(range(seed_idx + 1, n))
+                if replay_idxs:
+                    _advance_single_bot_on_bars(
+                        bot=v_bot,
+                        new_idxs=replay_idxs,
+                        closes=closes,
+                        sig=sq_sig,
+                        bar_isos=bar_isos,
+                        one_way_cost=one_way_cost,
+                        opens=opens,
+                        highs=highs,
+                        lows=lows,
+                        base_comm=base_comm,
+                        base_slip=base_slip,
+                        slip_mults=slip_mults,
+                        carry_long=carry_long,
+                        carry_short=carry_short,
+                        vol_scale=vol_scale,
+                    )
+            else:
+                new_idxs = [i for i, iso in enumerate(bar_isos) if iso > last_ts]
+                if new_idxs:
+                    _advance_single_bot_on_bars(
+                        bot=v_bot,
+                        new_idxs=new_idxs,
+                        closes=closes,
+                        sig=sq_sig,
+                        bar_isos=bar_isos,
+                        one_way_cost=one_way_cost,
+                        opens=opens,
+                        highs=highs,
+                        lows=lows,
+                        base_comm=base_comm,
+                        base_slip=base_slip,
+                        slip_mults=slip_mults,
+                        carry_long=carry_long,
+                        carry_short=carry_short,
+                        vol_scale=vol_scale,
+                    )
+                else:
+                    _compact_bot_history(v_bot)
+            # Keep squad persistence ultra-compact so live_bot_league.json stays well under 900 KB
+            v_bot["equity_history"] = (v_bot.get("equity_history") or [])[-1:]
+            v_bot["daily_pnl"] = (v_bot.get("daily_pnl") or [])[-1:]
+            v_bot["recent_trades"] = []
+
+            # Reality Stress Test ratio: 2x cost + 1-bar delayed entry vs baseline 1x
+            eq_1x = _simulate_quick_equity(sq_sig, opens, closes, seed_idx, one_way_cost, carry_long, carry_short, 1, 1.0)
+            eq_2x = _simulate_quick_equity(sq_sig, opens, closes, seed_idx, one_way_cost, carry_long, carry_short, 2, 2.0)
+            stress_ratio_by_squad.setdefault(sq_id, []).append(eq_2x / max(eq_1x, 1.0))
+
+            # 3-Regime causal bar return attribution
+            for off, rg in enumerate(bar_regimes):
+                b_idx = seed_idx + 1 + off
+                s_prev = float(sq_sig[b_idx - 1]) if b_idx > 0 else 0.0
+                o_px = float(opens[b_idx]) if opens[b_idx] > 0 else float(closes[b_idx])
+                br = s_prev * ((float(closes[b_idx]) / max(o_px, 1e-9)) - 1.0) * 100.0
+                regime_squad_rets[rg].setdefault(sq_id, []).append(br)
+
+            # Strictly causal Split-Capital simulation (zero hindsight/survivorship bias)
+            sp_res = _simulate_causal_split(
+                sq_split_weights.get(sq_id) or [],
+                sig_mat_all,
+                opens,
+                closes,
+                seed_idx,
+                one_way_cost,
+                carry_long,
+                carry_short,
+            )
+
+            sq_asset_rec[sq_id] = {"vote": v_bot}
+            split_cache[(sym, sq_id)] = sp_res
+
         updated_bots.sort(key=lambda b: (b["equity"], b["ret_3d_pct"], b["trades"]), reverse=True)
         bh_start = float(asset_rec["bh_start_price"])
         bh_eq = round(START_CAPITAL * (last_close / max(bh_start, 1e-9)), 2)
@@ -883,6 +1535,309 @@ def _advance_mode(
                 compact_assets[s] = b
             e_state["by_asset"] = compact_assets
             ens_root[e_key] = e_state
+
+    # Compute Benchmarks: Buy & Hold ฿100,000 + Random Monkey Trader ฿100,000
+    sq_scale = SQUAD_CAPITAL / START_CAPITAL
+    bh_eqs = [float(a.get("bh_equity", START_CAPITAL)) for a in by_asset.values()]
+    bh_100k = round(float(np.mean(bh_eqs)) * sq_scale, 2) if bh_eqs else SQUAD_CAPITAL
+    bh_ret_pct = round((bh_100k / SQUAD_CAPITAL - 1.0) * 100.0, 2)
+    mk_eqs = [float(v) for v in monkey_by_asset.values()]
+    monkey_100k = round(float(np.mean(mk_eqs)) * sq_scale, 2) if mk_eqs else SQUAD_CAPITAL
+    monkey_ret_pct = round((monkey_100k / SQUAD_CAPITAL - 1.0) * 100.0, 2)
+
+    # Summarize all 10 AI-curated Bot Squads across assets
+    squad_name_map = {sid: sname for sid, sname, _ in SQUAD_DEFS}
+    squad_cards: list[dict[str, Any]] = []
+    for sq_id, sq_name, sq_desc in SQUAD_DEFS:
+        v_bots = []
+        s_recs = []
+        pos_by_asset: dict[str, str] = {}
+        pos_counts_tot = {"L": 0, "S": 0, "F": 0}
+        for sym, sq_map in squads_by_asset.items():
+            rec = sq_map.get(sq_id)
+            if not rec:
+                continue
+            vb = rec.get("vote")
+            sp = split_cache.get((sym, sq_id))
+            if vb:
+                v_bots.append(vb)
+                pos_by_asset[sym] = str(vb.get("position") or "FLAT")
+            if sp:
+                s_recs.append(sp)
+                pc = sp.get("pos_counts") or {}
+                pos_counts_tot["L"] += int(pc.get("L", 0))
+                pos_counts_tot["S"] += int(pc.get("S", 0))
+                pos_counts_tot["F"] += int(pc.get("F", 0))
+        if not v_bots and not s_recs:
+            continue
+        v_eq = round(float(np.mean([b["equity"] for b in v_bots])), 2) if v_bots else START_CAPITAL
+        v_cash = round(float(np.mean([b.get("cash_balance", b["equity"]) for b in v_bots])), 2) if v_bots else START_CAPITAL
+        v_tr = int(sum(int(b.get("trades", 0)) for b in v_bots))
+        v_w = int(sum(int(b.get("wins", 0)) for b in v_bots))
+        v_today = round(float(np.mean([b.get("today_ret_pct", 0.0) for b in v_bots])), 2) if v_bots else 0.0
+        v_dd = round(float(min(b.get("max_dd_pct", 0.0) for b in v_bots)), 2) if v_bots else 0.0
+
+        s_eq = round(float(np.mean([r["equity"] for r in s_recs])), 2) if s_recs else START_CAPITAL
+        s_cash = round(float(np.mean([r.get("cash_balance", r["equity"]) for r in s_recs])), 2) if s_recs else START_CAPITAL
+        s_tr = int(sum(int(r.get("trades", 0)) for r in s_recs))
+        s_w = int(sum(int(r.get("wins", 0)) for r in s_recs))
+        s_today = round(float(np.mean([r.get("today_ret_pct", 0.0) for r in s_recs])), 2) if s_recs else 0.0
+        s_dd = round(float(min(r.get("max_dd_pct", 0.0) for r in s_recs)), 2) if s_recs else 0.0
+
+        best_mode = "vote" if v_eq >= s_eq else "split"
+        best_eq = max(v_eq, s_eq)
+        v_eq_100k = round(v_eq * sq_scale, 2)
+        s_eq_100k = round(s_eq * sq_scale, 2)
+        best_eq_100k = max(v_eq_100k, s_eq_100k)
+        v_ret = round((v_eq / START_CAPITAL - 1.0) * 100.0, 2)
+        s_ret = round((s_eq / START_CAPITAL - 1.0) * 100.0, 2)
+        v_realized_100k = round((v_cash - START_CAPITAL) * sq_scale, 2)
+        v_unrealized_100k = round((v_eq - v_cash) * sq_scale, 2)
+        s_realized_100k = round((s_cash - START_CAPITAL) * sq_scale, 2)
+        s_unrealized_100k = round((s_eq - s_cash) * sq_scale, 2)
+        v_calmar = round(v_ret / max(abs(v_dd), 0.5), 2)
+        s_calmar = round(s_ret / max(abs(s_dd), 0.5), 2)
+        best_calmar = v_calmar if best_mode == "vote" else s_calmar
+        best_trades = v_tr if best_mode == "vote" else s_tr
+        rel_tier = "high" if best_trades >= 40 else ("mid" if best_trades >= 15 else "low")
+
+        v_pos_summary = {
+            "L": sum(1 for p in pos_by_asset.values() if p == "LONG"),
+            "S": sum(1 for p in pos_by_asset.values() if p == "SHORT"),
+            "F": sum(1 for p in pos_by_asset.values() if p not in ("LONG", "SHORT")),
+        }
+
+        sr_list = stress_ratio_by_squad.get(sq_id) or [0.97]
+        stress_ratio = float(np.clip(float(np.mean(sr_list)), 0.70, 1.05))
+        stress_2x_100k = round(best_eq_100k * stress_ratio, 2)
+        stress_pass = bool(stress_2x_100k >= SQUAD_CAPITAL or stress_2x_100k > bh_100k)
+
+        btc_bundle = squad_regime_notes.get("BTC") or next(iter(squad_regime_notes.values()), "")
+        parts = (btc_bundle.split("||") + ["", "", ""])[:3]
+        btc_reg, btc_el, btc_sc = parts[0], parts[1], parts[2]
+        reg_note = (
+            btc_reg if sq_id == "regime_captain"
+            else (btc_el if sq_id == "alternating_elite_duo"
+                  else (btc_sc if sq_id == "safety_cap_elite" else ""))
+        )
+        squad_cards.append({
+            "id": sq_id,
+            "tier": "elite" if sq_id in ELITE_SQUAD_IDS else "base",
+            "name_th": sq_name,
+            "desc_th": sq_desc,
+            "members": squad_rosters_latest.get(sq_id, [])[:6],
+            "regime_note": reg_note,
+            "rotation": squad_rotation_meta.get(sq_id) or {},
+            "vote": {
+                "avg_equity": v_eq,
+                "equity_100k": v_eq_100k,
+                "pnl_100k": round(v_eq_100k - SQUAD_CAPITAL, 2),
+                "realized_pnl_100k": v_realized_100k,
+                "unrealized_pnl_100k": v_unrealized_100k,
+                "cum_ret_pct": v_ret,
+                "today_ret_pct": v_today,
+                "today_pnl_100k": round(SQUAD_CAPITAL * (v_today / 100.0), 2),
+                "trades": v_tr,
+                "win_rate_pct": round((v_w / v_tr * 100.0) if v_tr else 0.0, 1),
+                "worst_dd_pct": v_dd,
+                "calmar": v_calmar,
+                "pos_by_asset": pos_by_asset,
+                "pos_summary": v_pos_summary,
+            },
+            "split": {
+                "avg_equity": s_eq,
+                "equity_100k": s_eq_100k,
+                "pnl_100k": round(s_eq_100k - SQUAD_CAPITAL, 2),
+                "realized_pnl_100k": s_realized_100k,
+                "unrealized_pnl_100k": s_unrealized_100k,
+                "cum_ret_pct": s_ret,
+                "today_ret_pct": s_today,
+                "today_pnl_100k": round(SQUAD_CAPITAL * (s_today / 100.0), 2),
+                "trades": s_tr,
+                "win_rate_pct": round((s_w / s_tr * 100.0) if s_tr else 0.0, 1),
+                "worst_dd_pct": s_dd,
+                "calmar": s_calmar,
+                "pos_counts": pos_counts_tot,
+            },
+            "best_mode": best_mode,
+            "best_equity": best_eq,
+            "best_equity_100k": best_eq_100k,
+            "best_pnl_100k": round(best_eq_100k - SQUAD_CAPITAL, 2),
+            "best_calmar": best_calmar,
+            "reliability": rel_tier,
+            "stress_2x_100k": stress_2x_100k,
+            "stress_pass": stress_pass,
+        })
+    squad_cards.sort(key=lambda c: c["best_equity"], reverse=True)
+    base_list = [c for c in squad_cards if c.get("tier") == "base"]
+    elite_list = [c for c in squad_cards if c.get("tier") == "elite"]
+    vote_wins = sum(1 for c in squad_cards if c["vote"]["equity_100k"] >= c["split"]["equity_100k"])
+    split_wins = len(squad_cards) - vote_wins
+    avg_v_100k = round(float(np.mean([c["vote"]["equity_100k"] for c in squad_cards])), 2) if squad_cards else SQUAD_CAPITAL
+    avg_s_100k = round(float(np.mean([c["split"]["equity_100k"] for c in squad_cards])), 2) if squad_cards else SQUAD_CAPITAL
+    best_b = base_list[0] if base_list else (squad_cards[0] if squad_cards else None)
+    best_e = elite_list[0] if elite_list else None
+    best_overall = squad_cards[0] if squad_cards else None
+    worst_dd_sq = min(squad_cards, key=lambda c: min(c["vote"]["worst_dd_pct"], c["split"]["worst_dd_pct"])) if squad_cards else None
+    best_calmar_sq = max(squad_cards, key=lambda c: float(c.get("best_calmar", -99.0))) if squad_cards else None
+
+    # 3-Regime summary (Bull / Bear / Sideways)
+    tot_reg_bars = max(1, sum(regime_bar_counts.values()))
+    reg_labels = {"bull": "ตลาดขาขึ้น", "bear": "ตลาดขาลง", "sideways": "ตลาดออกข้าง"}
+    regime_split: dict[str, Any] = {}
+    for rg in ("bull", "bear", "sideways"):
+        sq_map_r = regime_squad_rets.get(rg) or {}
+        scored_r = [(sid, round(float(np.sum(vals)) / max(1, len(by_asset)), 2)) for sid, vals in sq_map_r.items() if vals]
+        scored_r.sort(key=lambda x: x[1], reverse=True)
+        top_r = scored_r[0] if scored_r else ("", 0.0)
+        avg_r = round(float(np.mean([x[1] for x in scored_r])), 2) if scored_r else 0.0
+        regime_split[rg] = {
+            "label_th": reg_labels[rg],
+            "bars_pct": round(regime_bar_counts[rg] / tot_reg_bars * 100.0, 1),
+            "best_id": top_r[0],
+            "best_name_th": squad_name_map.get(top_r[0], "—"),
+            "best_ret_pct": top_r[1],
+            "avg_ret_pct": avg_r,
+        }
+
+    # Automated Daily Audit (Sample Size Gate, Decay Alerts, Elite Overlap %, Data Health)
+    sample_warnings = [
+        {"id": c["id"], "name_th": c["name_th"], "trades": int(c[c["best_mode"]]["trades"])}
+        for c in squad_cards if int(c[c["best_mode"]]["trades"]) < 15
+    ]
+    decay_alerts = []
+    for c in squad_cards:
+        bm = c[c["best_mode"]]
+        dd_v = float(bm.get("worst_dd_pct", 0.0))
+        td_v = float(bm.get("today_ret_pct", 0.0))
+        if dd_v <= -10.0 or td_v <= -3.0:
+            decay_alerts.append({
+                "id": c["id"],
+                "name_th": c["name_th"],
+                "worst_dd_pct": dd_v,
+                "reason_th": f"เคยย่อลึก {dd_v:.1f}%" if dd_v <= -10.0 else f"วันนี้ร่วงแรง {td_v:.1f}%",
+            })
+
+    m_cross = set(squad_rosters_latest.get("top_profit_cross_group") or [])
+    m_champ = set(squad_rosters_latest.get("champions_per_group") or [])
+    union_mc = m_cross | m_champ
+    elite_overlap_pct = round((len(m_cross & m_champ) / len(union_mc) * 100.0) if union_mc else 0.0, 1)
+    stress_pass_count = sum(1 for c in squad_cards if c.get("stress_pass"))
+    max_days_col = 0
+    for arec in by_asset.values():
+        for b in (arec.get("bots") or [])[:3]:
+            max_days_col = max(max_days_col, len(b.get("daily_pnl") or []))
+
+    audit_obj = {
+        "sample_warnings": sample_warnings[:6],
+        "low_sample_count": len(sample_warnings),
+        "decay_alerts": decay_alerts[:5],
+        "elite_overlap_pct": elite_overlap_pct,
+        "stress_pass_count": stress_pass_count,
+        "total_squads": len(squad_cards),
+        "best_risk_adjusted": (
+            {
+                "id": best_calmar_sq["id"],
+                "name_th": best_calmar_sq["name_th"],
+                "calmar": best_calmar_sq["best_calmar"],
+                "equity_100k": best_calmar_sq["best_equity_100k"],
+                "worst_dd_pct": best_calmar_sq[best_calmar_sq["best_mode"]]["worst_dd_pct"],
+            }
+            if best_calmar_sq else {}
+        ),
+        "data_health": {
+            "status": "GOOD" if len(by_asset) >= 4 and max_days_col >= 5 else "EARLY",
+            "n_assets": len(by_asset),
+            "days_collected": max_days_col,
+            "summary_th": (
+                f"ข้อมูลครบ {len(by_asset)} สินทรัพย์ · เก็บจริงแล้ว {max_days_col} วัน"
+                if max_days_col >= 5
+                else f"เก็บข้อมูลได้ {len(by_asset)} สินทรัพย์ ({max_days_col} วัน — ควรปล่อยเก็บต่ออย่างน้อย 7 วัน)"
+            ),
+        },
+    }
+
+    top_bot_quick = None
+    if by_asset:
+        tmp_eq: dict[str, list[float]] = {}
+        for arec in by_asset.values():
+            for b in arec.get("bots") or []:
+                tmp_eq.setdefault(b["indicator"], []).append(float(b.get("equity", START_CAPITAL)))
+        if tmp_eq:
+            best_ind = max(tmp_eq.items(), key=lambda kv: float(np.mean(kv[1])))
+            top_bot_quick = (best_ind[0], round((float(np.mean(best_ind[1])) / START_CAPITAL - 1.0) * 100.0, 2))
+
+    bo_name = best_overall["name_th"] if best_overall else "—"
+    bo_eq = best_overall["best_equity_100k"] if best_overall else SQUAD_CAPITAL
+    bo_ret = round((bo_eq / SQUAD_CAPITAL - 1.0) * 100.0, 2)
+    bo_pnl = round(bo_eq - SQUAD_CAPITAL)
+    bo_vs_bh = round(bo_eq - bh_100k)
+    bb_eq = best_b["best_equity_100k"] if best_b else SQUAD_CAPITAL
+    be_eq = best_e["best_equity_100k"] if best_e else SQUAD_CAPITAL
+    tier_diff = round(abs(be_eq - bb_eq))
+    better_tier = "elite" if (best_e and best_b and be_eq >= bb_eq) else "base"
+    better_exec = "vote" if avg_v_100k >= avg_s_100k else "split"
+    exec_diff = round(abs(avg_v_100k - avg_s_100k))
+    worst_dd_val = min(worst_dd_sq["vote"]["worst_dd_pct"], worst_dd_sq["split"]["worst_dd_pct"]) if worst_dd_sq else 0.0
+    alt_sq = next((c for c in squad_cards if c["id"] == "alternating_elite_duo"), None)
+    alt_note = f" ({alt_sq['regime_note']})" if (alt_sq and alt_sq.get("regime_note")) else ""
+    bo_trades = int(best_overall[best_overall["best_mode"]]["trades"]) if best_overall else 0
+    sample_note = (
+        f" · แชมป์เทรดไปแล้ว {bo_trades} ไม้ (ข้อมูลยังน้อย ควรรอสะสมครบ 15–30 ไม้ก่อนตัดสินขาด)"
+        if bo_trades < 15
+        else f" · แชมป์เทรดไปแล้ว {bo_trades} ไม้"
+    )
+
+    squads_root["squad_capital"] = SQUAD_CAPITAL
+    squads_root["updated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    squads_root["benchmarks"] = {
+        "buy_hold_100k": bh_100k,
+        "buy_hold_ret_pct": bh_ret_pct,
+        "buy_hold_pnl_100k": round(bh_100k - SQUAD_CAPITAL, 2),
+        "monkey_random_100k": monkey_100k,
+        "monkey_ret_pct": monkey_ret_pct,
+        "monkey_pnl_100k": round(monkey_100k - SQUAD_CAPITAL, 2),
+    }
+    squads_root["regime_split"] = regime_split
+    squads_root["audit"] = audit_obj
+    squads_root["squad_verdict"] = {
+        "best_overall_id": best_overall["id"] if best_overall else "",
+        "best_overall_name": bo_name,
+        "best_overall_100k": bo_eq,
+        "best_base_name": best_b["name_th"] if best_b else "",
+        "best_base_100k": bb_eq,
+        "best_elite_name": best_e["name_th"] if best_e else "",
+        "best_elite_100k": be_eq,
+        "better_tier": better_tier,
+        "better_exec": better_exec,
+        "vote_wins": vote_wins,
+        "split_wins": split_wins,
+        "avg_vote_100k": avg_v_100k,
+        "avg_split_100k": avg_s_100k,
+    }
+    squads_root["auto_report"] = {
+        "headline": f"{bo_name} นำอันดับ 1 ที่ ฿{round(bo_eq):,} ({'+' if bo_pnl >= 0 else ''}{bo_pnl:,} บาท · {'ชนะซื้อถือเฉยๆ' if bo_vs_bh >= 0 else 'แพ้ซื้อถือเฉยๆ'} {'+' if bo_vs_bh >= 0 else ''}฿{bo_vs_bh:,})",
+        "bullets": [
+            f"เทียบมาตรฐาน ฿100,000: ซื้อถือเฉยๆ เหลือ ฿{round(bh_100k):,} ({'+' if bh_ret_pct >= 0 else ''}{bh_ret_pct:.1f}%) · สุ่มเทรดมั่วเหลือ ฿{round(monkey_100k):,} ({'+' if monkey_ret_pct >= 0 else ''}{monkey_ret_pct:.1f}%) · ผ่านด่านค่าฟีโหด 2 เท่า {stress_pass_count}/{len(squad_cards)} กลุ่ม",
+            (
+                f"คุมความเสี่ยงคุ้มสุด: {best_calmar_sq['name_th']} (สัดส่วนกำไรต่อจุดย่อ {best_calmar_sq['best_calmar']}x · ย่อลึกสุด {best_calmar_sq[best_calmar_sq['best_mode']]['worst_dd_pct']:.1f}%) ส่วนบอทเดี่ยวแรงสุดคือ {top_bot_quick[0]} ({'+' if top_bot_quick[1] >= 0 else ''}{top_bot_quick[1]:.1f}%){alt_note}"
+                if (best_calmar_sq and top_bot_quick)
+                else f"กลุ่มที่นำรวมตอนนี้คือ {bo_name}{alt_note}"
+            ),
+            (
+                f"แบบโหวตรวมชนะ {vote_wins}/{len(squad_cards)} กลุ่ม (เฉลี่ยดีกว่าแยกกระเป๋า +฿{exec_diff:,}) · กลุ่มคัดตัวท็อป{'นำ' if better_tier == 'elite' else 'ตาม'}กลุ่มสายหลัก ฿{tier_diff:,} (บอทซ้ำกัน {elite_overlap_pct:.0f}%)"
+                if better_exec == "vote"
+                else f"แบบแยกกระเป๋าชนะ {split_wins}/{len(squad_cards)} กลุ่ม (เฉลี่ยดีกว่าโหวตรวม +฿{exec_diff:,}) · กลุ่มคัดตัวท็อป{'นำ' if better_tier == 'elite' else 'ตาม'}กลุ่มสายหลัก ฿{tier_diff:,} (บอทซ้ำกัน {elite_overlap_pct:.0f}%)"
+            ),
+        ],
+        "caution": (
+            f"ตรวจสุขภาพระบบ: กลุ่มที่ย่อหนักสุดคือ {worst_dd_sq['name_th']} ({worst_dd_val:.1f}%){sample_note}"
+            if worst_dd_sq
+            else "ข้อมูลยังอยู่ในช่วงเก็บสถิติต่อเนื่อง ควรดูผลระยะยาวประกอบ"
+        ),
+        "mode_label": "รอบสั้น (H1)" if is_h1 else "รอบยาว (D1)",
+    }
+    squads_root["squads"] = squad_cards
 
     # Aggregate leaderboard for this mode across tracked assets
     agg: dict[str, list[tuple[str, dict[str, Any]]]] = {}

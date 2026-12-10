@@ -1,3 +1,21 @@
-name = "alina-telegram-webhook"
+name = "alina-telegram-worker"
 main = "worker.js"
-compatibility_date = "2025-12-01"
+compatibility_date = "2026-01-01"
+
+[triggers]
+# Trigger GitHub Actions hourly_pulse every hour at :17 UTC reliably (฿0 Free Tier)
+crons = ["17 * * * *"]
+
+[vars]
+GITHUB_REPO = "peacezila0700-lab/alina-market-lab"
+
+# Optional persistent KV for /alert and /note:
+# [[kv_namespaces]]
+# binding = "ALINA_KV"
+# id = "REPLACE_WITH_KV_ID"
+
+# Secrets to set via `wrangler secret put`:
+# - TELEGRAM_BOT_TOKEN
+# - TELEGRAM_CHAT_ID
+# - GEMINI_API_KEY
+# - GITHUB_PAT (optional, fine-grained PAT with Actions:write to trigger hourly_pulse on cron)

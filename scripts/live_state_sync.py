@@ -196,6 +196,9 @@ def pull_live_state(tag: str = DEFAULT_TAG, root: Path = ROOT) -> int:
         return 0
 
 
+PREV_ASSET_NAME = "alina_live_state.prev.tar.gz"
+
+
 def push_live_state(tag: str = DEFAULT_TAG, root: Path = ROOT) -> int:
     with tempfile.TemporaryDirectory() as tmpd:
         tar_path = Path(tmpd) / ASSET_NAME
@@ -203,6 +206,15 @@ def push_live_state(tag: str = DEFAULT_TAG, root: Path = ROOT) -> int:
         size_kb = tar_path.stat().st_size / 1024.0
         view = _run_gh(["release", "view", tag], cwd=root)
         if view.returncode == 0:
+            # Save previous archive as rollback safety before overwriting
+            prev_dir = Path(tmpd) / "prev"
+            prev_dir.mkdir(exist_ok=True)
+            prev_dl = _run_gh(["release", "download", tag, "-p", ASSET_NAME, "-D", str(prev_dir), "--clobber"], cwd=root)
+            if prev_dl.returncode == 0 and (prev_dir / ASSET_NAME).is_file():
+                prev_copy = prev_dir / PREV_ASSET_NAME
+                shutil.copy2(prev_dir / ASSET_NAME, prev_copy)
+                _run_gh(["release", "upload", tag, str(prev_copy), "--clobber"], cwd=root)
+
             up = _run_gh(["release", "upload", tag, str(tar_path), "--clobber"], cwd=root)
             if up.returncode != 0:
                 print(f"[live_state_sync] ERROR uploading to '{tag}': {up.stderr.strip()}", file=sys.stderr)
@@ -231,15 +243,29 @@ def push_live_state(tag: str = DEFAULT_TAG, root: Path = ROOT) -> int:
         return 0
 
 
+def rollback_live_state(tag: str = DEFAULT_TAG, root: Path = ROOT) -> int:
+    with tempfile.TemporaryDirectory() as tmpd:
+        res = _run_gh(["release", "download", tag, "-p", PREV_ASSET_NAME, "-D", str(tmpd), "--clobber"], cwd=root)
+        if res.returncode != 0:
+            print(f"[live_state_sync] No previous snapshot '{PREV_ASSET_NAME}' available to rollback.", file=sys.stderr)
+            return res.returncode or 1
+        prev_tar = Path(tmpd) / PREV_ASSET_NAME
+        files = safe_extract_live_state(prev_tar, root)
+        print(f"[live_state_sync] Rolled back {len(files)} files from '{PREV_ASSET_NAME}'")
+        return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="ALINA Zero-Bloat Release State Sync")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("pull", "push"):
+    for name in ("pull", "push", "rollback"):
         p = sub.add_parser(name)
         p.add_argument("--tag", default=DEFAULT_TAG)
     args = ap.parse_args(argv)
     if args.cmd == "pull":
         return pull_live_state(tag=args.tag)
+    if args.cmd == "rollback":
+        return rollback_live_state(tag=args.tag)
     return push_live_state(tag=args.tag)
 
 

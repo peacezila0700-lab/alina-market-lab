@@ -237,7 +237,6 @@ def _call_gemini_grounded_ex(
         ("gemini-flash-latest", True),
         ("gemini-2.5-flash", False),
         ("gemini-2.5-flash-lite", False),
-        ("gemini-2.0-flash", False),
     ]
     last_err = "unknown error"
     for model, use_search in attempts:
