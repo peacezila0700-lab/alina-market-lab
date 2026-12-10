@@ -270,7 +270,7 @@
             <div id="riskLight" style="font-size:15px;font-weight:800;margin-bottom:5px">กำลังประเมิน...</div>
             <div id="blackoutNote" class="sub" style="margin-bottom:8px"></div>
             <div class="chips">
-              <button class="chip act" onclick="switchTab('port')">🏟️ สนามแข่ง 33 ตัว</button>
+              <button class="chip act" onclick="switchTab('port')">🤖 ลีกบอท 50 ตัว (฿10k)</button>
               <button class="chip" onclick="jumpCmd('debate','BTC')">⚔️ Bull vs Bear BTC</button>
               <button class="chip" onclick="jumpCmd('prob')">🎲 โอกาสถูก %</button>
               <button class="chip" onclick="switchTab('ai')">🤖 ถาม AI</button>
@@ -279,9 +279,17 @@
         </div>
       </div>
 
+      <div class="card" onclick="switchTab('port')" style="cursor:pointer;border-color:#1e5e46">
+        <div class="card-title">
+          <span>🤖 ลีกบอท 50 ตัว (เริ่ม ฿10,000 · เทรดสั้น H1 vs ถือยาว D1)</span>
+          <span class="badge b-up">ดูสดทุกตัว →</span>
+        </div>
+        <div id="homeBots100Preview" class="sub">กำลังโหลดพอร์ตบอท 50 ตัว (เริ่ม ฿10,000)...</div>
+      </div>
+
       <div class="card" onclick="switchTab('port')" style="cursor:pointer;border-color:#264a66">
         <div class="card-title">
-          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (รันอัตโนมัติ 24/7 ไม่ต้องใช้ VPS)</span>
+          <span>🏟️ ทดสอบย้อนหลัง 180 วัน (50 อินดิเคเตอร์ · เริ่ม ฿10,000)</span>
           <span class="badge b-up">แตะดูทั้งหมด →</span>
         </div>
         <div id="homeArenaPreview" class="sub">กำลังโหลดผลแข่งพอร์ตจำลอง ฿10,000...</div>
@@ -450,11 +458,46 @@
       </div>
     </section>
 
-    <!-- TAB 5: INDICATOR ARENA (33 INDICATORS LIVE ฿10k) + ALERTS & NOTES -->
+    <!-- TAB 5: DUAL-MODE 50-BOT LIVE LEAGUE (฿10k) + HISTORICAL ARENA + ALERTS & NOTES -->
     <section id="page-port" class="page">
+      <div class="card" style="border-color:#1e5e46">
+        <div class="card-title">
+          <span>🤖 ลีกบอท 50 ตัว — เริ่ม ฿10,000 (เทรดสั้น H1 vs ถือยาว D1 · ไม่รีเซ็ต)</span>
+          <span id="bots100Updated" class="sub">Zero-VPS Live</span>
+        </div>
+        <div class="sub" style="margin-bottom:8px">
+          แยกเทรดสั้น H1 และถือยาว D1 เริ่มตัวละ <strong>฿10,000</strong> เท่ากัน — เก็บทั้งกำไรรายวัน &amp; กำไรรวม พร้อมติดป้ายว่าตัวไหนเพิ่งมาแรงหรือดีสม่ำเสมอ
+        </div>
+        <div id="bots100ModeChips" class="chips" style="margin-bottom:7px"></div>
+        <div id="bots100AssetChips" class="chips" style="margin-bottom:7px"></div>
+        <div id="bots100GroupChips" class="chips" style="margin-bottom:7px"></div>
+        <div id="bots100SortChips" class="chips" style="margin-bottom:10px"></div>
+        <div id="bots100BhBar" class="sub" style="margin-bottom:8px;padding:7px 10px;background:#0b111a;border-radius:9px;border:1px solid var(--border)">กำลังโหลดข้อมูลบอท...</div>
+        <div id="bots100List" style="max-height:360px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card" id="bots100DetailCard" style="display:none;border-color:#267355">
+        <div class="card-title">
+          <span id="bots100DetailTitle">🔬 พอร์ตบอทสด</span>
+          <button class="icon-btn accent" onclick="askAiAboutBot100()">🤖 ถาม AI เรื่องบอทตัวนี้</button>
+        </div>
+        <div id="bots100ActionBanner" style="font-size:13px;font-weight:700;margin-bottom:8px;padding:7px 10px;background:#0b111a;border-radius:9px"></div>
+        <div id="bots100StatsGrid" class="ind-strip" style="margin-bottom:10px"></div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">📅 กำไร-ขาดทุนรายวัน (Daily PnL Log)</div>
+        <div id="bots100DailyList" style="max-height:175px;overflow-y:auto;margin-bottom:10px;padding:6px 9px;background:#0b111a;border:1px solid var(--border);border-radius:10px"></div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">📈 เส้นเงินในพอร์ต ฿10,000 ต่อเนื่อง</div>
+        <div class="chart-wrap" style="height:170px;margin-bottom:10px">
+          <canvas id="bots100EqCanvas"></canvas>
+        </div>
+        <div class="sub" style="margin-bottom:5px;font-weight:700">📋 ประวัติไม้เทรดสดของบอท (ล่าสุด)</div>
+        <div id="bots100TradesList" style="max-height:200px;overflow-y:auto"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
-          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (เริ่ม ฿10,000 เท่ากัน)</span>
+          <span>🏟️ ทดสอบย้อนหลัง 180 วัน (50 อินดิเคเตอร์ · เริ่ม ฿10,000)</span>
           <span id="arenaUpdated" class="sub">Zero-VPS Auto</span>
         </div>
         <div class="sub" style="margin-bottom:8px">
@@ -549,7 +592,7 @@ const LIVE_TFS = ["1m", "15m", "1h", "4h", "1d"];
 
 const DB = {
   brief: {}, risk: {}, hourly: {}, daily: {}, intel: {},
-  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, levels: []
+  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, bots100: {}, catalysts: {}, levels: []
 };
 const LIVE = {}; // { BTC: { price, pct24, prev, ts } }
 let currentChartSym = "BTC";
@@ -558,6 +601,12 @@ let currentCandles = [];
 let arenaAsset = "BTC";
 let arenaGroup = "ALL";
 let arenaSelectedInd = null;
+let bots100Mode = "short_h1";
+let bots100Asset = "ALL";
+let bots100Group = "ALL";
+let bots100Sort = "cum";
+let bots100SelectedInd = null;
+let bots100InspectSym = "BTC";
 let wsConn = null;
 let deferredInstall = null;
 const chatHistory = [];
@@ -619,7 +668,7 @@ function switchTab(tab) {
   const btn = document.querySelector(`.tab-item[data-tab="${tab}"]`);
   if (btn) btn.classList.add("active");
   if (tab === "chart") setTimeout(() => drawCandleChart(), 40);
-  if (tab === "port") setTimeout(() => { drawEquityChart(); drawArenaCharts(); }, 40);
+  if (tab === "port") setTimeout(() => { drawEquityChart(); drawArenaCharts(); drawBots100EqChart(); }, 40);
 }
 
 function jumpChart(sym) {
@@ -664,7 +713,7 @@ function parseCsv(txt) {
 }
 
 async function loadRepoData() {
-  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, catalysts, levelsCsv] = await Promise.all([
+  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, bots100, catalysts, levelsCsv] = await Promise.all([
     fetchJsonSafe("./briefs/latest.json"),
     fetchJsonSafe("./data/risk_radar/latest.json"),
     fetchJsonSafe("./data/indicator_alerts/hourly_snapshot.json"),
@@ -676,6 +725,7 @@ async function loadRepoData() {
     fetchJsonSafe("./data/collect/pipeline_health.json"),
     fetchJsonSafe("./data/indicator_alerts/hourly_bars_cache.json"),
     fetchJsonSafe("./data/indicator_alerts/indicator_arena.json"),
+    fetchJsonSafe("./data/indicator_alerts/live_bot_league.json"),
     fetchJsonSafe("./api/v1/catalysts.json"),
     fetchTextSafe("./data/levels/levels_latest.csv"),
   ]);
@@ -690,12 +740,14 @@ async function loadRepoData() {
   if (health) DB.health = health;
   if (barsCache) DB.barsCache = barsCache;
   if (arena) DB.arena = arena;
+  if (bots100) DB.bots100 = bots100;
   if (catalysts) DB.catalysts = catalysts;
   if (levelsCsv) DB.levels = parseCsv(levelsCsv);
 
   renderHome();
   renderCatalysts();
   renderTickerStrip();
+  renderBots100();
   renderArena();
   renderPaperTab();
 }
@@ -737,6 +789,7 @@ function updateLivePrice(sym, price, pct24) {
     if (last.c < last.l) last.l = last.c;
     if ($("page-chart").classList.contains("active")) drawCandleChart();
   }
+  refreshBots100LivePnL(sym, Number(price));
   checkLiveAlerts(sym, Number(price));
 }
 
@@ -1361,6 +1414,12 @@ function buildLiveContextForAi() {
   const news = (DB.intel.news_digest_th || []).slice(0, 4).map((n) => n.title).join(" | ");
   const arenaTop = ((DB.arena || {}).overall_leaderboard || []).slice(0, 3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
   const arenaBot = ((DB.arena || {}).overall_leaderboard || []).slice(-3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
+  const modes = (DB.bots100 || {}).modes || {};
+  const shLb = (modes.short_h1 || {}).overall_leaderboard || [];
+  const lgLb = (modes.long_d1 || {}).overall_leaderboard || [];
+  const shTop = shLb.slice(0, 3).map((r) => `${r.indicator}=฿${Math.round(r.avg_equity)}(${fmtPct(r.cum_ret_pct, 1)}|วันนี้${fmtPct(r.today_ret_pct, 1)})`).join(", ");
+  const shHot = shLb.slice().sort((a, b) => (b.ret_3d_pct || 0) - (a.ret_3d_pct || 0)).slice(0, 3).map((r) => `${r.indicator}:3d=${fmtPct(r.ret_3d_pct, 1)}(${r.momentum_tag_th})`).join(", ");
+  const lgTop = lgLb.slice(0, 3).map((r) => `${r.indicator}=฿${Math.round(r.avg_equity)}(${fmtPct(r.cum_ret_pct, 1)}|3d${fmtPct(r.ret_3d_pct, 1)})`).join(", ");
   return [
     `[ALINA LIVE CONTEXT @ ${new Date().toISOString()}]`,
     `Live Real-Time Prices: ${liveStr || "N/A"}`,
@@ -1369,7 +1428,9 @@ function buildLiveContextForAi() {
     `Confidence Grades: ${grades || "N/A"}`,
     `Meta-Prob 5d: ${probs || "N/A"}`,
     `OOD DI Guard: ${oods || "N/A"}`,
-    `Indicator Arena (33 indicators, 10k THB): Top3=[${arenaTop || "N/A"}] | Bottom3=[${arenaBot || "N/A"}]`,
+    `Short-Term H1 Bots (10k THB): Top3=[${shTop || "N/A"}] | Hot3d=[${shHot || "N/A"}]`,
+    `Long-Term D1 Bots (10k THB): Top3=[${lgTop || "N/A"}]`,
+    `Historical Arena 180d (50 indicators): Top3=[${arenaTop || "N/A"}] | Bottom3=[${arenaBot || "N/A"}]`,
     `Top News: ${news || "N/A"}`
   ].join("\n");
 }
@@ -1597,7 +1658,7 @@ function renderArena() {
     `<button class="chip ${s === arenaAsset ? "act" : ""}" onclick="selectArenaAsset('${s}')">${s}</button>`
   ).join("");
 
-  const groups = [["ALL", `ทั้งหมด (${ar.n_indicators || 42})`], ["Classic 20", "Classic 20"], ["TV ดัง 8", "TV ดัง 8"], ["Volume/SMC 5", "Volume/SMC 5"], ["Quant/SMC 10", "Quant/SMC 10"]];
+  const groups = [["ALL", `ทั้งหมด (${ar.n_indicators || 50})`], ["⚡ ซิ่งถี่ 7", "⚡ ซิ่งถี่ 7"], ["Classic 20", "Classic 20"], ["TV ดัง 8", "TV ดัง 8"], ["Volume/SMC 5", "Volume/SMC 5"], ["Quant/SMC 10", "Quant/SMC 10"]];
   $("arenaGroupChips").innerHTML = groups.map(([g, lbl]) =>
     `<button class="chip ${g === arenaGroup ? "act" : ""}" onclick="selectArenaGroup('${g}')">${lbl}</button>`
   ).join("");
@@ -1754,6 +1815,378 @@ function askAiAboutArenaIndicator() {
   sendAiChat();
 }
 
+// ===================== DUAL-MODE 50-BOT LIVE LEAGUE (฿10,000 · SHORT H1 vs LONG D1) =====================
+function getModeObj(modeName) {
+  const lg = DB.bots100;
+  if (!lg || !lg.modes) return null;
+  return lg.modes[modeName || bots100Mode] || null;
+}
+function selectBots100Mode(m) {
+  bots100Mode = m;
+  renderBots100();
+}
+function selectBots100Asset(sym) {
+  bots100Asset = sym;
+  if (sym !== "ALL") bots100InspectSym = sym;
+  renderBots100();
+}
+function selectBots100Group(grp) { bots100Group = grp; renderBots100(); }
+function selectBots100Sort(s) { bots100Sort = s; renderBots100(); }
+function selectBot100(indName, symOpt) {
+  bots100SelectedInd = indName;
+  if (symOpt) bots100InspectSym = symOpt;
+  renderBots100Detail();
+  const card = $("bots100DetailCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function tagBadgeCls(tag) {
+  const t = String(tag || "");
+  if (t.includes("🏆")) return "b-up";
+  if (t.includes("🔥") || t.includes("⚠️")) return "b-warn";
+  if (t.includes("🔴") || t.includes("💀")) return "b-dn";
+  return "b-mid";
+}
+
+function computeBotLiveStats(b, sym) {
+  const px = LIVE[sym] && Number.isFinite(LIVE[sym].price) ? Number(LIVE[sym].price) : null;
+  if (px && b.status !== "LIQUIDATED" && b.position !== "FLAT" && b.entry_price) {
+    const mult = b.position === "LONG" ? 1 : -1;
+    const unr = mult * (px / b.entry_price - 1);
+    const eq = Math.max(0, Number(b.cash_balance) * (1 + unr));
+    const dayOpen = Number(b.day_open_equity || 10000);
+    const todayPct = dayOpen > 0 ? (eq / dayOpen - 1) * 100 : Number(b.today_ret_pct || 0);
+    return { equity: eq, retPct: (eq / 10000 - 1) * 100, unrPct: unr * 100, todayPct, isLive: true };
+  }
+  return {
+    equity: Number(b.equity),
+    retPct: Number(b.cum_ret_pct ?? b.ret_pct ?? 0),
+    unrPct: Number(b.unrealized_pct || 0),
+    todayPct: Number(b.today_ret_pct || 0),
+    isLive: false
+  };
+}
+
+function computeOverallBotLive(indName, modeObj) {
+  const m = modeObj || getModeObj();
+  if (!m || !m.by_asset) return null;
+  let sum = 0, sumToday = 0, cnt = 0;
+  for (const sym of (DB.bots100.assets || Object.keys(m.by_asset))) {
+    const b = ((m.by_asset[sym] || {}).bots || []).find((x) => x.indicator === indName);
+    if (b) {
+      const lv = computeBotLiveStats(b, sym);
+      sum += lv.equity;
+      sumToday += lv.todayPct;
+      cnt += 1;
+    }
+  }
+  if (!cnt) return null;
+  const avg = sum / cnt;
+  return { equity: avg, retPct: (avg / 10000 - 1) * 100, todayPct: sumToday / cnt };
+}
+
+function sortBotRows(arr) {
+  return arr.slice().sort((a, b) => {
+    if (bots100Sort === "hot3d") return (b.ret_3d_pct - a.ret_3d_pct) || (b.live_today - a.live_today);
+    if (bots100Sort === "today") return (b.live_today - a.live_today) || (b.live_eq - a.live_eq);
+    if (bots100Sort === "trades") return ((b.trades ?? b.total_trades ?? 0) - (a.trades ?? a.total_trades ?? 0)) || (b.live_eq - a.live_eq);
+    return (b.live_eq - a.live_eq) || (b.ret_3d_pct - a.ret_3d_pct);
+  });
+}
+
+function renderBots100() {
+  const lg = DB.bots100;
+  if (!lg || !lg.modes) return;
+
+  // Home preview: Top 2 Short H1 + Top 2 Long D1 (or Hot 3d highlight)
+  const shM = getModeObj("short_h1"), lgM = getModeObj("long_d1");
+  const buildPrev = (modeKey, modeLbl, mObj) => {
+    if (!mObj) return "";
+    const top2 = (mObj.overall_leaderboard || []).map((r) => {
+      const lv = computeOverallBotLive(r.indicator, mObj);
+      return { ...r, live_eq: lv ? lv.equity : r.avg_equity, live_ret: lv ? lv.retPct : r.cum_ret_pct, live_today: lv ? lv.todayPct : r.today_ret_pct };
+    }).sort((a, b) => b.live_eq - a.live_eq).slice(0, 2);
+    return `<div class="sub" style="font-weight:700;margin-top:4px">${modeLbl}</div>` + top2.map((r, i) =>
+      `<div class="kv">
+        <span>#${i + 1} <strong>${escHtml(r.indicator)}</strong> <span class="badge ${tagBadgeCls(r.momentum_tag_th)}">${escHtml(r.momentum_tag_th)}</span></span>
+        <span id="hb100-${modeKey}-${escHtml(r.indicator)}" class="v ${r.live_ret >= 0 ? "up" : "down"}">฿${Math.round(r.live_eq).toLocaleString()} (${fmtPct(r.live_ret, 2)} · วันนี้ ${fmtPct(r.live_today, 2)})</span>
+      </div>`
+    ).join("");
+  };
+  if ($("homeBots100Preview")) {
+    $("homeBots100Preview").innerHTML = buildPrev("short_h1", "⚡ เทรดสั้น (H1 รายชั่วโมง)", shM) + buildPrev("long_d1", "🐢 ถือยาว (D1 รายวัน)", lgM);
+  }
+
+  const mObj = getModeObj(bots100Mode);
+  if (!mObj || !mObj.by_asset) return;
+
+  $("bots100Updated").textContent = `อัปเดต ${String(lg.updated_utc || "").slice(5, 16).replace("T", " ")} UTC`;
+  $("bots100ModeChips").innerHTML = [
+    ["short_h1", "⚡ เทรดสั้น (H1 · ซิ่ง/รายชั่วโมง)"],
+    ["long_d1", "🐢 ถือยาว (D1 · รันเทรนด์/รายวัน)"]
+  ].map(([k, lbl]) =>
+    `<button class="chip ${k === bots100Mode ? "act" : ""}" onclick="selectBots100Mode('${k}')">${lbl}</button>`
+  ).join("");
+
+  const assets = lg.assets || Object.keys(mObj.by_asset);
+  $("bots100AssetChips").innerHTML = [
+    `<button class="chip ${bots100Asset === "ALL" ? "act" : ""}" onclick="selectBots100Asset('ALL')">ภาพรวม 5 ตลาด</button>`
+  ].concat(assets.map((s) =>
+    `<button class="chip ${s === bots100Asset ? "act" : ""}" onclick="selectBots100Asset('${s}')">${s}${LIVE_MAP[s] ? "⚡" : ""}</button>`
+  )).join("");
+
+  const groups = [
+    ["ALL", `ทั้งหมด (${lg.n_indicators || 50})`],
+    ["⚡ ซิ่งถี่ 7", "⚡ ซิ่งถี่ 7"],
+    ["Classic 20", "Classic 20"],
+    ["TV ดัง 8", "TV ดัง 8"],
+    ["Volume/SMC 5", "Volume/SMC 5"],
+    ["Quant/SMC 10", "Quant/SMC 10"]
+  ];
+  $("bots100GroupChips").innerHTML = groups.map(([g, lbl]) =>
+    `<button class="chip ${g === bots100Group ? "act" : ""}" onclick="selectBots100Group('${g}')">${lbl}</button>`
+  ).join("");
+
+  const sorts = [
+    ["cum", "🏆 กำไรรวม"],
+    ["hot3d", "🔥 มาแรง 3 วัน"],
+    ["today", "📅 ดีสุดวันนี้"],
+    ["trades", "⚡ ออกไม้ถี่สุด"]
+  ];
+  $("bots100SortChips").innerHTML = sorts.map(([s, lbl]) =>
+    `<button class="chip ${s === bots100Sort ? "act" : ""}" onclick="selectBots100Sort('${s}')">${lbl}</button>`
+  ).join("");
+
+  if (bots100Asset === "ALL") {
+    const overallLive = (mObj.overall_leaderboard || []).map((r) => {
+      const lv = computeOverallBotLive(r.indicator, mObj);
+      return {
+        ...r,
+        live_eq: lv ? lv.equity : r.avg_equity,
+        live_ret: lv ? lv.retPct : r.cum_ret_pct,
+        live_today: lv ? lv.todayPct : r.today_ret_pct
+      };
+    });
+    const filtered = sortBotRows(overallLive.filter((r) => bots100Group === "ALL" || r.group === bots100Group));
+    $("bots100BhBar").innerHTML = `📌 โหมด <strong>${escHtml(mObj.label_th || bots100Mode)}</strong> · เงินเริ่ม <strong>฿10,000</strong>/ตลาด (${assets.join(", ")}) · แตะบอทเพื่อดูรายวัน`;
+    if (!bots100SelectedInd && filtered.length) {
+      bots100SelectedInd = filtered[0].indicator;
+      bots100InspectSym = filtered[0].best_asset || "BTC";
+    }
+    $("bots100List").innerHTML = filtered.map((r, idx) => {
+      const actStyle = r.indicator === bots100SelectedInd ? "background:#102b22;border-radius:9px;padding:7px 8px;" : "padding:7px 4px;";
+      return `<div class="kv" style="cursor:pointer;${actStyle}" onclick="selectBot100('${escHtml(r.indicator)}','${escHtml(r.best_asset || "BTC")}')">
+        <span>
+          <strong>#${idx + 1} ${escHtml(r.indicator)}</strong>
+          <span class="badge ${tagBadgeCls(r.momentum_tag_th)}" style="margin-left:3px">${escHtml(r.momentum_tag_th)}</span><br/>
+          <span class="sub">${escHtml(r.group)} · ${r.total_trades} ไม้ · วันนี้ ${fmtPct(r.live_today, 2)} · 3วัน ${fmtPct(r.ret_3d_pct, 2)} · ดีสุด ${escHtml(r.best_asset)}</span>
+        </span>
+        <span id="b100-eq-${escHtml(r.indicator)}" class="v ${r.live_ret >= 0 ? "up" : "down"}">
+          <strong>฿${Math.round(r.live_eq).toLocaleString()}</strong><br/>
+          <span style="font-size:11.5px">${fmtPct(r.live_ret, 2)}</span>
+        </span>
+      </div>`;
+    }).join("");
+  } else {
+    const aData = mObj.by_asset[bots100Asset];
+    if (!aData) return;
+    bots100InspectSym = bots100Asset;
+    const livePx = LIVE[bots100Asset] && LIVE[bots100Asset].price ? LIVE[bots100Asset].price : aData.last_close;
+    const bhLiveEq = aData.bh_start_price ? (10000 * livePx / aData.bh_start_price) : aData.bh_equity;
+    const bhLiveRet = (bhLiveEq / 10000 - 1) * 100;
+    $("bots100BhBar").innerHTML = `📌 ซื้อถือเฉย ๆ (<strong>${bots100Asset}</strong> เริ่ม ฿10,000): <strong id="bots100BhPx">฿${Math.round(bhLiveEq).toLocaleString()} (${fmtPct(bhLiveRet, 2)})</strong> · ราคา ${fmtPx(livePx)}`;
+
+    const bots = sortBotRows((aData.bots || []).filter((b) => bots100Group === "ALL" || b.group === bots100Group).map((b) => {
+      const lv = computeBotLiveStats(b, bots100Asset);
+      return { ...b, live_eq: lv.equity, live_ret: lv.retPct, live_unr: lv.unrPct, live_today: lv.todayPct };
+    }));
+
+    if (!bots100SelectedInd || !bots.some((b) => b.indicator === bots100SelectedInd)) {
+      bots100SelectedInd = bots.length ? bots[0].indicator : null;
+    }
+
+    $("bots100List").innerHTML = bots.map((b, idx) => {
+      const posCls = b.status === "LIQUIDATED" ? "b-dn" : b.position === "LONG" ? "b-up" : b.position === "SHORT" ? "b-dn" : "b-mid";
+      const posLbl = b.status === "LIQUIDATED" ? "💀 แตก" : b.position;
+      const actStyle = b.indicator === bots100SelectedInd ? "background:#102b22;border-radius:9px;padding:7px 8px;" : "padding:7px 4px;";
+      return `<div class="kv" style="cursor:pointer;${actStyle}" onclick="selectBot100('${escHtml(b.indicator)}','${escHtml(bots100Asset)}')">
+        <span>
+          <strong>#${idx + 1} ${escHtml(b.indicator)}</strong>
+          <span class="badge ${posCls}" style="margin-left:3px">${posLbl}</span>
+          <span class="badge ${tagBadgeCls(b.momentum_tag_th)}" style="margin-left:3px">${escHtml(b.momentum_tag_th)}</span><br/>
+          <span class="sub">${escHtml(b.group)} · ${b.trades} ไม้ · วันนี้ ${fmtPct(b.live_today, 2)} · 3วัน ${fmtPct(b.ret_3d_pct, 2)} · ค่าฟี ฿${Math.round(b.total_fees || 0).toLocaleString()}</span>
+        </span>
+        <span id="b100-eq-${escHtml(b.indicator)}" class="v ${b.live_ret >= 0 ? "up" : "down"}">
+          <strong>฿${Math.round(b.live_eq).toLocaleString()}</strong><br/>
+          <span style="font-size:11.5px">${fmtPct(b.live_ret, 2)}</span>
+        </span>
+      </div>`;
+    }).join("");
+  }
+
+  renderBots100Detail();
+}
+
+function renderBots100Detail() {
+  const mObj = getModeObj(bots100Mode);
+  const sym = bots100InspectSym || "BTC";
+  const aData = mObj && mObj.by_asset ? mObj.by_asset[sym] : null;
+  const bot = aData ? (aData.bots || []).find((b) => b.indicator === bots100SelectedInd) : null;
+  if (!aData || !bot) { $("bots100DetailCard").style.display = "none"; return; }
+
+  const lv = computeBotLiveStats(bot, sym);
+  $("bots100DetailCard").style.display = "block";
+  $("bots100DetailTitle").textContent = `🔬 บอท ${bot.indicator} (${mObj.timeframe} · ${sym}${LIVE_MAP[sym] ? "⚡" : ""})`;
+  $("bots100ActionBanner").innerHTML = `${escHtml(bot.momentum_tag_th)} · ${bot.status === "LIQUIDATED" ? "💀 พอร์ตแตก" : escHtml(bot.last_action_th || bot.position)} (${bot.position} @ ${bot.entry_price ? fmtPx(bot.entry_price) : "เงินสด"})`;
+
+  $("bots100StatsGrid").innerHTML = `
+    <div class="ind-box"><div class="k">฿10,000 → สด</div><div id="b100-det-eq" class="v ${lv.retPct >= 0 ? "up" : "down"}">฿${Math.round(lv.equity).toLocaleString()} (${fmtPct(lv.retPct, 2)})</div></div>
+    <div class="ind-box"><div class="k">วันนี้ / 3 วัน / 7 วัน</div><div id="b100-det-unr" class="v">${fmtPct(lv.todayPct, 2)} / ${fmtPct(bot.ret_3d_pct, 2)} / ${fmtPct(bot.ret_7d_pct, 2)}</div></div>
+    <div class="ind-box"><div class="k">ไม้เทรด / WR</div><div class="v">${bot.trades} ไม้ · WR ${bot.win_rate_pct}%</div></div>
+    <div class="ind-box"><div class="k">DD สูงสุด / ค่าฟีสะสม</div><div class="v down">${bot.max_dd_pct}% / -฿${Math.round(bot.total_fees || 0).toLocaleString()}</div></div>
+  `;
+
+  const dpnl = (bot.daily_pnl || []).slice().reverse();
+  $("bots100DailyList").innerHTML = dpnl.length
+    ? dpnl.slice(0, 15).map((d) => {
+        const dt = d[0], ceq = Number(d[1]), dpct = Number(d[2]), trd = Number(d[3] || 0);
+        return `<div class="kv" style="padding:4px 0">
+          <span><strong>${escHtml(dt)}</strong> <span class="sub">(${trd} ไม้ปิด)</span></span>
+          <span class="v ${dpct >= 0 ? "up" : "down"}">฿${Math.round(ceq).toLocaleString()} (${fmtPct(dpct, 2)})</span>
+        </div>`;
+      }).join("")
+    : `<div class="sub">กำลังรอปิดรอบวันแรก</div>`;
+
+  const trades = (bot.recent_trades || []).slice().reverse();
+  $("bots100TradesList").innerHTML = trades.length
+    ? trades.map((t) => `<div class="kv">
+        <span><span class="badge ${t.side === "LONG" ? "b-up" : "b-dn"}">${t.side}</span> ${escHtml(t.entry_bar)} → ${escHtml(t.exit_bar)}<br/><span class="sub">เข้า ${fmtPx(t.entry_px)} → ออก ${fmtPx(t.exit_px)} (ยอดหลังปิด ฿${Math.round(t.equity_after).toLocaleString()})</span></span>
+        <span class="v ${t.net_pct >= 0 ? "up" : "down"}">${fmtPct(t.net_pct, 2)}</span>
+      </div>`).join("")
+    : `<div class="sub">ถือสถานะแรกอยู่ — รอสัญญาณกลับฝั่งเพื่อปิดไม้แรก</div>`;
+
+  drawBots100EqChart();
+}
+
+function drawBots100EqChart() {
+  const ec = $("bots100EqCanvas");
+  const mObj = getModeObj(bots100Mode);
+  const sym = bots100InspectSym || "BTC";
+  const aData = mObj && mObj.by_asset ? mObj.by_asset[sym] : null;
+  const bot = aData ? (aData.bots || []).find((b) => b.indicator === bots100SelectedInd) : null;
+  if (!ec || !aData || !bot) return;
+
+  const wrap = ec.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = wrap.clientWidth || 320, H = wrap.clientHeight || 170;
+  ec.width = W * dpr; ec.height = H * dpr;
+  const ctx = ec.getContext("2d");
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+
+  const hist = (bot.equity_history || []).map((p) => Number(p[1]));
+  const lv = computeBotLiveStats(bot, sym);
+  const pts = hist.length ? hist.concat([lv.equity]) : [10000, lv.equity];
+  const minV = Math.min(9800, ...pts) * 0.995;
+  const maxV = Math.max(10200, ...pts) * 1.005;
+  const pad = 24;
+  const xOf = (i) => pad + (i / Math.max(1, pts.length - 1)) * (W - pad * 2);
+  const yOf = (v) => pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+
+  // Baseline ฿10,000
+  const y10k = yOf(10000);
+  ctx.save(); ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, y10k); ctx.lineTo(W - pad, y10k); ctx.stroke(); ctx.restore();
+
+  const col = lv.equity >= 10000 ? "#2ecc71" : "#ff5d5d";
+  ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+  pts.forEach((v, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); });
+  ctx.stroke();
+
+  ctx.fillStyle = col; ctx.font = "bold 11px sans-serif";
+  ctx.fillText(`${bot.indicator} (${mObj.timeframe}·${sym}): ฿${Math.round(lv.equity).toLocaleString()}`, 12, 16);
+  ctx.fillStyle = "#8ea3bc";
+  ctx.fillText(`เริ่ม ฿10,000`, W - 82, 16);
+}
+
+function refreshBots100LivePnL(sym, price) {
+  const lg = DB.bots100;
+  if (!lg || !lg.modes) return;
+
+  // 1) Update Home Top 2 previews for both modes
+  for (const mk of ["short_h1", "long_d1"]) {
+    const mo = lg.modes[mk];
+    if (!mo || !mo.by_asset || !mo.by_asset[sym]) continue;
+    for (const r of (mo.overall_leaderboard || []).slice(0, 2)) {
+      const el = document.getElementById(`hb100-${mk}-${r.indicator}`);
+      if (el) {
+        const lv = computeOverallBotLive(r.indicator, mo);
+        if (lv) {
+          el.className = "v " + (lv.retPct >= 0 ? "up" : "down");
+          el.textContent = `฿${Math.round(lv.equity).toLocaleString()} (${fmtPct(lv.retPct, 2)} · วันนี้ ${fmtPct(lv.todayPct, 2)})`;
+        }
+      }
+    }
+  }
+
+  // 2) Update Tab 5 active mode list in-place (zero DOM reset)
+  const mObj = getModeObj(bots100Mode);
+  if (!mObj || !mObj.by_asset || !mObj.by_asset[sym]) return;
+  if (bots100Asset === sym) {
+    const aData = mObj.by_asset[sym];
+    const bhEl = $("bots100BhPx");
+    if (bhEl && aData.bh_start_price) {
+      const bhEq = 10000 * price / aData.bh_start_price;
+      const bhRet = (bhEq / 10000 - 1) * 100;
+      bhEl.textContent = `฿${Math.round(bhEq).toLocaleString()} (${fmtPct(bhRet, 2)})`;
+    }
+    for (const b of (aData.bots || [])) {
+      const el = document.getElementById("b100-eq-" + b.indicator);
+      if (el) {
+        const lv = computeBotLiveStats(b, sym);
+        el.className = "v " + (lv.retPct >= 0 ? "up" : "down");
+        el.innerHTML = `<strong>฿${Math.round(lv.equity).toLocaleString()}</strong><br/><span style="font-size:11.5px">${fmtPct(lv.retPct, 2)}</span>`;
+      }
+    }
+  } else if (bots100Asset === "ALL") {
+    for (const r of (mObj.overall_leaderboard || [])) {
+      const el = document.getElementById("b100-eq-" + r.indicator);
+      if (el) {
+        const lv = computeOverallBotLive(r.indicator, mObj);
+        if (lv) {
+          el.className = "v " + (lv.retPct >= 0 ? "up" : "down");
+          el.innerHTML = `<strong>฿${Math.round(lv.equity).toLocaleString()}</strong><br/><span style="font-size:11.5px">${fmtPct(lv.retPct, 2)}</span>`;
+        }
+      }
+    }
+  }
+
+  // 3) Update Open Detail Inspector if matching symbol
+  if ($("bots100DetailCard").style.display === "block" && bots100InspectSym === sym && bots100SelectedInd) {
+    const b = ((mObj.by_asset[sym] || {}).bots || []).find((x) => x.indicator === bots100SelectedInd);
+    if (b) {
+      const lv = computeBotLiveStats(b, sym);
+      const detEq = $("b100-det-eq");
+      if (detEq) {
+        detEq.className = "v " + (lv.retPct >= 0 ? "up" : "down");
+        detEq.textContent = `฿${Math.round(lv.equity).toLocaleString()} (${fmtPct(lv.retPct, 2)})`;
+      }
+      const detUnr = $("b100-det-unr");
+      if (detUnr) detUnr.textContent = `${fmtPct(lv.todayPct, 2)} / ${fmtPct(b.ret_3d_pct, 2)} / ${fmtPct(b.ret_7d_pct, 2)}`;
+    }
+  }
+}
+
+function askAiAboutBot100() {
+  const mObj = getModeObj(bots100Mode);
+  const sym = bots100InspectSym || "BTC";
+  const aData = mObj && mObj.by_asset ? mObj.by_asset[sym] : null;
+  const b = aData ? (aData.bots || []).find((x) => x.indicator === bots100SelectedInd) : null;
+  if (!b) return;
+  const lv = computeBotLiveStats(b, sym);
+  switchTab("ai");
+  $("chatInput").value = `ช่วยวิเคราะห์บอท ${b.indicator} (${b.group} · โหมด ${mObj.label_th}) ที่รันเงินเริ่ม ฿10,000 บน ${sym} ให้หน่อย: ยอดล่าสุด ฿${Math.round(lv.equity).toLocaleString()} (${fmtPct(lv.retPct, 2)}), วันนี้ ${fmtPct(lv.todayPct, 2)}, 3 วัน ${fmtPct(b.ret_3d_pct, 2)}, แท็ก ${b.momentum_tag_th}, เทรดแล้ว ${b.trades} ไม้, WinRate ${b.win_rate_pct}%, MaxDD ${b.max_dd_pct}%, ค่าฟี ฿${Math.round(b.total_fees || 0)}. บอทตัวนี้เหมาะกับตลาดช่วงนี้ไหม ควรใช้ต่อหรือพัก?`;
+  sendAiChat();
+}
+
 // ===================== BOOT =====================
 initGeminiKeyUi();
 renderAlerts();
@@ -1769,7 +2202,7 @@ connectWebSocket();
 setInterval(pollLiveFallback, 5000);
 window.addEventListener("resize", () => {
   if ($("page-chart").classList.contains("active")) drawCandleChart();
-  if ($("page-port").classList.contains("active")) { drawEquityChart(); drawArenaCharts(); }
+  if ($("page-port").classList.contains("active")) { drawEquityChart(); drawArenaCharts(); drawBots100EqChart(); }
 });
 </script>
 </body>

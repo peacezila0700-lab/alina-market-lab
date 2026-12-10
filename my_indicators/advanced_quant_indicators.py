@@ -252,7 +252,11 @@ class AnchoredVWAPWeekly(Indicator):
     def compute(self, df: pd.DataFrame) -> pd.DataFrame:
         w = int(self.params["window"])
         tp = (df["high"] + df["low"] + df["close"]) / 3.0
-        vol = df["volume"].replace(0.0, np.nan).fillna(1.0)
+        vol = (
+            pd.to_numeric(df["volume"], errors="coerce").replace(0.0, np.nan).fillna(1.0)
+            if "volume" in df.columns
+            else pd.Series(1.0, index=df.index)
+        )
         avwap = (tp * vol).rolling(w, min_periods=w).sum() / vol.rolling(w, min_periods=w).sum()
         sig = np.where(df["close"] > avwap, 1.0, np.where(df["close"] < avwap, -1.0, 0.0))
         sig[:w] = 0.0

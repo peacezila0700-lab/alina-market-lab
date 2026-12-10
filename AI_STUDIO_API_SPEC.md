@@ -8,7 +8,8 @@
 | Endpoint | URL | ข้อมูลข้างใน |
 |---|---|---|
 | **Overview** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/overview.json` | สภาวะตลาด, Risk Score 0-100, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
-| **Indicator Arena (43 ตัว)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/arena.json` | สนามประลอง 43 อินดิเคเตอร์ (เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ, ประวัติไม้ |
+| **Indicator Arena (50 ตัว)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ |
+| **Live Dual-Mode Bots (50 บอท × 2 โหมด)** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/live_bots.json` | ลีกบอท 50 ตัว เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1 พร้อมกำไร-ขาดทุนรายวัน (Daily PnL), กำไรรวม, และแท็ก 🔥 เพิ่งมาดี / 🏆 ดีสม่ำเสมอ |
 | **News, VIP & Dip-Watch** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/catalysts.json` | เจาะลึกสาเหตุตลาดขึ้น-ลงด้วย Gemini Search Grounding, คำพูด/ทวีตคนดัง, เช็กลิสต์ช้อนหรือรอ (`DIP_WATCH`/`WAIT`/`AVOID_KNIFE`), ตารางความแม่นยำคนดังและสำนักข่าว |
 | **Quant Alpha & Risk** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/quant_alpha.json` | MTF Alignment (H1+D1), 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR, Crypto Fear & Greed, Top-3 Non-Redundant Ensemble |
 | **Compact AI Context** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |

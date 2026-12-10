@@ -198,7 +198,8 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 | Endpoint | URL | ข้อมูลข้างใน |
 |---|---|---|
 | **Overview** | `{base}/overview.json` | สภาวะตลาด, Risk Score 0-100, VIX/DIX/GEX, Event Blackout, ราคาและเกรดสินทรัพย์หลัก |
-| **Indicator Arena (43 ตัว)** | `{base}/arena.json` | สนามประลอง 43 อินดิเคเตอร์ (เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ, ประวัติไม้ |
+| **Indicator Arena (50 ตัว)** | `{base}/arena.json` | สนามประลอง 50 อินดิเคเตอร์ (รวม ⚡ ซิ่งถี่ 7, เริ่ม ฿10,000), คะแนน Elo, Tier S/A/B/C/FAIL, Monte Carlo DD, Cost-2x, ข้อดี/ข้อเสียภาษาไทย, จุด BUY/SELL บนกราฟ |
+| **Live Dual-Mode Bots (50 บอท × 2 โหมด)** | `{base}/live_bots.json` | ลีกบอท 50 ตัว เริ่ม ฿10,000 แยก ⚡ เทรดสั้น H1 และ 🐢 ถือยาว D1 พร้อมกำไร-ขาดทุนรายวัน (Daily PnL), กำไรรวม, และแท็ก 🔥 เพิ่งมาดี / 🏆 ดีสม่ำเสมอ |
 | **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดขึ้น-ลงด้วย Gemini Search Grounding, คำพูด/ทวีตคนดัง, เช็กลิสต์ช้อนหรือรอ (`DIP_WATCH`/`WAIT`/`AVOID_KNIFE`), ตารางความแม่นยำคนดังและสำนักข่าว |
 | **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR, Crypto Fear & Greed, Top-3 Non-Redundant Ensemble |
 | **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
@@ -223,6 +224,7 @@ def export_all_api_v1() -> dict[str, Any]:
     daily = _load_json(ROOT / "data" / "indicator_alerts" / "latest_snapshot.json")
     intel = _load_json(ROOT / "data" / "indicator_alerts" / "intelligence_latest.json")
     arena = _load_json(ROOT / "data" / "indicator_alerts" / "indicator_arena.json")
+    live_bots = _load_json(ROOT / "data" / "indicator_alerts" / "live_bot_league.json")
     catalysts = _load_json(ROOT / "data" / "news" / "catalysts_latest.json")
     health = _load_json(ROOT / "data" / "collect" / "pipeline_health.json")
     paper = _load_json(ROOT / "data" / "indicator_alerts" / "paper_equity.json")
@@ -264,6 +266,12 @@ def export_all_api_v1() -> dict[str, Any]:
         "cross_asset_correlation": intel.get("cross_asset_correlation") or {},
     }
 
+    modes = live_bots.get("modes") or {}
+    sh_lb = (modes.get("short_h1") or {}).get("overall_leaderboard") or []
+    lg_lb = (modes.get("long_d1") or {}).get("overall_leaderboard") or []
+    sh_hot3 = sorted(sh_lb, key=lambda r: (r.get("ret_3d_pct", 0.0), r.get("today_ret_pct", 0.0)), reverse=True)[:3]
+    lg_hot3 = sorted(lg_lb, key=lambda r: (r.get("ret_3d_pct", 0.0), r.get("today_ret_pct", 0.0)), reverse=True)[:3]
+
     ai_context = {
         "api_version": "1.0",
         "generated_utc": now_iso,
@@ -274,19 +282,24 @@ def export_all_api_v1() -> dict[str, Any]:
         "portfolio_var95_1d_pct": port_risk.get("portfolio_ew_var_95_1d_pct"),
         "arena_top5": (arena.get("overall_leaderboard") or [])[:5],
         "arena_bottom3": (arena.get("overall_leaderboard") or [])[-3:],
+        "live_bots_short_h1_top5": sh_lb[:5],
+        "live_bots_short_h1_hot3": sh_hot3,
+        "live_bots_long_d1_top5": lg_lb[:5],
+        "live_bots_long_d1_hot3": lg_hot3,
         "top_non_redundant_ensemble": ensemble,
         "vip_source_accuracy": (catalysts.get("source_accuracy_leaderboard") or [])[:8],
     }
 
     (API_DIR / "overview.json").write_text(json.dumps(overview, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "arena.json").write_text(json.dumps(arena, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (API_DIR / "live_bots.json").write_text(json.dumps(live_bots, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     write_ai_studio_spec(ROOT / "AI_STUDIO_API_SPEC.md")
 
     return {
-        "endpoints": ["overview.json", "arena.json", "catalysts.json", "quant_alpha.json", "ai_context.json"],
+        "endpoints": ["overview.json", "arena.json", "live_bots.json", "catalysts.json", "quant_alpha.json", "ai_context.json"],
         "n_arena_indicators": arena.get("n_indicators", 0),
         "fear_greed": derivs.get("fear_greed"),
         "port_var95": port_risk.get("portfolio_ew_var_95_1d_pct"),

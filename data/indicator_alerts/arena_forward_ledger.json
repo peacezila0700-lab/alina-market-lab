@@ -53,9 +53,9 @@
         "ema_ribbon": "SHORT",
         "choppiness_trend": "SHORT",
         "heikin_ashi": "LONG",
+        "turbo_ema_3_8": "SHORT",
         "donchian": "SHORT",
-        "lorentzian_knn": "SHORT",
-        "rolling_vwap": "SHORT"
+        "lorentzian_knn": "SHORT"
       }
     }
   ],

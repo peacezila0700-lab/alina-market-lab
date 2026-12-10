@@ -34,6 +34,7 @@ from alina_indicator_harness.ensemble import INDICATOR_FAMILIES  # noqa: E402
 from alina_indicator_harness.indicators import BUILTIN_REAL, REGISTRY  # noqa: E402
 from my_indicators.advanced_quant_indicators import ADVANCED_QUANT_CLASSES  # noqa: E402
 from my_indicators.famous_open_source_tv import FAMOUS_TV_CLASSES  # noqa: E402
+from my_indicators.turbo_scalp_indicators import TURBO_SCALP_CLASSES  # noqa: E402
 from my_indicators.volume_smart_money import VOLUME_SMART_MONEY_CLASSES  # noqa: E402
 
 ARENA_ASSETS = [
@@ -49,8 +50,10 @@ WINDOW_BARS = 180  # ~6-9 months of live-like paper trading window
 
 
 def _all_arena_indicators() -> list[tuple[str, str, type]]:
-    """Return list of (name, group, cls) for all 43 real causal indicators."""
+    """Return list of (name, group, cls) for all 50 real causal indicators."""
     items: list[tuple[str, str, type]] = []
+    for cls in TURBO_SCALP_CLASSES:
+        items.append((cls.name, "⚡ ซิ่งถี่ 7", cls))
     for name in BUILTIN_REAL:
         items.append((name, "Classic 20", REGISTRY[name]))
     for cls in FAMOUS_TV_CLASSES:
