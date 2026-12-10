@@ -14,6 +14,8 @@
 | **News, VIP & Dip-Watch** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/catalysts.json` | เจาะลึกสาเหตุตลาดด้วย Gemini 4-Model Fallback + XSS-safe Links + Cross-Source Verification + ตารางความแม่นยำคนดัง |
 | **Quant Alpha & Risk** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/quant_alpha.json` | MTF Alignment (H1+D1), `drift_monitor`, 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR |
 | **Compact AI Context** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
+| **Daily Time-Machine Index** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/history/index.json` | รายชื่อเดือน (`months`) และวันที่ย้อนหลังทั้งหมด (`dates`) เรียงจากล่าสุด → เก่าสุด |
+| **Daily Time-Machine Month** | `https://peacezila0700-lab.github.io/alina-market-lab/api/v1/history/{YYYY-MM}.json` | ข้อมูลรายวันครบทั้ง OHLC, Risk/Macro, สาเหตุที่ราคาขึ้น-ลง, ข่าว, และสรุปผลบอทของทุกวันในเดือนนั้น |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`

@@ -13,16 +13,21 @@ on:
         default: true
 
 concurrency:
-  group: alina-hourly-pulse
+  group: alina-live-state-and-pages
   cancel-in-progress: false
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   hourly-h1-pulse:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +35,11 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install --no-cache-dir pandas numpy scipy pillow
-      - name: Run Hourly Closed-H1 Pulse, Live Catalysts & API v1 Refresh
+      - name: Pull persistent live state & daily history from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py pull
+      - name: Run Hourly Closed-H1 Pulse, Catalysts, Bot League, Time-Machine Archive & API v1
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -43,18 +52,20 @@ jobs:
           fi
           if [ -f scripts/news_catalyst_tracker.py ]; then python3 scripts/news_catalyst_tracker.py || echo "WARN: catalyst tracker failed"; fi
           if [ -f scripts/live_bot_league.py ]; then python3 scripts/live_bot_league.py || echo "WARN: live bot league failed"; fi
+          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
           if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
-      - name: Commit hourly H1 snapshot, catalysts & API v1
-        run: |
-          git config user.name "ALINA Bot"
-          git config user.email "alina.lab.contact@gmail.com"
-          git add api/v1/ data/news/ data/indicator_alerts/live_bot_league.json data/indicator_alerts/hourly_snapshot.json data/indicator_alerts/hourly_bars_cache.json data/indicator_alerts/h1_journal.jsonl data/collect/price_alerts.json 2>/dev/null || true
-          if ! git diff --cached --quiet; then
-            git commit -m "auto: hourly H1 pulse snapshot [skip ci]"
-            pushed=false
-            for i in 1 2 3; do
-              git pull --rebase --autostash origin main && git push && pushed=true && break
-              sleep $((RANDOM % 3 + 1))
-            done
-            [ "$pushed" = "true" ]
-          fi
+      - name: Push persistent live state to Release (zero git commits)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py push
+      - name: Stage compact site for GitHub Pages
+        run: python3 scripts/stage_pages_site.py --out _site
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

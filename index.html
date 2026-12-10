@@ -317,6 +317,26 @@
         <div id="catClaimsList" style="margin-top:8px"></div>
       </div>
 
+      <div class="card" id="timeMachineCard" style="border-color:#2a486e">
+        <div class="card-title">
+          <span>📅 ย้อนดูประวัติรายวัน (Time Machine)</span>
+          <span class="badge b-mid">เก็บครบทุกวัน</span>
+        </div>
+        <div class="row" style="margin-bottom:8px;gap:6px;align-items:center">
+          <button class="icon-btn" onclick="stepTmDate(1)" title="วันก่อนหน้า">◀</button>
+          <select id="tmDateSelect" style="flex:1" onchange="renderTimeMachineDay(this.value)"></select>
+          <button class="icon-btn" onclick="stepTmDate(-1)" title="วันถัดไป">▶</button>
+          <button class="icon-btn accent" onclick="askAiAboutHistoryDay()">🤖 ถาม AI เจาะลึกวันนั้น</button>
+        </div>
+        <div id="tmAssetChips" class="chips" style="margin-bottom:8px"></div>
+        <div id="tmSummaryBar" class="sub" style="margin-bottom:8px;padding:7px 9px;background:#0b111a;border-radius:9px;border:1px solid var(--border)">กำลังโหลดประวัติรายวัน...</div>
+        <div class="chart-wrap" style="height:185px;margin-bottom:8px">
+          <canvas id="tmCanvas"></canvas>
+        </div>
+        <div id="tmWhyMoved" style="margin-bottom:8px"></div>
+        <div id="tmBotsDay" class="sub"></div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>📰 ข่าวเด่นคัดสั้น</span></div>
         <div id="newsList" class="sub">กำลังโหลดข่าว...</div>
@@ -607,7 +627,7 @@ const LIVE_TFS = ["1m", "15m", "1h", "4h", "1d"];
 
 const DB = {
   brief: {}, risk: {}, hourly: {}, daily: {}, intel: {},
-  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, bots100: {}, overview: {}, quantAlpha: {}, catalysts: {}, levels: []
+  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, bots100: {}, overview: {}, quantAlpha: {}, catalysts: {}, historyIndex: {}, levels: []
 };
 const LIVE = {}; // { BTC: { price, pct24, prev, ts } }
 let currentChartSym = "BTC";
@@ -752,7 +772,7 @@ async function ensureFullBotsLoaded(force = false) {
 }
 
 async function loadRepoData() {
-  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, botsSummary, overview, quantAlpha, catalysts, levelsCsv] = await Promise.all([
+  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, botsSummary, overview, quantAlpha, catalysts, historyIndex, levelsCsv] = await Promise.all([
     fetchJsonSafe("./briefs/latest.json"),
     fetchJsonSafe("./data/risk_radar/latest.json"),
     fetchJsonSafe("./data/indicator_alerts/hourly_snapshot.json"),
@@ -768,6 +788,7 @@ async function loadRepoData() {
     fetchJsonSafe("./api/v1/overview.json"),
     fetchJsonSafe("./api/v1/quant_alpha.json"),
     fetchJsonSafe("./api/v1/catalysts.json"),
+    fetchJsonSafe("./api/v1/history/index.json"),
     fetchTextSafe("./data/levels/levels_latest.csv"),
   ]);
   if (brief) DB.brief = brief;
@@ -785,12 +806,14 @@ async function loadRepoData() {
   if (overview) DB.overview = overview;
   if (quantAlpha) DB.quantAlpha = quantAlpha;
   if (catalysts) DB.catalysts = catalysts;
+  if (historyIndex) DB.historyIndex = historyIndex;
   if (levelsCsv) DB.levels = parseCsv(levelsCsv);
 
   fullBotsLoaded = Boolean(DB.bots100 && DB.bots100.modes && !DB.bots100.summary_only);
 
   renderHome();
   renderCatalysts();
+  if (typeof renderTimeMachineInit === "function") renderTimeMachineInit();
   renderTickerStrip();
   renderBots100();
   renderArena();
@@ -1831,6 +1854,258 @@ function renderCatalysts() {
         }).join("")
       : "";
   }
+}
+
+// ===================== DAILY TIME-MACHINE HISTORY ARCHIVE =====================
+const TM_MONTH_CACHE = {};
+let tmDates = [];
+let tmSelDate = "";
+let tmSym = "BTC";
+
+function shiftYearMonth(ym, delta) {
+  const [yS, mS] = String(ym || "").split("-");
+  const y = Number(yS), m = Number(mS);
+  if (!y || !m) return null;
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+async function loadHistoryMonth(ym) {
+  if (!ym) return null;
+  if (TM_MONTH_CACHE[ym]) return TM_MONTH_CACHE[ym];
+  const data = await fetchJsonSafe(`./api/v1/history/${ym}.json`);
+  if (data && data.days) {
+    TM_MONTH_CACHE[ym] = data;
+    return data;
+  }
+  return null;
+}
+
+function renderTimeMachineInit() {
+  const idx = DB.historyIndex || {};
+  const dates = Array.isArray(idx.dates) ? idx.dates : [];
+  tmDates = dates;
+  const sel = $("tmDateSelect");
+  if (!sel) return;
+  if (!dates.length) {
+    sel.innerHTML = `<option value="">ยังไม่มีข้อมูลรายวัน</option>`;
+    if ($("tmSummaryBar")) $("tmSummaryBar").textContent = "กำลังรอสร้างคลังประวัติรายวัน (daily_history_archive.py)";
+    return;
+  }
+  if (!tmSelDate || !dates.includes(tmSelDate)) tmSelDate = dates[0];
+  sel.innerHTML = dates.map((d) => `<option value="${escHtml(d)}" ${d === tmSelDate ? "selected" : ""}>${escHtml(d)}</option>`).join("");
+  renderTmAssetChips();
+  renderTimeMachineDay(tmSelDate);
+}
+
+function renderTmAssetChips() {
+  const el = $("tmAssetChips");
+  if (!el) return;
+  el.innerHTML = ["BTC", "ETH", "GOLD", "SPY", "EURUSD"].map((s) =>
+    `<button class="chip ${s === tmSym ? "act" : ""}" onclick="selectTmAsset('${s}')">${s}</button>`
+  ).join("");
+}
+
+function selectTmAsset(sym) {
+  tmSym = sym;
+  renderTmAssetChips();
+  if (tmSelDate) renderTimeMachineDay(tmSelDate);
+}
+
+function stepTmDate(delta) {
+  if (!tmDates.length) return;
+  const curIdx = tmDates.indexOf(tmSelDate);
+  const baseIdx = curIdx >= 0 ? curIdx : 0;
+  const nextIdx = Math.max(0, Math.min(tmDates.length - 1, baseIdx + delta));
+  const nextDate = tmDates[nextIdx];
+  if (nextDate && nextDate !== tmSelDate) {
+    tmSelDate = nextDate;
+    if ($("tmDateSelect")) $("tmDateSelect").value = nextDate;
+    renderTimeMachineDay(nextDate);
+  }
+}
+
+function drawTmCanvas(series, targetDate, sym) {
+  const cv = $("tmCanvas");
+  if (!cv) return;
+  const wrap = cv.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = wrap.clientWidth || 320, H = wrap.clientHeight || 185;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+
+  if (!series.length) {
+    ctx.fillStyle = "#8ea3bc"; ctx.font = "12px sans-serif";
+    ctx.fillText(`ยังไม่มีแท่งราคา ${sym} รอบวันที่เลือก`, 14, H / 2);
+    return;
+  }
+  const padL = 10, padR = 56, padT = 24, padB = 22;
+  const n = series.length;
+  let minP = Infinity, maxP = -Infinity;
+  for (const pt of series) {
+    minP = Math.min(minP, pt.low ?? pt.close);
+    maxP = Math.max(maxP, pt.high ?? pt.close);
+  }
+  if (!(maxP > minP)) { maxP = (series[0].close || 100) * 1.01; minP = (series[0].close || 100) * 0.99; }
+  const xOf = (i) => padL + (n > 1 ? (i / (n - 1)) * (W - padL - padR) : (W - padL - padR) / 2);
+  const yOf = (p) => padT + ((maxP - p) / (maxP - minP || 1)) * (H - padT - padB);
+
+  // Selected-day vertical highlight
+  const selIdx = series.findIndex((p) => p.date === targetDate);
+  if (selIdx >= 0) {
+    const sx = xOf(selIdx);
+    ctx.save();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, H - padB); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Price line + mini candles
+  ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 1.8; ctx.beginPath();
+  series.forEach((p, i) => {
+    const x = xOf(i), y = yOf(p.close);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  const cw = Math.max(2, Math.min(7, (W - padL - padR) / Math.max(n, 8) * 0.55));
+  series.forEach((p, i) => {
+    const x = xOf(i);
+    const up = (p.close >= (p.open ?? p.close));
+    ctx.strokeStyle = up ? "#2ecc71" : "#ff5d5d";
+    ctx.fillStyle = up ? "#2ecc71" : "#ff5d5d";
+    ctx.beginPath();
+    ctx.moveTo(x, yOf(p.high ?? p.close));
+    ctx.lineTo(x, yOf(p.low ?? p.close));
+    ctx.stroke();
+    const yO = yOf(p.open ?? p.close), yC = yOf(p.close);
+    ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
+  });
+
+  if (selIdx >= 0) {
+    const sp = series[selIdx];
+    const sx = xOf(selIdx), sy = yOf(sp.close);
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`★ ${targetDate}: ${fmtPx(sp.close)} (${fmtPct(sp.ret_1d_pct, 2)})`, 10, 14);
+  }
+  ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+  ctx.fillText(fmtPx(maxP), W - padR + 4, padT + 6);
+  ctx.fillText(fmtPx(minP), W - padR + 4, H - padB);
+  ctx.fillText(series[0].date.slice(5), padL, H - 5);
+  if (n > 1) ctx.fillText(series[n - 1].date.slice(5), W - padR - 30, H - 5);
+}
+
+async function renderTimeMachineDay(dateStr) {
+  if (!dateStr) return;
+  tmSelDate = dateStr;
+  const ym = dateStr.slice(0, 7);
+  const availMonths = new Set((DB.historyIndex || {}).months || []);
+  const prevYm = shiftYearMonth(ym, -1);
+  const nextYm = shiftYearMonth(ym, 1);
+
+  const [mCur, mPrev, mNext] = await Promise.all([
+    loadHistoryMonth(ym),
+    prevYm && availMonths.has(prevYm) ? loadHistoryMonth(prevYm) : Promise.resolve(null),
+    nextYm && availMonths.has(nextYm) ? loadHistoryMonth(nextYm) : Promise.resolve(null),
+  ]);
+
+  const combined = {};
+  for (const mObj of [mPrev, mCur, mNext]) {
+    if (mObj && mObj.days) Object.assign(combined, mObj.days);
+  }
+  const dayObj = combined[dateStr];
+  if (!dayObj) {
+    if ($("tmSummaryBar")) $("tmSummaryBar").textContent = `ไม่พบข้อมูลของวันที่ ${dateStr}`;
+    return;
+  }
+
+  // 1) Render ±15 day price window on canvas
+  const sortedDates = Object.keys(combined).sort();
+  const pos = sortedDates.indexOf(dateStr);
+  const winDates = pos >= 0 ? sortedDates.slice(Math.max(0, pos - 15), pos + 16) : [dateStr];
+  const series = winDates
+    .map((d) => {
+      const a = (combined[d].assets || {})[tmSym];
+      return a && a.close ? { date: d, open: a.open ?? a.close, high: a.high ?? a.close, low: a.low ?? a.close, close: a.close, ret_1d_pct: a.ret_1d_pct ?? 0 } : null;
+    })
+    .filter(Boolean);
+  drawTmCanvas(series, dateStr, tmSym);
+
+  // 2) Summary bar + 6 asset prices for that day
+  const ms = dayObj.market_summary || {};
+  const assets = dayObj.assets || {};
+  const msParts = [];
+  if (ms.risk_score !== undefined) msParts.push(`🚦 Risk ${ms.risk_score}/100 (${escHtml(ms.risk_zone || "")})`);
+  if (ms.vix !== null && ms.vix !== undefined) msParts.push(`VIX ${ms.vix}`);
+  if (ms.fear_greed !== null && ms.fear_greed !== undefined) msParts.push(`Fear&Greed ${ms.fear_greed}`);
+  const assetPills = ["BTC", "ETH", "GOLD", "SPY", "EURUSD", "USDTHB"]
+    .filter((s) => assets[s])
+    .map((s) => {
+      const a = assets[s];
+      const cls = Number(a.ret_1d_pct) >= 0 ? "up" : "down";
+      return `<span class="badge b-mid" style="margin:2px 3px 0 0"><strong>${s}</strong> ${fmtPx(a.close)} <span class="${cls}">${fmtPct(a.ret_1d_pct, 2)}</span></span>`;
+    }).join("");
+  if ($("tmSummaryBar")) {
+    $("tmSummaryBar").innerHTML = `<div style="margin-bottom:5px;font-weight:700">${msParts.length ? msParts.join(" · ") : `📅 ข้อมูลวันที่ ${escHtml(dateStr)}`}</div><div>${assetPills || "ไม่มีราคา"}</div>`;
+  }
+
+  // 3) Why did it move + News/VIP claims
+  const wm = dayObj.why_moved;
+  if ($("tmWhyMoved")) {
+    if (wm && (wm.market_pulse_th || Object.keys(wm.dip_or_wait || {}).length || (wm.claims || []).length)) {
+      const dipItems = Object.entries(wm.dip_or_wait || {}).slice(0, 4).map(([s, d]) =>
+        `<div class="news-item"><strong>${escHtml(s)}</strong> <span class="badge b-warn">${escHtml(d.action || "")}</span> ${escHtml(d.why_moved_th || "")}</div>`
+      ).join("");
+      const claimItems = (wm.claims || []).slice(0, 5).map((cl) => {
+        const href = safeHref(cl.source_url);
+        const linkHtml = href ? ` <a href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none">อ่าน ↗</a>` : "";
+        const vTag = cl.verification_status === "CONFIRMED_MULTI_SOURCE" ? "✅ หลายแหล่ง" : "⚠️ แหล่งเดียว";
+        return `<div class="news-item"><span class="badge ${cl.direction === "BULL" ? "b-up" : "b-dn"}">${escHtml(cl.direction)}</span> <span class="badge b-mid">${vTag}</span> <strong>[${escHtml(cl.asset)}]</strong> ${escHtml(cl.headline_th)} <span class="sub">(${escHtml(cl.source_name)})</span>${linkHtml}</div>`;
+      }).join("");
+      const hlItems = (wm.headlines || []).slice(0, 3).map((h) =>
+        `<div class="news-item"><span class="badge b-warn">${escHtml(h.tag_th || "ข่าว")}</span> ${escHtml(h.title)}</div>`
+      ).join("");
+      $("tmWhyMoved").innerHTML =
+        (wm.market_pulse_th ? `<div style="font-size:13px;font-weight:700;margin-bottom:6px">📌 ${escHtml(wm.market_pulse_th)}</div>` : "") +
+        dipItems + claimItems + hlItems;
+    } else {
+      $("tmWhyMoved").innerHTML = `<div class="sub">📊 วันที่ ${escHtml(dateStr)} เป็นข้อมูลแท่งราคาย้อนหลัง (Backfill) — นับจากวันเปิดระบบ Time Machine จะมีบันทึกสาเหตุข่าวและบอทรายวันครบทุกวัน</div>`;
+    }
+  }
+
+  // 4) Daily Bots Snapshot
+  if ($("tmBotsDay")) {
+    const bs = dayObj.bots_snapshot || {};
+    const fmtMode = (title, m) => {
+      if (!m || !(m.top5 || []).length) return "";
+      const ens = (m.ensemble || {}).top5_blackout_guarded || (m.ensemble || {}).top5_vote_ensemble;
+      const ensHtml = ens ? ` · Ensemble ฿${Math.round(ens.avg_equity).toLocaleString()} (${fmtPct(ens.cum_ret_pct, 2)})` : "";
+      return `<div style="margin-top:6px"><span style="font-weight:700">${title}</span> <span class="sub">(เฉลี่ย ฿${Math.round(m.mean_equity).toLocaleString()} · วันนั้น ${fmtPct(m.mean_today_ret_pct, 2)}${ensHtml})</span>` +
+        m.top5.slice(0, 3).map((b, i) => `<div class="kv" style="padding:3px 0"><span>#${i + 1} <strong>${escHtml(b.indicator)}</strong> <span class="sub">${escHtml(b.momentum_tag_th || "")}</span></span><span class="v ${b.cum_ret_pct >= 0 ? "up" : "down"}">฿${Math.round(b.avg_equity).toLocaleString()} (${fmtPct(b.today_ret_pct, 2)} วันนี้)</span></div>`).join("") +
+        `</div>`;
+    };
+    const html = fmtMode("⚡ เทรดสั้น H1 Top 3", bs.short_h1) + fmtMode("🐢 ถือยาว D1 Top 3", bs.long_d1);
+    $("tmBotsDay").innerHTML = html || (dayObj.arena_top5 ? `<div class="sub">🏟️ Arena Top 3: ${dayObj.arena_top5.slice(0, 3).map((x) => `${escHtml(x.indicator)} (${fmtPct(x.mean_net_ret_pct, 1)})`).join(", ")}</div>` : "");
+  }
+}
+
+async function askAiAboutHistoryDay() {
+  if (!tmSelDate) return;
+  const ym = tmSelDate.slice(0, 7);
+  const mObj = await loadHistoryMonth(ym);
+  const dayObj = mObj && mObj.days ? mObj.days[tmSelDate] : null;
+  if (!dayObj) return;
+  const pxSummary = Object.entries(dayObj.assets || {}).map(([s, a]) => `${s}=${fmtPx(a.close)}(${fmtPct(a.ret_1d_pct, 2)})`).join(", ");
+  const pulse = ((dayObj.why_moved || {}).market_pulse_th) || "ข้อมูลราคาย้อนหลัง";
+  const claims = ((dayObj.why_moved || {}).claims || []).slice(0, 4).map((c) => `[${c.asset} ${c.direction}] ${c.headline_th}`).join(" | ");
+  switchTab("ai");
+  $("chatInput").value = `ช่วยวิเคราะห์ย้อนหลังวันที่ ${tmSelDate} ให้หน่อย: ราคาปิด ${pxSummary}; สาเหตุที่บันทึกไว้: ${pulse}; ข่าววันนั้น: ${claims || "ไม่มีรายละเอียดข่าวเพิ่ม"}. วันนั้นเกิดอะไรขึ้นและมีบทเรียนอะไรบ้าง?`;
+  sendAiChat();
 }
 
 function renderArena() {

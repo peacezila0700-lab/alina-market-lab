@@ -27,6 +27,9 @@ on:
       - "scripts/live_bot_league.py"
       - "scripts/news_catalyst_tracker.py"
       - "scripts/export_api_v1.py"
+      - "scripts/daily_history_archive.py"
+      - "scripts/live_state_sync.py"
+      - "scripts/stage_pages_site.py"
       - "scripts/chart_renderer.py"
       - "scripts/quant_intelligence.py"
       - "scripts/quant_alpha_v2.py"
@@ -42,6 +45,7 @@ on:
       - "tests/test_platform_v3_and_catalysts.py"
       - "tests/test_live_bot_league.py"
       - "tests/test_platform_v4_hardening.py"
+      - "tests/test_zero_bloat_and_time_machine.py"
 
 permissions:
   contents: read
@@ -84,4 +88,4 @@ jobs:
           print(f"Zero-Secret CI Scan OK ({len(files)} files)")
           '
       - name: Run indicator harness, pipeline & v4 hardening tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py

@@ -204,6 +204,8 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 | **News, VIP & Dip-Watch** | `{base}/catalysts.json` | เจาะลึกสาเหตุตลาดด้วย Gemini 4-Model Fallback + XSS-safe Links + Cross-Source Verification + ตารางความแม่นยำคนดัง |
 | **Quant Alpha & Risk** | `{base}/quant_alpha.json` | MTF Alignment (H1+D1), `drift_monitor`, 4-State Regime, Meta-Prob %, FreqAI OOD Guard, Conformal Cones 80%, Portfolio VaR/CVaR |
 | **Compact AI Context** | `{base}/ai_context.json` | ไฟล์สรุปย่อพิเศษขนาดเล็กสำหรับป้อนเป็น System Context ให้ Gemini AI ตอบคำถามผู้ใช้ทันที |
+| **Daily Time-Machine Index** | `{base}/history/index.json` | รายชื่อเดือน (`months`) และวันที่ย้อนหลังทั้งหมด (`dates`) เรียงจากล่าสุด → เก่าสุด |
+| **Daily Time-Machine Month** | `{base}/history/{{YYYY-MM}}.json` | ข้อมูลรายวันครบทั้ง OHLC, Risk/Macro, สาเหตุที่ราคาขึ้น-ลง, ข่าว, และสรุปผลบอทของทุกวันในเดือนนั้น |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`
@@ -475,6 +477,18 @@ def export_all_api_v1() -> dict[str, Any]:
     (API_DIR / "catalysts.json").write_text(json.dumps(catalysts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "quant_alpha.json").write_text(json.dumps(quant_alpha, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (API_DIR / "ai_context.json").write_text(json.dumps(ai_context, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # Mirror Time-Machine daily history index & monthly shards into api/v1/history/
+    hist_src = ROOT / "data" / "history"
+    hist_dst = API_DIR / "history"
+    hist_files: list[str] = []
+    if hist_src.is_dir():
+        hist_dst.mkdir(parents=True, exist_ok=True)
+        for p in sorted(hist_src.glob("*.json")):
+            if p.is_file():
+                (hist_dst / p.name).write_bytes(p.read_bytes())
+                hist_files.append(f"history/{p.name}")
+
     write_ai_studio_spec(ROOT / "AI_STUDIO_API_SPEC.md")
 
     return {
@@ -486,7 +500,9 @@ def export_all_api_v1() -> dict[str, Any]:
             "catalysts.json",
             "quant_alpha.json",
             "ai_context.json",
+            *hist_files[:2],
         ],
+        "history_files": hist_files,
         "n_arena_indicators": arena.get("n_indicators", 0),
         "fear_greed": derivs.get("fear_greed"),
         "port_var95": port_risk.get("portfolio_ew_var_95_1d_pct"),

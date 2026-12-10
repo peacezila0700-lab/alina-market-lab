@@ -8,36 +8,57 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: alina-live-state-and-pages
+  cancel-in-progress: false
 
 jobs:
   weekend-crypto-watch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install --no-cache-dir pandas numpy scipy
+        run: pip install --no-cache-dir pandas numpy scipy pillow
+      - name: Pull persistent live state & daily history from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py pull
       - name: Refresh gitignored universe prices (BTC/ETH 24/7)
         run: python3 scripts/fetch_universe.py
-      - name: Run Indicator Watcher, Health Check & Offline Dashboard
+      - name: Run Indicator Watcher, Health Check, History Archive & API v1
         run: |
           python3 scripts/indicator_alerts.py
           python3 scripts/pipeline_health.py
           python3 scripts/build_dashboard.py
+          if [ -f scripts/daily_history_archive.py ]; then python3 scripts/daily_history_archive.py || echo "WARN: daily history archive failed"; fi
+          if [ -f scripts/export_api_v1.py ]; then python3 scripts/export_api_v1.py || echo "WARN: api v1 export failed"; fi
       - name: Push Telegram if fresh trigger or alert
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 scripts/notify_telegram.py --triggers-only
-      - name: Commit updated forward journal and dashboard
-        run: |
-          git config user.name "ALINA Bot"
-          git config user.email "alina.lab.contact@gmail.com"
-          git add data/indicator_alerts/ dashboard/ reports/INDICATOR_ALERTS_LATEST.md data/collect/pipeline_health.json
-          if ! git diff --cached --quiet; then
-            git commit -m "auto: weekend indicator watcher + journal [skip ci]"
-            git push
-          fi
+      - name: Push persistent live state to Release (zero git commits)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/live_state_sync.py push
+      - name: Stage compact site for GitHub Pages
+        run: python3 scripts/stage_pages_site.py --out _site
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
