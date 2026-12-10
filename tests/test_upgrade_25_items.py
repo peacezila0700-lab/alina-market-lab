@@ -297,17 +297,30 @@ def test_new_telegram_commands_photo_delivery_and_listen_loop(tmp_path: Path, mo
 
 
 def test_dashboard_and_index_html_have_inline_svg_and_offline_invariants() -> None:
-    for p in (ROOT / "dashboard" / "alina_today.html", ROOT / "index.html"):
-        assert p.exists(), f"Missing {p}"
-        txt = p.read_text(encoding="utf-8")
-        assert "<svg" in txt
-        assert "Market Safety Gauge" in txt
-        assert "<script src=\"http" not in txt.lower()
-        assert "fetch(" not in txt.lower()
-        assert "20-Indicator Consensus" in txt
-        assert "Forward Self-Audit" in txt
-        assert "Historical 20-Indicator Leaderboard" in txt
-        assert "Pipeline Health" in txt
+    offline_p = ROOT / "dashboard" / "alina_today.html"
+    assert offline_p.exists(), f"Missing {offline_p}"
+    txt = offline_p.read_text(encoding="utf-8")
+    assert "<svg" in txt
+    assert "Market Safety Gauge" in txt
+    assert "<script src=\"http" not in txt.lower()
+    assert "fetch(" not in txt.lower()
+    assert "20-Indicator Consensus" in txt
+    assert "Forward Self-Audit" in txt
+    assert "Historical 20-Indicator Leaderboard" in txt
+    assert "Pipeline Health" in txt
+
+    pwa_p = ROOT / "index.html"
+    assert pwa_p.exists(), f"Missing {pwa_p}"
+    pwa = pwa_p.read_text(encoding="utf-8")
+    assert "./manifest.json" in pwa
+    assert "./sw.js" in pwa
+    assert "data-api.binance.vision" in pwa
+    assert "generativelanguage.googleapis.com" in pwa
+    assert "alina_gemini_api_key_v1" in pwa
+    assert "AQ.Ab8RN" not in pwa
+    assert "AAFDhz_" not in pwa
+    for asset in ("manifest.json", "sw.js", "app-icon.svg"):
+        assert (ROOT / asset).exists(), f"Missing PWA asset {asset}"
 
 
 def test_gemini_native_endpoint_header_and_fallback(monkeypatch, tmp_path: Path) -> None:

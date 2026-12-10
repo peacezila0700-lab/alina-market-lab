@@ -782,9 +782,7 @@ def main() -> None:
     html_text = "\n".join(h)
     path = OUT / "alina_today.html"
     path.write_text(html_text, encoding="utf-8")
-    live_idx = ROOT / "index.html"
-    live_idx.write_text(html_text, encoding="utf-8")
-    print(f"  dashboard -> {path} + {live_idx}  ({path.stat().st_size/1024:.0f} KB, self-contained)")
+    print(f"  dashboard -> {path}  ({path.stat().st_size/1024:.0f} KB, self-contained; root index.html is Live PWA App)")
     print(
         f"    state keys {len(state)}, flags {len(flags)}, base-rate rows {len(br)}, "
         f"similar days {sd.get('fwd21_summary', {}).get('n', 0)}, movers {len(rows)}"
