@@ -35,6 +35,7 @@ jobs:
           if [ -f scripts/risk_radar.py ]; then python3 scripts/risk_radar.py; fi
           if [ -f scripts/indicator_alerts.py ]; then python3 scripts/indicator_alerts.py || echo "WARN: indicator alerts failed"; fi
           if [ -f scripts/quant_intelligence.py ]; then python3 scripts/quant_intelligence.py || echo "WARN: quant intelligence failed"; fi
+          if [ -f scripts/indicator_arena.py ]; then python3 scripts/indicator_arena.py || echo "WARN: indicator arena failed"; fi
           if [ -f scripts/pipeline_health.py ]; then python3 scripts/pipeline_health.py || echo "WARN: pipeline health failed"; fi
           python3 scripts/build_dashboard.py
 

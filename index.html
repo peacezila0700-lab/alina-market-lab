@@ -270,13 +270,21 @@
             <div id="riskLight" style="font-size:15px;font-weight:800;margin-bottom:5px">กำลังประเมิน...</div>
             <div id="blackoutNote" class="sub" style="margin-bottom:8px"></div>
             <div class="chips">
+              <button class="chip act" onclick="switchTab('port')">🏟️ สนามแข่ง 33 ตัว</button>
               <button class="chip" onclick="jumpCmd('debate','BTC')">⚔️ Bull vs Bear BTC</button>
               <button class="chip" onclick="jumpCmd('prob')">🎲 โอกาสถูก %</button>
-              <button class="chip" onclick="jumpCmd('ood')">🛡️ OOD Guard</button>
               <button class="chip" onclick="switchTab('ai')">🤖 ถาม AI</button>
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="card" onclick="switchTab('port')" style="cursor:pointer;border-color:#264a66">
+        <div class="card-title">
+          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (รันอัตโนมัติ 24/7 ไม่ต้องใช้ VPS)</span>
+          <span class="badge b-up">แตะดูทั้งหมด →</span>
+        </div>
+        <div id="homeArenaPreview" class="sub">กำลังโหลดผลแข่งพอร์ตจำลอง ฿10,000...</div>
       </div>
 
       <div class="card">
@@ -431,8 +439,45 @@
       </div>
     </section>
 
-    <!-- TAB 5: PORTFOLIO, LIVE ALERTS & NOTES -->
+    <!-- TAB 5: INDICATOR ARENA (33 INDICATORS LIVE ฿10k) + ALERTS & NOTES -->
     <section id="page-port" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>🏟️ สนามประลอง 33 อินดิเคเตอร์ (เริ่ม ฿10,000 เท่ากัน)</span>
+          <span id="arenaUpdated" class="sub">Zero-VPS Auto</span>
+        </div>
+        <div class="sub" style="margin-bottom:8px">
+          จำลองเทรดจริงหักค่าคอม+สเปรด (ไม่ใช้ VPS — อัปเดตอัตโนมัติผ่าน GitHub Actions) แตะชื่อตัวไหนก็ได้เพื่อผ่าไส้ในดูจุดซื้อ-ขายและข้อดีข้อเสีย!
+        </div>
+        <div id="arenaAssetChips" class="chips" style="margin-bottom:7px"></div>
+        <div id="arenaGroupChips" class="chips" style="margin-bottom:10px"></div>
+        <div id="arenaBhBar" class="sub" style="margin-bottom:8px;padding:7px 10px;background:#0b111a;border-radius:9px;border:1px solid var(--border)"></div>
+        <div id="arenaList" style="max-height:300px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card" id="arenaDetailCard" style="display:none;border-color:#2a5575">
+        <div class="card-title">
+          <span id="arenaDetailTitle">🔬 ผ่าไส้ในอินดิเคเตอร์</span>
+          <button class="icon-btn accent" onclick="askAiAboutArenaIndicator()">🤖 ให้ AI วิจารณ์ตัวนี้</button>
+        </div>
+        <div id="arenaVerdict" style="font-size:13.5px;font-weight:800;margin-bottom:8px;padding:8px 10px;background:#0b111a;border-radius:10px"></div>
+        <div id="arenaStatsGrid" class="ind-strip" style="margin-bottom:10px"></div>
+        <div id="arenaProsCons" style="margin-bottom:10px"></div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">🕯️ จุดเข้า-ออกจริงบนกราฟราคา (▲ เขียว=ซื้อ LONG · ▼ แดง=ขาย SHORT · ● เทา=ปิดไม้)</div>
+        <div class="chart-wrap" style="height:220px;margin-bottom:10px">
+          <canvas id="arenaPriceCanvas"></canvas>
+        </div>
+
+        <div class="sub" style="margin-bottom:4px;font-weight:700">📈 เงินในพอร์ต ฿10,000 ของตัวนี้ (เขียว) เทียบ ซื้อถือเฉย ๆ (เทา)</div>
+        <div class="chart-wrap" style="height:170px;margin-bottom:10px">
+          <canvas id="arenaEqCanvas"></canvas>
+        </div>
+
+        <div class="sub" style="margin-bottom:5px;font-weight:700">📋 ประวัติไม้เทรดล่าสุด (หักค่าคอม+สเปรดจริง)</div>
+        <div id="arenaTradesList" style="max-height:220px;overflow-y:auto"></div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>💼 พอร์ตจำลอง Position-to-Flip &amp; กราฟ 10,000 บาท</span></div>
         <div id="paperSummary"></div>
@@ -476,10 +521,10 @@
 
   <nav class="tabbar">
     <button class="tab-item active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>หน้าหลัก</span></button>
+    <button class="tab-item" data-tab="port" onclick="switchTab('port')"><span class="ico">🏟️</span><span>สนามแข่ง</span></button>
     <button class="tab-item" data-tab="chart" onclick="switchTab('chart')"><span class="ico">🕯️</span><span>กราฟสด</span></button>
     <button class="tab-item" data-tab="cmd" onclick="switchTab('cmd')"><span class="ico">🎛️</span><span>คำสั่ง</span></button>
     <button class="tab-item" data-tab="ai" onclick="switchTab('ai')"><span class="ico">🤖</span><span>คุยกับ AI</span></button>
-    <button class="tab-item" data-tab="port" onclick="switchTab('port')"><span class="ico">📒</span><span>พอร์ต/โน้ต</span></button>
   </nav>
 
 <script>
@@ -493,12 +538,15 @@ const LIVE_TFS = ["1m", "15m", "1h", "4h", "1d"];
 
 const DB = {
   brief: {}, risk: {}, hourly: {}, daily: {}, intel: {},
-  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, levels: []
+  lb: {}, famous: {}, paper: {}, health: {}, barsCache: {}, arena: {}, levels: []
 };
 const LIVE = {}; // { BTC: { price, pct24, prev, ts } }
 let currentChartSym = "BTC";
 let currentChartTf = "15m";
 let currentCandles = [];
+let arenaAsset = "BTC";
+let arenaGroup = "ALL";
+let arenaSelectedInd = null;
 let wsConn = null;
 let deferredInstall = null;
 const chatHistory = [];
@@ -560,7 +608,7 @@ function switchTab(tab) {
   const btn = document.querySelector(`.tab-item[data-tab="${tab}"]`);
   if (btn) btn.classList.add("active");
   if (tab === "chart") setTimeout(() => drawCandleChart(), 40);
-  if (tab === "port") setTimeout(() => drawEquityChart(), 40);
+  if (tab === "port") setTimeout(() => { drawEquityChart(); drawArenaCharts(); }, 40);
 }
 
 function jumpChart(sym) {
@@ -605,7 +653,7 @@ function parseCsv(txt) {
 }
 
 async function loadRepoData() {
-  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, levelsCsv] = await Promise.all([
+  const [brief, risk, hourly, daily, intel, lb, famous, paper, health, barsCache, arena, levelsCsv] = await Promise.all([
     fetchJsonSafe("./briefs/latest.json"),
     fetchJsonSafe("./data/risk_radar/latest.json"),
     fetchJsonSafe("./data/indicator_alerts/hourly_snapshot.json"),
@@ -616,6 +664,7 @@ async function loadRepoData() {
     fetchJsonSafe("./data/indicator_alerts/paper_equity.json"),
     fetchJsonSafe("./data/collect/pipeline_health.json"),
     fetchJsonSafe("./data/indicator_alerts/hourly_bars_cache.json"),
+    fetchJsonSafe("./data/indicator_alerts/indicator_arena.json"),
     fetchTextSafe("./data/levels/levels_latest.csv"),
   ]);
   if (brief) DB.brief = brief;
@@ -628,10 +677,12 @@ async function loadRepoData() {
   if (paper) DB.paper = paper;
   if (health) DB.health = health;
   if (barsCache) DB.barsCache = barsCache;
+  if (arena) DB.arena = arena;
   if (levelsCsv) DB.levels = parseCsv(levelsCsv);
 
   renderHome();
   renderTickerStrip();
+  renderArena();
   renderPaperTab();
 }
 
@@ -1294,6 +1345,8 @@ function buildLiveContextForAi() {
   const oods = Object.entries((DB.intel.ood_dissimilarity || {}).assets || {}).map(([s, a]) => `${s}:DI=${a.di}(${a.status})`).join(", ");
   const st = DB.brief.state || {};
   const news = (DB.intel.news_digest_th || []).slice(0, 4).map((n) => n.title).join(" | ");
+  const arenaTop = ((DB.arena || {}).overall_leaderboard || []).slice(0, 3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
+  const arenaBot = ((DB.arena || {}).overall_leaderboard || []).slice(-3).map((r) => `${r.indicator}=฿${Math.round(r.mean_equity_thb)}(${fmtPct(r.mean_net_ret_pct, 1)})`).join(", ");
   return [
     `[ALINA LIVE CONTEXT @ ${new Date().toISOString()}]`,
     `Live Real-Time Prices: ${liveStr || "N/A"}`,
@@ -1302,6 +1355,7 @@ function buildLiveContextForAi() {
     `Confidence Grades: ${grades || "N/A"}`,
     `Meta-Prob 5d: ${probs || "N/A"}`,
     `OOD DI Guard: ${oods || "N/A"}`,
+    `Indicator Arena (33 indicators, 10k THB): Top3=[${arenaTop || "N/A"}] | Bottom3=[${arenaBot || "N/A"}]`,
     `Top News: ${news || "N/A"}`
   ].join("\n");
 }
@@ -1476,6 +1530,192 @@ function renderNotes() {
     : "ยังไม่มีบันทึกเทรด";
 }
 
+// ===================== INDICATOR ARENA (33 INDICATORS LIVE ฿10k) =====================
+function selectArenaAsset(sym) { arenaAsset = sym; renderArena(); }
+function selectArenaGroup(grp) { arenaGroup = grp; renderArena(); }
+function selectArenaInd(indName) {
+  arenaSelectedInd = indName;
+  renderArenaDetail();
+  const card = $("arenaDetailCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderArena() {
+  const ar = DB.arena;
+  if (!ar || !ar.by_asset) return;
+
+  // Home preview top 3
+  const top3 = (ar.overall_leaderboard || []).slice(0, 3);
+  if ($("homeArenaPreview") && top3.length) {
+    $("homeArenaPreview").innerHTML = top3.map((r, i) =>
+      `<div class="kv"><span>#${i + 1} <strong>${escHtml(r.indicator)}</strong> <span class="sub">(${escHtml(r.group)})</span></span><span class="v ${r.mean_net_ret_pct >= 0 ? "up" : "down"}">฿${Math.round(r.mean_equity_thb).toLocaleString()} (${fmtPct(r.mean_net_ret_pct, 1)})</span></div>`
+    ).join("");
+  }
+
+  $("arenaUpdated").textContent = `อัปเดต ${String(ar.generated_utc || "").slice(0, 10)}`;
+  const assets = ar.assets || Object.keys(ar.by_asset);
+  if (!ar.by_asset[arenaAsset] && assets.length) arenaAsset = assets[0];
+
+  $("arenaAssetChips").innerHTML = assets.map((s) =>
+    `<button class="chip ${s === arenaAsset ? "act" : ""}" onclick="selectArenaAsset('${s}')">${s}</button>`
+  ).join("");
+
+  const groups = [["ALL", "ทั้งหมด (33)"], ["Classic 20", "Classic 20"], ["TV ดัง 8", "TV ดัง 8"], ["Volume/SMC 5", "Volume/SMC 5"]];
+  $("arenaGroupChips").innerHTML = groups.map(([g, lbl]) =>
+    `<button class="chip ${g === arenaGroup ? "act" : ""}" onclick="selectArenaGroup('${g}')">${lbl}</button>`
+  ).join("");
+
+  const aData = ar.by_asset[arenaAsset];
+  if (!aData) return;
+  $("arenaBhBar").innerHTML = `📌 เกณฑ์เทียบ <strong>ซื้อถือเฉย ๆ (${arenaAsset})</strong> ช่วง ${aData.start_date} → ${aData.end_date}: <strong>฿${Math.round(aData.bh_end_thb).toLocaleString()}</strong> (<span class="${aData.bh_ret_pct >= 0 ? "up" : "down"}">${fmtPct(aData.bh_ret_pct, 1)}</span>) · ราคาปิด ${fmtPx(aData.last_close)}`;
+
+  const list = (aData.indicators || []).filter((r) => arenaGroup === "ALL" || r.group === arenaGroup);
+  if (!arenaSelectedInd || !list.some((r) => r.indicator === arenaSelectedInd)) {
+    arenaSelectedInd = list.length ? list[0].indicator : null;
+  }
+
+  $("arenaList").innerHTML = list.map((r, idx) => {
+    const posCls = r.current_pos === "LONG" ? "b-up" : r.current_pos === "SHORT" ? "b-dn" : "b-mid";
+    const actStyle = r.indicator === arenaSelectedInd ? "background:#12293b;border-radius:9px;padding:7px 8px;" : "padding:7px 4px;";
+    return `<div class="kv" style="cursor:pointer;${actStyle}" onclick="selectArenaInd('${escHtml(r.indicator)}')">
+      <span>
+        <strong>#${idx + 1} ${escHtml(r.indicator)}</strong>
+        <span class="badge ${posCls}" style="margin-left:4px">${r.current_pos}</span><br/>
+        <span class="sub">${escHtml(r.group)} · ${r.n_trades} ไม้ · WR ${r.win_rate_pct}% · DD ${r.max_dd_pct}%</span>
+      </span>
+      <span class="v ${r.net_ret_pct >= 0 ? "up" : "down"}">
+        ฿${Math.round(r.equity_end_thb).toLocaleString()}<br/>
+        <span style="font-size:11.5px">${fmtPct(r.net_ret_pct, 1)}</span>
+      </span>
+    </div>`;
+  }).join("");
+
+  renderArenaDetail();
+}
+
+function renderArenaDetail() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!aData || !ind) { $("arenaDetailCard").style.display = "none"; return; }
+
+  $("arenaDetailCard").style.display = "block";
+  $("arenaDetailTitle").textContent = `🔬 ผ่าไส้ใน: ${ind.indicator} (${arenaAsset})`;
+  $("arenaVerdict").textContent = ind.verdict_th;
+
+  $("arenaStatsGrid").innerHTML = `
+    <div class="ind-box"><div class="k">เงิน ฿10,000 → ตอนนี้</div><div class="v ${ind.net_ret_pct >= 0 ? "up" : "down"}">฿${Math.round(ind.equity_end_thb).toLocaleString()} (${fmtPct(ind.net_ret_pct, 1)})</div></div>
+    <div class="ind-box"><div class="k">Win Rate / ไม้</div><div class="v">${ind.win_rate_pct}% (${ind.n_trades} ไม้)</div></div>
+    <div class="ind-box"><div class="k">ช่วงเทรนด์ vs ไซด์เวย์</div><div class="v"><span class="${ind.trend_ret_pct >= 0 ? "up" : "down"}">${fmtPct(ind.trend_ret_pct, 1)}</span> / <span class="${ind.chop_ret_pct >= 0 ? "up" : "down"}">${fmtPct(ind.chop_ret_pct, 1)}</span></div></div>
+    <div class="ind-box"><div class="k">ลากลึกสุด / ค่าคอมกิน</div><div class="v down">${ind.max_dd_pct}% / -${ind.cost_drag_pct}%</div></div>
+  `;
+
+  const prosHtml = (ind.pros_th || []).map((p) => `<div style="color:#5ce696;font-size:12.5px;margin:3px 0">✅ ${escHtml(p)}</div>`).join("");
+  const consHtml = (ind.cons_th || []).map((c) => `<div style="color:#ff8592;font-size:12.5px;margin:3px 0">❌ ${escHtml(c)}</div>`).join("");
+  $("arenaProsCons").innerHTML = `<div style="background:#0b111a;border:1px solid var(--border);border-radius:10px;padding:9px 11px">${prosHtml}${consHtml}</div>`;
+
+  const trades = ind.recent_trades || [];
+  $("arenaTradesList").innerHTML = trades.length
+    ? trades.map((t) => `<div class="kv">
+        <span><span class="badge ${t.side === "LONG" ? "b-up" : "b-dn"}">${t.side}</span> ${t.entry_date} → ${t.exit_date} (${t.bars}d)<br/><span class="sub">เข้า ${fmtPx(t.entry_px)} → ออก ${fmtPx(t.exit_px)} (ค่าคอม ${t.cost_pct}%)</span></span>
+        <span class="v ${t.net_pct >= 0 ? "up" : "down"}">${fmtPct(t.net_pct, 2)}${t.status === "OPEN" ? "<br/><span class='sub'>ถืออยู่</span>" : ""}</span>
+      </div>`).join("")
+    : `<div class="sub">ไม่มีประวัติไม้เทรดในช่วงนี้</div>`;
+
+  drawArenaCharts();
+}
+
+function drawArenaCharts() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!aData || !ind) return;
+
+  // 1) Price chart with BUY / SELL / EXIT markers
+  const pc = $("arenaPriceCanvas");
+  if (pc) {
+    const wrap = pc.parentElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = wrap.clientWidth || 320, H = wrap.clientHeight || 220;
+    pc.width = W * dpr; pc.height = H * dpr;
+    const ctx = pc.getContext("2d");
+    ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const closes = aData.closes || [];
+    const n = closes.length;
+    if (n > 1) {
+      const minP = Math.min(...closes) * 0.99, maxP = Math.max(...closes) * 1.01;
+      const padL = 10, padR = 54, padT = 18, padB = 18;
+      const xOf = (i) => padL + (i / (n - 1)) * (W - padL - padR);
+      const yOf = (p) => padT + ((maxP - p) / (maxP - minP || 1)) * (H - padT - padB);
+
+      ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 1.8; ctx.beginPath();
+      closes.forEach((p, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(p)) : ctx.lineTo(xOf(i), yOf(p)); });
+      ctx.stroke();
+
+      // Y labels
+      ctx.fillStyle = "#7f94ad"; ctx.font = "10px sans-serif";
+      ctx.fillText(fmtPx(maxP), W - padR + 4, padT + 6);
+      ctx.fillText(fmtPx(minP), W - padR + 4, H - padB);
+
+      // BUY / SELL / EXIT markers
+      for (const [idx, kind, px] of (ind.markers || [])) {
+        if (idx < 0 || idx >= n) continue;
+        const x = xOf(idx), y = yOf(closes[idx]);
+        if (kind === "BUY") {
+          ctx.fillStyle = "#2ecc71";
+          ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x - 5, y + 12); ctx.lineTo(x + 5, y + 12); ctx.closePath(); ctx.fill();
+        } else if (kind === "SELL") {
+          ctx.fillStyle = "#ff5d5d";
+          ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x - 5, y - 12); ctx.lineTo(x + 5, y - 12); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  // 2) Equity curve 10k THB vs Buy & Hold
+  const ec = $("arenaEqCanvas");
+  if (ec) {
+    const wrap = ec.parentElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = wrap.clientWidth || 320, H = wrap.clientHeight || 170;
+    ec.width = W * dpr; ec.height = H * dpr;
+    const ctx = ec.getContext("2d");
+    ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const eq = ind.equity_curve || [], bh = aData.bh_curve || [];
+    if (eq.length > 1) {
+      const all = eq.concat(bh);
+      const minV = Math.min(...all) * 0.98, maxV = Math.max(...all) * 1.02;
+      const pad = 22;
+      const xOf = (i) => pad + (i / (eq.length - 1)) * (W - pad * 2);
+      const yOf = (v) => pad + ((maxV - v) / (maxV - minV || 1)) * (H - pad * 2);
+      const drawL = (arr, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+        arr.forEach((v, i) => { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); });
+        ctx.stroke();
+      };
+      drawL(bh, "#64748b", 1.5);
+      drawL(eq, ind.net_ret_pct >= 0 ? "#2ecc71" : "#ff5d5d", 2.2);
+      ctx.fillStyle = ind.net_ret_pct >= 0 ? "#2ecc71" : "#ff5d5d"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(`${ind.indicator}: ฿${Math.round(ind.equity_end_thb).toLocaleString()}`, 12, 16);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(`Buy&Hold: ฿${Math.round(aData.bh_end_thb).toLocaleString()}`, W - 135, 16);
+    }
+  }
+}
+
+function askAiAboutArenaIndicator() {
+  const ar = DB.arena;
+  const aData = ar && ar.by_asset ? ar.by_asset[arenaAsset] : null;
+  const ind = aData ? (aData.indicators || []).find((r) => r.indicator === arenaSelectedInd) : null;
+  if (!ind) return;
+  switchTab("ai");
+  $("chatInput").value = `ช่วยวิเคราะห์และวิจารณ์อินดิเคเตอร์ ${ind.indicator} (${ind.group}) บน ${arenaAsset} ให้หน่อย: เงิน ฿10,000 -> ฿${Math.round(ind.equity_end_thb)} (${fmtPct(ind.net_ret_pct, 1)} vs ซื้อถือ ${fmtPct(aData.bh_ret_pct, 1)}), WinRate ${ind.win_rate_pct}% (${ind.n_trades} ไม้), MaxDD ${ind.max_dd_pct}%, เทรนด์ ${fmtPct(ind.trend_ret_pct, 1)} / ไซด์เวย์ ${fmtPct(ind.chop_ret_pct, 1)}, ค่าคอมกิน -${ind.cost_drag_pct}%. อธิบายง่าย ๆ ว่ามันเก่งตอนไหน พังตอนไหน และควรเอาไปใช้ยังไง?`;
+  sendAiChat();
+}
+
 // ===================== BOOT =====================
 initGeminiKeyUi();
 renderAlerts();
@@ -1491,7 +1731,7 @@ connectWebSocket();
 setInterval(pollLiveFallback, 5000);
 window.addEventListener("resize", () => {
   if ($("page-chart").classList.contains("active")) drawCandleChart();
-  if ($("page-port").classList.contains("active")) drawEquityChart();
+  if ($("page-port").classList.contains("active")) { drawEquityChart(); drawArenaCharts(); }
 });
 </script>
 </body>
