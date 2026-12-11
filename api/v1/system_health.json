@@ -1,14 +1,104 @@
 {
-  "api_version": "1.0",
-  "generated_utc": "2026-12-10T15:30:00Z",
-  "overall_status": "GREEN",
-  "last_run_utc": "2026-12-10T15:30:00Z",
-  "pipeline_status": "HEALTHY",
-  "modules": {
-    "market_attribution": {
-      "status": "GREEN",
-      "detail": "Deterministic 4-Quadrant No-AI engine ready"
+  "generated_utc": "2026-12-11T10:00:05.806187+00:00",
+  "version": "v6.0-suite-200",
+  "zero_lookahead_ok": true,
+  "lookahead_findings": [],
+  "json_health": [
+    {
+      "file": "api/v1/live_bots.json",
+      "exists": true,
+      "size_kb": 7874.4,
+      "has_nan_tokens": false,
+      "valid_json": true,
+      "updated_utc": "2026-12-11T02:18:50.721716+00:00",
+      "ok": true
+    },
+    {
+      "file": "data/indicator_alerts/live_bot_league.json",
+      "exists": true,
+      "size_kb": 7874.4,
+      "has_nan_tokens": false,
+      "valid_json": true,
+      "updated_utc": "2026-12-11T02:18:51.227147+00:00",
+      "ok": true
     }
+  ],
+  "js_mirror_parity": [
+    {
+      "file": "alina-200-audit-viewer.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-autopilot.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-hedging-dual-lab.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-institutional-ai-audit.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-institutional-console.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-market-bus.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-markets-invest.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-news-research.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-quant-experiments.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-quant-suite.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-quant-worker.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-twin-lab.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-ux-ops.js",
+      "mirrored": true,
+      "parity_ok": true
+    },
+    {
+      "file": "alina-vault-sync.js",
+      "mirrored": true,
+      "parity_ok": true
+    }
+  ],
+  "unit_tests": {
+    "half_kelly_ok": true,
+    "thai_gold_formula_ok": true,
+    "all_passed": true
   },
-  "last_errors": []
+  "overall_ok": true
 }

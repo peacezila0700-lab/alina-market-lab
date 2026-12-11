@@ -1,7 +1,32 @@
-const CACHE_NAME = "alina-pwa-v16";
-const SHELL_ASSETS = ["./", "./index.html", "./pro_v5.js", "./manifest.json", "./app-icon.svg"];
+const CACHE_NAME = "alina-pwa-v24";
+const SHELL_ASSETS = [
+  "./",
+  "./index.html",
+  "./pro_v5.js",
+  "./js/alina-market-bus.js",
+  "./js/alina-quant-worker.js",
+  "./js/alina-vault-sync.js",
+  "./js/alina-quant-suite.js",
+  "./js/alina-markets-invest.js",
+  "./js/alina-news-research.js",
+  "./js/alina-ux-ops.js",
+  "./js/alina-autopilot.js",
+  "./js/alina-twin-lab.js",
+  "./js/alina-quant-experiments.js",
+  "./js/alina-institutional-ai-audit.js",
+  "./js/alina-hedging-dual-lab.js",
+  "./js/alina-200-audit-viewer.js",
+  "./js/alina-institutional-console.js",
+  "./manifest.json",
+  "./app-icon.svg",
+  "./pwa-192x192.png",
+  "./pwa-512x512.png",
+  "./pwa-maskable-512x512.png",
+  "./apple-touch-icon.png",
+];
 const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
-const SHELL_PAT = /(?:\/|index\.html|pro_v5\.js|manifest\.json|app-icon\.svg)$/i;
+const DYNAMIC_API_PAT = /^\/api\/(?:gemini|paper|verify|options)\b/i;
+const SHELL_PAT = /(?:\/|index\.html|pro_v5\.js|alina-(?:market-bus|quant-worker|vault-sync|quant-suite|markets-invest|news-research|ux-ops|autopilot|twin-lab|quant-experiments|institutional-ai-audit|hedging-dual-lab|200-audit-viewer|institutional-console)\.js|manifest\.json|app-icon\.svg|pwa-192x192\.png|pwa-512x512\.png|pwa-maskable-512x512\.png|apple-touch-icon\.png)$/i;
 
 function isValidResponseType(pathname, res) {
   if (!res || res.status !== 200) return false;
@@ -9,12 +34,15 @@ function isValidResponseType(pathname, res) {
   if (pathname.endsWith(".js")) return ct.includes("javascript") || ct.includes("ecmascript");
   if (pathname.endsWith(".json")) return ct.includes("json");
   if (pathname.endsWith(".svg")) return ct.includes("svg");
+  if (pathname.endsWith(".png")) return ct.includes("image/png");
   return true;
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset)))
+    ).then(() => self.skipWaiting())
   );
 });
 
@@ -31,8 +59,15 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Never intercept Vite dev/HMR or internal module paths
-  if (url.pathname.startsWith("/@") || url.pathname.startsWith("/node_modules/") || url.pathname.startsWith("/src/")) return;
+  // Never intercept Vite dev/HMR, TS source modules, or live Express API endpoints
+  if (
+    url.pathname.startsWith("/@") ||
+    url.pathname.startsWith("/node_modules/") ||
+    url.pathname.startsWith("/src/") ||
+    DYNAMIC_API_PAT.test(url.pathname)
+  ) {
+    return;
+  }
 
   // App Shell: Stale-While-Revalidate (instant startup + background refresh)
   if (SHELL_PAT.test(url.pathname)) {
@@ -54,7 +89,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // API & Data JSON: Network-First so market feeds stay fresh, falling back to cache offline
+  // Static Data JSON: Network-First so market feeds stay fresh, falling back to cache offline
   event.respondWith(
     fetch(req)
       .then((res) => {

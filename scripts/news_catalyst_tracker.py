@@ -56,12 +56,14 @@ RSS_FEEDS = [
     ("Google News Gold/Macro", "OUTLET", "https://news.google.com/rss/search?q=Gold+price+OR+Federal+Reserve+OR+inflation+OR+EURUSD+markets&hl=en-US&gl=US&ceid=US:en"),
     ("Google News TH ทองคำ/หุ้น", "OUTLET", "https://news.google.com/rss/search?q=%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%97%E0%B8%AD%E0%B8%87+OR+%E0%B8%AB%E0%B8%B8%E0%B9%89%E0%B8%99%E0%B9%84%E0%B8%97%E0%B8%A2+OR+%E0%B8%9A%E0%B8%B4%E0%B8%97%E0%B8%84%E0%B8%AD%E0%B8%A2%E0%B8%99%E0%B9%8C&hl=th&gl=TH&ceid=TH:th"),
     ("Google News Asia Markets", "OUTLET", "https://news.google.com/rss/search?q=Nikkei+OR+%22Hang+Seng%22+OR+BOJ+OR+PBOC+markets&hl=en-US&gl=US&ceid=US:en"),
+    ("Google News Big Tech & AI Stocks", "OUTLET", "https://news.google.com/rss/search?q=Nvidia+OR+NVDA+OR+Apple+OR+Tesla+OR+Microsoft+OR+Palantir+stock&hl=en-US&gl=US&ceid=US:en"),
 ]
 
 VIP_ENTITIES = [
     ("Jerome Powell / Fed", ["powell", "federal reserve", "fomc", "fed chair", "เฟด", "พาวเวล"]),
     ("Donald Trump", ["trump", "tariff", "white house", "ทรัมป์", "ภาษีนำเข้า"]),
     ("Elon Musk", ["elon musk", "musk", "tesla", "doge", "อีลอน"]),
+    ("Jensen Huang / Nvidia", ["jensen huang", "nvidia ceo"]),
     ("Michael Saylor", ["saylor", "microstrategy", "strategy"]),
     ("Vitalik Buterin", ["vitalik", "buterin"]),
     ("CZ / Binance", ["changpeng zhao", "binance", "cz"]),
@@ -73,7 +75,20 @@ ASSET_KEYWORDS = {
     "BTC": ["bitcoin", "btc", "satoshi", "บิทคอยน์", "บิตคอยน์", "คริปโต"],
     "ETH": ["ethereum", "eth", "vitalik", "defi", "อีเธอเรียม"],
     "GOLD": ["gold", "bullion", "xau", "safe haven", "ทองคำ", "ราคาทอง"],
-    "SPY": ["s&p", "spy", "nasdaq", "stocks", "wall street", "dow jones", "หุ้นสหรัฐ", "ตลาดหุ้น"],
+    "NVDA": ["nvidia", "nvda", "jensen huang", "blackwell", "h100"],
+    "TSLA": ["tesla", "tsla", "cybertruck", "robotaxi"],
+    "AAPL": ["apple", "aapl", "iphone", "tim cook"],
+    "MSFT": ["microsoft", "msft", "copilot", "azure", "nadella"],
+    "GOOGL": ["google", "googl", "alphabet", "waymo"],
+    "AMZN": ["amazon", "amzn", "aws"],
+    "META": ["meta ", "zuckerberg", "llama"],
+    "AMD": ["amd ", "lisa su", "radeon", "epyc"],
+    "PLTR": ["palantir", "pltr", "alex karp"],
+    "COIN": ["coinbase", "coin stock", "brian armstrong"],
+    "MSTR": ["microstrategy", "mstr"],
+    "QQQ": ["nasdaq", "qqq"],
+    "SET_TH": ["หุ้นไทย", "set index", "ตลาดหลักทรัพย์"],
+    "SPY": ["s&p", "spy", "stocks", "wall street", "dow jones", "หุ้นสหรัฐ", "ตลาดหุ้น"],
     "EURUSD": ["euro", "eurusd", "ecb", "dollar", "dxy", "ดอลลาร์", "ยูโร"],
 }
 

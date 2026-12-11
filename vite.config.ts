@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 function preventHtmlFallbackForAssets() {
   return {
@@ -10,7 +11,6 @@ function preventHtmlFallbackForAssets() {
       server.middlewares.use((req, res, next) => {
         const rawUrl = String(req.url || '');
         const pathname = rawUrl.split('?')[0];
-        // Allow Vite internal virtual modules & root HTML
         if (!pathname || pathname === '/' || pathname.startsWith('/@') || pathname.startsWith('/node_modules/')) {
           return next();
         }
@@ -36,7 +36,7 @@ function preventHtmlFallbackForAssets() {
 }
 
 export default defineConfig({
-  plugins: [react(), preventHtmlFallbackForAssets()],
+  plugins: [tailwindcss(), react(), preventHtmlFallbackForAssets()],
   server: {
     host: '0.0.0.0',
     port: 3000,

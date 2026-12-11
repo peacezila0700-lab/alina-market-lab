@@ -694,11 +694,20 @@ def run_derivatives_macro(
                 pass
         _rec_feed("polymarket", bool(polymarket_odds), ms_pm, "gamma-api.polymarket.com", err_pm)
 
-    # --- 6) SEC EDGAR Filings (NVDA, AAPL, TSLA) ---
+    # --- 6) SEC EDGAR Filings (Magnificent 7: NVDA, AAPL, TSLA, MSFT, GOOGL, AMZN, META) ---
     sec_filings: list[dict[str, Any]] = []
     if not offline:
         sec_ms = 0
-        for ticker, cik in (("NVDA", "0001045810"), ("AAPL", "0000320193"), ("TSLA", "0001318605")):
+        sec_ciks = (
+            ("NVDA", "0001045810"),
+            ("AAPL", "0000320193"),
+            ("TSLA", "0001318605"),
+            ("MSFT", "0000789019"),
+            ("GOOGL", "0001652044"),
+            ("AMZN", "0001018724"),
+            ("META", "0001326801"),
+        )
+        for ticker, cik in sec_ciks:
             raw_s, _, ms_s, _ = _http_fetch(f"https://data.sec.gov/submissions/CIK{cik}.json", timeout=8)
             sec_ms += ms_s
             if raw_s:
@@ -707,7 +716,7 @@ def run_derivatives_macro(
                 except Exception:  # noqa: BLE001
                     pass
         sec_filings.sort(key=lambda x: x["date"], reverse=True)
-        _rec_feed("sec_edgar", bool(sec_filings), sec_ms // 3, "data.sec.gov")
+        _rec_feed("sec_edgar", bool(sec_filings), sec_ms // len(sec_ciks), "data.sec.gov")
 
     # --- 7) Thai Gold 96.5% Fair Value & BTC Liq Clusters ---
     thai_gold = compute_thai_gold_965(gold_spot, usdthb_px)

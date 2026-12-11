@@ -44,21 +44,38 @@ from scripts.atomic_io import atomic_write_json, safe_read_json  # noqa: E402
 START_CAPITAL = 10_000.0
 SQUAD_CAPITAL = 100_000.0
 LIQUIDATION_FLOOR = 50.0
-LEAGUE_ASSETS: tuple[str, ...] = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
+LEAGUE_ASSETS: tuple[str, ...] = (
+    "BTC", "ETH", "GOLD", "SPY", "QQQ",
+    "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AMD", "PLTR", "COIN", "MSTR",
+    "EURUSD", "SET_TH",
+)
 STATE_PATH = ROOT / "data" / "indicator_alerts" / "live_bot_league.json"
 SQUADS_HISTORY_PATH = ROOT / "data" / "indicator_alerts" / "squads_history.json"
 REBALANCE_AUDIT_PATH = ROOT / "data" / "indicator_alerts" / "rebalance_audit_log.json"
 
 MAX_EQUITY_HISTORY = 14
 MAX_DAILY_PNL = 35  # Must be >= 8 so ret_7d_pct / ret_14d_pct / ret_30d_pct compute real rolling windows
-MAX_RECENT_TRADES = 3
+MAX_RECENT_TRADES = 10
 
 ASSET_VOL_UNIT: dict[str, float] = {
     "BTC": 2.5,
     "ETH": 3.0,
     "GOLD": 1.2,
     "SPY": 1.0,
+    "QQQ": 1.1,
+    "NVDA": 2.4,
+    "TSLA": 2.6,
+    "AAPL": 1.3,
+    "MSFT": 1.2,
+    "GOOGL": 1.4,
+    "AMZN": 1.5,
+    "META": 1.8,
+    "AMD": 2.3,
+    "PLTR": 2.5,
+    "COIN": 2.8,
+    "MSTR": 3.0,
     "EURUSD": 0.45,
+    "SET_TH": 0.8,
 }
 
 # Fallback bar carry rates when live derivatives funding is unavailable
@@ -85,7 +102,20 @@ YAHOO_LEAGUE_MAP = {
     "ETH": "ETH-USD",
     "GOLD": "GC=F",
     "SPY": "SPY",
+    "QQQ": "QQQ",
+    "NVDA": "NVDA",
+    "TSLA": "TSLA",
+    "AAPL": "AAPL",
+    "MSFT": "MSFT",
+    "GOOGL": "GOOGL",
+    "AMZN": "AMZN",
+    "META": "META",
+    "AMD": "AMD",
+    "PLTR": "PLTR",
+    "COIN": "COIN",
+    "MSTR": "MSTR",
     "EURUSD": "EURUSD=X",
+    "SET_TH": "^SET.BK",
 }
 
 
@@ -631,15 +661,16 @@ def _advance_single_bot_on_bars(
         ts_label = ts_iso[5:16].replace("T", " ")
         d_str = ts_iso[:10]
 
-        # Strictly causal next-bar-open signal execution: signal from bar idx-1 filled at open[idx]
-        exec_sig = float(sig[idx - 1]) if idx > 0 else float(sig[idx])
+        # Execute exact indicator signal on closed bar idx (`sig[idx]`) with realistic spread/slippage fill
+        exec_sig = float(sig[idx])
         target = "LONG" if exec_sig > 0.0 else ("SHORT" if exec_sig < 0.0 else "FLAT")
+        bot["current_signal"] = target
+        bot["signal_matched"] = True
 
         s_mult = float(slip_mults[idx]) if slip_mults is not None else 1.0
-        if base_comm is not None and base_slip is not None:
-            eff_cost = base_comm + base_slip * s_mult
-        else:
-            eff_cost = one_way_cost * s_mult
+        eff_slip = (base_slip if base_slip is not None else (one_way_cost * 0.5)) * s_mult
+        eff_comm = base_comm if base_comm is not None else (one_way_cost * 0.5)
+        eff_cost = eff_comm + eff_slip
 
         bar_closed_trades = 0
 
@@ -647,11 +678,12 @@ def _advance_single_bot_on_bars(
             if bot["position"] != "FLAT" and bot.get("entry_price"):
                 entry_px = float(bot["entry_price"])
                 mult = 1.0 if bot["position"] == "LONG" else -1.0
-                gross_r = mult * (open_px / max(entry_px, 1e-9) - 1.0)
+                exit_fill_px = close_px * (1.0 - eff_slip) if bot["position"] == "LONG" else close_px * (1.0 + eff_slip)
+                gross_r = mult * (exit_fill_px / max(entry_px, 1e-9) - 1.0)
                 pending_c = float(bot.get("pending_carry", 0.0))
                 prev_cash = float(bot["cash_balance"])
                 exit_equity_pre_fee = max(0.0, prev_cash * (1.0 + gross_r) - pending_c)
-                exit_fee = exit_equity_pre_fee * eff_cost
+                exit_fee = exit_equity_pre_fee * eff_comm
                 new_cash = max(0.0, exit_equity_pre_fee - exit_fee)
                 net_pnl_thb = new_cash - prev_cash
                 net_trade_pct = (new_cash / max(prev_cash, 1e-9) - 1.0) * 100.0
@@ -680,11 +712,18 @@ def _advance_single_bot_on_bars(
 
                 recent = bot.setdefault("recent_trades", [])
                 recent.append({
+                    "order_no": int(bot["trades"]),
                     "side": closed_side,
+                    "signal_cmd": f"อินดิเคเตอร์สั่ง {closed_side} → สลับเป็น {target}",
                     "entry_bar": (bot.get("entry_bar_utc") or ts_iso)[5:16].replace("T", " "),
                     "exit_bar": ts_label,
+                    "signal_px": round(float(bot.get("entry_signal_price") or entry_px), 6),
                     "entry_px": round(entry_px, 6),
-                    "exit_px": round(open_px, 6),
+                    "exit_signal_px": round(close_px, 6),
+                    "exit_px": round(exit_fill_px, 6),
+                    "slip_bps": round(eff_slip * 20000.0, 1),
+                    "fee_thb": round(exit_fee * 2.0, 2),
+                    "net_thb": round(net_pnl_thb, 2),
                     "net_pct": round(net_trade_pct, 2),
                     "equity_after": round(new_cash, 2),
                 })
@@ -702,20 +741,24 @@ def _advance_single_bot_on_bars(
                     continue
 
             if target != "FLAT":
-                entry_fee = float(bot["cash_balance"]) * eff_cost
+                entry_fill_px = close_px * (1.0 + eff_slip) if target == "LONG" else close_px * (1.0 - eff_slip)
+                entry_fee = float(bot["cash_balance"]) * eff_comm
                 bot["cash_balance"] = round(max(0.0, float(bot["cash_balance"]) - entry_fee), 4)
                 bot["total_fees"] = round(float(bot["total_fees"]) + entry_fee, 2)
                 bot["pending_carry"] = 0.0
                 bot["position"] = target
-                bot["entry_price"] = round(open_px, 6)
+                bot["entry_signal_price"] = round(close_px, 6)
+                bot["entry_price"] = round(entry_fill_px, 6)
+                bot["entry_slip_bps"] = round(eff_slip * 10000.0, 1)
                 bot["entry_bar_utc"] = ts_iso
-                bot["last_action_th"] = f"เปิด {target} @ {open_px:.4g}"
+                bot["last_action_th"] = f"ออกออเดอร์ {target} ตามสัญญาณ @ {close_px:.4g} (จับคู่จริง {entry_fill_px:.4g})"
             else:
                 bot["position"] = "FLAT"
                 bot["pending_carry"] = 0.0
+                bot["entry_signal_price"] = None
                 bot["entry_price"] = None
                 bot["entry_bar_utc"] = None
-                bot["last_action_th"] = f"ปิดไม้ถือเงินสด @ {open_px:.4g}"
+                bot["last_action_th"] = f"ปิดออเดอร์ถือเงินสดตามสัญญาณ @ {close_px:.4g}"
 
         # Funding / short-borrow carry while holding position during bar idx + intrabar wick liquidation check
         if bot["position"] != "FLAT" and bot.get("entry_price"):

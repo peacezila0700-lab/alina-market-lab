@@ -36,11 +36,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py pull
-      - name: Run Resilient Hourly Pipeline (App-Only, No-AI Default)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SOSOVALUE_API_KEY: ${{ secrets.SOSOVALUE_API_KEY }}
-        run: python3 scripts/run_pipeline.py --mode hourly
+      - name: Run Resilient Hourly Pipeline (Zero-Key 24/7)
+        run: |
+          python3 scripts/run_pipeline.py --mode hourly
+          python3 scripts/institutional_quant_engine.py
+          python3 scripts/zero_key_paper_cron.py
       - name: Run Canary Self-Test before publishing
         run: python3 scripts/smoke_test.py --canary
       - name: Push persistent live state to Release (zero git commits + integrity gate)

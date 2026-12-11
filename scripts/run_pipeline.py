@@ -138,10 +138,13 @@ def _build_steps(mode: str, force_send: bool = False) -> list[dict[str, Any]]:
         pulse_args = [] if force_send else ["--if-new-bar"]
         steps: list[dict[str, Any]] = [
             {"name": "hourly_pulse", "script": "scripts/hourly_pulse.py", "args": pulse_args, "critical": False, "timeout_sec": 90},
+            {"name": "fetch_famous_stocks", "script": "scripts/fetch_famous_stocks.py", "critical": False, "timeout_sec": 75},
             {"name": "live_bot_league", "script": "scripts/live_bot_league.py", "critical": True, "timeout_sec": 120},
+            {"name": "simulate_indicator_trades", "script": "scripts/simulate_indicator_trades.py", "critical": False, "timeout_sec": 90},
             {"name": "pro_derivatives_macro", "script": "scripts/pro_derivatives_macro.py", "critical": False, "timeout_sec": 90},
             {"name": "news_catalyst_tracker", "script": "scripts/news_catalyst_tracker.py", "critical": False, "timeout_sec": 90},
             {"name": "market_attribution", "script": "scripts/market_attribution.py", "critical": False, "timeout_sec": 90},
+            {"name": "investment_hub_updater", "script": "scripts/investment_hub_updater.py", "critical": False, "timeout_sec": 90},
         ]
         # Avoid burning hourly budget on heavy D1-only models every 30 min; run every 6h or if missing
         if not (ROOT / "data" / "universe" / "BTC.csv").is_file() and not _is_weekend_utc():
@@ -153,12 +156,14 @@ def _build_steps(mode: str, force_send: bool = False) -> list[dict[str, Any]]:
         steps.extend([
             {"name": "daily_history_archive", "script": "scripts/daily_history_archive.py", "critical": False, "timeout_sec": 60},
             {"name": "export_api_v1", "script": "scripts/export_api_v1.py", "critical": True, "timeout_sec": 60},
+            {"name": "institutional_quant_engine", "script": "scripts/institutional_quant_engine.py", "critical": False, "timeout_sec": 90},
         ])
         return steps
 
     if mode == "daily":
         return [
             {"name": "fetch_universe", "script": "scripts/fetch_universe.py", "critical": False, "timeout_sec": 120},
+            {"name": "fetch_famous_stocks", "script": "scripts/fetch_famous_stocks.py", "critical": False, "timeout_sec": 90},
             {"name": "collect_daily", "script": "scripts/collect_daily.py", "critical": False, "timeout_sec": 120},
             {"name": "fetch_macro_rates_and_events", "script": "scripts/fetch_macro_rates_and_events.py", "critical": False, "timeout_sec": 90},
             {"name": "fetch_daily_incremental", "script": "scripts/fetch_daily_incremental.py", "critical": False, "timeout_sec": 90},
@@ -166,15 +171,18 @@ def _build_steps(mode: str, force_send: bool = False) -> list[dict[str, Any]]:
             {"name": "indicator_alerts", "script": "scripts/indicator_alerts.py", "critical": False, "timeout_sec": 120},
             {"name": "quant_intelligence", "script": "scripts/quant_intelligence.py", "critical": False, "timeout_sec": 120},
             {"name": "live_bot_league", "script": "scripts/live_bot_league.py", "critical": True, "timeout_sec": 150},
+            {"name": "simulate_indicator_trades", "script": "scripts/simulate_indicator_trades.py", "critical": False, "timeout_sec": 90},
             {"name": "pro_derivatives_macro", "script": "scripts/pro_derivatives_macro.py", "critical": False, "timeout_sec": 110},
             {"name": "pro_quant_alpha", "script": "scripts/pro_quant_alpha.py", "critical": False, "timeout_sec": 150},
             {"name": "pro_screener_and_alerts", "script": "scripts/pro_screener_and_alerts.py", "critical": False, "timeout_sec": 110},
             {"name": "news_catalyst_tracker", "script": "scripts/news_catalyst_tracker.py", "critical": False, "timeout_sec": 90},
             {"name": "market_attribution", "script": "scripts/market_attribution.py", "critical": False, "timeout_sec": 90},
+            {"name": "investment_hub_updater", "script": "scripts/investment_hub_updater.py", "critical": False, "timeout_sec": 90},
             {"name": "pipeline_health", "script": "scripts/pipeline_health.py", "critical": False, "timeout_sec": 60},
             {"name": "build_dashboard", "script": "scripts/build_dashboard.py", "critical": False, "timeout_sec": 60},
             {"name": "daily_history_archive", "script": "scripts/daily_history_archive.py", "critical": True, "timeout_sec": 90},
             {"name": "export_api_v1", "script": "scripts/export_api_v1.py", "critical": True, "timeout_sec": 60},
+            {"name": "institutional_quant_engine", "script": "scripts/institutional_quant_engine.py", "critical": False, "timeout_sec": 90},
         ]
 
     if mode == "weekend":
@@ -182,12 +190,15 @@ def _build_steps(mode: str, force_send: bool = False) -> list[dict[str, Any]]:
             {"name": "fetch_universe", "script": "scripts/fetch_universe.py", "critical": False, "timeout_sec": 120},
             {"name": "indicator_alerts", "script": "scripts/indicator_alerts.py", "critical": False, "timeout_sec": 120},
             {"name": "live_bot_league", "script": "scripts/live_bot_league.py", "critical": True, "timeout_sec": 120},
+            {"name": "simulate_indicator_trades", "script": "scripts/simulate_indicator_trades.py", "critical": False, "timeout_sec": 90},
             {"name": "pro_derivatives_macro", "script": "scripts/pro_derivatives_macro.py", "critical": False, "timeout_sec": 90},
             {"name": "market_attribution", "script": "scripts/market_attribution.py", "critical": False, "timeout_sec": 90},
+            {"name": "investment_hub_updater", "script": "scripts/investment_hub_updater.py", "critical": False, "timeout_sec": 90},
             {"name": "pipeline_health", "script": "scripts/pipeline_health.py", "critical": False, "timeout_sec": 60},
             {"name": "build_dashboard", "script": "scripts/build_dashboard.py", "critical": False, "timeout_sec": 60},
             {"name": "daily_history_archive", "script": "scripts/daily_history_archive.py", "critical": False, "timeout_sec": 60},
             {"name": "export_api_v1", "script": "scripts/export_api_v1.py", "critical": True, "timeout_sec": 60},
+            {"name": "institutional_quant_engine", "script": "scripts/institutional_quant_engine.py", "critical": False, "timeout_sec": 90},
         ]
 
     if mode == "weekly":

@@ -24,15 +24,16 @@ from alina_indicator_harness.core import load_ohlc  # noqa: E402
 
 OUT_PATH = ROOT / "data" / "pro" / "screener_structure.json"
 SECTORS = {
-    "Crypto": ["BTC", "ETH"],
-    "Equity Indices": ["SP500", "NASDAQ100", "DAX", "FTSE", "NIKKEI", "HSI"],
+    "Crypto": ["BTC", "ETH", "COIN", "MSTR"],
+    "US Tech & AI Stocks": ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AMD", "PLTR", "QQQ"],
+    "Equity Indices": ["SP500", "NASDAQ100", "DAX", "FTSE", "NIKKEI", "HSI", "SET_TH"],
     "Metals": ["GOLD", "SILVER", "PLATINUM", "COPPER"],
     "Energy": ["WTI", "NATGAS"],
     "Bonds": ["TLT", "IEF"],
     "FX": ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "DXY"],
     "Agri": ["CORN", "WHEAT"],
 }
-FOCUS = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
+FOCUS = ("BTC", "ETH", "GOLD", "SPY", "EURUSD", "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META")
 
 
 def _load(root: Path, sym: str) -> pd.DataFrame:

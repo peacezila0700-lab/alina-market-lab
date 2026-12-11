@@ -1,0 +1,45 @@
+{
+  "updatedUtc": "2026-12-11T09:59:49.539668Z",
+  "zeroKeyMode": true,
+  "equityUsd": 100000.0,
+  "cashUsd": 100000.0,
+  "unrealizedPnlUsd": 0.0,
+  "dailyRealizedPnlUsd": 0.0,
+  "limits": {
+    "maxOrderUsd": 15000.0,
+    "maxDailyLossPct": 3.0,
+    "maxAssetWeightPct": 25.0,
+    "maxOrdersPerMin": 12,
+    "killSwitchActive": false
+  },
+  "positions": {},
+  "autoPilot": {
+    "enabled": true,
+    "intervalSec": 60,
+    "strategy": "balanced_momentum",
+    "ticksCompleted": 1,
+    "tradesExecuted": 0,
+    "wins": 0,
+    "losses": 0,
+    "lastTickUtc": "2026-12-11T09:59:49.539370Z",
+    "lastTickNote": "GitHub Actions 24/7 สแกน 3 สินทรัพย์ · อัปเดต MTM เรียบร้อย (Zero-Key)",
+    "lastMarkPrices": {
+      "BTC": 46860.0,
+      "ETH": 1454.16,
+      "SOL": 57.32
+    }
+  },
+  "auditTrail": [
+    {
+      "id": "cron_1796983189539",
+      "ts": "2026-12-11T09:59:49.539646Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 0,
+      "priceSnapshot": 100000.0,
+      "riskPassed": true,
+      "summary": "GitHub Actions 24/7 สแกน 3 สินทรัพย์ · อัปเดต MTM เรียบร้อย (Zero-Key)"
+    }
+  ]
+}

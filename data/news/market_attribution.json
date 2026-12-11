@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-10T15:26:15Z",
-  "updated_utc": "2026-12-10T15:26:15Z",
+  "generated_utc": "2026-12-10T16:49:20Z",
+  "updated_utc": "2026-12-10T16:49:20Z",
   "engine": "deterministic_4quadrant_no_ai_v1",
-  "market_pulse_th": "จุดเด่นรอบนี้: SPY ขยับแรง -1.82% (🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน",
-  "market_summary_th": "จุดเด่นรอบนี้: SPY ขยับแรง -1.82% (🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน",
+  "market_pulse_th": "จุดเด่นรอบนี้: MSTR ขยับแรง -7.20% (🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+  "market_summary_th": "จุดเด่นรอบนี้: MSTR ขยับแรง -7.20% (🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)) — ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
   "fear_greed": {},
   "stablecoin_depeg_alerts": [],
   "recent_high_impact_events": [
@@ -15,7 +15,7 @@
       "impact": "High",
       "forecast": "0.2%",
       "previous": "0.3%",
-      "hours_from_now": -1.9
+      "hours_from_now": -3.3
     },
     {
       "title": "Core CPI y/y",
@@ -24,7 +24,7 @@
       "impact": "High",
       "forecast": "2.9%",
       "previous": "2.6%",
-      "hours_from_now": -1.9
+      "hours_from_now": -3.3
     },
     {
       "title": "CPI m/m",
@@ -33,7 +33,7 @@
       "impact": "High",
       "forecast": "-0.1%",
       "previous": "0.4%",
-      "hours_from_now": -1.9
+      "hours_from_now": -3.3
     },
     {
       "title": "CPI y/y",
@@ -42,7 +42,7 @@
       "impact": "High",
       "forecast": "3.7%",
       "previous": "3.7%",
-      "hours_from_now": -1.9
+      "hours_from_now": -3.3
     }
   ],
   "upcoming_high_impact_48h": [
@@ -53,17 +53,89 @@
       "impact": "High",
       "forecast": "0.1%",
       "previous": "0.2%",
-      "hours_from_now": 15.6
+      "hours_from_now": 14.2
     }
   ],
   "abnormal_movers": [
+    {
+      "symbol": "MSTR",
+      "ret_24h_pct": -7.2,
+      "ret_1h_pct": 0.15,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "COIN",
+      "ret_24h_pct": -6.48,
+      "ret_1h_pct": 0.3,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "AMD",
+      "ret_24h_pct": -4.2,
+      "ret_1h_pct": 0.06,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "NVDA",
+      "ret_24h_pct": -4.1,
+      "ret_1h_pct": 0.07,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "GOOGL",
+      "ret_24h_pct": -2.82,
+      "ret_1h_pct": 0.0,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "AMZN",
+      "ret_24h_pct": -2.62,
+      "ret_1h_pct": 0.02,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "MSFT",
+      "ret_24h_pct": -2.17,
+      "ret_1h_pct": 0.01,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "AAPL",
+      "ret_24h_pct": -1.88,
+      "ret_1h_pct": 0.0,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
     {
       "symbol": "SPY",
       "ret_24h_pct": -1.82,
       "ret_1h_pct": 0.0,
       "quadrant": "Q4_MACRO_BETA_ECHO",
       "quadrant_th": "🔵 วิ่งตามกระแสตลาดโลก/ดอลลาร์ (Macro Beta Echo)",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน"
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซน"
+    },
+    {
+      "symbol": "QQQ",
+      "ret_24h_pct": -1.78,
+      "ret_1h_pct": 0.03,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
     },
     {
       "symbol": "ETH",
@@ -71,7 +143,31 @@
       "ret_1h_pct": 2.09,
       "quadrant": "Q3_ISOLATED_EVENT",
       "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "TSLA",
+      "ret_24h_pct": -1.34,
+      "ret_1h_pct": -0.01,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "PLTR",
+      "ret_24h_pct": -1.03,
+      "ret_1h_pct": 0.0,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+    },
+    {
+      "symbol": "SET_TH",
+      "ret_24h_pct": -0.75,
+      "ret_1h_pct": -0.05,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
     }
   ],
   "by_asset": {
@@ -86,15 +182,15 @@
       "confidence_pct": 85,
       "confidence": "HIGH",
       "what_happened_th": "BTC แกว่งทรงตัว +0.00% ใน 24 ชม. (1 ชม. +0.00%) ราคา 48,241",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
       "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
       "why_3lines_th": [
         "BTC แกว่งทรงตัว +0.00% ใน 24 ชม. (1 ชม. +0.00%) ราคา 48,241",
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน) · ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable",
         "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
       ],
       "exogenous_factors": [
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
         "ข่าวเด่น (Donald Trump · ยืนยันหลายสำนัก): Trump Media faces $25 million margin call after Bitcoin drop, report says - Mashable"
       ],
       "endogenous_factors": [],
@@ -115,15 +211,15 @@
       "confidence_pct": 85,
       "confidence": "HIGH",
       "what_happened_th": "ETH พุ่งขึ้น +1.56% ใน 24 ชม. (1 ชม. +2.09%) ราคา 1,472",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
       "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
       "why_3lines_th": [
         "ETH พุ่งขึ้น +1.56% ใน 24 ชม. (1 ชม. +2.09%) ราคา 1,472",
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
         "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
       ],
       "exogenous_factors": [
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
       ],
       "endogenous_factors": [],
       "technical_factors": [],
@@ -142,15 +238,15 @@
       "confidence_pct": 85,
       "confidence": "HIGH",
       "what_happened_th": "GOLD แกว่งทรงตัว -0.17% ใน 24 ชม. (1 ชม. -0.02%) ราคา 3,801",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
       "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
       "why_3lines_th": [
         "GOLD แกว่งทรงตัว -0.17% ใน 24 ชม. (1 ชม. -0.02%) ราคา 3,801",
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
         "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
       ],
       "exogenous_factors": [
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
       ],
       "endogenous_factors": [],
       "technical_factors": [],
@@ -169,15 +265,15 @@
       "confidence_pct": 85,
       "confidence": "HIGH",
       "what_happened_th": "SPY ร่วงลง -1.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 724.36",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
       "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)",
       "why_3lines_th": [
         "SPY ร่วงลง -1.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 724.36",
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน) · ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief · หลุดขอบล่างโซนมูลค่า VAL (742.0908)",
         "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งขาย (SHORT)"
       ],
       "exogenous_factors": [
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
         "ข่าวเด่น (Cointelegraph · แหล่งข่าวเดี่ยว): Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief"
       ],
       "endogenous_factors": [],
@@ -187,6 +283,33 @@
       "timeline_6h": [
         "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)",
         "ข่าว: Fed’s Warsh holds hawkish line as inflation outlook shows signs of relief"
+      ]
+    },
+    "QQQ": {
+      "symbol": "QQQ",
+      "price": 639.69,
+      "ret_1h_pct": 0.03,
+      "ret_24h_pct": -1.78,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "QQQ ร่วงลง -1.78% ใน 24 ชม. (1 ชม. +0.03%) ราคา 639.69",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "QQQ ร่วงลง -1.78% ใน 24 ชม. (1 ชม. +0.03%) ราคา 639.69",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
       ]
     },
     "EURUSD": {
@@ -200,15 +323,339 @@
       "confidence_pct": 85,
       "confidence": "HIGH",
       "what_happened_th": "EURUSD พุ่งขึ้น +0.32% ใน 24 ชม. (1 ชม. +0.10%) ราคา 1.0884",
-      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
       "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งซื้อ (LONG)",
       "why_3lines_th": [
         "EURUSD พุ่งขึ้น +0.32% ใน 24 ชม. (1 ชม. +0.10%) ราคา 1.0884",
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
         "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือฝั่งซื้อ (LONG)"
       ],
       "exogenous_factors": [
-        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (1.9 ชม.ก่อน)"
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "NVDA": {
+      "symbol": "NVDA",
+      "price": 126.92,
+      "ret_1h_pct": 0.07,
+      "ret_24h_pct": -4.1,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "NVDA ร่วงลง -4.10% ใน 24 ชม. (1 ชม. +0.07%) ราคา 126.92",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "NVDA ร่วงลง -4.10% ใน 24 ชม. (1 ชม. +0.07%) ราคา 126.92",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "AAPL": {
+      "symbol": "AAPL",
+      "price": 344.56,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": -1.88,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "AAPL ร่วงลง -1.88% ใน 24 ชม. (1 ชม. +0.00%) ราคา 344.56",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "AAPL ร่วงลง -1.88% ใน 24 ชม. (1 ชม. +0.00%) ราคา 344.56",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "TSLA": {
+      "symbol": "TSLA",
+      "price": 350.4,
+      "ret_1h_pct": -0.01,
+      "ret_24h_pct": -1.34,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "TSLA ร่วงลง -1.34% ใน 24 ชม. (1 ชม. -0.01%) ราคา 350.40",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "TSLA ร่วงลง -1.34% ใน 24 ชม. (1 ชม. -0.01%) ราคา 350.40",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "MSFT": {
+      "symbol": "MSFT",
+      "price": 449.2,
+      "ret_1h_pct": 0.01,
+      "ret_24h_pct": -2.17,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "MSFT ร่วงลง -2.17% ใน 24 ชม. (1 ชม. +0.01%) ราคา 449.20",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "MSFT ร่วงลง -2.17% ใน 24 ชม. (1 ชม. +0.01%) ราคา 449.20",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "GOOGL": {
+      "symbol": "GOOGL",
+      "price": 273.85,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": -2.82,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "GOOGL ร่วงลง -2.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 273.85",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "GOOGL ร่วงลง -2.82% ใน 24 ชม. (1 ชม. +0.00%) ราคา 273.85",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "AMZN": {
+      "symbol": "AMZN",
+      "price": 251.49,
+      "ret_1h_pct": 0.02,
+      "ret_24h_pct": -2.62,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "AMZN ร่วงลง -2.62% ใน 24 ชม. (1 ชม. +0.02%) ราคา 251.49",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "AMZN ร่วงลง -2.62% ใน 24 ชม. (1 ชม. +0.02%) ราคา 251.49",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "META": {
+      "symbol": "META",
+      "price": 649.805,
+      "ret_1h_pct": 0.02,
+      "ret_24h_pct": 0.2,
+      "is_abnormal_move": false,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "META แกว่งทรงตัว +0.20% ใน 24 ชม. (1 ชม. +0.02%) ราคา 649.80",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "META แกว่งทรงตัว +0.20% ใน 24 ชม. (1 ชม. +0.02%) ราคา 649.80",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "AMD": {
+      "symbol": "AMD",
+      "price": 416.855,
+      "ret_1h_pct": 0.06,
+      "ret_24h_pct": -4.2,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "AMD ร่วงลง -4.20% ใน 24 ชม. (1 ชม. +0.06%) ราคา 416.86",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "AMD ร่วงลง -4.20% ใน 24 ชม. (1 ชม. +0.06%) ราคา 416.86",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "PLTR": {
+      "symbol": "PLTR",
+      "price": 184.775,
+      "ret_1h_pct": 0.0,
+      "ret_24h_pct": -1.03,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "PLTR ร่วงลง -1.03% ใน 24 ชม. (1 ชม. +0.00%) ราคา 184.78",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "PLTR ร่วงลง -1.03% ใน 24 ชม. (1 ชม. +0.00%) ราคา 184.78",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "COIN": {
+      "symbol": "COIN",
+      "price": 100.765,
+      "ret_1h_pct": 0.3,
+      "ret_24h_pct": -6.48,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "COIN ร่วงลง -6.48% ใน 24 ชม. (1 ชม. +0.30%) ราคา 100.77",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "COIN ร่วงลง -6.48% ใน 24 ชม. (1 ชม. +0.30%) ราคา 100.77",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "MSTR": {
+      "symbol": "MSTR",
+      "price": 65.0484,
+      "ret_1h_pct": 0.15,
+      "ret_24h_pct": -7.2,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "MSTR ร่วงลง -7.20% ใน 24 ชม. (1 ชม. +0.15%) ราคา 65.05",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "MSTR ร่วงลง -7.20% ใน 24 ชม. (1 ชม. +0.15%) ราคา 65.05",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
+      ],
+      "endogenous_factors": [],
+      "technical_factors": [],
+      "timeline_6h": [
+        "ข่าวเศรษฐกิจ: USD Core CPI m/m (คาด 0.2% / เดิม 0.3%)"
+      ]
+    },
+    "SET_TH": {
+      "symbol": "SET_TH",
+      "price": 1455.4399,
+      "ret_1h_pct": -0.05,
+      "ret_24h_pct": -0.75,
+      "is_abnormal_move": true,
+      "quadrant": "Q3_ISOLATED_EVENT",
+      "quadrant_th": "🟡 ข่าวเฉพาะตัว / แนวเทคนิคสำคัญ (Isolated Catalyst)",
+      "confidence_pct": 85,
+      "confidence": "HIGH",
+      "what_happened_th": "SET_TH ร่วงลง -0.75% ใน 24 ชม. (1 ชม. -0.05%) ราคา 1,455",
+      "why_th": "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+      "bot_impact_th": "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ",
+      "why_3lines_th": [
+        "SET_TH ร่วงลง -0.75% ใน 24 ชม. (1 ชม. -0.05%) ราคา 1,455",
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)",
+        "กลุ่มนำอันดับ 1 (สายดูปริมาณเงินเข้า-ออก) ตอนนี้: ถือเงินสดรอดูจังหวะ"
+      ],
+      "exogenous_factors": [
+        "ตรงช่วงประกาศตัวเลขเศรษฐกิจสำคัญ USD Core CPI m/m (3.3 ชม.ก่อน)"
       ],
       "endogenous_factors": [],
       "technical_factors": [],

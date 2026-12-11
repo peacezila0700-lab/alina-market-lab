@@ -37,7 +37,10 @@ OUT_PATH = ROOT / "data" / "news" / "market_attribution.json"
 CAL_CACHE_PATH = ROOT / "data" / "news" / "econ_calendar_cache.json"
 FF_CAL_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
-TRACKED_ASSETS = ("BTC", "ETH", "GOLD", "SPY", "EURUSD")
+TRACKED_ASSETS = (
+    "BTC", "ETH", "GOLD", "SPY", "QQQ", "EURUSD",
+    "NVDA", "AAPL", "TSLA", "MSFT", "GOOGL", "AMZN", "META", "AMD", "PLTR", "COIN", "MSTR", "SET_TH",
+)
 
 QUADRANT_LABELS_TH = {
     "Q1_SYSTEMIC_LIQUIDATION": "🔴 มหภาคกดดัน + ล้างพอร์ตซ้ำเติม (Systemic Liquidation)",

@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentVaultExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserVaultProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'storageMode', 'theme', 'maxOrderUsd',
+          'maxDailyLossPct', 'maxAssetWeightPct', 'maxOrdersPerMin',
+          'killSwitchActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'storageMode', 'theme', 'maxOrderUsd',
+          'maxDailyLossPct', 'maxAssetWeightPct', 'maxOrdersPerMin',
+          'killSwitchActive', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.storageMode is string && data.storageMode.size() <= 16
+        && data.storageMode in ['local', 'cloud']
+        && data.theme is string && data.theme.size() <= 16
+        && data.theme in ['dark', 'light']
+        && data.maxOrderUsd is number && data.maxOrderUsd >= 10 && data.maxOrderUsd <= 10000000
+        && data.maxDailyLossPct is number && data.maxDailyLossPct >= 0.5 && data.maxDailyLossPct <= 50
+        && data.maxAssetWeightPct is number && data.maxAssetWeightPct >= 1 && data.maxAssetWeightPct <= 100
+        && data.maxOrdersPerMin is number && data.maxOrdersPerMin >= 1 && data.maxOrdersPerMin <= 60
+        && data.killSwitchActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'category', 'title', 'symbol',
+          'status', 'numericValue', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'category', 'title', 'symbol',
+          'status', 'numericValue', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.category is string && data.category.size() <= 32
+        && data.category in ['journal', 'watchlist_mos', 'in_app_alert', 'pinned_news', 'discipline_30d', 'paper_order']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.symbol is string && data.symbol.size() <= 32
+        && data.status is string && data.status.size() <= 24
+        && data.status in ['open', 'active', 'closed', 'resolved', 'cancelled']
+        && data.numericValue is number
+        && data.notes is string && data.notes.size() <= 4000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditTrailEvent(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'eventType', 'venue', 'symbol',
+          'summary', 'priceSnapshot', 'qty', 'riskPassed', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'eventType', 'venue', 'symbol',
+          'summary', 'priceSnapshot', 'qty', 'riskPassed', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.eventType is string && data.eventType.size() <= 32
+        && data.eventType in ['ORDER_SUBMITTED', 'ORDER_BLOCKED', 'ORDER_FILLED', 'RECONCILIATION', 'KILL_SWITCH']
+        && data.venue is string && data.venue.size() <= 32
+        && data.venue in ['local_paper', 'binance_testnet', 'okx_demo']
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.priceSnapshot is number && data.priceSnapshot >= 0
+        && data.qty is number && data.qty >= 0
+        && data.riskPassed is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Owner-isolated user vault profile
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserVaultProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserVaultProfile(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['storageMode', 'theme', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['maxOrderUsd', 'maxDailyLossPct', 'maxAssetWeightPct', 'maxOrdersPerMin', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['killSwitchActive', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+
+      // Synced personal records subcollection
+      match /records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidVaultRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentVaultExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidVaultRecord(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && !(existing().status in ['closed', 'resolved'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().category == existing().category
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'symbol', 'numericValue', 'notes', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          )
+          && parentVaultExists(userId);
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && existing().ownerId == request.auth.uid
+          && !(existing().status in ['closed', 'resolved']);
+      }
+
+      // Append-only immutable execution & risk audit trail
+      match /audit_trail/{eventId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(eventId)
+          && isValidAuditTrailEvent(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentVaultExists(userId);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

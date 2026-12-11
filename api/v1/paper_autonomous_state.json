@@ -1,0 +1,91 @@
+{
+  "updatedUtc": "2026-12-11T10:23:04.763Z",
+  "zeroKeyMode": true,
+  "equityUsd": 99999,
+  "cashUsd": 99296.52,
+  "unrealizedPnlUsd": -0.72,
+  "dailyRealizedPnlUsd": 0,
+  "limits": {
+    "maxOrderUsd": 15000,
+    "maxDailyLossPct": 3,
+    "maxAssetWeightPct": 25,
+    "maxOrdersPerMin": 12,
+    "killSwitchActive": false
+  },
+  "positions": {
+    "BTC": {
+      "symbol": "BTC",
+      "qty": 0.015,
+      "avgPrice": 46880.1784,
+      "stopLossPrice": 45825.9,
+      "takeProfitPrice": 48918.45,
+      "openedAt": "2026-12-11T10:01:08.317Z"
+    }
+  },
+  "autoPilot": {
+    "enabled": true,
+    "intervalSec": 60,
+    "strategy": "balanced_momentum",
+    "ticksCompleted": 16,
+    "tradesExecuted": 0,
+    "wins": 0,
+    "losses": 0,
+    "lastTickUtc": "2026-12-11T10:23:04.762Z",
+    "lastTickNote": "สแกน 6 สินทรัพย์ · อัปเดตราคา MTM แล้ว (ยังไม่พบสัญญาณใหม่ที่คุ้มเสี่ยง)",
+    "lastMarkPrices": {
+      "BTC": 46832.15,
+      "ETH": 1454.16,
+      "SOL": 57.32
+    }
+  },
+  "auditTrail": [
+    {
+      "id": "evt_1796984559549_b1caeb",
+      "ts": "2026-12-11T10:22:39.549Z",
+      "eventType": "ORDER_BLOCKED",
+      "venue": "local_paper",
+      "symbol": "BTC",
+      "side": "BUY",
+      "qty": 1.052,
+      "priceSnapshot": 47526.8984,
+      "riskPassed": false,
+      "clientOrderId": "alina_1796984559548_6073",
+      "summary": "Risk Gate BLOCKED BUY 1.052 BTC: Order notional ($49998.30) exceeds Max Order cap ($15000.00) | Projected BTC exposure (50.7%) exceeds concentration limit (25%)"
+    },
+    {
+      "id": "evt_1796983268317_85dd82",
+      "ts": "2026-12-11T10:01:08.317Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "BTC",
+      "side": "BUY",
+      "qty": 0.015,
+      "priceSnapshot": 46880.1784,
+      "riskPassed": true,
+      "clientOrderId": "ord-1796983268313-852880",
+      "summary": "FILLED BUY 0.015 BTC @ $46880.1784 (fee $0.2813)"
+    },
+    {
+      "id": "evt_1796983267396_7242cc",
+      "ts": "2026-12-11T10:01:07.396Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 0,
+      "priceSnapshot": 100000,
+      "riskPassed": true,
+      "summary": "สแกน 3 สินทรัพย์ · อัปเดตราคา MTM แล้ว (ยังไม่พบสัญญาณใหม่ที่คุ้มเสี่ยง)"
+    },
+    {
+      "id": "cron_1796983189539",
+      "ts": "2026-12-11T09:59:49.539646Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 0,
+      "priceSnapshot": 100000,
+      "riskPassed": true,
+      "summary": "GitHub Actions 24/7 สแกน 3 สินทรัพย์ · อัปเดต MTM เรียบร้อย (Zero-Key)"
+    }
+  ]
+}

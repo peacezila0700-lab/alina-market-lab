@@ -23,10 +23,17 @@ SINGLE_FILES: tuple[str, ...] = (
     "manifest.json",
     "sw.js",
     "app-icon.svg",
+    "pwa-192x192.png",
+    "pwa-512x512.png",
+    "pwa-maskable-512x512.png",
+    "apple-touch-icon.png",
     "robots.txt",
     "AI_STUDIO_API_SPEC.md",
     "briefs/latest.json",
     "dashboard/alina_today.html",
+    "legacy_v1.html",
+    "data/paper_autonomous_state.json",
+    "data/experiment_memory.json",
     "data/risk_radar/latest.json",
     "data/collect/pipeline_health.json",
     "data/collect/system_health.json",
@@ -62,6 +69,13 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
 
     for rel in SINGLE_FILES:
         _copy_file(root / rel, rel)
+
+    # Copy upgraded modular JS assets (js/*.js)
+    js_dir = root / "js"
+    if js_dir.is_dir():
+        for src in sorted(js_dir.glob("*.js")):
+            if src.is_file():
+                _copy_file(src, src.relative_to(root).as_posix())
 
     # Copy API v1 (including api/v1/history/*.json)
     api_dir = root / "api" / "v1"

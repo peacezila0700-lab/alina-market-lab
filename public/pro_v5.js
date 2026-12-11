@@ -462,7 +462,7 @@
         <div class="card-title"><span>🎲 Polymarket Macro Odds &amp; SEC EDGAR Filings</span></div>
         ${poly.slice(0, 6).map((m) => `<div class="kv"><span class="k">${safeHtml(m.question)}</span><span class="v accent">${num(m.yes_pct, 1)}% YES ($${num(m.vol_24h_usd_k, 0)}K)</span></div>`).join("") || `<div class="sub">ไม่มีตลาด Polymarket</div>`}
         <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border)">
-          <div class="sub" style="font-weight:700;margin-bottom:5px">📑 SEC EDGAR Recent Filings (NVDA / AAPL / TSLA)</div>
+          <div class="sub" style="font-weight:700;margin-bottom:5px">📑 SEC EDGAR Recent Filings (Magnificent 7: NVDA / AAPL / TSLA / MSFT / GOOGL / AMZN / META)</div>
           ${sec.slice(0, 6).map((f) => {
             const u = safeUrl(f.url);
             return `<div class="news-item"><strong>${safeHtml(f.ticker)}</strong> [${safeHtml(f.form)}] ${safeHtml(f.date)} ${u ? `<a href="${safeHtml(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">เปิดเอกสาร →</a>` : ""}</div>`;
@@ -2058,5 +2058,5 @@
       setTimeout(() => { window._manAutoClosing = false; window.manCloseTrade?.(hitReason); }, 0);
     }
   }, 4000);
-  ensureProV5Loaded();
+  // Pro V5 datasets are lazy-loaded when switching to the Pro Lab tab (zero cold-startup network bloat)
 })();

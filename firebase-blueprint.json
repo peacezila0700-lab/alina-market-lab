@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "UserVaultProfile": {
+      "title": "UserVaultProfile",
+      "description": "Owner-isolated user preferences, sync state, and risk engine defaults for ALINA Market Lab.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storageMode": {
+          "type": "string",
+          "enum": ["local", "cloud"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "maxOrderUsd": {
+          "type": "number"
+        },
+        "maxDailyLossPct": {
+          "type": "number"
+        },
+        "maxAssetWeightPct": {
+          "type": "number"
+        },
+        "maxOrdersPerMin": {
+          "type": "number"
+        },
+        "killSwitchActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "storageMode",
+        "theme",
+        "maxOrderUsd",
+        "maxDailyLossPct",
+        "maxAssetWeightPct",
+        "maxOrdersPerMin",
+        "killSwitchActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultRecord": {
+      "title": "VaultRecord",
+      "description": "Owner-isolated personal trading journal, watchlist, alert, news check, or discipline record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "journal",
+            "watchlist_mos",
+            "in_app_alert",
+            "pinned_news",
+            "discipline_30d",
+            "paper_order"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "active", "closed", "resolved", "cancelled"]
+        },
+        "numericValue": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "title",
+        "symbol",
+        "status",
+        "numericValue",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditTrailEvent": {
+      "title": "AuditTrailEvent",
+      "description": "Immutable append-only paper execution and risk-gate decision snapshot for deterministic replay.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "ORDER_SUBMITTED",
+            "ORDER_BLOCKED",
+            "ORDER_FILLED",
+            "RECONCILIATION",
+            "KILL_SWITCH"
+          ]
+        },
+        "venue": {
+          "type": "string",
+          "enum": ["local_paper", "binance_testnet", "okx_demo"]
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "priceSnapshot": {
+          "type": "number"
+        },
+        "qty": {
+          "type": "number"
+        },
+        "riskPassed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "eventType",
+        "venue",
+        "symbol",
+        "summary",
+        "priceSnapshot",
+        "qty",
+        "riskPassed",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserVaultProfile" },
+      "description": "Private user vault profile and risk engine settings, accessible only by the verified owner."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/VaultRecord" },
+      "description": "Private synced records (journal, alerts, watchlist, news checks, paper orders) belonging to the user."
+    },
+    "/users/{userId}/audit_trail/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditTrailEvent" },
+      "description": "Append-only immutable audit trail of paper trades, risk gate checks, and kill-switch activations."
+    }
+  }
+}
