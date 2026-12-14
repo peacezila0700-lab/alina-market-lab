@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildPlainThaiStockBrief,
+  calcWilderAdx,
   createInitialExperimentMemory,
   DEFAULT_CHAMPION_PARAMS,
   runBarBacktest,
@@ -9,6 +10,7 @@ import {
   sortStrategiesHonest,
   type OhlcvBar,
 } from '../src/lib/experimentEngine';
+import { normalizeBotRows } from '../src/lib/apiClient';
 
 function makeSyntheticBars(count: number, pattern: 'trend' | 'chop'): OhlcvBar[] {
   const bars: OhlcvBar[] = [];
@@ -100,3 +102,44 @@ test('buildPlainThaiStockBrief always produces mandatory Bear Case and never fab
   assert.ok(brief.bullCaseTh.length >= 1);
   assert.equal(brief.riskLevel, 'สูง');
 });
+
+test('calcWilderAdx bounds 0..100, honest_win ranks passing bots above higher gross-fee-fail bots, and normalizeBotRows scales multi-asset fees accurately', () => {
+  const bars = makeSyntheticBars(80, 'trend');
+  const adx = calcWilderAdx(bars, 14);
+  assert.equal(adx.length, bars.length);
+  assert.ok(adx.every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
+
+  const mixedRows = [
+    { id: 'fail_high', name: 'FeeFailHigh', category: 'trend', netReturnPct: 5.0, maxDrawdownPct: 6.0, stress2xPass: false, stress2xEquityThb: 99000, trades: 220, lowSample: false },
+    { id: 'pass_real', name: 'PassReal', category: 'trend', netReturnPct: 2.5, maxDrawdownPct: 4.0, stress2xPass: true, stress2xEquityThb: 102400, trades: 35, lowSample: false },
+  ];
+  assert.equal(sortStrategiesHonest(mixedRows, 'honest_win')[0].id, 'pass_real');
+
+  const normalized = normalizeBotRows({
+    start_capital: 10000,
+    assets: Array.from({ length: 30 }, (_, i) => `A${i}`),
+    modes: {
+      short_h1: {
+        overall_leaderboard: [
+          {
+            indicator: 'ut_bot_alerts',
+            group: 'Trend',
+            cum_ret_pct: 2.52,
+            total_fees: 326.6,
+            funding_paid: 71.19,
+            total_trades: 42,
+            win_rate_pct: 52.4,
+            profit_factor: 1.48,
+            worst_dd_pct: -3.1,
+            best_asset: 'NVDA',
+            worst_asset: 'TSLA',
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(normalized.length, 1);
+  assert.equal(normalized[0].stress2xPass, true);
+  assert.ok(normalized[0].stress2xEquityThb > 102000);
+});
+

@@ -1,0 +1,30 @@
+[
+  {
+    "runId": "cron12h_1797221256454",
+    "ts": "2026-12-14T04:07:36.454Z",
+    "trigger": "MANUAL_UI",
+    "liveFeedsOk": 4,
+    "liveFeedsTotal": 9,
+    "experimentSymbol": "NVDA",
+    "paperActionsTaken": 0,
+    "paperEquityUsd": 100055.69,
+    "omegaCycleId": 21,
+    "aiProvider": "local_quant",
+    "alertSent": false,
+    "summaryTh": "รอบ 12 ชม. (MANUAL_UI): ฟีดสด 4/9 · ทดลอง NVDA · Paper $100056 (0 ไม้) · local_quant"
+  },
+  {
+    "runId": "cron12h_1797221172734",
+    "ts": "2026-12-14T04:06:12.734Z",
+    "trigger": "SCHEDULE_12H",
+    "liveFeedsOk": 4,
+    "liveFeedsTotal": 9,
+    "experimentSymbol": "SPY",
+    "paperActionsTaken": 0,
+    "paperEquityUsd": 100056.98,
+    "omegaCycleId": 20,
+    "aiProvider": "local_quant",
+    "alertSent": false,
+    "summaryTh": "รอบ 12 ชม. (SCHEDULE_12H): ฟีดสด 4/9 · ทดลอง SPY · Paper $100057 (0 ไม้) · local_quant"
+  }
+]

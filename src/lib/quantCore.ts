@@ -13,7 +13,7 @@ export interface RiskLimits {
 
 export interface PaperOrderIntent {
   clientOrderId: string;
-  venue: 'local_paper' | 'binance_testnet' | 'okx_demo';
+  venue: 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper';
   symbol: string;
   side: 'BUY' | 'SELL';
   qty: number;
@@ -34,8 +34,17 @@ export function evaluatePreTradeRisk(params: {
   dailyRealizedPnlUsd: number;
   currentSymbolExposureUsd: number;
   ordersInLastMinute: number;
+  availableCashUsd?: number;
 }): RiskGateResult {
-  const { intent, limits, portfolioEquityUsd, dailyRealizedPnlUsd, currentSymbolExposureUsd, ordersInLastMinute } = params;
+  const {
+    intent,
+    limits,
+    portfolioEquityUsd,
+    dailyRealizedPnlUsd,
+    currentSymbolExposureUsd,
+    ordersInLastMinute,
+    availableCashUsd,
+  } = params;
   const reasons: string[] = [];
   const notionalUsd = Math.max(0, Number(intent.qty) * Number(intent.price));
   const equity = Math.max(1, Number(portfolioEquityUsd));
@@ -48,6 +57,16 @@ export function evaluatePreTradeRisk(params: {
   }
   if (notionalUsd > limits.maxOrderUsd) {
     reasons.push(`Order notional ($${notionalUsd.toFixed(2)}) exceeds Max Order cap ($${limits.maxOrderUsd.toFixed(2)})`);
+  }
+  if (
+    intent.side === 'BUY' &&
+    typeof availableCashUsd === 'number' &&
+    Number.isFinite(availableCashUsd) &&
+    notionalUsd * 1.001 > availableCashUsd
+  ) {
+    reasons.push(
+      `Insufficient cash ($${availableCashUsd.toFixed(2)}) for BUY notional + slippage/fee (~$${(notionalUsd * 1.001).toFixed(2)})`
+    );
   }
   const dailyLossPct = dailyRealizedPnlUsd < 0 ? (Math.abs(dailyRealizedPnlUsd) / equity) * 100 : 0;
   if (dailyLossPct >= limits.maxDailyLossPct) {
@@ -282,15 +301,48 @@ export interface AutonomousDecision {
   reason: string;
 }
 
+export type CommanderFocusFilter = 'ALL' | 'CRYPTO' | 'US_EQUITY' | 'GOLD_MACRO' | 'THAILAND';
+
+const FOCUS_ASSET_ALLOWLIST: Record<CommanderFocusFilter, Set<string> | null> = {
+  ALL: null,
+  CRYPTO: new Set(['BTC', 'ETH', 'SOL']),
+  US_EQUITY: new Set(['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA']),
+  GOLD_MACRO: new Set(['GOLD', 'SILVER', 'EURUSD']),
+  THAILAND: new Set(['SET_TH', 'GOLD']),
+};
+
 export function evaluateAutonomousTick(params: {
   markets: AutoMarketSnapshot[];
   positions: Record<string, ManagedPosition>;
   equityUsd: number;
   cashUsd: number;
   limits: RiskLimits;
-  strategy?: 'balanced_momentum' | 'trend_breakout' | 'defensive_mean_revert';
+  strategy?:
+    | 'balanced_momentum'
+    | 'trend_breakout'
+    | 'defensive_mean_revert'
+    | 'dual_momentum_gem'
+    | 'cta_long_short';
+  focus?: CommanderFocusFilter;
+  championRule?: {
+    family?: string;
+    slPct?: number;
+    tpPct?: number;
+    oosNetReturnPct?: number;
+  };
+  omegaBotAllocationPct?: number;
 }): AutonomousDecision[] {
-  const { markets, positions, equityUsd, cashUsd, limits, strategy = 'balanced_momentum' } = params;
+  const {
+    markets,
+    positions,
+    equityUsd,
+    cashUsd,
+    limits,
+    strategy = 'balanced_momentum',
+    focus = 'ALL',
+    championRule,
+    omegaBotAllocationPct,
+  } = params;
   if (limits.killSwitchActive) return [];
 
   const decisions: AutonomousDecision[] = [];
@@ -305,58 +357,124 @@ export function evaluateAutonomousTick(params: {
   for (const pos of Object.values(positions)) {
     const sym = pos.symbol.toUpperCase();
     const mkt = priceMap.get(sym);
-    if (!mkt || pos.qty <= 0) continue;
-    const pnlPct = ((mkt.price - pos.avgPrice) / Math.max(1e-9, pos.avgPrice)) * 100;
-    const slHit = pos.stopLossPrice ? mkt.price <= pos.stopLossPrice : pnlPct <= -2.5;
-    const tpHit = pos.takeProfitPrice ? mkt.price >= pos.takeProfitPrice : pnlPct >= 4.5;
+    if (!mkt || Math.abs(pos.qty) < 1e-8) continue;
 
-    if (slHit) {
-      decisions.push({
-        action: 'SELL',
-        symbol: sym,
-        qty: pos.qty,
-        price: mkt.price,
-        reason: `Auto Stop-Loss ทำงาน (${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
-      });
-    } else if (tpHit) {
-      decisions.push({
-        action: 'SELL',
-        symbol: sym,
-        qty: pos.qty,
-        price: mkt.price,
-        reason: `Auto Take-Profit ทำกำไรตามเป้า (+${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
-      });
+    if (pos.qty > 0) {
+      const pnlPct = ((mkt.price - pos.avgPrice) / Math.max(1e-9, pos.avgPrice)) * 100;
+      const slHit = pos.stopLossPrice ? mkt.price <= pos.stopLossPrice : pnlPct <= -2.5;
+      const tpHit = pos.takeProfitPrice ? mkt.price >= pos.takeProfitPrice : pnlPct >= 4.5;
+
+      if (slHit) {
+        decisions.push({
+          action: 'SELL',
+          symbol: sym,
+          qty: pos.qty,
+          price: mkt.price,
+          reason: `Auto Stop-Loss ทำงาน (${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
+        });
+      } else if (tpHit) {
+        decisions.push({
+          action: 'SELL',
+          symbol: sym,
+          qty: pos.qty,
+          price: mkt.price,
+          reason: `Auto Take-Profit ทำกำไรตามเป้า (+${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
+        });
+      }
+    } else {
+      const absQty = Math.abs(pos.qty);
+      const pnlPct = ((pos.avgPrice - mkt.price) / Math.max(1e-9, pos.avgPrice)) * 100;
+      const slHit = pos.stopLossPrice ? mkt.price >= pos.stopLossPrice : pnlPct <= -2.5;
+      const tpHit = pos.takeProfitPrice ? mkt.price <= pos.takeProfitPrice : pnlPct >= 4.5;
+
+      if (slHit) {
+        decisions.push({
+          action: 'BUY',
+          symbol: sym,
+          qty: absQty,
+          price: mkt.price,
+          reason: `Auto Short Stop-Loss ทำงาน (${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
+        });
+      } else if (tpHit) {
+        decisions.push({
+          action: 'BUY',
+          symbol: sym,
+          qty: absQty,
+          price: mkt.price,
+          reason: `Auto Short Take-Profit ปิดกำไรตามเป้า (+${pnlPct.toFixed(2)}% @ $${mkt.price.toFixed(2)})`,
+        });
+      }
     }
   }
 
-  // 2. Entry scan if we have cash and fewer than 3 active positions
-  const openCount = Object.keys(positions).length - decisions.filter((d) => d.action === 'SELL').length;
+  // 2. Entry scan: halt new entries if Omega Commander suspended ML bot capital to 0%
+  if (typeof omegaBotAllocationPct === 'number' && omegaBotAllocationPct <= 0) {
+    return decisions;
+  }
+  const closedSyms = new Set(decisions.map((d) => d.symbol));
+  const openCount = Object.keys(positions).filter((s) => !closedSyms.has(s.toUpperCase())).length;
   const maxNotional = Math.min(limits.maxOrderUsd * 0.65, equityUsd * (limits.maxAssetWeightPct / 100) * 0.6, cashUsd * 0.25);
   if (openCount >= 3 || maxNotional < 150) {
     return decisions;
   }
 
   const buyThreshold =
-    strategy === 'trend_breakout' ? 1.2 : strategy === 'defensive_mean_revert' ? -2.2 : 0.35;
-  const slPct = strategy === 'trend_breakout' ? 0.03 : 0.022;
-  const tpPct = strategy === 'trend_breakout' ? 0.06 : 0.042;
+    strategy === 'trend_breakout'
+      ? 1.2
+      : strategy === 'dual_momentum_gem'
+      ? 0.8
+      : strategy === 'cta_long_short'
+      ? 0.9
+      : strategy === 'defensive_mean_revert'
+      ? -2.2
+      : 0.35;
+  const champSlFrac =
+    championRule?.slPct && Number.isFinite(championRule.slPct)
+      ? Math.min(0.08, Math.max(0.01, championRule.slPct / 100))
+      : null;
+  const champTpFrac =
+    championRule?.tpPct && Number.isFinite(championRule.tpPct)
+      ? Math.min(0.15, Math.max(0.02, championRule.tpPct / 100))
+      : null;
+  const slPct = champSlFrac ?? (strategy === 'trend_breakout' || strategy === 'cta_long_short' ? 0.03 : 0.022);
+  const tpPct = champTpFrac ?? (strategy === 'trend_breakout' || strategy === 'cta_long_short' ? 0.06 : 0.042);
 
-  const candidates = markets
-    .filter((m) => Number.isFinite(m.price) && m.price > 0 && !positions[m.symbol.toUpperCase()])
+  const allowSet = FOCUS_ASSET_ALLOWLIST[focus] || null;
+  const focusedMarkets = markets.filter((m) => {
+    if (!Number.isFinite(m.price) || m.price <= 0 || positions[m.symbol.toUpperCase()]) return false;
+    if (!allowSet) return true;
+    return allowSet.has(m.symbol.toUpperCase());
+  });
+  const poolMarkets =
+    focusedMarkets.length > 0
+      ? focusedMarkets
+      : markets.filter((m) => Number.isFinite(m.price) && m.price > 0 && !positions[m.symbol.toUpperCase()]);
+
+  const candidates = poolMarkets
     .map((m) => {
+      const mom = m.momentumScore || 0;
       const score =
         strategy === 'defensive_mean_revert'
-          ? -m.change24hPct + (m.momentumScore || 0) * 0.05
-          : m.change24hPct + (m.momentumScore || 0) * 0.05;
+          ? -m.change24hPct + mom * 0.05
+          : strategy === 'cta_long_short'
+          ? Math.abs(m.change24hPct) + Math.abs(mom) * 0.06
+          : m.change24hPct + mom * 0.05;
       return { m, score };
     })
     .sort((a, b) => b.score - a.score);
 
   for (const { m } of candidates) {
+    const mom = m.momentumScore ?? 0;
+    const isCtaShort =
+      strategy === 'cta_long_short' && m.change24hPct <= -1.2 && mom <= -18;
     const qualified =
       strategy === 'defensive_mean_revert'
         ? m.change24hPct <= buyThreshold
-        : m.change24hPct >= buyThreshold || (m.momentumScore ?? 0) >= 15;
+        : strategy === 'dual_momentum_gem'
+        ? m.change24hPct >= buyThreshold && mom >= 10
+        : strategy === 'cta_long_short'
+        ? isCtaShort || (m.change24hPct >= buyThreshold && mom >= 15)
+        : m.change24hPct >= buyThreshold || mom >= 15;
     if (!qualified) continue;
 
     const sym = m.symbol.toUpperCase();
@@ -364,16 +482,19 @@ export function evaluateAutonomousTick(params: {
     const qty = Number((targetUsd / m.price).toFixed(sym === 'BTC' || sym === 'ETH' ? 4 : 2));
     if (qty <= 0) continue;
 
+    const champTag = championRule?.family ? ` · Champion:${championRule.family}` : '';
+    const focusTag = focus !== 'ALL' ? ` · Focus:${focus}` : '';
+    const side: 'BUY' | 'SELL' = isCtaShort ? 'SELL' : 'BUY';
     decisions.push({
-      action: 'BUY',
+      action: side,
       symbol: sym,
       qty,
       price: m.price,
-      stopLossPrice: Number((m.price * (1 - slPct)).toFixed(2)),
-      takeProfitPrice: Number((m.price * (1 + tpPct)).toFixed(2)),
-      reason: `Auto-Pilot (${strategy}): สัญญาณ ${sym} 24h ${m.change24hPct >= 0 ? '+' : ''}${m.change24hPct.toFixed(2)}% ผ่านเกณฑ์เสี่ยง`,
+      stopLossPrice: Number((m.price * (side === 'BUY' ? 1 - slPct : 1 + slPct)).toFixed(2)),
+      takeProfitPrice: Number((m.price * (side === 'BUY' ? 1 + tpPct : 1 - tpPct)).toFixed(2)),
+      reason: `Auto-Pilot (${strategy}${focusTag}${champTag}): สัญญาณ ${side} ${sym} 24h ${m.change24hPct >= 0 ? '+' : ''}${m.change24hPct.toFixed(2)}% (Mom ${mom}) ผ่านเกณฑ์เสี่ยง`,
     });
-    break; // Max 1 new entry per tick for clean discipline
+    break;
   }
 
   return decisions;
@@ -387,7 +508,7 @@ export function buildLocalQuantAnswer(prompt: string, context: string): string {
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean)
-    .slice(0, 10);
+    .slice(0, 14);
 
   const lower = q.toLowerCase();
   const isRiskQuery = /(เสี่ยง|risk|pbo|dsr|overfit|drawdown|ขาดทุน|sl|stop)/i.test(lower);
@@ -396,7 +517,7 @@ export function buildLocalQuantAnswer(prompt: string, context: string): string {
   const isPaperQuery = /(paper|พอร์ต|บอท|auto|ไม้|สัญญาณ)/i.test(lower);
 
   const summaryBlock = lines.length
-    ? `ข้อมูลตลาดล่าสุดจากระบบ:\n- ${lines.slice(0, 6).join('\n- ')}`
+    ? `ข้อมูลตลาดและสถาบันล่าสุดจากระบบ:\n- ${lines.slice(0, 8).join('\n- ')}`
     : 'ระบบกำลังใช้ข้อมูลราคาและสถิติ Quant ล่าสุดภายในแอปแบบ Zero-Key (ไม่ต้องใช้ API Key ภายนอก)';
 
   let guidance = '';
@@ -411,12 +532,339 @@ export function buildLocalQuantAnswer(prompt: string, context: string): string {
       'มุมมองคริปโต (BTC / ETH / SOL): ใช้ Deribit Options IV Skew ประกอบกับทิศทางเทรนด์ (ADX/Hurst) หาก Skew เอียงฝั่ง Put สูงให้ระวังแรงเหวี่ยงขาลงและแบ่งไม้ทยอยเข้าผ่าน Auto-Pilot Paper Engine';
   } else if (isPaperQuery) {
     guidance =
-      'สถานะ Zero-Key Auto-Pilot: ระบบพอร์ตจำลองสามารถสแกนราคาสดและบริหาร SL/TP อัตโนมัติได้ทันทีโดยไม่ต้องใส่คีย์โบรกเกอร์ คุณสามารถกด "รันรอบสแกนทันที" หรือเปิดโหมด Auto-Runner ในแท็บพอร์ตจำลองได้เลย';
+      'สถานะ Zero-Key Auto-Pilot: ระบบพอร์ตจำลองเชื่อมต่อกับโฟกัสของ Omega Commander และกลยุทธ์ Champion ของ Evolution Lab แล้ว สามารถกด "รันรอบสแกนทันที" หรือสลับกลยุทธ์ได้ในแท็บพอร์ตจำลอง';
   } else {
     guidance =
       'ข้อสรุปเชิงปริมาณ: ใช้ข้อมูลราคาจาก MarketBus ร่วมกับการจัดพอร์ตแบบ Ledoit-Wolf HRP เพื่อกระจายความเสี่ยง และตรวจสอบสัญญาณซ้ำด้วยค่า DSR/Brier Score ในแท็บ Quant Lab ก่อนตัดสินใจทุกครั้ง';
   }
 
-  return `[โหมดวิเคราะห์อัตโนมัติในเครื่อง · Zero-Key Quant Engine]\nคำถาม: "${q.slice(0, 180)}"\n\n${summaryBlock}\n\n${guidance}\n\nหมายเหตุ: เป็นการวิเคราะห์เชิงสถิติเพื่อการวิจัยและจำลองเท่านั้น ไม่ใช่คำแนะนำการลงทุนและไม่การันตีผลกำไร`;
+  return `[โหมดวิเคราะห์อัตโนมัติในเครื่อง · Zero-Key Quant Engine]\nคำถาม: "${q.slice(0, 180)}"\n\n${summaryBlock}\n\n${guidance}\n\nหมายเหตุ: ตั้งค่า GEMINI_API_KEY ใน Settings > Secrets เพื่อเปิดสมองหลัก Gemini AI Co-Brain (รองรับทุกโมเดลและเลือกโมเดลที่ใช้งานได้ให้อัตโนมัติ · ข้อมูลนี้เป็นการวิเคราะห์เชิงสถิติ ไม่ใช่คำแนะนำการลงทุน)`;
 }
+
+// ==================== 4 FREQTRADE-STYLE PROTECTION PLUGINS ====================
+export interface ProtectionConfig {
+  cooldownMinutes?: number;
+  stoplossGuardLookbackMin?: number;
+  stoplossGuardMaxHits?: number;
+  maxDrawdownStopPct?: number;
+  lowProfitMinTrades?: number;
+  lowProfitMinReturnPct?: number;
+}
+
+export interface ProtectionTradeRecord {
+  symbol: string;
+  closedAtIso: string;
+  pnlUsd: number;
+  notionalUsd: number;
+  reason?: string;
+}
+
+export interface ProtectionPluginStatus {
+  plugin: 'CooldownPeriod' | 'StoplossGuard' | 'MaxDrawdown' | 'LowProfitPairs';
+  labelTh: string;
+  triggered: boolean;
+  detailTh: string;
+}
+
+export interface ProtectionEvaluationResult {
+  globalBlocked: boolean;
+  blockedSymbols: string[];
+  plugins: ProtectionPluginStatus[];
+  summaryTh: string;
+}
+
+export function evaluateProtections(params: {
+  nowMs?: number;
+  symbolToCheck?: string;
+  recentTrades: ProtectionTradeRecord[];
+  currentEquityUsd: number;
+  peakEquityUsd: number;
+  config?: ProtectionConfig;
+}): ProtectionEvaluationResult {
+  const nowMs = params.nowMs ?? Date.now();
+  const cfg = {
+    cooldownMinutes: params.config?.cooldownMinutes ?? 45,
+    stoplossGuardLookbackMin: params.config?.stoplossGuardLookbackMin ?? 720,
+    stoplossGuardMaxHits: params.config?.stoplossGuardMaxHits ?? 3,
+    maxDrawdownStopPct: params.config?.maxDrawdownStopPct ?? 12,
+    lowProfitMinTrades: params.config?.lowProfitMinTrades ?? 3,
+    lowProfitMinReturnPct: params.config?.lowProfitMinReturnPct ?? -4.5,
+  };
+
+  const trades = [...params.recentTrades]
+    .map((t) => ({ ...t, tsMs: Date.parse(t.closedAtIso) || 0 }))
+    .filter((t) => t.tsMs > 0)
+    .sort((a, b) => b.tsMs - a.tsMs);
+
+  // 1. CooldownPeriod
+  const latestTrade = trades[0];
+  const minsSinceLast = latestTrade ? (nowMs - latestTrade.tsMs) / 60_000 : Infinity;
+  const cooldownTriggered = latestTrade ? minsSinceLast >= 0 && minsSinceLast < cfg.cooldownMinutes : false;
+
+  // 2. StoplossGuard
+  const lookbackCutoff = nowMs - cfg.stoplossGuardLookbackMin * 60_000;
+  const slHits = trades.filter(
+    (t) => t.tsMs >= lookbackCutoff && (t.pnlUsd < 0 || /stop-?loss/i.test(t.reason || ''))
+  ).length;
+  const slGuardTriggered = slHits >= cfg.stoplossGuardMaxHits;
+
+  // 3. MaxDrawdown
+  const peak = Math.max(1, params.peakEquityUsd);
+  const ddPct = Math.max(0, ((peak - params.currentEquityUsd) / peak) * 100);
+  const maxDdTriggered = ddPct >= cfg.maxDrawdownStopPct;
+
+  // 4. LowProfitPairs (per-symbol cumulative PnL % lock)
+  const bySym = new Map<string, { count: number; pnl: number; notional: number }>();
+  for (const t of trades) {
+    const sym = t.symbol.toUpperCase();
+    const cur = bySym.get(sym) || { count: 0, pnl: 0, notional: 0 };
+    cur.count += 1;
+    cur.pnl += t.pnlUsd;
+    cur.notional += Math.max(1, t.notionalUsd);
+    bySym.set(sym, cur);
+  }
+  const blockedSymbols: string[] = [];
+  for (const [sym, stat] of bySym.entries()) {
+    const retPct = (stat.pnl / Math.max(1, stat.notional)) * 100;
+    if (stat.count >= cfg.lowProfitMinTrades && retPct <= cfg.lowProfitMinReturnPct) {
+      blockedSymbols.push(sym);
+    }
+  }
+  const checkSym = params.symbolToCheck?.toUpperCase();
+  const lowProfitTriggered = checkSym ? blockedSymbols.includes(checkSym) : blockedSymbols.length > 0;
+
+  const globalBlocked = cooldownTriggered || slGuardTriggered || maxDdTriggered;
+  const plugins: ProtectionPluginStatus[] = [
+    {
+      plugin: 'CooldownPeriod',
+      labelTh: 'CooldownPeriod (เว้นระยะหลังปิดไม้)',
+      triggered: cooldownTriggered,
+      detailTh: cooldownTriggered
+        ? `เพิ่งปิดไม้เมื่อ ${Math.max(1, Math.round(minsSinceLast))} นาทีก่อน (พัก ${cfg.cooldownMinutes} นาที)`
+        : `พร้อมเปิดไม้ (เกินระยะพัก ${cfg.cooldownMinutes} นาที)`,
+    },
+    {
+      plugin: 'StoplossGuard',
+      labelTh: 'StoplossGuard (เบรกเมื่อตัดขาดทุนถี่)',
+      triggered: slGuardTriggered,
+      detailTh: slGuardTriggered
+        ? `ตัดขาดทุน ${slHits} ครั้งใน ${(cfg.stoplossGuardLookbackMin / 60).toFixed(0)} ชม. ล็อกชั่วคราว`
+        : `ตัดขาดทุน ${slHits}/${cfg.stoplossGuardMaxHits} ครั้งใน ${(cfg.stoplossGuardLookbackMin / 60).toFixed(0)} ชม.`,
+    },
+    {
+      plugin: 'MaxDrawdown',
+      labelTh: 'MaxDrawdown (ตัดวงจรพอร์ตย่อลึก)',
+      triggered: maxDdTriggered,
+      detailTh: maxDdTriggered
+        ? `Drawdown ปัจจุบัน -${ddPct.toFixed(1)}% เกินเพดาน -${cfg.maxDrawdownStopPct}%`
+        : `Drawdown ปัจจุบัน -${ddPct.toFixed(1)}% (เพดาน -${cfg.maxDrawdownStopPct}%)`,
+    },
+    {
+      plugin: 'LowProfitPairs',
+      labelTh: 'LowProfitPairs (ล็อกคู่เหรียญ/หุ้นที่ขาดทุนสะสม)',
+      triggered: lowProfitTriggered,
+      detailTh: blockedSymbols.length
+        ? `ระงับคู่ที่ผลงานแย่: ${blockedSymbols.join(', ')}`
+        : 'ไม่มีสินทรัพย์ถูกระงับจากผลตอบแทนสะสมต่ำ',
+    },
+  ];
+
+  const activeFlags = plugins.filter((p) => p.triggered).map((p) => p.plugin);
+  return {
+    globalBlocked,
+    blockedSymbols,
+    plugins,
+    summaryTh: activeFlags.length
+      ? `Protection ทำงาน (${activeFlags.join(', ')}) — ป้องกัน Overtrading เรียบร้อย`
+      : 'ผ่านด่าน Protection 4 ชั้นครบ (Cooldown · SL Guard · MaxDD · LowProfitPairs)',
+  };
+}
+
+// ==================== CUSUM + 3-STATE HMM + VOL TARGETING ====================
+export interface CusumHmmVolTargetResult {
+  cusumBreakDetected: boolean;
+  cusumDirection: 'UP_BREAK' | 'DOWN_BREAK' | 'NONE';
+  cusumScore: number;
+  hmmState: 'CALM_BULL' | 'SIDEWAYS_CHOP' | 'CRISIS_BEAR';
+  hmmProbabilitiesPct: {
+    calmBull: number;
+    sidewaysChop: number;
+    crisisBear: number;
+  };
+  realizedVolAnnPct: number;
+  targetVolAnnPct: number;
+  volTargetScalar: number; // [0.25..1.25]
+  summaryTh: string;
+}
+
+export function computeCusumAndHmmVolTarget(
+  closes: number[],
+  targetVolAnnPct = 14
+): CusumHmmVolTargetResult {
+  const clean = closes.filter((c) => Number.isFinite(c) && c > 0);
+  if (clean.length < 25) {
+    return {
+      cusumBreakDetected: false,
+      cusumDirection: 'NONE',
+      cusumScore: 0,
+      hmmState: 'SIDEWAYS_CHOP',
+      hmmProbabilitiesPct: { calmBull: 33, sidewaysChop: 34, crisisBear: 33 },
+      realizedVolAnnPct: targetVolAnnPct,
+      targetVolAnnPct,
+      volTargetScalar: 1,
+      summaryTh: 'ข้อมูลไม่พอคำนวณ CUSUM/HMM (ใช้สัดส่วน 1.0x ชั่วคราว)',
+    };
+  }
+
+  const rets: number[] = [];
+  for (let i = 1; i < clean.length; i++) {
+    rets.push((clean[i] - clean[i - 1]) / clean[i - 1]);
+  }
+  const recent20 = rets.slice(-20);
+  const mean20 = recent20.reduce((s, r) => s + r, 0) / recent20.length;
+  const var20 = recent20.reduce((s, r) => s + (r - mean20) ** 2, 0) / Math.max(1, recent20.length - 1);
+  const dailyStd = Math.max(0.002, Math.sqrt(var20));
+  const realizedVolAnnPct = Number((dailyStd * Math.sqrt(252) * 100).toFixed(1));
+
+  // Symmetric CUSUM structural-break filter over trailing 40 bars
+  const baseWindow = rets.slice(-Math.min(rets.length, 40));
+  const baseMean = baseWindow.reduce((s, r) => s + r, 0) / baseWindow.length;
+  const baseStd = Math.max(
+    0.003,
+    Math.sqrt(baseWindow.reduce((s, r) => s + (r - baseMean) ** 2, 0) / Math.max(1, baseWindow.length - 1))
+  );
+  let sPos = 0;
+  let sNeg = 0;
+  for (const r of recent20) {
+    const z = (r - baseMean) / baseStd;
+    sPos = Math.max(0, sPos + z - 0.5);
+    sNeg = Math.min(0, sNeg + z + 0.5);
+  }
+  const threshold = 3.2;
+  const cusumDirection: CusumHmmVolTargetResult['cusumDirection'] =
+    sPos >= threshold && sPos >= Math.abs(sNeg)
+      ? 'UP_BREAK'
+      : Math.abs(sNeg) >= threshold
+      ? 'DOWN_BREAK'
+      : 'NONE';
+  const cusumScore = Number(Math.max(sPos, Math.abs(sNeg)).toFixed(2));
+  const cusumBreakDetected = cusumDirection !== 'NONE';
+
+  // 3-State Gaussian HMM Regime Posterior (Calm Bull, Sideways Chop, Crisis Bear)
+  const annRet20 = mean20 * 252;
+  const gaussScore = (x: number, mu: number, sig: number) =>
+    -((x - mu) ** 2) / (2 * sig * sig) - Math.log(sig);
+
+  const lCalm =
+    gaussScore(annRet20, 0.16, 0.25) + gaussScore(realizedVolAnnPct / 100, 0.14, 0.10);
+  const lSide =
+    gaussScore(annRet20, 0.01, 0.18) + gaussScore(realizedVolAnnPct / 100, 0.22, 0.14);
+  const lCrisis =
+    gaussScore(annRet20, -0.28, 0.35) + gaussScore(realizedVolAnnPct / 100, 0.45, 0.20);
+
+  const mx = Math.max(lCalm, lSide, lCrisis);
+  const eC = Math.exp(lCalm - mx);
+  const eS = Math.exp(lSide - mx);
+  const eB = Math.exp(lCrisis - mx);
+  const sumE = eC + eS + eB;
+  const pCalm = Math.round((eC / sumE) * 100);
+  const pSide = Math.round((eS / sumE) * 100);
+  const pCrisis = Math.max(0, 100 - pCalm - pSide);
+
+  const hmmState: CusumHmmVolTargetResult['hmmState'] =
+    pCrisis >= pCalm && pCrisis >= pSide
+      ? 'CRISIS_BEAR'
+      : pCalm >= pSide
+      ? 'CALM_BULL'
+      : 'SIDEWAYS_CHOP';
+
+  const rawScalar = targetVolAnnPct / Math.max(4, realizedVolAnnPct);
+  const regimeHaircut = hmmState === 'CRISIS_BEAR' ? 0.65 : cusumDirection === 'DOWN_BREAK' ? 0.75 : 1;
+  const volTargetScalar = Number(Math.max(0.25, Math.min(1.25, rawScalar * regimeHaircut)).toFixed(2));
+
+  return {
+    cusumBreakDetected,
+    cusumDirection,
+    cusumScore,
+    hmmState,
+    hmmProbabilitiesPct: {
+      calmBull: pCalm,
+      sidewaysChop: pSide,
+      crisisBear: pCrisis,
+    },
+    realizedVolAnnPct,
+    targetVolAnnPct,
+    volTargetScalar,
+    summaryTh: `HMM: ${hmmState} (${Math.max(pCalm, pSide, pCrisis)}%) · CUSUM ${cusumDirection} (${cusumScore}) · Vol-Target ${volTargetScalar}x`,
+  };
+}
+
+// ==================== VOLATILITY-SCALED TCA SLIPPAGE & DRIFT AUDIT ====================
+export function computeVolatilityScaledSlippageBps(
+  baseBps: number,
+  realizedVolAnnPct: number,
+  orderNotionalUsd: number,
+  barDollarVol = 50_000_000
+): number {
+  const safeBase = Math.max(1, baseBps);
+  const volRatio = Math.max(0.5, realizedVolAnnPct / 20);
+  const participation = Math.max(0, orderNotionalUsd) / Math.max(10_000, barDollarVol);
+  const marketImpactBps = 250 * Math.sqrt(participation);
+  return Number(Math.min(150, safeBase * volRatio + marketImpactBps).toFixed(2));
+}
+
+export interface BacktestVsPaperDriftReport {
+  backtestReturnPct: number;
+  paperReturnPct: number;
+  returnDriftPct: number;
+  backtestMaxDdPct: number;
+  paperMaxDdPct: number;
+  status: 'ALIGNED' | 'WATCH' | 'DIVERGENT';
+  summaryTh: string;
+}
+
+export function computeBacktestVsPaperDrift(
+  backtestReturnPct: number,
+  backtestMaxDdPct: number,
+  paperEquityHistory: Array<{ equityUsd: number }>,
+  paperInitialEquityUsd = 100_000
+): BacktestVsPaperDriftReport {
+  const pts = paperEquityHistory.map((p) => p.equityUsd).filter((v) => Number.isFinite(v) && v > 0);
+  const startEq = pts[0] || paperInitialEquityUsd;
+  const endEq = pts[pts.length - 1] || startEq;
+  const paperReturnPct = Number((((endEq - startEq) / Math.max(1, startEq)) * 100).toFixed(2));
+
+  let peak = startEq;
+  let paperMaxDdPct = 0;
+  for (const eq of pts) {
+    if (eq > peak) peak = eq;
+    const dd = ((peak - eq) / Math.max(1, peak)) * 100;
+    if (dd > paperMaxDdPct) paperMaxDdPct = dd;
+  }
+  paperMaxDdPct = Number(paperMaxDdPct.toFixed(2));
+
+  const returnDriftPct = Number((paperReturnPct - backtestReturnPct).toFixed(2));
+  const absDrift = Math.abs(returnDriftPct);
+  const ddGap = paperMaxDdPct - backtestMaxDdPct;
+  const status: BacktestVsPaperDriftReport['status'] =
+    absDrift >= 8 || ddGap >= 5 ? 'DIVERGENT' : absDrift >= 3.5 || ddGap >= 2.5 ? 'WATCH' : 'ALIGNED';
+
+  const summaryTh =
+    status === 'ALIGNED'
+      ? `Paper จริงเกาะติดผล Backtest (${paperReturnPct >= 0 ? '+' : ''}${paperReturnPct}% vs ${backtestReturnPct >= 0 ? '+' : ''}${backtestReturnPct}%, Drift ${returnDriftPct}%)`
+      : status === 'WATCH'
+      ? `เริ่มมีส่วนต่าง Paper vs Backtest (${returnDriftPct}%) — ตรวจสอบ Slippage & Timing`
+      : `เตือน Drift สูง (${returnDriftPct}% / DD gap +${ddGap.toFixed(1)}%) — พิจารณาลดขนาดไม้และจูน TCA`;
+
+  return {
+    backtestReturnPct: Number(backtestReturnPct.toFixed(2)),
+    paperReturnPct,
+    returnDriftPct,
+    backtestMaxDdPct: Number(backtestMaxDdPct.toFixed(2)),
+    paperMaxDdPct,
+    status,
+    summaryTh,
+  };
+}
+
 

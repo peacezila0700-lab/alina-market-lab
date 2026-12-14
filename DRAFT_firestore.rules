@@ -101,7 +101,7 @@ service cloud.firestore {
         && data.eventType is string && data.eventType.size() <= 32
         && data.eventType in ['ORDER_SUBMITTED', 'ORDER_BLOCKED', 'ORDER_FILLED', 'RECONCILIATION', 'KILL_SWITCH']
         && data.venue is string && data.venue.size() <= 32
-        && data.venue in ['local_paper', 'binance_testnet', 'okx_demo']
+        && data.venue in ['local_paper', 'binance_testnet', 'okx_demo', 'alpaca_paper']
         && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
         && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
         && data.priceSnapshot is number && data.priceSnapshot >= 0

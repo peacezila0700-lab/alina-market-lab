@@ -243,19 +243,22 @@ def build_daily_brief_th(
     lg_sq = (((modes.get("long_d1") or {}).get("bot_squads") or {}).get("squads")) or []
     if sh_sq:
         top_h1 = sh_sq[0]
-        h1_name = top_h1.get("label_th") or top_h1.get("squad_id")
-        h1_ret = top_h1.get("cum_ret_pct", 0.0)
+        h1_name = top_h1.get("name_th") or top_h1.get("label_th") or top_h1.get("id") or top_h1.get("squad_id")
+        h1_ret = (top_h1.get("vote") or {}).get("cum_ret_pct", top_h1.get("cum_ret_pct", 0.0))
         d1_part = ""
         if lg_sq:
             top_d1 = lg_sq[0]
-            d1_part = f" | ถือยาว D1 นำโดย {top_d1.get('label_th') or top_d1.get('squad_id')} ({top_d1.get('cum_ret_pct', 0.0):+.2f}%)"
-        items.append(f"กลุ่มบอทนำจ่าฝูง: เทรดสั้น H1 นำโดย {h1_name} ({h1_ret:+.2f}%){d1_part}")
+            d1_name = top_d1.get("name_th") or top_d1.get("label_th") or top_d1.get("id") or top_d1.get("squad_id")
+            d1_ret = (top_d1.get("vote") or {}).get("cum_ret_pct", top_d1.get("cum_ret_pct", 0.0))
+            d1_part = f" | ถือยาว D1 นำโดย {d1_name} ({float(d1_ret):+.2f}%)"
+        items.append(f"กลุ่มบอทนำจ่าฝูง: เทรดสั้น H1 นำโดย {h1_name} ({float(h1_ret):+.2f}%){d1_part}")
 
     # 3. Upcoming Event / System Health
     up_events = attribution.get("upcoming_high_impact_48h") or []
     if up_events:
         ev = up_events[0]
-        items.append(f"จับตาข่าวใหญ่ 48 ชม.: {ev.get('title')} ({ev.get('country')}) ในอีก ~{ev.get('hours_until')} ชม.")
+        hrs = ev.get("hours_from_now") if ev.get("hours_from_now") is not None else ev.get("hours_until")
+        items.append(f"จับตาข่าวใหญ่ 48 ชม.: {ev.get('title')} ({ev.get('country')}) ในอีก ~{hrs} ชม.")
     else:
         st = str(sys_health.get("overall_status") or "GREEN")
         items.append(
@@ -354,9 +357,12 @@ def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
                 {
                     "indicator": b.get("indicator"),
                     "group": b.get("group"),
+                    "adaptive_type": b.get("adaptive_type"),
                     "position": b.get("position"),
                     "equity": b.get("equity"),
+                    "smart_equity": b.get("smart_equity"),
                     "cum_ret_pct": b.get("cum_ret_pct"),
+                    "smart_ret_pct": b.get("smart_ret_pct"),
                     "today_ret_pct": b.get("today_ret_pct"),
                     "ret_7d_pct": b.get("ret_7d_pct"),
                     "trades": b.get("trades"),
@@ -413,7 +419,7 @@ def build_live_bots_summary(live_bots: dict[str, Any]) -> dict[str, Any]:
         "currency": live_bots.get("currency", "THB"),
         "live_forward_since_utc": live_bots.get("live_forward_since_utc"),
         "updated_utc": live_bots.get("updated_utc"),
-        "n_indicators": live_bots.get("n_indicators", 50),
+        "n_indicators": live_bots.get("n_indicators", 80),
         "assets": live_bots.get("assets") or [],
         "modes": modes_out,
     }
@@ -559,19 +565,14 @@ def export_all_api_v1() -> dict[str, Any]:
             "audit": sq_block.get("audit") or {},
             "squads": [
                 {
-                    "squad_id": s.get("squad_id"),
-                    "label_th": s.get("label_th"),
-                    "family_th": s.get("family_th"),
-                    "squad_type": s.get("squad_type"),
-                    "combination_mode": s.get("combination_mode"),
-                    "equity": s.get("equity"),
-                    "cum_ret_pct": s.get("cum_ret_pct"),
-                    "today_ret_pct": s.get("today_ret_pct"),
-                    "ret_7d_pct": s.get("ret_7d_pct"),
-                    "max_dd_pct": s.get("max_dd_pct"),
-                    "win_rate_pct": s.get("win_rate_pct"),
-                    "sharpe": s.get("sharpe"),
-                    "n_members": s.get("n_members"),
+                    "id": s.get("id") or s.get("squad_id"),
+                    "name_th": s.get("name_th") or s.get("label_th"),
+                    "tier": s.get("tier"),
+                    "best_equity_100k": s.get("best_equity_100k"),
+                    "best_calmar": s.get("best_calmar"),
+                    "vote": s.get("vote"),
+                    "split": s.get("split"),
+                    "members": s.get("members") or [],
                 }
                 for s in (sq_block.get("squads") or [])
             ],

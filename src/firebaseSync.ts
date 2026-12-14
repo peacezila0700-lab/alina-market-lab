@@ -10,6 +10,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   getDocFromServer,
   getDocs,
   getFirestore,
@@ -17,6 +18,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   type Firestore,
 } from 'firebase/firestore';
@@ -111,13 +113,15 @@ onAuthStateChanged(auth, (u) => {
 
 async function ensureUserVaultProfile(user: User) {
   const profilePath = `users/${user.uid}`;
+  const userRef = doc(db, 'users', user.uid);
+  const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
   try {
-    await setDoc(
-      doc(db, 'users', user.uid),
-      {
+    const snap = await getDoc(userRef);
+    if (!snap.exists()) {
+      await setDoc(userRef, {
         ownerId: user.uid,
         storageMode: 'cloud',
-        theme: document.documentElement.classList.contains('light') ? 'light' : 'dark',
+        theme: currentTheme,
         maxOrderUsd: 15000,
         maxDailyLossPct: 3.0,
         maxAssetWeightPct: 25.0,
@@ -125,9 +129,17 @@ async function ensureUserVaultProfile(user: User) {
         killSwitchActive: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+      });
+    } else {
+      const existing = snap.data();
+      if (existing?.theme !== currentTheme || existing?.storageMode !== 'cloud') {
+        await updateDoc(userRef, {
+          storageMode: 'cloud',
+          theme: currentTheme,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, profilePath);
   }
@@ -161,21 +173,41 @@ async function pushVaultRecords(records: Array<{
   for (const r of records.slice(0, 25)) {
     const safeId = String(r.id || `rec_${Date.now()}_${synced}`).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100);
     const recPath = `users/${user.uid}/records/${safeId}`;
+    const recRef = doc(db, 'users', user.uid, 'records', safeId);
+    const title = String(r.title || 'Untitled').slice(0, 240);
+    const symbol = String(r.symbol || '').slice(0, 32);
+    const numericValue = Number.isFinite(Number(r.numericValue)) ? Number(r.numericValue) : 0;
+    const notes = String(r.notes || '').slice(0, 4000);
     try {
-      await setDoc(doc(db, 'users', user.uid, 'records', safeId), {
-        ownerId: user.uid,
-        category: r.category,
-        title: String(r.title || 'Untitled').slice(0, 240),
-        symbol: String(r.symbol || '').slice(0, 32),
-        status: r.status || 'active',
-        numericValue: Number.isFinite(Number(r.numericValue)) ? Number(r.numericValue) : 0,
-        notes: String(r.notes || '').slice(0, 4000),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      const existing = await getDoc(recRef);
+      if (!existing.exists()) {
+        await setDoc(recRef, {
+          ownerId: user.uid,
+          category: r.category,
+          title,
+          symbol,
+          status: r.status || 'active',
+          numericValue,
+          notes,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        const curStatus = String(existing.data()?.status || '');
+        if (curStatus === 'closed' || curStatus === 'resolved') {
+          continue;
+        }
+        await updateDoc(recRef, {
+          title,
+          symbol,
+          numericValue,
+          notes,
+          updatedAt: serverTimestamp(),
+        });
+      }
       synced++;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, recPath);
+      handleFirestoreError(error, OperationType.WRITE, recPath);
     }
   }
   return { synced };
@@ -201,7 +233,7 @@ async function pullVaultRecords() {
 async function appendCloudAuditEvent(ev: {
   id: string;
   eventType: 'ORDER_SUBMITTED' | 'ORDER_BLOCKED' | 'ORDER_FILLED' | 'RECONCILIATION' | 'KILL_SWITCH';
-  venue: 'local_paper' | 'binance_testnet' | 'okx_demo';
+  venue: 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper';
   symbol: string;
   summary: string;
   priceSnapshot: number;
@@ -231,6 +263,46 @@ async function appendCloudAuditEvent(ev: {
   }
 }
 
+async function syncPreferences(prefs: {
+  theme?: 'dark' | 'light';
+  maxOrderUsd?: number;
+  maxDailyLossPct?: number;
+  maxAssetWeightPct?: number;
+  maxOrdersPerMin?: number;
+  killSwitchActive?: boolean;
+}) {
+  const user = auth.currentUser;
+  if (!authReady || !user) return false;
+  await ensureUserVaultProfile(user);
+  const profilePath = `users/${user.uid}`;
+  const userRef = doc(db, 'users', user.uid);
+  try {
+    if (prefs.theme) {
+      await updateDoc(userRef, { storageMode: 'cloud', theme: prefs.theme, updatedAt: serverTimestamp() });
+    }
+    if (
+      typeof prefs.maxOrderUsd === 'number' &&
+      typeof prefs.maxDailyLossPct === 'number' &&
+      typeof prefs.maxAssetWeightPct === 'number' &&
+      typeof prefs.maxOrdersPerMin === 'number'
+    ) {
+      await updateDoc(userRef, {
+        maxOrderUsd: Math.min(10000000, Math.max(10, prefs.maxOrderUsd)),
+        maxDailyLossPct: Math.min(50, Math.max(0.5, prefs.maxDailyLossPct)),
+        maxAssetWeightPct: Math.min(100, Math.max(1, prefs.maxAssetWeightPct)),
+        maxOrdersPerMin: Math.min(60, Math.max(1, prefs.maxOrdersPerMin)),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    if (typeof prefs.killSwitchActive === 'boolean') {
+      await updateDoc(userRef, { killSwitchActive: prefs.killSwitchActive, updatedAt: serverTimestamp() });
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, profilePath);
+  }
+}
+
 declare global {
   interface Window {
     ALINA_CLOUD_SYNC?: {
@@ -242,6 +314,7 @@ declare global {
       pushRecords: typeof pushVaultRecords;
       pullRecords: typeof pullVaultRecords;
       appendAudit: typeof appendCloudAuditEvent;
+      syncPreferences: typeof syncPreferences;
     };
   }
 }
@@ -263,5 +336,6 @@ if (typeof window !== 'undefined') {
     pushRecords: pushVaultRecords,
     pullRecords: pullVaultRecords,
     appendAudit: appendCloudAuditEvent,
+    syncPreferences,
   };
 }

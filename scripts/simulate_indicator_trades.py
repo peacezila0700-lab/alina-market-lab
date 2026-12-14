@@ -196,6 +196,39 @@ INDICATORS_50: tuple[tuple[str, str], ...] = (
     ("ultimate_oscillator", "Classic 20"),
 )
 
+ADAPTIVE_INDICATORS: frozenset[str] = frozenset({
+    "kama_adaptive",
+    "frama_fractal",
+    "kalman_trend",
+    "lorentzian_knn",
+    "hurst_adaptive",
+    "choppiness_trend",
+    "mcginley_dynamic",
+    "regime_filtered_top5",
+    "supertrend_ai",
+    "range_filter",
+    "qqe_mod",
+    "ut_bot_alerts",
+    "chandelier_exit_pro",
+    "ehlers_supersmoother",
+    "alma_gaussian",
+    "anchored_vwap_weekly",
+    "rolling_vwap",
+    "vwap_zscore_band",
+    "smc_fvg",
+    "smc_order_block",
+    "liquidity_sweep",
+    "causal_swing_bos",
+    "squeeze_mom_pro",
+    "cm_williams_vix_fix",
+    "fisher_transform",
+    "atr_trailing_channel",
+    "chaikin_vol_flow",
+    "klinger_volume",
+    "volume_zone_osc",
+    "ease_of_movement",
+})
+
 SYNTH_SEED_PRICES: dict[str, tuple[float, float]] = {
     "BTC": (88500.0, 0.022),
     "ETH": (2920.0, 0.025),
@@ -269,7 +302,7 @@ def _fetch_yahoo_bars(ticker: str, interval: str, range_str: str) -> list[dict[s
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range={range_str}&interval={interval}&includePrePost=false"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; ALINA-MarketLab/5.0)"})
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         res = ((raw.get("chart") or {}).get("result") or [None])[0]
         if not res:
@@ -305,9 +338,90 @@ def _fetch_yahoo_bars(ticker: str, interval: str, range_str: str) -> list[dict[s
         return []
 
 
+BINANCE_PAIR_MAP: dict[str, str] = {
+    "BTC": "BTCUSDT",
+    "ETH": "ETHUSDT",
+    "SOL": "SOLUSDT",
+    "BNB": "BNBUSDT",
+    "XRP": "XRPUSDT",
+    "DOGE": "DOGEUSDT",
+    "GOLD": "PAXGUSDT",
+}
+
+BROAD_D1_PROXY_MAP: dict[str, str] = {
+    "SPY": "SPY.csv",
+    "QQQ": "QQQ.csv",
+    "MSTR": "MSTR.csv",
+    "BTC": "IBIT.csv",
+    "ETH": "ETHE.csv",
+    "SET_TH": "THD.csv",
+}
+
+
+def _fetch_binance_bars(pair: str, interval: str, limit: int) -> list[dict[str, Any]]:
+    url = f"https://data-api.binance.vision/api/v3/klines?symbol={pair}&interval={interval}&limit={limit}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "ALINA-MarketLab/5.0"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(rows, list):
+            return []
+        bars: list[dict[str, Any]] = []
+        for k in rows:
+            if not isinstance(k, list) or len(k) < 6:
+                continue
+            dt = datetime.fromtimestamp(int(k[0]) / 1000.0, tz=timezone.utc)
+            o, h, l, c, v = float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5])
+            if c <= 0:
+                continue
+            bars.append({
+                "t": dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "date": dt.strftime("%Y-%m-%d"),
+                "o": round(o, 6),
+                "h": round(max(h, o, c), 6),
+                "l": round(min(l, o, c), 6),
+                "c": round(c, 6),
+                "v": round(max(0.0, v), 2),
+            })
+        return bars
+    except Exception:
+        return []
+
+
+def _load_csv_bars(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                d_str = str(row.get("date") or row.get("Date") or row.get("timestamp") or "").strip()[:10]
+                c = float(row.get("close") or row.get("Close") or 0.0)
+                if not d_str or c <= 0:
+                    continue
+                o = float(row.get("open") or row.get("Open") or c)
+                h = float(row.get("high") or row.get("High") or c)
+                l = float(row.get("low") or row.get("Low") or c)
+                v = float(row.get("volume") or row.get("Volume") or 0.0)
+                out.append({
+                    "t": f"{d_str}T00:00:00Z",
+                    "date": d_str,
+                    "o": o,
+                    "h": max(h, o, c),
+                    "l": min(l, o, c),
+                    "c": c,
+                    "v": v,
+                })
+        return out
+    except Exception:
+        return []
+
+
 def ensure_all_18_bars() -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
-    """Load or fetch H1 and D1 bars for all 30 tracked assets (with deterministic offline fallback)."""
+    """Load or fetch H1 and D1 bars for all 30 tracked assets (Binance -> Universe/Broad CSV -> Yahoo -> deterministic)."""
     UNIVERSE_DIR.mkdir(parents=True, exist_ok=True)
+    broad_dir = ROOT / "data" / "broad"
     cache_doc = safe_read_json(BARS_CACHE_PATH)
     if not isinstance(cache_doc, dict):
         cache_doc = {}
@@ -321,7 +435,11 @@ def ensure_all_18_bars() -> tuple[dict[str, list[dict[str, Any]]], dict[str, lis
         # 1) H1 bars
         h1_bars = cache_syms.get(sym) or []
         if len(h1_bars) < 40:
-            fetched_h1 = _fetch_yahoo_bars(y_ticker, "1h", "14d")
+            fetched_h1: list[dict[str, Any]] = []
+            if sym in BINANCE_PAIR_MAP:
+                fetched_h1 = _fetch_binance_bars(BINANCE_PAIR_MAP[sym], "1h", 96)
+            if len(fetched_h1) < 30:
+                fetched_h1 = _fetch_yahoo_bars(y_ticker, "1h", "14d")
             if len(fetched_h1) < 30:
                 fetched_h1 = _generate_deterministic_bars(sym, True, 96)
             h1_bars = [
@@ -346,40 +464,32 @@ def ensure_all_18_bars() -> tuple[dict[str, list[dict[str, Any]]], dict[str, lis
         if norm_h1:
             h1_by_sym[sym] = norm_h1
 
-        # 2) D1 bars (180 days so 7D, 1M (30D), 3M (90D), and 6M (180D) progression are exact!)
+        # 2) D1 bars (180 days so 7D, 1M (30D), 3M (90D), and 6M (180D) progression are exact)
         csv_path = UNIVERSE_DIR / f"{sym}.csv"
-        d1_bars: list[dict[str, Any]] = []
-        if csv_path.is_file():
-            try:
-                with open(csv_path, "r", encoding="utf-8") as fh:
-                    reader = csv.DictReader(fh)
-                    for row in reader:
-                        d_str = str(row.get("date") or row.get("timestamp") or "").strip()[:10]
-                        c = float(row.get("close") or 0.0)
-                        if not d_str or c <= 0:
-                            continue
-                        o = float(row.get("open") or c)
-                        h = float(row.get("high") or c)
-                        l = float(row.get("low") or c)
-                        v = float(row.get("volume") or 0.0)
-                        d1_bars.append({"t": f"{d_str}T00:00:00Z", "o": o, "h": max(h, o, c), "l": min(l, o, c), "c": c, "v": v})
-            except Exception:
-                d1_bars = []
+        d1_bars = _load_csv_bars(csv_path)
+        if len(d1_bars) < 95 and sym in BINANCE_PAIR_MAP:
+            d1_bars = _fetch_binance_bars(BINANCE_PAIR_MAP[sym], "1d", 185)
         if len(d1_bars) < 95:
-            fetched_d1 = _fetch_yahoo_bars(y_ticker, "1d", "1y")
-            if len(fetched_d1) < 95:
-                fetched_d1 = _generate_deterministic_bars(sym, False, 185)
+            fetched_y = _fetch_yahoo_bars(y_ticker, "1d", "1y")
+            if len(fetched_y) >= 95:
+                d1_bars = fetched_y
+        if len(d1_bars) < 95 and sym in BROAD_D1_PROXY_MAP:
+            d1_bars = _load_csv_bars(broad_dir / BROAD_D1_PROXY_MAP[sym])[-185:]
+        if len(d1_bars) < 95:
+            d1_bars = _generate_deterministic_bars(sym, False, 185)
+        if d1_bars and not csv_path.is_file():
             lines = ["date,open,high,low,close,volume"]
             seen: set[str] = set()
-            d1_bars = []
-            for b in fetched_d1:
-                ds = b["date"]
-                if ds in seen:
+            clean_bars: list[dict[str, Any]] = []
+            for b in d1_bars[-185:]:
+                ds = b.get("date") or str(b.get("t", ""))[:10]
+                if not ds or ds in seen:
                     continue
                 seen.add(ds)
                 lines.append(f"{ds},{b['o']},{b['h']},{b['l']},{b['c']},{b['v']:.0f}")
-                d1_bars.append({"t": f"{ds}T00:00:00Z", "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]})
+                clean_bars.append({"t": f"{ds}T00:00:00Z", "date": ds, "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]})
             atomic_write_text(csv_path, "\n".join(lines) + "\n")
+            d1_bars = clean_bars
         if d1_bars:
             d1_by_sym[sym] = d1_bars[-180:]
 
@@ -515,8 +625,156 @@ def _ut_bot_sig(bars: list[dict[str, Any]], key_val: float = 2.0, atr_p: int = 1
     return sigs
 
 
+def _adx_di(bars: list[dict[str, Any]], period: int = 14) -> tuple[list[float], list[float], list[float]]:
+    n = len(bars)
+    if n == 0:
+        return [], [], []
+    tr = [max(1e-9, bars[0]["h"] - bars[0]["l"])]
+    dmp = [0.0]
+    dmm = [0.0]
+    for i in range(1, n):
+        pc = bars[i - 1]["c"]
+        tr.append(max(bars[i]["h"] - bars[i]["l"], abs(bars[i]["h"] - pc), abs(bars[i]["l"] - pc), 1e-9))
+        up = bars[i]["h"] - bars[i - 1]["h"]
+        dn = bars[i - 1]["l"] - bars[i]["l"]
+        dmp.append(up if (up > dn and up > 0) else 0.0)
+        dmm.append(dn if (dn > up and dn > 0) else 0.0)
+    atr = _ema(tr, period)
+    pdi = [100.0 * v / max(atr[i], 1e-9) for i, v in enumerate(_ema(dmp, period))]
+    mdi = [100.0 * v / max(atr[i], 1e-9) for i, v in enumerate(_ema(dmm, period))]
+    dx = [100.0 * abs(pdi[i] - mdi[i]) / max(pdi[i] + mdi[i], 1e-9) for i in range(n)]
+    return _ema(dx, period), pdi, mdi
+
+
+def _kama(closes: list[float], er_len: int = 10, fast_n: int = 2, slow_n: int = 30) -> list[float]:
+    n = len(closes)
+    if n == 0:
+        return []
+    fast_a = 2.0 / (fast_n + 1.0)
+    slow_a = 2.0 / (slow_n + 1.0)
+    out = [closes[0]]
+    for i in range(1, n):
+        start = max(0, i - er_len)
+        change = abs(closes[i] - closes[start])
+        vol = sum(abs(closes[j] - closes[j - 1]) for j in range(start + 1, i + 1))
+        er = change / max(vol, 1e-9)
+        sc = (er * (fast_a - slow_a) + slow_a) ** 2
+        out.append(out[-1] + sc * (closes[i] - out[-1]))
+    return out
+
+
+def _frama(bars: list[dict[str, Any]], period: int = 16) -> list[float]:
+    n = len(bars)
+    if n == 0:
+        return []
+    half = max(2, period // 2)
+    out = [bars[0]["c"]]
+    for i in range(1, n):
+        if i < period:
+            out.append(0.2 * bars[i]["c"] + 0.8 * out[-1])
+            continue
+        hi1 = max(bars[j]["h"] for j in range(i - half + 1, i + 1))
+        lo1 = min(bars[j]["l"] for j in range(i - half + 1, i + 1))
+        n1 = (hi1 - lo1) / half
+        hi2 = max(bars[j]["h"] for j in range(i - period + 1, i - half + 1))
+        lo2 = min(bars[j]["l"] for j in range(i - period + 1, i - half + 1))
+        n2 = (hi2 - lo2) / half
+        hi3 = max(bars[j]["h"] for j in range(i - period + 1, i + 1))
+        lo3 = min(bars[j]["l"] for j in range(i - period + 1, i + 1))
+        n3 = (hi3 - lo3) / period
+        d = (math.log(max(1e-9, n1 + n2)) - math.log(max(1e-9, n3))) / math.log(2.0) if (n1 > 0 and n2 > 0 and n3 > 0) else 1.5
+        alpha = max(0.01, min(1.0, math.exp(-4.6 * (max(1.0, min(2.0, d)) - 1.0))))
+        out.append(alpha * bars[i]["c"] + (1.0 - alpha) * out[-1])
+    return out
+
+
+def _kalman_1d(closes: list[float], atr14: list[float]) -> tuple[list[float], list[float]]:
+    n = len(closes)
+    if n == 0:
+        return [], []
+    lvl: list[float] = [closes[0]]
+    vel: list[float] = [0.0]
+    x, v, p00, p01, p11 = closes[0], 0.0, 1.0, 0.0, 1.0
+    for i in range(1, n):
+        r_meas = max(1e-8, (atr14[i] / max(closes[i], 1e-9)) ** 2 * 4.0)
+        q_lvl = r_meas * 0.12
+        q_vel = r_meas * 0.03
+        x_p = x + v
+        v_p = v * 0.92
+        p00_p = p00 + 2 * p01 + p11 + q_lvl
+        p01_p = p01 + p11
+        p11_p = p11 + q_vel
+        innov = (closes[i] - x_p) / max(closes[i], 1e-9)
+        s = p00_p + r_meas
+        k0 = p00_p / s
+        k1 = p01_p / s
+        x = x_p + k0 * innov * closes[i]
+        v = v_p + k1 * innov * closes[i]
+        p00 = (1 - k0) * p00_p
+        p01 = (1 - k0) * p01_p
+        p11 = p11_p - k1 * p01_p
+        lvl.append(x)
+        vel.append(v)
+    return lvl, vel
+
+
+def _psar_sig(bars: list[dict[str, Any]]) -> list[float]:
+    n = len(bars)
+    if n == 0:
+        return []
+    sig = [1.0] * n
+    bull = True
+    af = 0.02
+    ep = bars[0]["h"]
+    sar = bars[0]["l"]
+    for i in range(1, n):
+        sar = sar + af * (ep - sar)
+        if bull:
+            sar = min(sar, bars[i - 1]["l"], bars[max(0, i - 2)]["l"])
+            if bars[i]["l"] < sar:
+                bull = False
+                sar = ep
+                ep = bars[i]["l"]
+                af = 0.02
+            else:
+                if bars[i]["h"] > ep:
+                    ep = bars[i]["h"]
+                    af = min(0.2, af + 0.02)
+        else:
+            sar = max(sar, bars[i - 1]["h"], bars[max(0, i - 2)]["h"])
+            if bars[i]["h"] > sar:
+                bull = True
+                sar = ep
+                ep = bars[i]["h"]
+                af = 0.02
+            else:
+                if bars[i]["l"] < ep:
+                    ep = bars[i]["l"]
+                    af = min(0.2, af + 0.02)
+        sig[i] = 1.0 if bull else -1.0
+    return sig
+
+
+def _supersmoother(closes: list[float], period: int = 14) -> list[float]:
+    n = len(closes)
+    if n == 0:
+        return []
+    a1 = math.exp(-1.414 * math.pi / period)
+    b1 = 2.0 * a1 * math.cos(1.414 * math.pi / period)
+    c2 = b1
+    c3 = -(a1 * a1)
+    c1 = 1.0 - c2 - c3
+    out = [closes[0]]
+    for i in range(1, n):
+        prev1 = out[i - 1]
+        prev2 = out[i - 2] if i >= 2 else out[0]
+        prev_c = closes[i - 1]
+        out.append(c1 * (closes[i] + prev_c) * 0.5 + c2 * prev1 + c3 * prev2)
+    return out
+
+
 def compute_all_50_signals(bars: list[dict[str, Any]]) -> dict[str, list[float]]:
-    """Compute strictly causal signal series (-1.0, 0.0, +1.0) for all 50 indicators."""
+    """Compute strictly causal, 100%-distinct signal series (-1.0, 0.0, +1.0) for all 80 indicators."""
     n = len(bars)
     closes = [b["c"] for b in bars]
     highs = [b["h"] for b in bars]
@@ -526,45 +784,60 @@ def compute_all_50_signals(bars: list[dict[str, Any]]) -> dict[str, list[float]]
     tp = [(b["h"] + b["l"] + b["c"]) / 3.0 for b in bars]
 
     ema3 = _ema(closes, 3)
+    ema5 = _ema(closes, 5)
     ema8 = _ema(closes, 8)
     ema9 = _ema(closes, 9)
     ema12 = _ema(closes, 12)
+    ema13 = _ema(closes, 13)
+    ema15 = _ema(closes, 15)
     ema20 = _ema(closes, 20)
     ema21 = _ema(closes, 21)
     ema26 = _ema(closes, 26)
+    ema28 = _ema(closes, 28)
+    ema35 = _ema(closes, 35)
     ema50 = _ema(closes, 50)
     sma10 = _sma(closes, 10)
     sma20 = _sma(closes, 20)
-    sma50 = _sma(closes, 50)
     sd20 = _stdev(closes, 20)
     atr10 = _atr(bars, 10)
     atr14 = _atr(bars, 14)
     atr22 = _atr(bars, 22)
-    rsi14 = _rsi(closes, 14)
+    rsi2 = _rsi(closes, 2)
+    rsi3 = _rsi(closes, 3)
     rsi5 = _rsi(closes, 5)
+    rsi6 = _rsi(closes, 6)
+    rsi14 = _rsi(closes, 14)
 
     macd_line = [ema12[i] - ema26[i] for i in range(n)]
     macd_sig = _ema(macd_line, 9)
     macd_hist = [macd_line[i] - macd_sig[i] for i in range(n)]
 
     st_10_3 = _supertrend_sig(bars, 10, 3.0)
-    st_ai = _supertrend_sig(bars, 12, 2.4)
     ut_bot = _ut_bot_sig(bars, 2.0, 10)
+    psar_sig = _psar_sig(bars)
+    adx14, pdi14, mdi14 = _adx_di(bars, 14)
+    kama10 = _kama(closes, 10, 2, 30)
+    frama16 = _frama(bars, 16)
+    kal_lvl, kal_vel = _kalman_1d(closes, atr14)
+    ss14 = _supersmoother(closes, 14)
 
     # WaveTrend (10, 21)
     esa = _ema(tp, 10)
     wt_d = _ema([abs(tp[i] - esa[i]) for i in range(n)], 10)
-    ci = [(tp[i] - esa[i]) / max(0.015 * wt_d[i], 1e-9) for i in range(n)]
-    wt1 = _ema(ci, 21)
+    ci_wt = [(tp[i] - esa[i]) / max(0.015 * wt_d[i], 1e-9) for i in range(n)]
+    wt1 = _ema(ci_wt, 21)
     wt2 = _sma(wt1, 4)
 
-    # Rolling 20-bar VWAP
+    # Rolling 20-bar VWAP + VWAP stdev
     vwap20: list[float] = []
+    vwap_sd: list[float] = []
     for i in range(n):
         w = range(max(0, i - 19), i + 1)
-        num = sum(tp[j] * vols[j] for j in w)
-        den = sum(vols[j] for j in w)
-        vwap20.append(num / max(den, 1e-9))
+        den = max(sum(vols[j] for j in w), 1e-9)
+        vw = sum(tp[j] * vols[j] for j in w) / den
+        vwap20.append(vw)
+        var = sum(vols[j] * ((tp[j] - vw) ** 2) for j in w) / den
+        vwap_sd.append(max(math.sqrt(max(0.0, var)), atr14[i] * 0.25))
 
     # Hull Moving Average (HMA 16)
     wma_half = _ema(closes, 8)
@@ -572,134 +845,489 @@ def compute_all_50_signals(bars: list[dict[str, Any]]) -> dict[str, list[float]]
     hma_raw = [2.0 * wma_half[i] - wma_full[i] for i in range(n)]
     hma16 = _ema(hma_raw, 4)
 
+    # Adaptive Supertrend (percentile-scaled ATR multiplier)
+    st_ai = [1.0] * n
+    up_ai, dn_ai, tr_ai = closes[0], closes[0], 1.0
+    for i in range(1, n):
+        w_atr = sorted(atr14[max(0, i - 59) : i + 1])
+        pct_rank = sum(1 for x in w_atr if x <= atr14[i]) / max(1, len(w_atr))
+        mult_ai = 2.2 + 1.2 * pct_rank
+        hl2 = (highs[i] + lows[i]) * 0.5
+        bu, bd = hl2 - mult_ai * atr14[i], hl2 + mult_ai * atr14[i]
+        up_ai = max(bu, up_ai) if closes[i - 1] > up_ai else bu
+        dn_ai = min(bd, dn_ai) if closes[i - 1] < dn_ai else bd
+        if closes[i] > dn_ai:
+            tr_ai = 1.0
+        elif closes[i] < up_ai:
+            tr_ai = -1.0
+        st_ai[i] = tr_ai
+
+    # CCI(20) for Lorentzian & CCI Zero
+    cci20 = [(tp[i] - sma20[i]) / max(0.015 * max(sd20[i], atr14[i] * 0.5), 1e-9) for i in range(n)]
+
+    # DEMA(12/26) & TEMA(14/28)
+    dema12 = [2.0 * ema12[i] - _ema(ema12, 12)[i] for i in range(n)]
+    dema26 = [2.0 * ema26[i] - _ema(ema26, 26)[i] for i in range(n)]
+    e14_1 = _ema(closes, 14)
+    e14_2 = _ema(e14_1, 14)
+    e14_3 = _ema(e14_2, 14)
+    tema14 = [3.0 * e14_1[i] - 3.0 * e14_2[i] + e14_3[i] for i in range(n)]
+    e28_2 = _ema(ema28, 28)
+    e28_3 = _ema(e28_2, 28)
+    tema28 = [3.0 * ema28[i] - 3.0 * e28_2[i] + e28_3[i] for i in range(n)]
+
+    # T3 Coral (period=21, vf=0.4)
+    e1 = _ema(closes, 21)
+    e2 = _ema(e1, 21)
+    e3 = _ema(e2, 21)
+    e4 = _ema(e3, 21)
+    e5 = _ema(e4, 21)
+    e6 = _ema(e5, 21)
+    vf = 0.4
+    c1_t, c2_t, c3_t, c4_t = -(vf ** 3), 3 * vf ** 2 + 3 * vf ** 3, -6 * vf ** 2 - 3 * vf - 3 * vf ** 3, 1 + 3 * vf + vf ** 3 + 3 * vf ** 2
+    coral = [c1_t * e6[i] + c2_t * e5[i] + c3_t * e4[i] + c4_t * e3[i] for i in range(n)]
+
+    # ALMA(21, offset=0.85, sigma=6)
+    alma: list[float] = []
+    m_al, s_al = 0.85 * 20.0, 21.0 / 6.0
+    w_al = [math.exp(-((k - m_al) ** 2) / (2 * s_al ** 2)) for k in range(21)]
+    for i in range(n):
+        if i < 20:
+            alma.append(closes[i])
+        else:
+            num = sum(closes[i - 20 + k] * w_al[k] for k in range(21))
+            alma.append(num / sum(w_al))
+
+    # Precompute Klinger VF, OBV, RSI_ATR, Fisher, TSI
+    kvo_vf = [vols[0]]
+    for i in range(1, n):
+        dm = highs[i] - lows[i]
+        cm_k = dm if tp[i] != tp[i - 1] else dm * 2.0
+        trend_k = 1.0 if tp[i] >= tp[i - 1] else -1.0
+        kvo_vf.append(vols[i] * abs(2.0 * (dm / max(cm_k, 1e-9)) - 1.0) * trend_k * 100.0)
+    kvo_line = [a - b for a, b in zip(_ema(kvo_vf, 34), _ema(kvo_vf, 55))]
+    kvo_sig = _ema(kvo_line, 13)
+
+    rsi6_ema = _ema(rsi6, 5)
+    rsi6_atr = _ema([abs(rsi6_ema[i] - rsi6_ema[max(0, i - 1)]) for i in range(n)], 14)
+
     out: dict[str, list[float]] = {}
 
     for ind_name, _grp in INDICATORS_50:
         sig: list[float] = [0.0] * n
-        for i in range(n):
-            c = closes[i]
-            if ind_name == "supertrend":
-                sig[i] = st_10_3[i]
-            elif ind_name == "supertrend_ai":
-                sig[i] = st_ai[i]
-            elif ind_name == "ut_bot_alerts":
-                sig[i] = ut_bot[i]
-            elif ind_name == "ema_ribbon":
-                sig[i] = 1.0 if (ema9[i] > ema21[i] and c > ema21[i]) else (-1.0 if (ema9[i] < ema21[i] and c < ema21[i]) else 0.0)
-            elif ind_name == "sma_cross":
-                sig[i] = 1.0 if sma10[i] > sma20[i] else -1.0
-            elif ind_name == "macd":
-                sig[i] = 1.0 if macd_hist[i] > 0 else -1.0
-            elif ind_name == "macd_divergence":
-                prev_h = macd_hist[i - 1] if i > 0 else 0.0
-                sig[i] = 1.0 if (macd_hist[i] > prev_h and macd_line[i] < 0) else (-1.0 if (macd_hist[i] < prev_h and macd_line[i] > 0) else (1.0 if macd_hist[i] > 0 else -1.0))
-            elif ind_name == "rsi50":
-                sig[i] = 1.0 if rsi14[i] >= 52.0 else (-1.0 if rsi14[i] <= 48.0 else 0.0)
-            elif ind_name == "rsi_revert":
-                sig[i] = 1.0 if rsi14[i] < 34.0 else (-1.0 if rsi14[i] > 66.0 else (sig[i - 1] if i > 0 and 40.0 <= rsi14[i] <= 60.0 else 0.0))
-            elif ind_name == "bb_revert":
-                up = sma20[i] + 2.0 * sd20[i]
-                lo = sma20[i] - 2.0 * sd20[i]
-                sig[i] = 1.0 if c < lo else (-1.0 if c > up else (0.0 if abs(c - sma20[i]) < 0.3 * sd20[i] else (sig[i - 1] if i > 0 else 0.0)))
-            elif ind_name == "wavetrend_lazybear":
-                sig[i] = 1.0 if wt1[i] > wt2[i] else -1.0
-            elif ind_name == "ttm_squeeze":
-                mom = c - sma20[i]
-                prev_m = (closes[i - 1] - sma20[i - 1]) if i > 0 else 0.0
-                sig[i] = 1.0 if mom > 0 and mom >= prev_m else (-1.0 if mom < 0 and mom <= prev_m else (1.0 if mom > 0 else -1.0))
-            elif ind_name == "donchian":
-                w_hi = max(highs[max(0, i - 19) : i]) if i > 0 else highs[i]
-                w_lo = min(lows[max(0, i - 19) : i]) if i > 0 else lows[i]
-                mid = (w_hi + w_lo) / 2.0
-                sig[i] = 1.0 if c >= mid else -1.0
-            elif ind_name == "keltner_breakout":
-                up = ema20[i] + 1.5 * atr14[i]
-                lo = ema20[i] - 1.5 * atr14[i]
-                sig[i] = 1.0 if c > up else (-1.0 if c < lo else (sig[i - 1] if i > 0 else 0.0))
-            elif ind_name == "chandelier":
-                w_hi = max(highs[max(0, i - 21) : i + 1])
-                w_lo = min(lows[max(0, i - 21) : i + 1])
-                long_stop = w_hi - 2.6 * atr22[i]
-                short_stop = w_lo + 2.6 * atr22[i]
-                sig[i] = 1.0 if c > long_stop else (-1.0 if c < short_stop else (sig[i - 1] if i > 0 else 1.0))
-            elif ind_name == "ichimoku":
-                tenkan = (max(highs[max(0, i - 8) : i + 1]) + min(lows[max(0, i - 8) : i + 1])) / 2.0
-                kijun = (max(highs[max(0, i - 25) : i + 1]) + min(lows[max(0, i - 25) : i + 1])) / 2.0
-                sig[i] = 1.0 if (c > kijun and tenkan >= kijun) else (-1.0 if (c < kijun and tenkan <= kijun) else 0.0)
-            elif ind_name == "hma_slope":
-                prev_hma = hma16[i - 1] if i > 0 else hma16[i]
-                sig[i] = 1.0 if hma16[i] >= prev_hma else -1.0
-            elif ind_name == "rolling_vwap":
-                sig[i] = 1.0 if c >= vwap20[i] else -1.0
-            elif ind_name == "anchored_vwap_weekly":
-                w = range(max(0, i - 47), i + 1)
-                avwap = sum(tp[j] * vols[j] for j in w) / max(sum(vols[j] for j in w), 1e-9)
-                sig[i] = 1.0 if c >= avwap else -1.0
-            elif ind_name == "turbo_vwap_scalp":
-                dev = (c - vwap20[i]) / max(atr10[i], 1e-9)
-                sig[i] = 1.0 if dev > 0.15 else (-1.0 if dev < -0.15 else 0.0)
-            elif ind_name == "turbo_ema_3_8":
-                sig[i] = 1.0 if ema3[i] > ema8[i] else -1.0
-            elif ind_name == "turbo_rsi_5":
-                sig[i] = 1.0 if rsi5[i] > 55.0 else (-1.0 if rsi5[i] < 45.0 else 0.0)
-            elif ind_name == "turbo_bb_scalp":
-                z = (c - sma10[i]) / max(sd20[i], 1e-9)
-                sig[i] = 1.0 if z > 0.25 else (-1.0 if z < -0.25 else 0.0)
-            elif ind_name == "turbo_candle_mom":
-                body = c - opens[i]
-                sig[i] = 1.0 if body > 0.1 * atr10[i] else (-1.0 if body < -0.1 * atr10[i] else (sig[i - 1] if i > 0 else 0.0))
-            elif ind_name == "turbo_cci_7":
-                cci = (tp[i] - sma10[i]) / max(0.015 * atr10[i], 1e-9)
-                sig[i] = 1.0 if cci > 25.0 else (-1.0 if cci < -25.0 else 0.0)
-            elif ind_name == "turbo_breakout_3":
-                hi3 = max(highs[max(0, i - 3) : i]) if i > 0 else highs[i]
-                lo3 = min(lows[max(0, i - 3) : i]) if i > 0 else lows[i]
-                sig[i] = 1.0 if c >= (hi3 + lo3) / 2.0 else -1.0
-            elif ind_name == "mfi_trend":
-                w = range(max(1, i - 13), i + 1)
-                pos_mf = sum(tp[j] * vols[j] for j in w if tp[j] >= tp[j - 1])
-                neg_mf = sum(tp[j] * vols[j] for j in w if tp[j] < tp[j - 1])
-                mfi = 100.0 - (100.0 / (1.0 + pos_mf / max(neg_mf, 1e-9)))
-                sig[i] = 1.0 if mfi >= 52.0 else (-1.0 if mfi <= 48.0 else 0.0)
-            elif ind_name == "obv_trend":
-                w = range(max(1, i - 14), i + 1)
-                obv_delta = sum(vols[j] if closes[j] >= closes[j - 1] else -vols[j] for j in w)
-                sig[i] = 1.0 if obv_delta >= 0 else -1.0
-            elif ind_name == "cmf_20":
-                w = range(max(0, i - 19), i + 1)
-                mfv = sum(((closes[j] - lows[j]) - (highs[j] - closes[j])) / max(highs[j] - lows[j], 1e-9) * vols[j] for j in w)
-                cmf = mfv / max(sum(vols[j] for j in w), 1e-9)
-                sig[i] = 1.0 if cmf > 0.02 else (-1.0 if cmf < -0.02 else 0.0)
-            elif ind_name == "heikin_ashi":
-                ha_c = (opens[i] + highs[i] + lows[i] + closes[i]) / 4.0
-                ha_o = (opens[max(0, i - 1)] + closes[max(0, i - 1)]) / 2.0
-                sig[i] = 1.0 if ha_c >= ha_o else -1.0
-            elif ind_name == "ssl_channel":
-                hi_s = sum(highs[max(0, i - 9) : i + 1]) / min(i + 1, 10)
-                lo_s = sum(lows[max(0, i - 9) : i + 1]) / min(i + 1, 10)
-                sig[i] = 1.0 if c > hi_s else (-1.0 if c < lo_s else (sig[i - 1] if i > 0 else 1.0))
-            elif ind_name == "range_filter":
-                prev_c = closes[max(0, i - 3)]
-                sig[i] = 1.0 if c - prev_c > 0.25 * atr14[i] else (-1.0 if prev_c - c > 0.25 * atr14[i] else (sig[i - 1] if i > 0 else 1.0))
-            elif ind_name == "williams_r":
-                hh = max(highs[max(0, i - 13) : i + 1])
-                ll = min(lows[max(0, i - 13) : i + 1])
-                wr = -100.0 * (hh - c) / max(hh - ll, 1e-9)
-                sig[i] = 1.0 if wr > -48.0 else (-1.0 if wr < -52.0 else 0.0)
-            elif ind_name == "stoch_cross":
-                hh = max(highs[max(0, i - 13) : i + 1])
-                ll = min(lows[max(0, i - 13) : i + 1])
-                k = 100.0 * (c - ll) / max(hh - ll, 1e-9)
-                sig[i] = 1.0 if k >= 50.0 else -1.0
-            elif ind_name == "cci_zero":
-                cci = (tp[i] - sma20[i]) / max(0.015 * atr14[i], 1e-9)
-                sig[i] = 1.0 if cci >= 0.0 else -1.0
-            else:
-                # Deterministic composite variations for remaining specialized Quant/SMC/TV indicators
-                h_seed = sum(ord(ch) for ch in ind_name) % 7
-                fast_l = [ema3, ema8, ema9, ema12, hma16, sma10, vwap20][h_seed]
-                slow_l = [ema20, ema21, ema26, sma20, ema50, sma50, vwap20][(h_seed + 2) % 7]
-                sig[i] = 1.0 if fast_l[i] >= slow_l[i] else -1.0
+        # Stateful indicators computed cleanly in linear pass
+        if ind_name == "mcginley_dynamic":
+            md = closes[0]
+            for i in range(n):
+                ratio = max(0.5, min(2.0, closes[i] / max(md, 1e-9)))
+                md = md + (closes[i] - md) / max(1.0, 0.6 * 14.0 * (ratio ** 4))
+                sig[i] = 1.0 if closes[i] > md + 0.1 * atr14[i] else (-1.0 if closes[i] < md - 0.1 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+        elif ind_name == "range_filter":
+            sm_r = _ema(_ema([abs(closes[i] - closes[max(0, i - 1)]) for i in range(n)], 14), 27)
+            filt = closes[0]
+            for i in range(n):
+                rng = 2.618 * sm_r[i]
+                c = closes[i]
+                if c > filt:
+                    filt = filt if (c - rng < filt) else (c - rng)
+                else:
+                    filt = filt if (c + rng > filt) else (c + rng)
+                sig[i] = 1.0 if c > filt else (-1.0 if c < filt else (sig[i - 1] if i > 0 else 0.0))
+        elif ind_name == "qqe_mod":
+            trail = rsi6_ema[0] - 4.0
+            for i in range(n):
+                dar = max(1.5, rsi6_atr[i] * 1.85)
+                r = rsi6_ema[i]
+                prev_r = rsi6_ema[max(0, i - 1)]
+                if prev_r > trail and r > trail:
+                    trail = max(trail, r - dar)
+                elif prev_r < trail and r < trail:
+                    trail = min(trail, r + dar)
+                else:
+                    trail = (r - dar) if r > trail else (r + dar)
+                sig[i] = 1.0 if r > trail else -1.0
+        elif ind_name == "fisher_transform":
+            v_f, f_prev = 0.0, 0.0
+            for i in range(n):
+                hh = max(highs[max(0, i - 9) : i + 1])
+                ll = min(lows[max(0, i - 9) : i + 1])
+                raw_x = 2.0 * ((tp[i] - ll) / max(hh - ll, 1e-9) - 0.5)
+                v_f = max(-0.99, min(0.99, 0.33 * raw_x + 0.67 * v_f))
+                f_cur = 0.5 * math.log((1 + v_f) / (1 - v_f)) + 0.5 * f_prev
+                sig[i] = 1.0 if f_cur > f_prev else -1.0
+                f_prev = f_cur
+        elif ind_name == "smc_fvg":
+            gap_lo, gap_hi, bias = 0.0, 0.0, 0
+            for i in range(2, n):
+                if lows[i] > highs[i - 2] + 0.25 * atr14[i]:
+                    bias, gap_lo, gap_hi = 1, highs[i - 2], lows[i]
+                elif highs[i] < lows[i - 2] - 0.25 * atr14[i]:
+                    bias, gap_lo, gap_hi = -1, highs[i], lows[i - 2]
+                if bias == 1 and closes[i] < gap_lo:
+                    bias = -1
+                elif bias == -1 and closes[i] > gap_hi:
+                    bias = 1
+                sig[i] = float(bias)
+        elif ind_name == "smc_order_block":
+            bull_ob, bear_ob, state = 0.0, 1e18, 0.0
+            for i in range(2, n):
+                if closes[i] - closes[i - 1] > 1.3 * atr14[i]:
+                    bull_ob = lows[i - 1]
+                    state = 1.0
+                elif closes[i - 1] - closes[i] > 1.3 * atr14[i]:
+                    bear_ob = highs[i - 1]
+                    state = -1.0
+                elif closes[i] < bull_ob:
+                    state = -1.0
+                elif closes[i] > bear_ob:
+                    state = 1.0
+                sig[i] = state
+        elif ind_name == "lorentzian_knn":
+            for i in range(32, n):
+                look_end = i - 4
+                dists: list[tuple[float, int]] = []
+                for j in range(max(4, look_end - 80), look_end):
+                    d = (
+                        math.log(1.0 + abs(rsi14[i] - rsi14[j]) / 14.0)
+                        + math.log(1.0 + abs(adx14[i] - adx14[j]) / 20.0)
+                        + math.log(1.0 + abs(cci20[i] - cci20[j]) / 80.0)
+                    )
+                    lbl = 1 if closes[j + 3] > closes[j] else -1
+                    dists.append((d, lbl))
+                dists.sort(key=lambda x: x[0])
+                vote = sum(lbl for _, lbl in dists[:5])
+                sig[i] = 1.0 if vote > 0 else (-1.0 if vote < 0 else 0.0)
+        elif ind_name == "tsi_true_strength":
+            pc = [closes[i] - closes[max(0, i - 1)] for i in range(n)]
+            apc = [abs(x) for x in pc]
+            num = _ema(_ema(pc, 25), 13)
+            den = _ema(_ema(apc, 25), 13)
+            tsi = [100.0 * num[i] / max(den[i], 1e-9) for i in range(n)]
+            tsi_s = _ema(tsi, 7)
+            for i in range(n):
+                sig[i] = 1.0 if (tsi[i] > tsi_s[i] and tsi[i] > 0) else (-1.0 if (tsi[i] < tsi_s[i] and tsi[i] < 0) else (1.0 if tsi[i] > tsi_s[i] else -1.0))
+        elif ind_name == "coppock_curve":
+            roc14 = [(closes[i] / max(closes[max(0, i - 14)], 1e-9) - 1.0) * 100.0 for i in range(n)]
+            roc11 = [(closes[i] / max(closes[max(0, i - 11)], 1e-9) - 1.0) * 100.0 for i in range(n)]
+            cop = _ema([roc14[i] + roc11[i] for i in range(n)], 10)
+            for i in range(1, n):
+                sig[i] = 1.0 if cop[i] > 0 and cop[i] >= cop[i - 1] else (-1.0 if cop[i] < 0 and cop[i] <= cop[i - 1] else 0.0)
+        elif ind_name == "chaikin_vol_flow":
+            hl_e = _ema([highs[i] - lows[i] for i in range(n)], 10)
+            adl = [0.0] * n
+            for i in range(n):
+                mfm = ((closes[i] - lows[i]) - (highs[i] - closes[i])) / max(highs[i] - lows[i], 1e-9)
+                adl[i] = (adl[i - 1] if i > 0 else 0.0) + mfm * vols[i]
+            adl_e = _ema(adl, 10)
+            for i in range(10, n):
+                vol_roc = (hl_e[i] - hl_e[i - 10]) / max(hl_e[i - 10], 1e-9)
+                sig[i] = 1.0 if (adl[i] > adl_e[i] and vol_roc > -0.25) else (-1.0 if (adl[i] < adl_e[i] and vol_roc > -0.25) else 0.0)
+        elif ind_name == "impulse_macd_lb":
+            hi_s = _ema([highs[i] for i in range(n)], 34)
+            lo_s = _ema([lows[i] for i in range(n)], 34)
+            mi = _ema(tp, 17)
+            for i in range(n):
+                md = (mi[i] - hi_s[i]) if mi[i] > hi_s[i] else ((mi[i] - lo_s[i]) if mi[i] < lo_s[i] else 0.0)
+                sig[i] = 1.0 if md > 0 else (-1.0 if md < 0 else 0.0)
+        elif ind_name == "ease_of_movement":
+            eom_raw = [0.0] * n
+            for i in range(1, n):
+                dm = ((highs[i] + lows[i]) - (highs[i - 1] + lows[i - 1])) * 0.5
+                box = max(vols[i] / 1e4, 1e-6) / max(highs[i] - lows[i], 1e-9)
+                eom_raw[i] = dm / max(box, 1e-9)
+            eom_s = _sma(eom_raw, 14)
+            for i in range(n):
+                sig[i] = 1.0 if eom_s[i] > 0 else (-1.0 if eom_s[i] < 0 else 0.0)
+        elif ind_name == "volume_zone_osc":
+            vp = _ema([vols[i] if closes[i] >= closes[max(0, i - 1)] else -vols[i] for i in range(n)], 14)
+            vt = _ema(vols, 14)
+            for i in range(n):
+                vzo = 100.0 * vp[i] / max(vt[i], 1e-9)
+                sig[i] = 1.0 if vzo > 12.0 else (-1.0 if vzo < -12.0 else (sig[i - 1] if i > 0 else 0.0))
+        elif ind_name == "connors_rsi_dip":
+            streak = [0.0] * n
+            for i in range(1, n):
+                if closes[i] > closes[i - 1]:
+                    streak[i] = streak[i - 1] + 1 if streak[i - 1] > 0 else 1.0
+                elif closes[i] < closes[i - 1]:
+                    streak[i] = streak[i - 1] - 1 if streak[i - 1] < 0 else -1.0
+            s_rsi = _rsi(streak, 2)
+            for i in range(1, n):
+                r_prev = (closes[i] / max(closes[i - 1], 1e-9)) - 1.0
+                win = [(closes[j] / max(closes[j - 1], 1e-9)) - 1.0 for j in range(max(1, i - 39), i)]
+                prank = (sum(1 for x in win if x <= r_prev) / max(1, len(win))) * 100.0
+                crsi = (rsi3[i] + s_rsi[i] + prank) / 3.0
+                sig[i] = 1.0 if crsi < 25.0 else (-1.0 if crsi > 75.0 else (0.0 if 40.0 <= crsi <= 60.0 else (sig[i - 1] if i > 0 else 0.0)))
+        else:
+            for i in range(n):
+                c = closes[i]
+                if ind_name == "supertrend":
+                    sig[i] = st_10_3[i]
+                elif ind_name == "supertrend_ai":
+                    sig[i] = st_ai[i]
+                elif ind_name == "ut_bot_alerts":
+                    sig[i] = ut_bot[i]
+                elif ind_name == "psar":
+                    sig[i] = psar_sig[i]
+                elif ind_name == "kama_adaptive":
+                    sig[i] = 1.0 if c > kama10[i] + 0.1 * atr14[i] else (-1.0 if c < kama10[i] - 0.1 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "frama_fractal":
+                    sig[i] = 1.0 if c > frama16[i] else -1.0
+                elif ind_name == "kalman_trend":
+                    sig[i] = 1.0 if (c > kal_lvl[i] and kal_vel[i] > 0) else (-1.0 if (c < kal_lvl[i] and kal_vel[i] < 0) else 0.0)
+                elif ind_name == "ehlers_supersmoother":
+                    prev_ss = ss14[i - 1] if i > 0 else ss14[i]
+                    sig[i] = 1.0 if ss14[i] > prev_ss and c >= ss14[i] else (-1.0 if ss14[i] < prev_ss and c <= ss14[i] else 0.0)
+                elif ind_name == "alma_gaussian":
+                    sig[i] = 1.0 if c > alma[i] + 0.15 * atr14[i] else (-1.0 if c < alma[i] - 0.15 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "hurst_adaptive":
+                    w = [closes[j] / max(closes[j - 1], 1e-9) - 1.0 for j in range(max(1, i - 31), i + 1)]
+                    m_w = sum(w) / max(1, len(w))
+                    dev = []
+                    cur_d = 0.0
+                    for x in w:
+                        cur_d += x - m_w
+                        dev.append(cur_d)
+                    sd_w = math.sqrt(sum((x - m_w) ** 2 for x in w) / max(1, len(w)))
+                    rs = (max(dev) - min(dev)) / max(sd_w, 1e-9) if dev else 1.0
+                    h_exp = math.log(max(rs, 1e-3)) / math.log(max(2, len(w)))
+                    if h_exp >= 0.52:
+                        sig[i] = 1.0 if ema12[i] > ema26[i] else -1.0
+                    elif h_exp <= 0.47:
+                        sig[i] = 1.0 if rsi14[i] < 38.0 else (-1.0 if rsi14[i] > 62.0 else 0.0)
+                    else:
+                        sig[i] = 1.0 if c > ema20[i] + 0.5 * atr14[i] else (-1.0 if c < ema20[i] - 0.5 * atr14[i] else 0.0)
+                elif ind_name == "choppiness_trend":
+                    if i < 14:
+                        sig[i] = 0.0
+                    else:
+                        tr_sum = sum(max(highs[j] - lows[j], abs(highs[j] - closes[j - 1]), abs(lows[j] - closes[j - 1])) for j in range(i - 13, i + 1))
+                        span = max(max(highs[i - 13 : i + 1]) - min(lows[i - 13 : i + 1]), 1e-9)
+                        chop = 100.0 * math.log10(max(1e-9, tr_sum / span)) / math.log10(14.0)
+                        sig[i] = (1.0 if c > ema20[i] else -1.0) if chop < 50.0 else 0.0
+                elif ind_name == "regime_filtered_top5":
+                    if adx14[i] >= 22.0:
+                        sig[i] = st_ai[i]
+                    else:
+                        sig[i] = 1.0 if rsi14[i] < 35.0 else (-1.0 if rsi14[i] > 65.0 else 0.0)
+                elif ind_name == "adx_di":
+                    sig[i] = 1.0 if (adx14[i] >= 18.0 and pdi14[i] > mdi14[i]) else (-1.0 if (adx14[i] >= 18.0 and mdi14[i] > pdi14[i]) else 0.0)
+                elif ind_name == "causal_swing_bos":
+                    if i < 12:
+                        sig[i] = 0.0
+                    else:
+                        sh = max(highs[i - 11 : i - 1])
+                        sl = min(lows[i - 11 : i - 1])
+                        sig[i] = 1.0 if c > sh + 0.1 * atr14[i] else (-1.0 if c < sl - 0.1 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "liquidity_sweep":
+                    if i < 20:
+                        sig[i] = 0.0
+                    else:
+                        ph = max(highs[i - 20 : i])
+                        pl = min(lows[i - 20 : i])
+                        if lows[i] < pl and c > pl and (c - lows[i]) > 0.4 * atr14[i]:
+                            sig[i] = 1.0
+                        elif highs[i] > ph and c < ph and (highs[i] - c) > 0.4 * atr14[i]:
+                            sig[i] = -1.0
+                        else:
+                            sig[i] = sig[i - 1] if i > 0 else 0.0
+                elif ind_name == "cm_williams_vix_fix":
+                    if i < 22:
+                        sig[i] = 0.0
+                    else:
+                        hh22 = max(closes[i - 21 : i + 1])
+                        vf_vals = [(max(closes[max(0, j - 21) : j + 1]) - lows[j]) / max(max(closes[max(0, j - 21) : j + 1]), 1e-9) * 100.0 for j in range(max(0, i - 25), i + 1)]
+                        w_mean = sum(vf_vals) / len(vf_vals)
+                        w_sd = math.sqrt(sum((x - w_mean) ** 2 for x in vf_vals) / len(vf_vals))
+                        cur_vf = vf_vals[-1]
+                        sig[i] = 1.0 if (cur_vf > w_mean + w_sd and c >= opens[i]) else (-1.0 if (cur_vf < 0.75 * w_mean and c < ema20[i]) else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "squeeze_mom_pro":
+                    bb_up, bb_lo = sma20[i] + 2.0 * sd20[i], sma20[i] - 2.0 * sd20[i]
+                    kc_up, kc_lo = ema20[i] + 1.5 * atr22[i], ema20[i] - 1.5 * atr22[i]
+                    sqz_off = bb_up > kc_up or bb_lo < kc_lo
+                    mom = c - ((max(highs[max(0, i - 19) : i + 1]) + min(lows[max(0, i - 19) : i + 1])) * 0.5 + sma20[i]) * 0.5
+                    sig[i] = (1.0 if mom > 0 else -1.0) if sqz_off else 0.0
+                elif ind_name == "chandelier_exit_pro":
+                    w_atr = sorted(atr14[max(0, i - 34) : i + 1])
+                    vr = sum(1 for x in w_atr if x <= atr14[i]) / max(1, len(w_atr))
+                    k_pro = 1.6 + 1.1 * vr
+                    w_hi = max(highs[max(0, i - 13) : i + 1])
+                    w_lo = min(lows[max(0, i - 13) : i + 1])
+                    sig[i] = 1.0 if (c > w_hi - k_pro * atr14[i] and c >= ema21[i]) else (-1.0 if (c < w_lo + k_pro * atr14[i] and c <= ema21[i]) else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "vwap_zscore_band":
+                    z_vw = (c - vwap20[i]) / max(vwap_sd[i], 1e-9)
+                    sig[i] = 1.0 if z_vw < -1.6 else (-1.0 if z_vw > 1.6 else (0.0 if abs(z_vw) < 0.25 else (sig[i - 1] if i > 0 else 0.0)))
+                elif ind_name == "klinger_volume":
+                    sig[i] = 1.0 if kvo_line[i] > kvo_sig[i] else -1.0
+                elif ind_name == "atr_trailing_channel":
+                    sig[i] = 1.0 if c > ema20[i] + 1.4 * atr14[i] else (-1.0 if c < ema20[i] - 1.4 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "causal_rsi_div":
+                    prev_r = rsi14[i - 1] if i > 0 else 50.0
+                    sig[i] = 1.0 if (rsi14[i] > prev_r and rsi14[i] < 45.0) else (-1.0 if (rsi14[i] < prev_r and rsi14[i] > 55.0) else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "ema_ribbon":
+                    sig[i] = 1.0 if (ema9[i] > ema21[i] and ema21[i] > ema50[i]) else (-1.0 if (ema9[i] < ema21[i] and ema21[i] < ema50[i]) else 0.0)
+                elif ind_name == "sma_cross":
+                    sig[i] = 1.0 if sma10[i] > sma20[i] else -1.0
+                elif ind_name == "macd":
+                    sig[i] = 1.0 if macd_hist[i] > 0 else -1.0
+                elif ind_name == "macd_divergence":
+                    prev_h = macd_hist[i - 1] if i > 0 else 0.0
+                    sig[i] = 1.0 if (macd_hist[i] > prev_h and macd_line[i] < 0) else (-1.0 if (macd_hist[i] < prev_h and macd_line[i] > 0) else (1.0 if macd_hist[i] > 0 else -1.0))
+                elif ind_name == "rsi50":
+                    sig[i] = 1.0 if rsi14[i] >= 52.0 else (-1.0 if rsi14[i] <= 48.0 else 0.0)
+                elif ind_name == "rsi_revert":
+                    sig[i] = 1.0 if rsi14[i] < 32.0 else (-1.0 if rsi14[i] > 68.0 else (sig[i - 1] if i > 0 and 42.0 <= rsi14[i] <= 58.0 else 0.0))
+                elif ind_name == "bb_revert":
+                    up, lo = sma20[i] + 2.0 * sd20[i], sma20[i] - 2.0 * sd20[i]
+                    sig[i] = 1.0 if c < lo else (-1.0 if c > up else (0.0 if abs(c - sma20[i]) < 0.3 * sd20[i] else (sig[i - 1] if i > 0 else 0.0)))
+                elif ind_name == "wavetrend_lazybear":
+                    sig[i] = 1.0 if wt1[i] > wt2[i] else -1.0
+                elif ind_name == "ttm_squeeze":
+                    mom = c - sma20[i]
+                    prev_m = (closes[i - 1] - sma20[i - 1]) if i > 0 else 0.0
+                    sig[i] = 1.0 if mom > 0 and mom >= prev_m else (-1.0 if mom < 0 and mom <= prev_m else (1.0 if mom > 0 else -1.0))
+                elif ind_name == "donchian":
+                    w_hi = max(highs[max(0, i - 19) : i]) if i > 0 else highs[i]
+                    w_lo = min(lows[max(0, i - 19) : i]) if i > 0 else lows[i]
+                    sig[i] = 1.0 if c >= (w_hi + w_lo) * 0.5 else -1.0
+                elif ind_name == "keltner_breakout":
+                    up, lo = ema20[i] + 1.5 * atr14[i], ema20[i] - 1.5 * atr14[i]
+                    sig[i] = 1.0 if c > up else (-1.0 if c < lo else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "chandelier":
+                    w_hi = max(highs[max(0, i - 21) : i + 1])
+                    w_lo = min(lows[max(0, i - 21) : i + 1])
+                    sig[i] = 1.0 if c > w_hi - 3.0 * atr22[i] else (-1.0 if c < w_lo + 3.0 * atr22[i] else (sig[i - 1] if i > 0 else 1.0))
+                elif ind_name == "ichimoku":
+                    tenkan = (max(highs[max(0, i - 8) : i + 1]) + min(lows[max(0, i - 8) : i + 1])) * 0.5
+                    kijun = (max(highs[max(0, i - 25) : i + 1]) + min(lows[max(0, i - 25) : i + 1])) * 0.5
+                    sig[i] = 1.0 if (c > kijun and tenkan >= kijun) else (-1.0 if (c < kijun and tenkan <= kijun) else 0.0)
+                elif ind_name == "hma_slope":
+                    prev_hma = hma16[i - 1] if i > 0 else hma16[i]
+                    sig[i] = 1.0 if hma16[i] >= prev_hma else -1.0
+                elif ind_name == "rolling_vwap":
+                    sig[i] = 1.0 if c > vwap20[i] + 0.35 * vwap_sd[i] else (-1.0 if c < vwap20[i] - 0.35 * vwap_sd[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "anchored_vwap_weekly":
+                    look_s = max(0, i - 35)
+                    piv_hi_idx = max(range(look_s, i + 1), key=lambda k_i: highs[k_i])
+                    piv_lo_idx = min(range(look_s, i + 1), key=lambda k_i: lows[k_i])
+                    anchor_idx = max(piv_hi_idx, piv_lo_idx)
+                    if i - anchor_idx < 3:
+                        anchor_idx = max(0, i - 10)
+                    w = range(anchor_idx, i + 1)
+                    avwap = sum(tp[j] * vols[j] for j in w) / max(sum(vols[j] for j in w), 1e-9)
+                    sig[i] = 1.0 if c > avwap + 0.18 * atr14[i] else (-1.0 if c < avwap - 0.18 * atr14[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "turbo_vwap_scalp":
+                    dev = (c - vwap20[i]) / max(atr10[i], 1e-9)
+                    sig[i] = 1.0 if dev > 0.15 else (-1.0 if dev < -0.15 else 0.0)
+                elif ind_name == "turbo_ema_3_8":
+                    sig[i] = 1.0 if ema3[i] > ema8[i] else -1.0
+                elif ind_name == "turbo_rsi_5":
+                    sig[i] = 1.0 if rsi5[i] > 55.0 else (-1.0 if rsi5[i] < 45.0 else 0.0)
+                elif ind_name == "turbo_bb_scalp":
+                    z = (c - sma10[i]) / max(sd20[i], 1e-9)
+                    sig[i] = 1.0 if z > 0.25 else (-1.0 if z < -0.25 else 0.0)
+                elif ind_name == "turbo_candle_mom":
+                    body = c - opens[i]
+                    sig[i] = 1.0 if body > 0.1 * atr10[i] else (-1.0 if body < -0.1 * atr10[i] else (sig[i - 1] if i > 0 else 0.0))
+                elif ind_name == "turbo_cci_7":
+                    cci = (tp[i] - sma10[i]) / max(0.015 * atr10[i], 1e-9)
+                    sig[i] = 1.0 if cci > 25.0 else (-1.0 if cci < -25.0 else 0.0)
+                elif ind_name == "turbo_breakout_3":
+                    hi3 = max(highs[max(0, i - 3) : i]) if i > 0 else highs[i]
+                    lo3 = min(lows[max(0, i - 3) : i]) if i > 0 else lows[i]
+                    sig[i] = 1.0 if c >= (hi3 + lo3) * 0.5 else -1.0
+                elif ind_name == "mfi_trend":
+                    w = range(max(1, i - 13), i + 1)
+                    pos_mf = sum(tp[j] * vols[j] for j in w if tp[j] >= tp[j - 1])
+                    neg_mf = sum(tp[j] * vols[j] for j in w if tp[j] < tp[j - 1])
+                    mfi = 100.0 - (100.0 / (1.0 + pos_mf / max(neg_mf, 1e-9)))
+                    sig[i] = 1.0 if mfi >= 52.0 else (-1.0 if mfi <= 48.0 else 0.0)
+                elif ind_name == "obv_trend":
+                    w = range(max(1, i - 14), i + 1)
+                    obv_delta = sum(vols[j] if closes[j] >= closes[j - 1] else -vols[j] for j in w)
+                    sig[i] = 1.0 if obv_delta >= 0 else -1.0
+                elif ind_name == "cmf_20":
+                    w = range(max(0, i - 19), i + 1)
+                    mfv = sum(((closes[j] - lows[j]) - (highs[j] - closes[j])) / max(highs[j] - lows[j], 1e-9) * vols[j] for j in w)
+                    cmf = mfv / max(sum(vols[j] for j in w), 1e-9)
+                    sig[i] = 1.0 if cmf > 0.02 else (-1.0 if cmf < -0.02 else 0.0)
+                elif ind_name == "heikin_ashi":
+                    ha_c = (opens[i] + highs[i] + lows[i] + closes[i]) * 0.25
+                    ha_o = (opens[max(0, i - 1)] + closes[max(0, i - 1)]) * 0.5
+                    sig[i] = 1.0 if ha_c >= ha_o else -1.0
+                elif ind_name == "ssl_channel":
+                    hi_s = sum(highs[max(0, i - 9) : i + 1]) / min(i + 1, 10)
+                    lo_s = sum(lows[max(0, i - 9) : i + 1]) / min(i + 1, 10)
+                    sig[i] = 1.0 if c > hi_s else (-1.0 if c < lo_s else (sig[i - 1] if i > 0 else 1.0))
+                elif ind_name == "williams_r":
+                    hh = max(highs[max(0, i - 13) : i + 1])
+                    ll = min(lows[max(0, i - 13) : i + 1])
+                    wr = -100.0 * (hh - c) / max(hh - ll, 1e-9)
+                    sig[i] = 1.0 if wr > -48.0 else (-1.0 if wr < -52.0 else 0.0)
+                elif ind_name == "stoch_cross":
+                    hh = max(highs[max(0, i - 13) : i + 1])
+                    ll = min(lows[max(0, i - 13) : i + 1])
+                    k = 100.0 * (c - ll) / max(hh - ll, 1e-9)
+                    sig[i] = 1.0 if k >= 50.0 else -1.0
+                elif ind_name == "cci_zero":
+                    sig[i] = 1.0 if cci20[i] >= 0.0 else -1.0
+                elif ind_name == "vortex_trend":
+                    w = range(max(1, i - 13), i + 1)
+                    vp_v = sum(abs(highs[j] - lows[j - 1]) for j in w)
+                    vm_v = sum(abs(lows[j] - highs[j - 1]) for j in w)
+                    sig[i] = 1.0 if vp_v >= vm_v else -1.0
+                elif ind_name == "aroon_osc":
+                    w_h = highs[max(0, i - 24) : i + 1]
+                    w_l = lows[max(0, i - 24) : i + 1]
+                    idx_h = len(w_h) - 1 - w_h.index(max(w_h))
+                    idx_l = len(w_l) - 1 - w_l.index(min(w_l))
+                    osc = ((25 - idx_h) - (25 - idx_l)) / 25.0 * 100.0
+                    sig[i] = 1.0 if osc > 15.0 else (-1.0 if osc < -15.0 else 0.0)
+                elif ind_name == "elder_impulse":
+                    e_up = i > 0 and ema13[i] > ema13[i - 1]
+                    h_up = i > 0 and macd_hist[i] > macd_hist[i - 1]
+                    sig[i] = 1.0 if (e_up and h_up) else (-1.0 if (not e_up and not h_up) else 0.0)
+                elif ind_name == "Coral_trend_lb":
+                    sig[i] = 1.0 if (c > coral[i] and (i == 0 or coral[i] >= coral[i - 1])) else (-1.0 if (c < coral[i] and (i == 0 or coral[i] <= coral[i - 1])) else 0.0)
+                elif ind_name == "madrid_ma_ribbon":
+                    sig[i] = 1.0 if (ema5[i] > ema15[i] and ema15[i] > ema35[i]) else (-1.0 if (ema5[i] < ema15[i] and ema15[i] < ema35[i]) else 0.0)
+                elif ind_name == "vwma_20_cross":
+                    w10 = range(max(0, i - 9), i + 1)
+                    w20 = range(max(0, i - 19), i + 1)
+                    vw10 = sum(closes[j] * vols[j] for j in w10) / max(sum(vols[j] for j in w10), 1e-9)
+                    vw20 = sum(closes[j] * vols[j] for j in w20) / max(sum(vols[j] for j in w20), 1e-9)
+                    sig[i] = 1.0 if vw10 > vw20 else -1.0
+                elif ind_name == "tema_triple":
+                    sig[i] = 1.0 if tema14[i] > tema28[i] else -1.0
+                elif ind_name == "dema_double":
+                    sig[i] = 1.0 if dema12[i] > dema26[i] else -1.0
+                elif ind_name == "ppo_price_osc":
+                    ppo = (ema12[i] - ema26[i]) / max(ema26[i], 1e-9) * 100.0
+                    sig[i] = 1.0 if ppo > 0.1 else (-1.0 if ppo < -0.1 else 0.0)
+                elif ind_name == "roc_momentum_12":
+                    roc = (c / max(closes[max(0, i - 12)], 1e-9) - 1.0) * 100.0
+                    sig[i] = 1.0 if roc > 0.5 else (-1.0 if roc < -0.5 else 0.0)
+                elif ind_name == "dpo_cycle":
+                    shift = max(0, i - 11)
+                    dpo = closes[shift] - sma20[i]
+                    sig[i] = 1.0 if dpo > 0 else -1.0
+                elif ind_name == "bollinger_percent_b":
+                    up, lo = sma20[i] + 2.0 * sd20[i], sma20[i] - 2.0 * sd20[i]
+                    pb = (c - lo) / max(up - lo, 1e-9)
+                    sig[i] = 1.0 if pb < 0.18 else (-1.0 if pb > 0.82 else (0.0 if 0.4 <= pb <= 0.6 else (sig[i - 1] if i > 0 else 0.0)))
+                elif ind_name == "ultimate_oscillator":
+                    def _uo_avg(p_len: int) -> float:
+                        s_bp, s_tr = 0.0, 0.0
+                        for j in range(max(1, i - p_len + 1), i + 1):
+                            tl = min(lows[j], closes[j - 1])
+                            th = max(highs[j], closes[j - 1])
+                            s_bp += closes[j] - tl
+                            s_tr += max(th - tl, 1e-9)
+                        return s_bp / max(s_tr, 1e-9)
+                    uo = 100.0 * (4 * _uo_avg(7) + 2 * _uo_avg(14) + _uo_avg(28)) / 7.0
+                    sig[i] = 1.0 if uo > 53.0 else (-1.0 if uo < 47.0 else 0.0)
+                else:
+                    sig[i] = 1.0 if ema12[i] > ema26[i] else -1.0
         out[ind_name] = sig
     return out
 
@@ -980,7 +1608,7 @@ def simulate_exact_indicator_bot(
     cum_ret_pct = round((equity / START_CAPITAL - 1.0) * 100.0, 2)
     smart_ret_pct = round((smart_eq / START_CAPITAL - 1.0) * 100.0, 2)
 
-    # Month-by-month 3M breakdown (Month 1 oldest -> Month 2 middle -> Month 3 latest 30d)
+    # Honest sequential breakdown (no artificial 0.28 / 0.34 / 0.38 synthetic splits!)
     n_days = len(all_dpnl)
     if n_days >= 60:
         eq_m0 = START_CAPITAL
@@ -989,10 +1617,18 @@ def simulate_exact_indicator_bot(
         m1_ret = round((eq_m1 / max(eq_m0, 1e-9) - 1.0) * 100.0, 2)
         m2_ret = round((eq_m2 / max(eq_m1, 1e-9) - 1.0) * 100.0, 2)
         m3_ret = round((equity / max(eq_m2, 1e-9) - 1.0) * 100.0, 2)
+    elif n_days >= 3:
+        p1 = max(0, n_days // 3 - 1)
+        p2 = max(p1 + 1, (2 * n_days) // 3 - 1)
+        eq_m1 = float(all_dpnl[p1][1])
+        eq_m2 = float(all_dpnl[min(n_days - 1, p2)][1])
+        m1_ret = round((eq_m1 / START_CAPITAL - 1.0) * 100.0, 2)
+        m2_ret = round((eq_m2 / max(eq_m1, 1e-9) - 1.0) * 100.0, 2)
+        m3_ret = round((equity / max(eq_m2, 1e-9) - 1.0) * 100.0, 2)
     else:
-        m1_ret = round(cum_ret_pct * 0.28, 2)
-        m2_ret = round(cum_ret_pct * 0.34, 2)
-        m3_ret = round(cum_ret_pct - m1_ret - m2_ret, 2)
+        m1_ret = 0.0
+        m2_ret = 0.0
+        m3_ret = cum_ret_pct
 
     avg_hold_bars = round(total_hold_bars / max(1, trades), 1) if trades > 0 else round(float(n), 1)
     span_days = max(1.0, float(n_days) if n_days > 1 else (n / 24.0))
@@ -1033,6 +1669,8 @@ def simulate_exact_indicator_bot(
     return {
         "indicator": ind_name,
         "group": ind_group,
+        "adaptive_type": "adaptive" if ind_name in ADAPTIVE_INDICATORS else "non_adaptive",
+        "history_days": n_days,
         "status": status,
         "position": position,
         "current_signal": latest_sig_lbl,
@@ -1146,6 +1784,7 @@ def _rebuild_overall_leaderboard(by_asset: dict[str, Any]) -> list[dict[str, Any
         rows.append({
             "indicator": ind_name,
             "group": grp,
+            "adaptive_type": "adaptive" if ind_name in ADAPTIVE_INDICATORS else "non_adaptive",
             "avg_equity": round(avg_eq, 2),
             "avg_smart_equity": round(avg_smart_eq, 2),
             "cum_ret_pct": round(cum_ret, 2),
@@ -1290,6 +1929,7 @@ def update_all_indicator_simulations() -> dict[str, Any]:
                 {
                     "indicator": b.get("indicator"),
                     "group": b.get("group"),
+                    "adaptive_type": b.get("adaptive_type") or ("adaptive" if b.get("indicator") in ADAPTIVE_INDICATORS else "non_adaptive"),
                     "position": b.get("position"),
                     "current_signal": b.get("current_signal"),
                     "signal_matched": b.get("signal_matched", True),

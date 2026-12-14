@@ -144,7 +144,7 @@
         },
         "venue": {
           "type": "string",
-          "enum": ["local_paper", "binance_testnet", "okx_demo"]
+          "enum": ["local_paper", "binance_testnet", "okx_demo", "alpaca_paper"]
         },
         "symbol": {
           "type": "string",

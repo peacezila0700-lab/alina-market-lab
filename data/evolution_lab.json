@@ -1,0 +1,593 @@
+{
+  "updatedUtc": "2026-12-11T11:37:09.061Z",
+  "totalRuns": 3,
+  "totalGenomesEvaluated": 173,
+  "blacklistedFingerprints": [
+    "BOLLINGER_MR|21|42|3.4|5.1|38|100|FIXED",
+    "SUPERTREND_ATR|16|44|3.6|6.5|44|50|HALF_KELLY",
+    "BOLLINGER_MR|17|52|2.8|6.3|45|0|FIXED",
+    "SUPERTREND_ATR|19|39|2.7|3.9|60|50|VOL_TARGET",
+    "DUAL_MOMENTUM|11|33|2.3|3.8|45|100|HALF_KELLY",
+    "DONCHIAN_BREAKOUT|10|34|3.2|2.6|15|200|HALF_KELLY",
+    "DUAL_MOMENTUM|15|21|2.9|4.3|39|50|FIXED",
+    "DUAL_MOMENTUM|9|50|2.8|5.2|32|200|HALF_KELLY",
+    "EMA_CROSS|21|44|2.5|4.9|23|0|FIXED",
+    "RSI_REVERT|12|60|3.3|4.8|61|100|HALF_KELLY",
+    "SUPERTREND_ATR|11|44|1.9|5.9|65|50|VOL_TARGET",
+    "DONCHIAN_BREAKOUT|18|24|3.5|5.0|53|50|VOL_TARGET",
+    "BOLLINGER_MR|6|33|2.0|4.6|14|100|FIXED",
+    "DONCHIAN_BREAKOUT|13|42|1.8|6.3|60|0|FIXED",
+    "EMA_CROSS|13|37|1.8|4.7|57|50|VOL_TARGET",
+    "DONCHIAN_BREAKOUT|23|29|3.5|5.8|32|0|VOL_TARGET",
+    "DONCHIAN_BREAKOUT|8|26|2.0|3.0|21|100|VOL_TARGET",
+    "EMA_CROSS|13|60|2.3|3.1|45|0|VOL_TARGET",
+    "EMA_CROSS|20|45|2.3|4.4|33|200|HALF_KELLY",
+    "DONCHIAN_BREAKOUT|10|27|2.4|3.1|43|100|FIXED",
+    "BOLLINGER_MR|17|23|3.1|6.7|33|0|HALF_KELLY",
+    "EMA_CROSS|6|65|2.5|5.9|54|200|VOL_TARGET",
+    "RSI_REVERT|7|20|2.2|4.0|13|100|HALF_KELLY",
+    "BOLLINGER_MR|13|45|2.2|5.8|22|50|FIXED",
+    "SUPERTREND_ATR|17|39|3.5|5.4|59|50|HALF_KELLY",
+    "EMA_CROSS|6|39|3.3|3.1|64|200|FIXED",
+    "RSI_REVERT|16|31|3.2|4.9|43|100|VOL_TARGET",
+    "RSI_REVERT|8|34|3.5|4.6|44|200|FIXED",
+    "RSI_REVERT|14|55|2.0|4.9|55|100|HALF_KELLY",
+    "BOLLINGER_MR|6|46|2.1|5.3|49|50|VOL_TARGET",
+    "EMA_CROSS|16|35|3.2|6.1|35|100|FIXED",
+    "EMA_CROSS|19|25|2.5|6.0|47|200|FIXED",
+    "SUPERTREND_ATR|11|62|3.6|2.6|24|50|VOL_TARGET",
+    "EMA_CROSS|14|59|1.9|3.5|57|100|FIXED",
+    "BOLLINGER_MR|7|20|3.3|5.5|52|0|FIXED",
+    "EMA_CROSS|15|43|2.8|4.5|27|0|VOL_TARGET"
+  ],
+  "latestRun": {
+    "runId": "evo_1796989029061",
+    "ts": "2026-12-11T11:37:09.061Z",
+    "symbol": "IBIT",
+    "barsUsed": 719,
+    "generationsCompleted": 5,
+    "populationSize": 16,
+    "feeMultiplier": 1,
+    "purgedEmbargoBars": 10,
+    "buyHoldOosPct": -18.08,
+    "generationCurve": [
+      {
+        "generation": 1,
+        "bestTrainPct": 58.93,
+        "bestOosPct": 6.07,
+        "avgOosPct": -1.54,
+        "survivorsCount": 0,
+        "prunedCount": 16,
+        "championLabelTh": "EMA ตัดขึ้นลง (16/35 · SL 3.2×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+      },
+      {
+        "generation": 2,
+        "bestTrainPct": 21.06,
+        "bestOosPct": 6.07,
+        "avgOosPct": 2.57,
+        "survivorsCount": 0,
+        "prunedCount": 16,
+        "championLabelTh": "EMA ตัดขึ้นลง (16/35 · SL 3.2×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+      },
+      {
+        "generation": 3,
+        "bestTrainPct": 24.06,
+        "bestOosPct": 3.83,
+        "avgOosPct": 3.28,
+        "survivorsCount": 0,
+        "prunedCount": 16,
+        "championLabelTh": "Supertrend ตามเทรนด์ (16/28 · SL 3.6×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+      },
+      {
+        "generation": 4,
+        "bestTrainPct": 24.06,
+        "bestOosPct": 3.83,
+        "avgOosPct": 4.28,
+        "survivorsCount": 0,
+        "prunedCount": 16,
+        "championLabelTh": "Supertrend ตามเทรนด์ (16/28 · SL 3.6×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+      },
+      {
+        "generation": 5,
+        "bestTrainPct": 50.01,
+        "bestOosPct": 3.83,
+        "avgOosPct": 1.56,
+        "survivorsCount": 0,
+        "prunedCount": 16,
+        "championLabelTh": "Supertrend ตามเทรนด์ (16/28 · SL 3.6×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+      }
+    ],
+    "hallOfFame": [
+      {
+        "genome": {
+          "family": "SUPERTREND_ATR",
+          "fastPeriod": 16,
+          "slowPeriod": 28,
+          "stopAtrMult": 3.6,
+          "takeProfitAtrMult": 6.1,
+          "maxHoldBars": 48,
+          "trendFilterPeriod": 100,
+          "sizing": "FIXED",
+          "generationBorn": 3,
+          "origin": "MUTATION",
+          "id": "dna_g3_11",
+          "fingerprint": "SUPERTREND_ATR|16|28|3.6|6.1|48|100|FIXED",
+          "labelTh": "Supertrend ตามเทรนด์ (16/28 · SL 3.6×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": 24.06,
+          "maxDrawdownPct": 25,
+          "sharpeApprox": 6.61,
+          "calmarApprox": 0.96,
+          "winRatePct": 66.7,
+          "trades": 6,
+          "feeBurnPct": 0.68,
+          "stress2xReturnPct": 23.08
+        },
+        "val": {
+          "netReturnPct": 0,
+          "maxDrawdownPct": 0,
+          "sharpeApprox": 0,
+          "calmarApprox": 0,
+          "winRatePct": 0,
+          "trades": 0,
+          "feeBurnPct": 0,
+          "stress2xReturnPct": 0
+        },
+        "oos": {
+          "netReturnPct": 3.83,
+          "maxDrawdownPct": 6.68,
+          "sharpeApprox": 14.91,
+          "calmarApprox": 0.57,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 3.7
+        },
+        "overfitGapPct": 20.23,
+        "fitnessScore": 169.32,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      },
+      {
+        "genome": {
+          "family": "EMA_CROSS",
+          "fastPeriod": 11,
+          "slowPeriod": 31,
+          "stopAtrMult": 2.7,
+          "takeProfitAtrMult": 3.6,
+          "maxHoldBars": 31,
+          "trendFilterPeriod": 50,
+          "sizing": "FIXED",
+          "generationBorn": 5,
+          "origin": "MUTATION",
+          "id": "dna_g5_2",
+          "fingerprint": "EMA_CROSS|11|31|2.7|3.6|31|50|FIXED",
+          "labelTh": "EMA ตัดขึ้นลง (11/31 · SL 2.7×ATR · TP 3.6×ATR · กรอง SMA50 · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": 9.81,
+          "maxDrawdownPct": 21.51,
+          "sharpeApprox": 3.75,
+          "calmarApprox": 0.46,
+          "winRatePct": 50,
+          "trades": 4,
+          "feeBurnPct": 0.54,
+          "stress2xReturnPct": 9.23
+        },
+        "val": {
+          "netReturnPct": -14.95,
+          "maxDrawdownPct": 16.48,
+          "sharpeApprox": -2.19,
+          "calmarApprox": -0.91,
+          "winRatePct": 0,
+          "trades": 3,
+          "feeBurnPct": 0.41,
+          "stress2xReturnPct": -15.32
+        },
+        "oos": {
+          "netReturnPct": 7.04,
+          "maxDrawdownPct": 0,
+          "sharpeApprox": 2.22,
+          "calmarApprox": 7.04,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 6.9
+        },
+        "overfitGapPct": 2.77,
+        "fitnessScore": 132.43,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      },
+      {
+        "genome": {
+          "family": "EMA_CROSS",
+          "fastPeriod": 16,
+          "slowPeriod": 35,
+          "stopAtrMult": 3.2,
+          "takeProfitAtrMult": 6.1,
+          "maxHoldBars": 35,
+          "trendFilterPeriod": 100,
+          "sizing": "FIXED",
+          "generationBorn": 1,
+          "origin": "SEED",
+          "id": "dna_g1_7",
+          "fingerprint": "EMA_CROSS|16|35|3.2|6.1|35|100|FIXED",
+          "labelTh": "EMA ตัดขึ้นลง (16/35 · SL 3.2×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": 20.9,
+          "maxDrawdownPct": 19.21,
+          "sharpeApprox": 6.55,
+          "calmarApprox": 1.09,
+          "winRatePct": 66.7,
+          "trades": 3,
+          "feeBurnPct": 0.41,
+          "stress2xReturnPct": 20.44
+        },
+        "val": {
+          "netReturnPct": 0,
+          "maxDrawdownPct": 0,
+          "sharpeApprox": 0,
+          "calmarApprox": 0,
+          "winRatePct": 0,
+          "trades": 0,
+          "feeBurnPct": 0,
+          "stress2xReturnPct": 0
+        },
+        "oos": {
+          "netReturnPct": 6.07,
+          "maxDrawdownPct": 6.12,
+          "sharpeApprox": 10.39,
+          "calmarApprox": 0.99,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 5.94
+        },
+        "overfitGapPct": 14.83,
+        "fitnessScore": 125.87,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      },
+      {
+        "genome": {
+          "family": "EMA_CROSS",
+          "fastPeriod": 17,
+          "slowPeriod": 31,
+          "stopAtrMult": 3.1,
+          "takeProfitAtrMult": 5.9,
+          "maxHoldBars": 35,
+          "trendFilterPeriod": 100,
+          "sizing": "FIXED",
+          "generationBorn": 5,
+          "origin": "MUTATION",
+          "id": "dna_g5_9",
+          "fingerprint": "EMA_CROSS|17|31|3.1|5.9|35|100|FIXED",
+          "labelTh": "EMA ตัดขึ้นลง (17/31 · SL 3.1×ATR · TP 5.9×ATR · กรอง SMA100 · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": 21.1,
+          "maxDrawdownPct": 18.9,
+          "sharpeApprox": 6.59,
+          "calmarApprox": 1.12,
+          "winRatePct": 66.7,
+          "trades": 3,
+          "feeBurnPct": 0.41,
+          "stress2xReturnPct": 20.64
+        },
+        "val": {
+          "netReturnPct": 0,
+          "maxDrawdownPct": 0,
+          "sharpeApprox": 0,
+          "calmarApprox": 0,
+          "winRatePct": 0,
+          "trades": 0,
+          "feeBurnPct": 0,
+          "stress2xReturnPct": 0
+        },
+        "oos": {
+          "netReturnPct": 6.07,
+          "maxDrawdownPct": 6.12,
+          "sharpeApprox": 10.39,
+          "calmarApprox": 0.99,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 5.94
+        },
+        "overfitGapPct": 15.03,
+        "fitnessScore": 125.8,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      },
+      {
+        "genome": {
+          "family": "EMA_CROSS",
+          "fastPeriod": 19,
+          "slowPeriod": 29,
+          "stopAtrMult": 3.4,
+          "takeProfitAtrMult": 6.1,
+          "maxHoldBars": 29,
+          "trendFilterPeriod": 100,
+          "sizing": "FIXED",
+          "generationBorn": 4,
+          "origin": "MUTATION",
+          "id": "dna_g4_9",
+          "fingerprint": "EMA_CROSS|19|29|3.4|6.1|29|100|FIXED",
+          "labelTh": "EMA ตัดขึ้นลง (19/29 · SL 3.4×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": 4.16,
+          "maxDrawdownPct": 19.8,
+          "sharpeApprox": 5.62,
+          "calmarApprox": 0.21,
+          "winRatePct": 66.7,
+          "trades": 3,
+          "feeBurnPct": 0.41,
+          "stress2xReturnPct": 3.74
+        },
+        "val": {
+          "netReturnPct": 0,
+          "maxDrawdownPct": 0,
+          "sharpeApprox": 0,
+          "calmarApprox": 0,
+          "winRatePct": 0,
+          "trades": 0,
+          "feeBurnPct": 0,
+          "stress2xReturnPct": 0
+        },
+        "oos": {
+          "netReturnPct": 7.77,
+          "maxDrawdownPct": 6.12,
+          "sharpeApprox": 8.39,
+          "calmarApprox": 1.27,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 7.63
+        },
+        "overfitGapPct": -3.61,
+        "fitnessScore": 113.12,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      },
+      {
+        "genome": {
+          "family": "SUPERTREND_ATR",
+          "fastPeriod": 13,
+          "slowPeriod": 37,
+          "stopAtrMult": 2.2,
+          "takeProfitAtrMult": 5.7,
+          "maxHoldBars": 48,
+          "trendFilterPeriod": 0,
+          "sizing": "FIXED",
+          "generationBorn": 3,
+          "origin": "MUTATION",
+          "id": "dna_g3_3",
+          "fingerprint": "SUPERTREND_ATR|13|37|2.2|5.7|48|0|FIXED",
+          "labelTh": "Supertrend ตามเทรนด์ (13/37 · SL 2.2×ATR · TP 5.7×ATR · ไม้คงที่)"
+        },
+        "train": {
+          "netReturnPct": -9.55,
+          "maxDrawdownPct": 37.3,
+          "sharpeApprox": 5.53,
+          "calmarApprox": -0.26,
+          "winRatePct": 33.3,
+          "trades": 9,
+          "feeBurnPct": 1.09,
+          "stress2xReturnPct": -10.67
+        },
+        "val": {
+          "netReturnPct": -14.64,
+          "maxDrawdownPct": 15.42,
+          "sharpeApprox": -3.54,
+          "calmarApprox": -0.95,
+          "winRatePct": 0,
+          "trades": 3,
+          "feeBurnPct": 0.41,
+          "stress2xReturnPct": -15.01
+        },
+        "oos": {
+          "netReturnPct": 3.83,
+          "maxDrawdownPct": 6.68,
+          "sharpeApprox": 9.09,
+          "calmarApprox": 0.57,
+          "winRatePct": 100,
+          "trades": 1,
+          "feeBurnPct": 0.14,
+          "stress2xReturnPct": 3.7
+        },
+        "overfitGapPct": -13.38,
+        "fitnessScore": 97.06,
+        "passed": false,
+        "verdictTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค",
+        "failReasonCode": "LOW_SAMPLE"
+      }
+    ],
+    "graveyardPruned": [
+      {
+        "fingerprint": "SUPERTREND_ATR|17|39|3.5|5.4|59|50|HALF_KELLY",
+        "labelTh": "Supertrend ตามเทรนด์ (17/39 · SL 3.5×ATR · TP 5.4×ATR · กรอง SMA50 · Half-Kelly)",
+        "trainPct": -1.11,
+        "oosPct": -3.73,
+        "maxDdPct": 8.52,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "EMA_CROSS|6|39|3.3|3.1|64|200|FIXED",
+        "labelTh": "EMA ตัดขึ้นลง (6/39 · SL 3.3×ATR · TP 3.1×ATR · กรอง SMA200 · ไม้คงที่)",
+        "trainPct": 10.4,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "RSI_REVERT|16|31|3.2|4.9|43|100|VOL_TARGET",
+        "labelTh": "RSI สวนรอบย่อ (16/31 · SL 3.2×ATR · TP 4.9×ATR · กรอง SMA100 · คุมผันผวน)",
+        "trainPct": 0,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "RSI_REVERT|8|34|3.5|4.6|44|200|FIXED",
+        "labelTh": "RSI สวนรอบย่อ (8/34 · SL 3.5×ATR · TP 4.6×ATR · กรอง SMA200 · ไม้คงที่)",
+        "trainPct": -13.18,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "RSI_REVERT|14|55|2.0|4.9|55|100|HALF_KELLY",
+        "labelTh": "RSI สวนรอบย่อ (14/55 · SL 2.0×ATR · TP 4.9×ATR · กรอง SMA100 · Half-Kelly)",
+        "trainPct": 0,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "BOLLINGER_MR|6|46|2.1|5.3|49|50|VOL_TARGET",
+        "labelTh": "Bollinger เด้งขอบล่าง (6/46 · SL 2.1×ATR · TP 5.3×ATR · กรอง SMA50 · คุมผันผวน)",
+        "trainPct": 0,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "EMA_CROSS|16|35|3.2|6.1|35|100|FIXED",
+        "labelTh": "EMA ตัดขึ้นลง (16/35 · SL 3.2×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)",
+        "trainPct": 20.9,
+        "oosPct": 6.07,
+        "maxDdPct": 6.12,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "EMA_CROSS|19|25|2.5|6.0|47|200|FIXED",
+        "labelTh": "EMA ตัดขึ้นลง (19/25 · SL 2.5×ATR · TP 6.0×ATR · กรอง SMA200 · ไม้คงที่)",
+        "trainPct": 10.74,
+        "oosPct": 0,
+        "maxDdPct": 0,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 0 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "SUPERTREND_ATR|11|62|3.6|2.6|24|50|VOL_TARGET",
+        "labelTh": "Supertrend ตามเทรนด์ (11/62 · SL 3.6×ATR · TP 2.6×ATR · กรอง SMA50 · คุมผันผวน)",
+        "trainPct": 13.17,
+        "oosPct": 1.35,
+        "maxDdPct": 4.48,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 2 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "EMA_CROSS|14|59|1.9|3.5|57|100|FIXED",
+        "labelTh": "EMA ตัดขึ้นลง (14/59 · SL 1.9×ATR · TP 3.5×ATR · กรอง SMA100 · ไม้คงที่)",
+        "trainPct": -2.55,
+        "oosPct": -4.47,
+        "maxDdPct": 7.32,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      },
+      {
+        "fingerprint": "BOLLINGER_MR|7|20|3.3|5.5|52|0|FIXED",
+        "labelTh": "Bollinger เด้งขอบล่าง (7/20 · SL 3.3×ATR · TP 5.5×ATR · ไม้คงที่)",
+        "trainPct": 5.29,
+        "oosPct": -34.18,
+        "maxDdPct": 34.43,
+        "reasonTh": "คัดออก: ช่วง OOS ย่อลึก -34.4% เกินเพดาน 32%"
+      },
+      {
+        "fingerprint": "EMA_CROSS|15|43|2.8|4.5|27|0|VOL_TARGET",
+        "labelTh": "EMA ตัดขึ้นลง (15/43 · SL 2.8×ATR · TP 4.5×ATR · คุมผันผวน)",
+        "trainPct": 2.54,
+        "oosPct": 6.65,
+        "maxDdPct": 4.48,
+        "reasonTh": "คัดออก: ช่วง OOS ออกแค่ 1 ไม้ ข้อมูลน้อยเกินไป เสี่ยงฟลุ๊ค"
+      }
+    ],
+    "banditWeights": [
+      {
+        "genomeId": "dna_g3_11",
+        "labelTh": "Supertrend ตามเทรนด์ (16/28 · SL 3.6×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)",
+        "family": "SUPERTREND_ATR",
+        "oosReturnPct": 3.83,
+        "oosMaxDdPct": 6.68,
+        "posteriorWinProb": 87.8,
+        "weightPct": 16.5
+      },
+      {
+        "genomeId": "dna_g5_2",
+        "labelTh": "EMA ตัดขึ้นลง (11/31 · SL 2.7×ATR · TP 3.6×ATR · กรอง SMA50 · ไม้คงที่)",
+        "family": "EMA_CROSS",
+        "oosReturnPct": 7.04,
+        "oosMaxDdPct": 0,
+        "posteriorWinProb": 89.5,
+        "weightPct": 40.6
+      },
+      {
+        "genomeId": "dna_g1_7",
+        "labelTh": "EMA ตัดขึ้นลง (16/35 · SL 3.2×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)",
+        "family": "EMA_CROSS",
+        "oosReturnPct": 6.07,
+        "oosMaxDdPct": 6.12,
+        "posteriorWinProb": 67.2,
+        "weightPct": 13.8
+      },
+      {
+        "genomeId": "dna_g5_9",
+        "labelTh": "EMA ตัดขึ้นลง (17/31 · SL 3.1×ATR · TP 5.9×ATR · กรอง SMA100 · ไม้คงที่)",
+        "family": "EMA_CROSS",
+        "oosReturnPct": 6.07,
+        "oosMaxDdPct": 6.12,
+        "posteriorWinProb": 61.8,
+        "weightPct": 12.7
+      },
+      {
+        "genomeId": "dna_g4_9",
+        "labelTh": "EMA ตัดขึ้นลง (19/29 · SL 3.4×ATR · TP 6.1×ATR · กรอง SMA100 · ไม้คงที่)",
+        "family": "EMA_CROSS",
+        "oosReturnPct": 7.77,
+        "oosMaxDdPct": 6.12,
+        "posteriorWinProb": 75.5,
+        "weightPct": 16.4
+      }
+    ],
+    "summaryTh": "วิวัฒนาการ 5 รุ่น (68 ยีน) บน IBIT: ยังไม่มีสูตรใดผ่านด่านความเข้มงวดครบทุกข้อ (ซื้อถือเฉยๆ OOS -18.08%) ระบบจึงไม่แนะนำให้รันบอทอัตโนมัติในรอบนี้"
+  },
+  "history": [
+    {
+      "runId": "evo_1796989029061",
+      "ts": "2026-12-11T11:37:09.061Z",
+      "symbol": "IBIT",
+      "generationsCompleted": 5,
+      "bestOosPct": 3.83,
+      "buyHoldOosPct": -18.08,
+      "survivorsCount": 0,
+      "summaryTh": "วิวัฒนาการ 5 รุ่น (68 ยีน) บน IBIT: ยังไม่มีสูตรใดผ่านด่านความเข้มงวดครบทุกข้อ (ซื้อถือเฉยๆ OOS -18.08%) ระบบจึงไม่แนะนำให้รันบอทอัตโนมัติในรอบนี้"
+    },
+    {
+      "runId": "evo_1796988960545",
+      "ts": "2026-12-11T11:36:00.545Z",
+      "symbol": "IBIT",
+      "generationsCompleted": 5,
+      "bestOosPct": 24.84,
+      "buyHoldOosPct": -18.08,
+      "survivorsCount": 6,
+      "summaryTh": "วิวัฒนาการ 5 รุ่น (66 ยีน) บน IBIT: พบ 11 สูตรที่รอดด่าน OOS + ค่าฟี 2× (เด่นสุด +24.84% เทียบซื้อถือ -18.08%) และคัดสูตรพัง/ฟิตหลอกทิ้ง 55 สูตร"
+    },
+    {
+      "runId": "evo_1796988905257",
+      "ts": "2026-12-11T11:35:05.257Z",
+      "symbol": "SPY",
+      "generationsCompleted": 5,
+      "bestOosPct": 1.87,
+      "buyHoldOosPct": 1.99,
+      "survivorsCount": 1,
+      "summaryTh": "วิวัฒนาการ 5 รุ่น (68 ยีน) บน SPY: พบ 1 สูตรที่รอดด่าน OOS + ค่าฟี 2× (เด่นสุด +1.87% เทียบซื้อถือ +1.99%) และคัดสูตรพัง/ฟิตหลอกทิ้ง 67 สูตร"
+    }
+  ]
+}

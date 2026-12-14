@@ -29,4 +29,7 @@ test('firebase-blueprint.json entities match firestore.rules field validation co
   assert.equal(bp.entities.VaultRecord.properties.title.maxLength, 240);
   assert.equal(bp.entities.VaultRecord.properties.notes.maxLength, 4000);
   assert.equal(bp.entities.AuditTrailEvent.properties.summary.maxLength, 600);
+  assert.ok(bp.entities.AuditTrailEvent.properties.venue.enum.includes('alpaca_paper'));
+  const rules = fs.readFileSync(rulesPath, 'utf-8');
+  assert.match(rules, /'alpaca_paper'/);
 });

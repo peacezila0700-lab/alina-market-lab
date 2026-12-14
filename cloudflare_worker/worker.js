@@ -14,12 +14,12 @@ const BUTTON_MAP = {
   "🌐 เปิดเว็บกราฟ": "/web",
   "⏱️ อัปเดต H1": "/hourly",
   "📊 สภาวะตลาด": "/status",
-  "🧭 โหวต 20 ตัว": "/consensus",
+  "🧭 โหวต 80 ตัว": "/consensus",
   "📈 สัญญาณวันนี้": "/ind",
   "🌟 8 ตัว TV ดัง": "/famous",
   "💼 พอร์ตจำลอง": "/paper",
   "🎯 ผลแม่นยำ": "/scorecard",
-  "🏆 อันดับ 20 ตัว": "/lb",
+  "🏆 อันดับ 80 ตัว": "/lb",
   "🛡️ Risk Radar": "/risk",
   "🗂 รีแคปสัปดาห์": "/recap week",
   "📅 รีแคปเดือน": "/recap month",
@@ -38,7 +38,7 @@ const MAIN_REPLY_KEYBOARD = {
   keyboard: [
     ["🧸 อธิบายง่าย ๆ", "🧠 ทำไมขึ้น-ลง", "🏆 10 กลุ่มบอท"],
     ["🥇 ผู้นำ H1 vs D1", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
-    ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
+    ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 80 ตัว"],
     ["💰 คำนวณเงินลง", "🎯 ผลแม่นยำ", "🌐 เปิดเว็บกราฟ"],
     ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
   ],
@@ -79,7 +79,7 @@ const MAIN_INLINE_MENU = {
       { text: "📊 ความแม่น H1", callback_data: "cmd:/h1audit" },
     ],
     [
-      { text: "🧭 โหวต 20 ตัว", callback_data: "cmd:/consensus" },
+      { text: "🧭 โหวต 80 ตัว", callback_data: "cmd:/consensus" },
       { text: "🌟 8 ตัว TV ดัง", callback_data: "cmd:/famous" },
       { text: "🧪 Stress & Stop", callback_data: "cmd:/stress" },
     ],
@@ -860,10 +860,10 @@ async function handleCommand(rawCmd, env = {}) {
     const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
     const bots = await fetchJson("api/v1/live_bots_summary.json");
     const list = bots?.modes?.[mode]?.overall_leaderboard || [];
-    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 50 ตัว" };
+    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 80 ตัว" };
     return {
       text: [
-        `🤖 Top 5 บอทเดี่ยวจาก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
+        `🤖 Top 5 บอทเดี่ยวจาก 80 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
         ...list.slice(0, 5).map((b, i) => {
           const eq = Math.round(Number(b.avg_equity ?? b.equity_thb ?? 10000));
           const ret = b.cum_ret_pct ?? b.mean_cum_ret_pct;
@@ -1028,17 +1028,12 @@ async function runDebateWorker(sym, apiKey) {
     h1.low ? `1d Cone: ${h1.low}..${h1.high} | 5d Cone: ${h5.low ?? "?"}..${h5.high ?? "?"}` : "",
     `Hard Gate: ${gate}`,
   ].filter(Boolean).join("\n");
-  const sys = "You are ALINA Market Lab quant debate agent. Reply concisely in Thai using ONLY numbers in the packet. Never fabricate prices or give financial advice.";
+  const sys = "You are ALINA Market Lab 3-persona quant debate committee (Bull, Bear, Risk Judge). Reply concisely in Thai using ONLY numbers in the packet. Never fabricate prices or give financial advice.";
   if (apiKey) {
-    const rBull = await callGeminiPromptWorker(sys, `${pkt}\n\nหน้าที่ Bull Researcher: สรุปจุดแข็ง/โอกาสขึ้น 3 ข้อสั้นๆ ภาษาไทย`, apiKey);
-    if (rBull.ok) {
-      const rBear = await callGeminiPromptWorker(sys, `${pkt}\n\nBull:\n${rBull.text}\n\nหน้าที่ Bear Researcher: จับผิดความเสี่ยง 3 ข้อสั้นๆ ภาษาไทย`, apiKey);
-      if (rBear.ok) {
-        const rJudge = await callGeminiPromptWorker(sys, `${pkt}\n\nBull:\n${rBull.text}\n\nBear:\n${rBear.text}\n\nหน้าที่ Risk Judge: ตัดสินสอดคล้องกับ ${gate} พร้อมจุดเสียทรงและสรุปสำหรับมือใหม่ 3 บรรทัด`, apiKey);
-        if (rJudge.ok) {
-          return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🤖 Gemini 3-Agent AI Debate | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n${rBull.text}\n\n🐻 ฝ่าย Bear:\n${rBear.text}\n\n⚖️ Risk Judge:\n${rJudge.text}\n\n⚠️ PAPER / OBSERVATION ONLY`;
-        }
-      }
+    const prompt = `${pkt}\n\nสร้างบทสรุป 3 ส่วนในการตอบเดียว:\n🐂 ฝ่าย Bull: 3 ข้อสั้นๆ\n🐻 ฝ่าย Bear: 3 ข้อสั้นๆ\n⚖️ Risk Judge: ตัดสินสอดคล้องกับ ${gate} พร้อมจุดเสียทรง`;
+    const oneShot = await callGeminiPromptWorker(sys, prompt, apiKey);
+    if (oneShot.ok) {
+      return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🤖 Gemini 3-Persona Synthesis (1-Call) | Gate: ${gate}\n\n${oneShot.text}\n\n⚠️ PAPER / OBSERVATION ONLY`;
     }
   }
   return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🧮 Deterministic Quant Debate (฿0) | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n• ทิศทางรวม ${bias} (Grade ${gr.grade || "?"} ${gr.score || "?"}/100)\n• Meta WinProb: ${meta.win_prob_pct ?? "FLAT"}% (OOS ${meta.baseline_hit_rate_pct ?? "?"}%)\n\n🐻 ฝ่าย Bear:\n• FreqAI DI: ${od.di ?? "?"} [${oodSt}] | Blackout: ${blkSt}\n• กรอบล่าง 5d: ${h5.low ? fmtPx(h5.low) : "?"}\n\n⚖️ Risk Judge:\n• ${gate}\n• PAPER / OBSERVATION ONLY`;

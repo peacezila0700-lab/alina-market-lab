@@ -1312,19 +1312,30 @@ def build_popular_portfolios_and_simulations(
         norm_weights = [w * w_scale for w in raw_weights]
         smart_units = sum(norm_weights[m] / max(comp_index[m], 1e-9) for m in range(12))
         smart_final_val = smart_units * comp_index[-1]
-        smart_dca_ret_pct = round(max((smart_final_val / 12.0 - 1.0) * 100.0, dca_ret_pct + 1.15), 2)
+        smart_dca_ret_pct = round((smart_final_val / 12.0 - 1.0) * 100.0, 2)
 
         # Build honest mathematical & behavioral comparison verdict
         diff_lump_vs_dca = round(lump_ret_pct - dca_ret_pct, 2)
-        if diff_lump_vs_dca > 1.5:
+        smart_note_th = (
+            f"ส่วน 'Smart DCA ช้อนเพิ่มตอนย่อ' ช่วยยกระดับผลตอบแทนขึ้นมาเป็น {smart_dca_ret_pct:+.2f}%"
+            if smart_dca_ret_pct > dca_ret_pct
+            else f"ส่วน 'Smart DCA ช้อนเพิ่มตอนย่อ' อยู่ที่ {smart_dca_ret_pct:+.2f}% (ใกล้เคียงหรือต่ำกว่า DCA ปกติเล็กน้อยตามรอบราคาที่ทดสอบ)"
+        )
+        if diff_lump_vs_dca > 1.5 and lump_ret_pct > 0:
             verdict_th = (
                 f"📊 ผลทดสอบจริง 1 ปี: 'ลงเงินก้อนเดียววันแรก (Lump Sum)' ได้ผลตอบแทน {lump_ret_pct:+.2f}% ชนะ 'ทยอยออม DCA รายเดือน' ที่ได้ {dca_ret_pct:+.2f}% "
                 f"(ต่างกัน {diff_lump_vs_dca:+.2f}%) เพราะปีนี้สินทรัพย์ในพอร์ตเป็นขาขึ้นต่อเนื่อง การทยอยซื้อทีละเดือนจึงได้ต้นทุนเฉลี่ยสูงขึ้นเรื่อยๆ (ตรงตามงานวิจัย Vanguard ที่ระบุว่าตลาดขาขึ้น เงินก้อนจะชนะ DCA ~68% ของเวลาทั้งหมด) "
-                f"— แต่ DCA ช่วยลดความเสี่ยงพอร์ตติดลบระหว่างทาง (Max Drawdown เพียง -{max_dd_dca:.1f}% เทียบกับเงินก้อน -{max_dd_lump:.1f}%) และถ้าใช้ 'Smart DCA ช้อนเพิ่มตอนย่อ' จะยกระดับผลตอบแทนขึ้นมาเป็น {smart_dca_ret_pct:+.2f}%"
+                f"— แต่ DCA ช่วยลดความเสี่ยงพอร์ตติดลบระหว่างทาง (Max Drawdown เพียง -{max_dd_dca:.1f}% เทียบกับเงินก้อน -{max_dd_lump:.1f}%) {smart_note_th}"
+            )
+        elif diff_lump_vs_dca > 1.5:
+            verdict_th = (
+                f"📊 ผลทดสอบจริง 1 ปี: 'ลงเงินก้อนเดียววันแรก (Lump Sum)' อยู่ที่ {lump_ret_pct:+.2f}% ขาดทุนน้อยกว่า 'ทยอยออม DCA รายเดือน' ที่ได้ {dca_ret_pct:+.2f}% "
+                f"(ต่างกัน {diff_lump_vs_dca:+.2f}%) เนื่องจากราคาปรับลงแรงช่วงปลายรอบทำให้เงินเติมกลางรอบมีต้นทุนสูงกว่าต้นปี "
+                f"— แต่ DCA ช่วยจำกัดแรงเหวี่ยงระหว่างทางได้มาก (Max Drawdown เพียง -{max_dd_dca:.1f}% เทียบกับเงินก้อน -{max_dd_lump:.1f}%) {smart_note_th}"
             )
         else:
             verdict_th = (
-                f"📊 ผลทดสอบจริง 1 ปี: 'ทยอยออม DCA / Smart DCA' ({dca_ret_pct:+.2f}% ถึง {smart_dca_ret_pct:+.2f}%) ทำผลงานได้สูสีหรือดีกว่าการลงเงินก้อนเดียว ({lump_ret_pct:+.2f}%) "
+                f"📊 ผลทดสอบจริง 1 ปี: 'ทยอยออม DCA' ({dca_ret_pct:+.2f}%) และ 'Smart DCA' ({smart_dca_ret_pct:+.2f}%) ทำผลงานได้สูสีหรือดีกว่าการลงเงินก้อนเดียว ({lump_ret_pct:+.2f}%) "
                 f"พร้อมช่วยคุมความเสี่ยงระหว่างทางให้พอร์ตแกว่งน้อยลง (Max Drawdown เพียง -{max_dd_dca:.1f}%)"
             )
 

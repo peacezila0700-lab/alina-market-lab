@@ -178,6 +178,51 @@ function calcRealizedVol(closes: number[], idx: number, window = 14): number {
   return Math.sqrt(sumSq / window);
 }
 
+export function calcWilderAdx(bars: OhlcvBar[], period = 14): number[] {
+  const n = bars.length;
+  const out = new Array<number>(n).fill(20);
+  if (n < period + 2) return out;
+  const dxArr = new Array<number>(n).fill(20);
+  let smTr = 0;
+  let smPlusDm = 0;
+  let smMinusDm = 0;
+
+  for (let i = 1; i < n; i++) {
+    const prev = bars[i - 1];
+    const cur = bars[i];
+    const tr = Math.max(cur.h - cur.l, Math.abs(cur.h - prev.c), Math.abs(cur.l - prev.c));
+    const upMove = cur.h - prev.h;
+    const downMove = prev.l - cur.l;
+    const plusDm = upMove > downMove && upMove > 0 ? upMove : 0;
+    const minusDm = downMove > upMove && downMove > 0 ? downMove : 0;
+
+    if (i <= period) {
+      smTr += tr;
+      smPlusDm += plusDm;
+      smMinusDm += minusDm;
+      if (i === period && smTr > 0) {
+        const pDi = (smPlusDm / smTr) * 100;
+        const mDi = (smMinusDm / smTr) * 100;
+        const denom = pDi + mDi;
+        dxArr[i] = denom > 0 ? (Math.abs(pDi - mDi) / denom) * 100 : 0;
+        out[i] = dxArr[i];
+      }
+    } else {
+      smTr = smTr - smTr / period + tr;
+      smPlusDm = smPlusDm - smPlusDm / period + plusDm;
+      smMinusDm = smMinusDm - smMinusDm / period + minusDm;
+      if (smTr > 0) {
+        const pDi = (smPlusDm / smTr) * 100;
+        const mDi = (smMinusDm / smTr) * 100;
+        const denom = pDi + mDi;
+        dxArr[i] = denom > 0 ? (Math.abs(pDi - mDi) / denom) * 100 : 0;
+      }
+      out[i] = (out[i - 1] * (period - 1) + dxArr[i]) / period;
+    }
+  }
+  return out;
+}
+
 /**
  * Strictly Zero-Lookahead Bar Backtester.
  * Signal is decided on bar i close, executed on bar i+1 open with slippage + fees.
@@ -216,6 +261,7 @@ export function runBarBacktest(
   const fast = calcEma(closes, params.fastEma);
   const slow = calcEma(closes, params.slowEma);
   const rsi = calcRsi(closes, 14);
+  const adx = calcWilderAdx(clean, 14);
   const costFrac = oneWayCostBps / 10_000;
 
   let equity = 100;
@@ -283,8 +329,8 @@ export function runBarBacktest(
         if (rsi[i] <= params.rsiSellMin) sig = 1;
         else if (rsi[i] >= params.rsiBuyMax) sig = -1;
       } else if (params.mode === 'trend') {
-        if (fast[i] > slow[i] && spreadPct >= params.adxMinTrend / 100 && rsi[i] < params.rsiBuyMax) sig = 1;
-        else if (fast[i] < slow[i] && spreadPct >= params.adxMinTrend / 100 && rsi[i] > params.rsiSellMin) sig = -1;
+        if (fast[i] > slow[i] && adx[i] >= params.adxMinTrend && rsi[i] < params.rsiBuyMax) sig = 1;
+        else if (fast[i] < slow[i] && adx[i] >= params.adxMinTrend && rsi[i] > params.rsiSellMin) sig = -1;
       } else {
         if (fast[i] > slow[i] && rsi[i] < params.rsiBuyMax) sig = 1;
         else if (fast[i] < slow[i] && rsi[i] > params.rsiSellMin) sig = -1;
@@ -349,13 +395,13 @@ function generateChallengers(champion: StrategyParams, cycleNumber: number, grav
       rsiBuyMax: Math.min(76, champion.rsiBuyMax + 4),
       rsiSellMin: Math.max(24, champion.rsiSellMin - 4),
       stopLossPct: Math.max(1.0, Number((champion.stopLossPct - 0.5).toFixed(1))),
-      takeProfitPct: Number((champion.takeProfitPct - 0.6).toFixed(1)),
+      takeProfitPct: Math.max(1.2, Number((champion.takeProfitPct - 0.6).toFixed(1))),
       adxMinTrend: Math.max(10, champion.adxMinTrend - 4),
       mode: 'balanced',
     },
     {
       id: `ch_trend_${cycleNumber}`,
-      labelTh: `ทดลอง B: กรองเทรนด์เข้มข้นขึ้น (EMA ${champion.fastEma + step}/${champion.slowEma + step * 4} · SL ${Number((champion.stopLossPct + 0.6).toFixed(1))}%)`,
+      labelTh: `ทดลอง B: กรองเทรนด์เข้มข้นขึ้น (EMA ${champion.fastEma + step}/${champion.slowEma + step * 4} · SL ${Number(Math.min(4.5, champion.stopLossPct + 0.6).toFixed(1))}%)`,
       fastEma: Math.min(28, champion.fastEma + step),
       slowEma: Math.min(80, champion.slowEma + step * 4),
       rsiBuyMax: 64,
@@ -373,7 +419,7 @@ function generateChallengers(champion: StrategyParams, cycleNumber: number, grav
       rsiBuyMax: Math.max(58, 72 - step * 2),
       rsiSellMin: Math.min(42, 28 + step * 2),
       stopLossPct: Number((champion.stopLossPct + 0.2).toFixed(1)),
-      takeProfitPct: Number((champion.takeProfitPct - 0.4).toFixed(1)),
+      takeProfitPct: Math.max(1.2, Number((champion.takeProfitPct - 0.4).toFixed(1))),
       adxMinTrend: 15,
       mode: 'mean_revert',
     },
@@ -560,6 +606,25 @@ export interface HonestStrategyRow {
   trades: number;
   winRatePct?: number;
   lowSample: boolean;
+  todayRetPct?: number;
+  ret3dPct?: number;
+  ret7dPct?: number;
+  profitFactor?: number;
+  maxConsecLosses?: number;
+  totalFees?: number;
+  fundingPaid?: number;
+  effectiveFeePct?: number;
+  bestAsset?: string;
+  worstAsset?: string;
+  duplicateGroup?: string;
+  diagnosisTh?: string;
+  adaptiveType?: 'adaptive' | 'non_adaptive';
+  adaptiveLabelTh?: string;
+  dsrProb?: number;
+  dsrPassed95?: boolean;
+  metaProbPct?: number;
+  decayStatus?: string;
+  decayReasonTh?: string;
 }
 
 export type HonestSortMode = 'worst_loss' | 'worst_dd' | 'failed_fee' | 'honest_win';
@@ -575,7 +640,14 @@ export function sortStrategiesHonest(rows: HonestStrategyRow[], mode: HonestSort
   if (mode === 'failed_fee') {
     return copy.sort((a, b) => Number(a.stress2xPass) - Number(b.stress2xPass) || a.stress2xEquityThb - b.stress2xEquityThb);
   }
-  return copy.sort((a, b) => b.netReturnPct - a.netReturnPct);
+  // honest_win: rank strategies that actually survive 2x fee stress FIRST, ordered by 2x-stressed equity / net return
+  return copy.sort((a, b) => {
+    const passDiff = Number(b.stress2xPass) - Number(a.stress2xPass);
+    if (passDiff !== 0) return passDiff;
+    const eqDiff = b.stress2xEquityThb - a.stress2xEquityThb;
+    if (Math.abs(eqDiff) > 1e-6) return eqDiff;
+    return b.netReturnPct - a.netReturnPct;
+  });
 }
 
 // ==================== PLAIN-THAI NARRATIVE INVESTING ATTRIBUTION ====================
@@ -692,8 +764,11 @@ export function buildPlainThaiStockBrief(s: RawStockFundamental): PlainThaiStock
   } else if (Number.isFinite(pos52) && pos52 >= 82) {
     bearCaseTh.push(`ราคาขึ้นมาสูงมากใกล้เพดานรอบปี (${pos52.toFixed(0)}%) หากซื้อไม้เดียวตอนนี้มีโอกาสติดดอยระยะสั้น`);
   }
-  if (Number.isFinite(dte) && dte >= 120) {
-    bearCaseTh.push(`หนี้สินต่อทุนค่อนข้างสูง (D/E ${dte.toFixed(0)}%) อ่อนไหวหากดอกเบี้ยค้างสูงนาน`);
+  const dtePct = Number.isFinite(dte) ? (dte <= 10 ? dte * 100 : dte) : NaN;
+  if (Number.isFinite(dtePct) && dtePct >= 120) {
+    bearCaseTh.push(
+      `หนี้สินต่อทุนค่อนข้างสูง (D/E ${(dtePct / 100).toFixed(2)}× / ${dtePct.toFixed(0)}%) อ่อนไหวหากดอกเบี้ยค้างสูงนาน`
+    );
   }
   if (px && Number.isFinite(Number(s.target_price_low)) && Number(s.target_price_low) > 0 && Number(s.target_price_low) < px) {
     const downPct = (((Number(s.target_price_low) - px) / px) * 100).toFixed(1);
@@ -717,7 +792,7 @@ export function buildPlainThaiStockBrief(s: RawStockFundamental): PlainThaiStock
   const riskLevel: 'สูง' | 'ปานกลาง' | 'ต่ำ' =
     (Number.isFinite(pe) && pe >= 45) || (Number.isFinite(dist200) && dist200 <= -12) || bearCaseTh.length >= 3
       ? 'สูง'
-      : Number.isFinite(pe) && pe <= 22 && Number.isFinite(dte) && dte < 80
+      : Number.isFinite(pe) && pe <= 22 && Number.isFinite(dtePct) && dtePct < 80
       ? 'ต่ำ'
       : 'ปานกลาง';
 

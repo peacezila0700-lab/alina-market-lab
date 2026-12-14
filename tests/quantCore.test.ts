@@ -154,3 +154,39 @@ test('buildLocalQuantAnswer returns structured zero-key Thai quant analysis', ()
   assert.ok(ans.includes('BTC=$46,595'));
   assert.ok(ans.includes('Half-Kelly'));
 });
+
+test('evaluatePreTradeRisk blocks BUY exceeding availableCashUsd and evaluateAutonomousTick covers short SL/TP', () => {
+  const baseLimits = {
+    maxOrderUsd: 50000,
+    maxDailyLossPct: 5,
+    maxAssetWeightPct: 50,
+    maxOrdersPerMin: 5,
+    killSwitchActive: false,
+  };
+
+  const cashBlocked = evaluatePreTradeRisk({
+    intent: { clientOrderId: 'c_cash', venue: 'local_paper', symbol: 'BTC', side: 'BUY', qty: 0.2, price: 50000 },
+    limits: baseLimits,
+    portfolioEquityUsd: 100000,
+    dailyRealizedPnlUsd: 0,
+    currentSymbolExposureUsd: 0,
+    ordersInLastMinute: 0,
+    availableCashUsd: 5000,
+  });
+  assert.equal(cashBlocked.allowed, false);
+  assert.ok(cashBlocked.reasons.some((r) => r.includes('Insufficient cash')));
+
+  const shortSlDecisions = evaluateAutonomousTick({
+    markets: [{ symbol: 'BTC', price: 51500, change24hPct: 2.2 }],
+    positions: {
+      BTC: { symbol: 'BTC', qty: -0.05, avgPrice: 50000, stopLossPrice: 51100, takeProfitPrice: 47900 },
+    },
+    equityUsd: 99925,
+    cashUsd: 102500,
+    limits: baseLimits,
+  });
+  assert.equal(shortSlDecisions.length, 1);
+  assert.equal(shortSlDecisions[0].action, 'BUY');
+  assert.ok(shortSlDecisions[0].reason.includes('Stop-Loss'));
+});
+

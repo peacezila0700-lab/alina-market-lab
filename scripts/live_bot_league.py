@@ -1737,10 +1737,10 @@ def _advance_mode(
                     )
                 else:
                     _compact_bot_history(v_bot)
-            # Keep squad persistence ultra-compact so live_bot_league.json stays well under 900 KB
-            v_bot["equity_history"] = (v_bot.get("equity_history") or [])[-1:]
-            v_bot["daily_pnl"] = (v_bot.get("daily_pnl") or [])[-1:]
-            v_bot["recent_trades"] = []
+            # Keep squad persistence compact yet inspectable in Bot Squads drill-downs
+            v_bot["equity_history"] = (v_bot.get("equity_history") or [])[-30:]
+            v_bot["daily_pnl"] = (v_bot.get("daily_pnl") or [])[-14:]
+            v_bot["recent_trades"] = (v_bot.get("recent_trades") or [])[-6:]
 
             # Reality Stress Test ratio: 2x cost + 1-bar delayed entry vs baseline 1x
             eq_1x = _simulate_quick_equity(sq_sig, opens, closes, seed_idx, one_way_cost, carry_long, carry_short, 1, 1.0)

@@ -32,9 +32,14 @@ const BOT_COMMANDS = [
   { command: "hourly", description: "สรุปรายชั่วโมง H1 10 สินทรัพย์" },
   { command: "h1audit", description: "ผลตรวจความแม่นยำกราฟ H1" },
   { command: "status", description: "สภาวะตลาดวันนี้ VIX/DIX/GEX" },
-  { command: "consensus", description: "ผลโหวต 3 สาย 20 อินดิเคเตอร์" },
+  { command: "consensus", description: "ผลโหวต 3 สาย 80 อินดิเคเตอร์" },
   { command: "ind", description: "ดูสัญญาณรายตัว (เช่น /ind BTC)" },
-  { command: "famous", description: "8 อินดิเคเตอร์ TV ดัง เทียบ 20 ตัว" },
+  { command: "topbots", description: "Top บอทลีก 80 ตัว (/topbots h1|d1)" },
+  { command: "squads", description: "ศึก 10 กลุ่มบอท (6 เดิม + 4 คัดเก่ง)" },
+  { command: "compare", description: "เทียบกลุ่มเดิม vs คัดตัวเก่ง" },
+  { command: "winner", description: "ผู้นำ H1 vs D1 ล่าสุด" },
+  { command: "why", description: "วิเคราะห์สาเหตุราคาขึ้น-ลง (No-AI)" },
+  { command: "famous", description: "8 อินดิเคเตอร์ TV ดัง เทียบ 80 ตัว" },
   { command: "paper", description: "พอร์ตจำลอง Position-to-Flip" },
   { command: "size", description: "คำนวณขนาดไม้+ATR (เช่น /size BTC 10000 1)" },
   { command: "stress", description: "ผลทดสอบวิกฤต 2020/2022 + Stop 2xATR" },
@@ -42,7 +47,7 @@ const BOT_COMMANDS = [
   { command: "alert", description: "ตั้งเตือนราคา (/alerts ดู, /delalert ลบ)" },
   { command: "note", description: "จดบันทึกเทรดส่วนตัว (/notes ดูย้อนหลัง)" },
   { command: "scorecard", description: "ผลตรวจความแม่นยำ 1d / 5d / 21d" },
-  { command: "lb", description: "อันดับ Historical 20 อินดิเคเตอร์" },
+  { command: "lb", description: "อันดับ Historical 80 อินดิเคเตอร์" },
   { command: "recap", description: "สรุปรีแคปสัปดาห์/เดือน" },
   { command: "archive", description: "ดูคลังไฟล์สำรอง Telegram Vault" },
   { command: "get", description: "ดึงไฟล์ .zip สำรองล่าสุดคืนในแชต" },
@@ -60,12 +65,12 @@ const BUTTON_MAP = {
   "🌐 เปิดเว็บกราฟ": "/web",
   "⏱️ อัปเดต H1": "/hourly",
   "📊 สภาวะตลาด": "/status",
-  "🧭 โหวต 20 ตัว": "/consensus",
+  "🧭 โหวต 80 ตัว": "/consensus",
   "📈 สัญญาณวันนี้": "/ind",
   "🌟 8 ตัว TV ดัง": "/famous",
   "💼 พอร์ตจำลอง": "/paper",
   "🎯 ผลแม่นยำ": "/scorecard",
-  "🏆 อันดับ 20 ตัว": "/lb",
+  "🏆 อันดับ 80 ตัว": "/lb",
   "🛡️ Risk Radar": "/risk",
   "🗂 รีแคปสัปดาห์": "/recap week",
   "📅 รีแคปเดือน": "/recap month",
@@ -73,27 +78,36 @@ const BUTTON_MAP = {
   "⚔️ Bull vs Bear BTC": "/debate BTC",
   "🎲 โอกาสถูก % + OOD": "/prob",
   "📐 กรอบราคา BTC": "/cone BTC",
+  "🧠 ทำไมขึ้น-ลง": "/why BTC",
+  "🏆 10 กลุ่มบอท": "/squads h1",
+  "🥇 ผู้นำ H1 vs D1": "/winner",
   "📋 เมนู": "/menu",
   "เมนู": "/menu",
 };
 
 const MAIN_REPLY_KEYBOARD = {
   keyboard: [
-    ["🧸 อธิบายง่าย ๆ", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
-    ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 20 ตัว"],
-    ["📈 สัญญาณวันนี้", "🌟 8 ตัว TV ดัง", "💼 พอร์ตจำลอง"],
+    ["🧸 อธิบายง่าย ๆ", "🧠 ทำไมขึ้น-ลง", "🏆 10 กลุ่มบอท"],
+    ["🥇 ผู้นำ H1 vs D1", "🕯️ กราฟ BTC", "🚦 มิเตอร์เสี่ยง"],
+    ["⏱️ อัปเดต H1", "📊 สภาวะตลาด", "🧭 โหวต 80 ตัว"],
     ["💰 คำนวณเงินลง", "🎯 ผลแม่นยำ", "🌐 เปิดเว็บกราฟ"],
     ["🗂 รีแคปสัปดาห์", "📅 รีแคปเดือน", "🗄 ดึงไฟล์ .zip"],
   ],
   resize_keyboard: true,
   is_persistent: true,
-  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /debate BTC /prob /cone BTC /chart BTC ...",
+  input_field_placeholder: "แตะปุ่มด้านล่าง หรือพิมพ์ /why BTC /squads /topbots /debate BTC ...",
 };
 
 const MAIN_INLINE_MENU = {
   inline_keyboard: [
     [{ text: "🌐 เปิดเว็บกราฟมือถือ (Live)", url: WEB_DASHBOARD_URL }],
     [
+      { text: "🧠 ทำไมขึ้น-ลง (No-AI)", callback_data: "cmd:/why BTC" },
+      { text: "🏆 10 กลุ่มบอท H1", callback_data: "cmd:/squads h1" },
+      { text: "🥇 ผู้นำ H1 vs D1", callback_data: "cmd:/winner" },
+    ],
+    [
+      { text: "⚖️ เทียบเดิม vs หัวกะทิ", callback_data: "cmd:/compare h1" },
       { text: "🧸 ภาษาคนเข้าใจง่าย", callback_data: "cmd:/simple" },
       { text: "🚦 รูปมิเตอร์เสี่ยง", callback_data: "cmd:/gauge" },
     ],
@@ -123,7 +137,7 @@ const MAIN_INLINE_MENU = {
       { text: "GOLD", callback_data: "cmd:/ind GOLD" },
     ],
     [
-      { text: "🧭 โหวต 20 ตัว", callback_data: "cmd:/consensus" },
+      { text: "🧭 โหวต 80 ตัว", callback_data: "cmd:/consensus" },
       { text: "🌟 8 ตัว TV ดัง", callback_data: "cmd:/famous" },
       { text: "🧪 Stress & Stop", callback_data: "cmd:/stress" },
     ],
@@ -455,7 +469,7 @@ function cmdScorecard() {
 function cmdLeaderboard() {
   const lb = fetchRepoJson("data/indicator_alerts/historical_leaderboard.json");
   if (!lb || !lb.leaderboard) return "ยังไม่มี historical_leaderboard.json";
-  const lines = [`🏆 อันดับ 20 อินดิเคเตอร์ย้อนหลัง (OOS Net Sharpe)`, `• Assets: ${(lb.assets || []).join(", ")}`, ""];
+  const lines = [`🏆 อันดับ 80 อินดิเคเตอร์ย้อนหลัง (OOS Net Sharpe)`, `• Assets: ${(lb.assets || []).join(", ")}`, ""];
   lb.leaderboard.slice(0, 8).forEach((r, idx) => {
     lines.push(`${idx + 1}. ${r.indicator} | Sh ${r.mean_oos_sharpe >= 0 ? "+" : ""}${r.mean_oos_sharpe} | WF ${r.mean_wf_pos_pct}% | Best ${r.best_asset}(+${r.best_oos_sharpe})`);
   });
@@ -971,18 +985,95 @@ function handleTextCommand(rawText) {
       ].join("\n"),
     };
   }
+  if (low.startsWith("/why")) {
+    const attr = fetchRepoJson("api/v1/attribution.json");
+    if (!attr || !attr.by_asset) return { text: "ยังไม่มีข้อมูลวิเคราะห์สาเหตุราคา (api/v1/attribution.json)" };
+    const symU = (arg.split(/\s+/)[0] || "").toUpperCase();
+    const lines = [
+      "🧠 ทำไมราคาขึ้น-ลง (ระบบวิเคราะห์อัตโนมัติ ไม่พึ่ง AI)",
+      `• อัปเดต: ${String(attr.updated_utc || "?").slice(0, 16)} UTC`,
+      `• ภาพรวม: ${attr.market_summary_th || "-"}`,
+      "",
+    ];
+    const syms = symU && attr.by_asset[symU] ? [symU] : ["BTC", "ETH", "GOLD", "SPY", "EURUSD"];
+    for (let i = 0; i < syms.length; i++) {
+      const s = syms[i];
+      const a = attr.by_asset[s];
+      if (!a) continue;
+      lines.push(`📌 ${s} (${fmtPct(a.ret_24h_pct)} | ความมั่นใจ ${a.confidence || "?"}): ${a.quadrant_th || a.quadrant}`);
+      const whyLines = a.why_3lines_th || [];
+      for (let j = 0; j < Math.min(3, whyLines.length); j++) lines.push(`  • ${whyLines[j]}`);
+    }
+    return { text: lines.join("\n") };
+  }
   if (low.startsWith("/topbots") || low.startsWith("/bots")) {
-    const mode = arg.toLowerCase().includes("h1") ? "short_h1" : "long_d1";
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
     const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
     const list = (((bots.modes || {})[mode] || {}).overall_leaderboard) || [];
-    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 50 ตัว" };
+    if (!list.length) return { text: "ยังไม่มีข้อมูลลีกบอท 80 ตัว" };
     return {
       text: [
-        `🤖 Top 5 บอทลีก 50 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
-        ...list.slice(0, 5).map((b, i) => `${i + 1}. ${b.indicator}: ${fmtPct(b.cum_ret_pct ?? b.mean_cum_ret_pct)} (฿${Math.round(Number(b.equity_thb || 10000)).toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`),
-        `• ดูครบ 50 ตัว: ${WEB_DASHBOARD_URL}`,
+        `🤖 Top 5 บอทเดี่ยวจาก 80 ตัว (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · เริ่ม ฿10,000):`,
+        ...list.slice(0, 5).map((b, i) => {
+          const eq = Math.round(Number(b.avg_equity ?? b.equity_thb ?? 10000));
+          const ret = b.cum_ret_pct ?? b.mean_cum_ret_pct;
+          return `${i + 1}. ${b.indicator}: ${fmtPct(ret)} (฿${eq.toLocaleString()} · WR ${Number(b.win_rate_pct || 0).toFixed(0)}%)`;
+        }),
+        `• พิมพ์ /topbots d1 เพื่อดูถือยาว | ดูครบ 80 ตัว: ${WEB_DASHBOARD_URL}`,
       ].join("\n"),
     };
+  }
+  if (low.startsWith("/squads") || low.startsWith("/teams")) {
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
+    const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
+    const root = (((bots.modes || {})[mode] || {}).bot_squads) || {};
+    const sqs = root.squads || [];
+    if (!sqs.length) return { text: "ยังไม่มีข้อมูลทีมบอท 10 กลุ่ม" };
+    return {
+      text: [
+        `🏆 ศึก 10 กลุ่มบอท (${mode === "short_h1" ? "เทรดสั้น H1" : "ถือยาว D1"} · ทุน ฿100,000):`,
+        ...sqs.map((s, i) => {
+          const b = s.best_mode === "vote" ? (s.vote || {}) : (s.split || {});
+          const eq = Math.round(Number(b.equity_100k ?? s.equity ?? (Number(b.avg_equity || 10000) * 10)));
+          const pnl = eq - 100000;
+          const mLbl = s.best_mode === "vote" ? "โหวตรวม" : "แยกกระเป๋า";
+          const tLbl = (s.tier === "elite" || s.squad_type === "elite") ? "คัดเก่ง" : "เดิม";
+          return `${i + 1}. [${tLbl}] ${s.name_th || s.label_th || s.squad_id} [${mLbl}]: ฿${eq.toLocaleString()} (${pnl >= 0 ? "+" : "-"}฿${Math.abs(pnl).toLocaleString()} | ${fmtPct(b.cum_ret_pct ?? s.cum_ret_pct)})`;
+        }),
+      ].join("\n"),
+    };
+  }
+  if (low.startsWith("/compare")) {
+    const mode = arg.toLowerCase().includes("d1") ? "long_d1" : "short_h1";
+    const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
+    const sqs = (((((bots.modes || {})[mode] || {}).bot_squads) || {}).squads) || [];
+    if (!sqs.length) return { text: "ยังไม่มีข้อมูลกลุ่มบอทสำหรับเปรียบเทียบ" };
+    const eqOf = (s) => Number(((s.best_mode === "vote" ? s.vote : s.split) || {}).equity_100k ?? s.equity ?? 100000);
+    const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 100000;
+    const baseAvg = avg(sqs.filter((s) => (s.tier || s.squad_type) !== "elite").map(eqOf));
+    const eliteAvg = avg(sqs.filter((s) => (s.tier || s.squad_type) === "elite").map(eqOf));
+    return {
+      text: [
+        `⚖️ เปรียบเทียบกลุ่มบอท (${mode === "short_h1" ? "H1" : "D1"} · ทุน ฿100,000):`,
+        `• 6 กลุ่มเดิม (เฉลี่ย): ฿${baseAvg.toLocaleString()} (${fmtPct((baseAvg / 100000 - 1) * 100)})`,
+        `• 4 กลุ่มคัดตัวเก่ง (เฉลี่ย): ฿${eliteAvg.toLocaleString()} (${fmtPct((eliteAvg / 100000 - 1) * 100)})`,
+        `• สรุป: ${eliteAvg >= baseAvg ? "กลุ่มคัดตัวเก่งกำลังนำกลุ่มเดิม" : "กลุ่มเดิมกำลังนำกลุ่มคัดตัวเก่ง"}`,
+      ].join("\n"),
+    };
+  }
+  if (low.startsWith("/winner")) {
+    const bots = fetchRepoJson("api/v1/live_bots_summary.json") || {};
+    const modes = bots.modes || {};
+    if (!bots.modes) return { text: "ยังไม่มีข้อมูลลีกบอท" };
+    const pick = (mk, title) => {
+      const m = modes[mk] || {};
+      const sq0 = ((m.bot_squads || {}).squads || [])[0];
+      const bot0 = (m.overall_leaderboard || [])[0];
+      const sqEq = sq0 ? Math.round(Number(((sq0.best_mode === "vote" ? sq0.vote : sq0.split) || {}).equity_100k ?? sq0.equity ?? 100000)) : 100000;
+      const botEq = bot0 ? Math.round(Number(bot0.avg_equity ?? bot0.equity_thb ?? 10000)) : 10000;
+      return `${title}:\n  🏆 กลุ่ม #1: ${sq0 ? (sq0.name_th || sq0.label_th) + " ฿" + sqEq.toLocaleString() : "—"}\n  🤖 บอทเดี่ยว #1: ${bot0 ? bot0.indicator + " ฿" + botEq.toLocaleString() + " (" + fmtPct(bot0.cum_ret_pct ?? bot0.mean_cum_ret_pct) + ")" : "—"}`;
+    };
+    return { text: `🥇 ผู้นำล่าสุด (${String(bots.updated_utc || "?").slice(0, 16)} UTC)\n\n${pick("short_h1", "⚡ เทรดสั้น H1")}\n\n${pick("long_d1", "🐢 ถือยาว D1")}` };
   }
   if (low.startsWith("/get")) return { text: "📦 กำลังส่งไฟล์ .zip จาก Telegram Cloud Vault...", sendArchiveKey: arg || "latest" };
 
@@ -995,7 +1086,7 @@ function handleTextCommand(rawText) {
     return {
       text:
         "⚡ ALINA Bot โหมด 24 ชม. (ตอบทันที 0 บาท)\n" +
-        "• แตะปุ่มด้านล่าง หรือพิมพ์: /debate BTC /prob /cone BTC /simple /chart BTC /gauge /equity /hourly /size BTC 10000 1 /stress /alert BTC 100000 /note ข้อความ /menu /web" +
+        "• แตะปุ่มด้านล่าง หรือพิมพ์: /why BTC /squads /topbots /winner /debate BTC /prob /cone BTC /simple /chart BTC /gauge /equity /hourly /size BTC 10000 1 /stress /alert BTC 100000 /note ข้อความ /menu /web" +
         (hasGemini ? "\n• หรือพิมพ์ถามภาษาไทยตรงๆ เพื่อให้ Gemini AI ตอบได้เลยครับ" : ""),
     };
   }
@@ -1003,7 +1094,7 @@ function handleTextCommand(rawText) {
     return { text: callGeminiAppsScript(norm) };
   }
   return {
-    text: "🤖 โหมดตอบทันที 0 บาท — แตะปุ่มด้านล่างจอ หรือพิมพ์ /menu /debate BTC /prob /cone BTC /simple /chart BTC /gauge /hourly /size /alert /note ได้เลยครับ",
+    text: "🤖 โหมดตอบทันที 0 บาท — แตะปุ่มด้านล่างจอ หรือพิมพ์ /menu /why BTC /squads /topbots /debate BTC /prob /cone BTC /simple /chart BTC /gauge /hourly /size /alert /note ได้เลยครับ",
   };
 }
 
@@ -1059,17 +1150,12 @@ function cmdDebate(arg) {
   ].filter(Boolean).join("\n");
 
   const apiKey = getGeminiKey_();
-  const sys = "คุณคือเอเจนต์วิเคราะห์เชิงปริมาณ ALINA Market Lab ตอบสั้น กระชับ เป็นภาษาไทย ใช้เฉพาะตัวเลขที่ให้มา ห้ามแต่งตัวเลขและห้ามแนะนำซื้อขาย";
+  const sys = "คุณคือคณะกรรมการวิเคราะห์เชิงปริมาณ 3 มุมมองของ ALINA Market Lab (Bull, Bear, Risk Judge) ตอบสั้น กระชับ เป็นภาษาไทย ใช้เฉพาะตัวเลขที่ให้มา ห้ามแต่งตัวเลขและห้ามแนะนำซื้อขาย";
   if (apiKey) {
-    const b1 = callGeminiWithSys_(sys, pkt + "\n\nหน้าที่ Bull Researcher: สรุปจุดแข็ง/โอกาสขึ้น 3 ข้อสั้นๆ ภาษาไทย", apiKey, 350);
-    if (b1.ok) {
-      const b2 = callGeminiWithSys_(sys, pkt + "\n\nBull:\n" + b1.text + "\n\nหน้าที่ Bear Researcher: จับผิดจุดเสี่ยง/กับดัก 3 ข้อสั้นๆ ภาษาไทย", apiKey, 350);
-      if (b2.ok) {
-        const b3 = callGeminiWithSys_(sys, pkt + "\n\nBull:\n" + b1.text + "\n\nBear:\n" + b2.text + "\n\nหน้าที่ Risk Judge: ตัดสินให้สอดคล้องกับ " + gate + " พร้อมจุดเสียทรงและสรุปสำหรับมือใหม่ 3 บรรทัด", apiKey, 350);
-        if (b3.ok) {
-          return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🤖 Gemini 3-Agent AI Debate | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n${b1.text}\n\n🐻 ฝ่าย Bear:\n${b2.text}\n\n⚖️ Risk Judge:\n${b3.text}\n\n⚠️ PAPER / OBSERVATION ONLY`;
-        }
-      }
+    const prompt = pkt + "\n\nจงสร้างบทสรุปโต้วาที 3 ส่วนภายในการตอบเดียว:\n🐂 ฝ่าย Bull: 3 ข้อสั้นๆ\n🐻 ฝ่าย Bear: 3 ข้อสั้นๆ\n⚖️ Risk Judge: ตัดสินให้สอดคล้องกับ " + gate + " พร้อมจุดเสียทรง";
+    const oneCall = callGeminiWithSys_(sys, prompt, apiKey, 750);
+    if (oneCall.ok) {
+      return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🤖 Gemini 3-Persona Synthesis (1-Call Quota Safe) | Gate: ${gate}\n\n${oneCall.text}\n\n⚠️ PAPER / OBSERVATION ONLY`;
     }
   }
   return `⚔️ Bull vs Bear Debate — ${sym} @ ${fmtPx(px)}\nโหมด: 🧮 Deterministic Quant Debate (฿0) | Gate: ${gate}\n\n🐂 ฝ่าย Bull:\n• ทิศทางรวม ${bias} (Grade ${gr.grade || "?"} ${gr.score || "?"}/100)\n• Meta WinProb: ${meta.win_prob_pct ?? "FLAT"}% (OOS ${meta.baseline_hit_rate_pct ?? "?"}%)\n\n🐻 ฝ่าย Bear:\n• FreqAI DI: ${od.di ?? "?"} [${oodSt}] | Blackout: ${blkSt}\n• กรอบล่าง 5d: ${h5.low ? fmtPx(h5.low) : "?"}\n\n⚖️ Risk Judge:\n• ${gate}\n• PAPER / OBSERVATION ONLY`;

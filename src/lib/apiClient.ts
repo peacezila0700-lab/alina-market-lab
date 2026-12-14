@@ -5,7 +5,35 @@ import type {
   OhlcvBar,
   RawStockFundamental,
 } from './experimentEngine';
-import type { ManagedPosition, RiskLimits, ScamAuditResult } from './quantCore';
+import type {
+  BacktestVsPaperDriftReport,
+  CusumHmmVolTargetResult,
+  ManagedPosition,
+  ProtectionEvaluationResult,
+  RiskLimits,
+  ScamAuditResult,
+} from './quantCore';
+import type {
+  CorrelationReport,
+  DecisionJournalEntry,
+  HeadToHeadArenaReport,
+  ProStressReport,
+} from './proLabEngine';
+import type { EvolutionLabState, EvolutionRunResult } from './evolutionEngine';
+import type { AiBrainSummary, CommanderDirective, FinMemEpisode, OmegaMlState } from './omegaEngine';
+import type { AlphaVaultPayload } from './alphaVaultLoader';
+import type {
+  AllTheoriesMatrixReport,
+  CrashPlaybookReport,
+  GridVsMartingaleResult,
+  OptionsIncomeReport,
+  PairsSpreadReport,
+  PortfolioBacktestResult,
+  PortfolioModelSpec,
+} from './strategyPlaybookEngine';
+import type { LiveFeedHealthItem } from './liveDataHub';
+
+export type { AiBrainSummary, AlphaVaultPayload, FinMemEpisode, LiveFeedHealthItem };
 
 export interface QuoteItem {
   price: number;
@@ -49,12 +77,27 @@ export interface HomeBootstrapData {
     gex_regime?: string;
     btc_funding_annualised_pct?: number;
     news_volume_today?: number;
+    cot_extremes?: Array<{
+      instrument: string;
+      noncomm_net_pct_oi_pct156: number;
+      side: string;
+    }>;
   };
+  macro_calendar?: Array<{
+    event: string;
+    country: string;
+    impact: string;
+    blackout_min: number;
+    previous?: string;
+    consensus?: string;
+    note?: string;
+  }>;
 }
 
 export interface BotLeaderboardRaw {
   indicator: string;
   group?: string;
+  adaptive_type?: 'adaptive' | 'non_adaptive';
   avg_equity?: number;
   cum_ret_pct?: number;
   today_ret_pct?: number;
@@ -71,37 +114,97 @@ export interface BotLeaderboardRaw {
   best_asset?: string;
   worst_asset?: string;
   worst_equity?: number;
+  dsr_prob?: number;
+  dsr_passed_95?: boolean;
+  meta_prob_pct?: number;
+  decay_status?: string;
+  decay_reason_th?: string;
+}
+
+export interface BotSquadModeStats {
+  avg_equity?: number;
+  equity_100k?: number;
+  pnl_100k?: number;
+  realized_pnl_100k?: number;
+  unrealized_pnl_100k?: number;
+  cum_ret_pct?: number;
+  today_ret_pct?: number;
+  today_pnl_100k?: number;
+  trades?: number;
+  win_rate_pct?: number;
+  worst_dd_pct?: number;
+  calmar?: number;
+  pos_by_asset?: Record<string, string>;
+  pos_summary?: { L?: number; S?: number; F?: number };
+  pos_counts?: { L?: number; S?: number; F?: number };
 }
 
 export interface BotSquadRaw {
-  id?: string;
+  id: string;
+  tier?: 'base' | 'elite' | string;
   name_th?: string;
   desc_th?: string;
-  vote?: string;
-  best_mode?: string;
+  members?: string[];
+  regime_note?: string;
+  vote?: BotSquadModeStats;
+  split?: BotSquadModeStats;
+  best_mode?: 'vote' | 'split' | string;
+  best_equity?: number;
+  best_equity_100k?: number;
+  best_pnl_100k?: number;
+  best_calmar?: number;
+  reliability?: string;
   stress_2x_100k?: number;
   stress_pass?: boolean;
-  reliability?: string;
-  ret_pct?: number;
-  max_dd_pct?: number;
+}
+
+export interface BotSquadsBlock {
+  squad_capital?: number;
+  updated_utc?: string;
+  benchmarks?: {
+    buy_hold_100k?: number;
+    buy_hold_ret_pct?: number;
+    buy_hold_pnl_100k?: number;
+    monkey_random_100k?: number;
+    monkey_ret_pct?: number;
+    monkey_pnl_100k?: number;
+  };
+  auto_report?: {
+    headline?: string;
+    bullets?: string[];
+    caution?: string;
+    mode_label?: string;
+  };
+  squads?: BotSquadRaw[];
+}
+
+export interface BotModeBlock {
+  label_th?: string;
+  timeframe?: string;
+  overall_leaderboard?: BotLeaderboardRaw[];
+  bot_squads?: BotSquadsBlock;
+  asset_meta?: Record<string, unknown>;
 }
 
 export interface LiveBotsSummaryData {
   updated_utc?: string;
   generated_utc?: string;
+  n_indicators?: number;
   start_capital?: number;
+  assets?: string[];
   modes?: {
-    short_h1?: {
-      overall_leaderboard?: BotLeaderboardRaw[];
-      bot_squads?: {
-        squad_capital?: number;
-        squads?: BotSquadRaw[];
-      };
-    };
+    short_h1?: BotModeBlock;
+    long_d1?: BotModeBlock;
   };
 }
 
 export interface StockDetailRaw extends RawStockFundamental {
+  pb_ratio?: number;
+  roe_pct?: number;
+  forward_pe?: number;
+  peg_ratio?: number;
+  rev_growth_yoy_pct?: number;
+  revenue_growth_pct?: number;
   high_52w?: number;
   low_52w?: number;
   sma_200?: number;
@@ -151,6 +254,47 @@ export interface News4TierItem {
   sentiment_th?: string;
 }
 
+export interface PopularPortfolioRaw {
+  id: string;
+  name_th: string;
+  short_name_th?: string;
+  creator_or_style_th?: string;
+  risk_score_1_to_10?: number;
+  horizon_th?: string;
+  rebalance_rule_th?: string;
+  expected_cagr_range_th?: string;
+  allocations?: Array<{
+    symbol: string;
+    name_th: string;
+    weight_pct: number;
+    role_th?: string;
+    live_price?: number;
+    ret_1y_pct?: number;
+  }>;
+  sim_1y?: {
+    dca_ret_pct: number;
+    smart_dca_ret_pct: number;
+    lump_sum_ret_pct: number;
+    max_dd_dca_pct: number;
+    max_dd_lump_pct: number;
+    verdict_th?: string;
+  };
+  dca_pros_cons?: {
+    pros_th?: string[];
+    cons_th?: string[];
+    how_to_fix_dca_cons_th?: string;
+  };
+}
+
+export interface ConflictResolverRaw {
+  topic_th: string;
+  assets?: string[];
+  official_tier12_side_th: string;
+  rumor_tier34_side_th: string;
+  verdict_th: string;
+  winner_tier?: string;
+}
+
 export interface InvestmentHubData {
   updated_utc?: string;
   stock_fundamentals?: StockDetailRaw[];
@@ -163,6 +307,210 @@ export interface InvestmentHubData {
     gold_spot_usd?: number;
   };
   news_4tier?: News4TierItem[];
+  popular_portfolios?: PopularPortfolioRaw[];
+  conflict_resolver?: ConflictResolverRaw[];
+}
+
+export interface AttributionAssetRaw {
+  symbol: string;
+  price?: number;
+  ret_1h_pct?: number;
+  ret_24h_pct?: number;
+  is_abnormal_move?: boolean;
+  quadrant?: string;
+  quadrant_th?: string;
+  confidence_pct?: number;
+  what_happened_th?: string;
+  why_th?: string;
+  bot_impact_th?: string;
+}
+
+export interface MarketAttributionData {
+  updated_utc?: string;
+  market_pulse_th?: string;
+  market_summary_th?: string;
+  abnormal_movers?: Array<{ symbol: string; ret_24h_pct?: number; why_th?: string }>;
+  by_asset?: Record<string, AttributionAssetRaw>;
+}
+
+export interface DipOrWaitItem {
+  symbol: string;
+  price?: number;
+  ret_24h_pct?: number;
+  dip_score?: number;
+  action?: string;
+  label_th?: string;
+  catalyst_type?: string;
+  why_moved_th?: string;
+  rumor_check_th?: string;
+  reasons_th?: string[];
+}
+
+export interface SourceAccuracyRow {
+  source_name: string;
+  source_type?: string;
+  n_claims?: number;
+  n_graded_1d?: number;
+  hit_rate_1d_pct?: number | null;
+  avg_move_1d_pct?: number | null;
+  verdict_th?: string;
+}
+
+export interface CatalystsData {
+  generated_utc?: string;
+  market_pulse_th?: string;
+  dip_or_wait?: Record<string, DipOrWaitItem>;
+  source_accuracy_leaderboard?: SourceAccuracyRow[];
+}
+
+export interface DerivativesMacroData {
+  generated_utc?: string;
+  orderbook_imbalance?: Record<
+    string,
+    { obi_pct: number; bid_usd_k: number; ask_usd_k: number; spread_bps: number; bias: string }
+  >;
+  taker_cvd?: Record<
+    string,
+    { taker_buy_pct: number; taker_buy_usd_m: number; taker_sell_usd_m: number; net_cvd_usd_m: number; pressure: string }
+  >;
+  liquidation_clusters?: Record<
+    string,
+    {
+      spot: number;
+      long_liq_zones?: Array<{ leverage: string; price: number; dist_pct: number; est_usd_m: number }>;
+      short_liq_zones?: Array<{ leverage: string; price: number; dist_pct: number; est_usd_m: number }>;
+    }
+  >;
+  macro_liquidity?: {
+    fed_net_liquidity?: {
+      net_liq_usd_bn?: number;
+      delta_4w_usd_bn?: number;
+      regime?: string;
+    };
+    hy_credit_oas_pct?: number;
+    yield_curve_10y2y?: number;
+    yield_curve_10y3m?: number;
+    real_yield_10y_pct?: number;
+    us_m2_yoy_pct?: number;
+  };
+  polymarket_odds?: Array<{
+    question: string;
+    yes_pct: number;
+    vol_24h_usd_k?: number;
+  }>;
+}
+
+export interface ScreenerStructureData {
+  generated_utc?: string;
+  sector_rotation?: {
+    sector_ranking?: Array<{ sector: string; avg_ret_20d_pct: number; n: number }>;
+    assets?: Array<{ sector: string; symbol: string; ret_20d_pct: number; ret_60d_pct: number; rs_vs_spy_20d?: number }>;
+  };
+  squeeze_radar?: Array<{
+    symbol: string;
+    vol_20d_pct: number;
+    vol_60d_pct: number;
+    ratio: number;
+    vol_percentile_1y: number;
+    squeeze: boolean;
+  }>;
+  smart_alerts?: Array<{
+    priority: string;
+    asset: string;
+    msg: string;
+  }>;
+}
+
+export interface IndicatorHistoryResponse {
+  ok: boolean;
+  error?: string;
+  indicator: string;
+  indicatorFound?: boolean;
+  asset: string;
+  broadProxyUsed: string;
+  adaptiveType?: 'adaptive' | 'non_adaptive';
+  adaptiveLabelTh?: string;
+  mechanismTh?: string;
+  bestRegimeTh?: string;
+  weaknessTh?: string;
+  multiYearSummary?: {
+    netRetPct: number;
+    grossRetPct: number;
+    feeBurnPct: number;
+    buyHoldPct: number;
+    maxDdPct: number;
+    winRatePct: number;
+    trades: number;
+    sharpe: number;
+  } | null;
+  formulaLabelTh?: string;
+  proxyNoticeTh?: string;
+  diagnosisTh?: string;
+  mode: 'short_h1' | 'long_d1';
+  window: string;
+  chartSourceTh: string;
+  windowMetrics?: {
+    labelTh: string;
+    netRetPct: number;
+    smartRetPct?: number;
+    maxDdPct: number;
+    trades: number;
+    winRatePct?: number;
+    buyHoldPct?: number;
+    sourceLabelTh: string;
+  };
+  chartSeries: Array<{ label: string; equity: number; smartEquity?: number; dailyPct?: number }>;
+  yearlyTable: Array<{
+    year: string;
+    netRetPct: number;
+    buyHoldPct: number;
+    maxDdPct: number;
+    trades: number;
+    tradingDays: number;
+  }>;
+  liveSummary: {
+    group?: string;
+    adaptive_type?: 'adaptive' | 'non_adaptive';
+    status?: string;
+    position?: string;
+    currentSignal?: string;
+    equity?: number;
+    smartEquity?: number;
+    cumRetPct?: number;
+    smartRetPct?: number;
+    todayRetPct?: number;
+    ret7dPct?: number;
+    ret30dPct?: number;
+    ret90dPct?: number;
+    maxDdPct?: number;
+    smartMaxDdPct?: number;
+    trades?: number;
+    wins?: number;
+    losses?: number;
+    winRatePct?: number;
+    profitFactor?: number;
+    totalFees?: number;
+    recAllocPct?: number;
+    recStopPx?: number;
+    lastActionTh?: string;
+  } | null;
+  dailyPnl: Array<{ date: string; equity: number; pnlPct: number; trades: number }>;
+  recentTrades: Array<{
+    order_no?: number;
+    side?: string;
+    signal_cmd?: string;
+    entry_bar?: string;
+    exit_bar?: string;
+    held_bars?: number;
+    entry_px?: number;
+    exit_px?: number;
+    slip_bps?: number;
+    fee_thb?: number;
+    net_thb?: number;
+    net_pct?: number;
+    equity_after?: number;
+  }>;
+  ledgerHistory: Array<{ date: string; cumRetPct?: number; winRatePct?: number; worstDdPct?: number }>;
 }
 
 export interface InstitutionalQuantData {
@@ -229,6 +577,7 @@ export interface EnrichedPaperPosition extends ManagedPosition {
 export interface PaperStatusResponse {
   zeroKeyMode: boolean;
   equityUsd: number;
+  peakEquityUsd?: number;
   cashUsd: number;
   unrealizedPnlUsd: number;
   dailyRealizedPnlUsd: number;
@@ -236,7 +585,12 @@ export interface PaperStatusResponse {
   autoPilot: {
     enabled: boolean;
     intervalSec: number;
-    strategy: 'balanced_momentum' | 'trend_breakout' | 'defensive_mean_revert';
+    strategy:
+      | 'balanced_momentum'
+      | 'trend_breakout'
+      | 'defensive_mean_revert'
+      | 'dual_momentum_gem'
+      | 'cta_long_short';
     ticksCompleted: number;
     tradesExecuted: number;
     wins: number;
@@ -246,6 +600,12 @@ export interface PaperStatusResponse {
   };
   positions: EnrichedPaperPosition[];
   ordersInLastMinute: number;
+  protections?: ProtectionEvaluationResult;
+  cusumHmm?: CusumHmmVolTargetResult;
+  driftAudit?: BacktestVsPaperDriftReport;
+  finmemEpisodes?: FinMemEpisode[];
+  similarEpisodes?: Array<FinMemEpisode & { similarityPct: number }>;
+  venues?: Record<string, { configured: boolean; label?: string; endpoint?: string }>;
   auditTrail: PaperAuditEntry[];
 }
 
@@ -277,6 +637,29 @@ async function fetchJsonSafe<T>(url: string, init?: RequestInit): Promise<T | nu
   }
 }
 
+async function fetchJsonWithError<T extends { ok?: boolean; error?: string }>(
+  url: string,
+  init?: RequestInit
+): Promise<T> {
+  try {
+    const res = await fetch(url, init);
+    const data = (await res.json().catch(() => ({}))) as Partial<T>;
+    if (!res.ok) {
+      return {
+        ...(data as object),
+        ok: false,
+        error: data.error || `HTTP ${res.status}`,
+      } as T;
+    }
+    return data as T;
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error',
+    } as T;
+  }
+}
+
 export async function fetchHomeBootstrap(): Promise<HomeBootstrapData | null> {
   return fetchJsonSafe<HomeBootstrapData>('/api/v1/home_bootstrap.json');
 }
@@ -291,6 +674,178 @@ export async function fetchInvestmentHub(): Promise<InvestmentHubData | null> {
 
 export async function fetchInstitutionalQuant(): Promise<InstitutionalQuantData | null> {
   return fetchJsonSafe<InstitutionalQuantData>('/api/v1/institutional_quant.json');
+}
+
+export async function fetchMarketAttribution(): Promise<MarketAttributionData | null> {
+  return fetchJsonSafe<MarketAttributionData>('/api/v1/attribution.json');
+}
+
+export async function fetchCatalysts(): Promise<CatalystsData | null> {
+  return fetchJsonSafe<CatalystsData>('/api/v1/catalysts.json');
+}
+
+export async function fetchDerivativesMacro(): Promise<DerivativesMacroData | null> {
+  return fetchJsonSafe<DerivativesMacroData>('/api/v1/derivatives_macro.json');
+}
+
+export async function fetchScreenerStructure(): Promise<ScreenerStructureData | null> {
+  return fetchJsonSafe<ScreenerStructureData>('/api/v1/screener_structure.json');
+}
+
+export interface LiveQuotesResponse {
+  ok: boolean;
+  updatedUtc: string;
+  source?: string;
+  quotes: Record<string, QuoteItem & { source?: string; high24h?: number; low24h?: number; vol24h?: number }>;
+}
+
+export async function fetchLiveQuotes(refresh = false): Promise<LiveQuotesResponse | null> {
+  return fetchJsonSafe<LiveQuotesResponse>(refresh ? '/api/quotes/live?refresh=1' : '/api/quotes/live');
+}
+
+export interface AdaptiveCohortLeader {
+  id: string;
+  labelTh: string;
+  nameTh?: string;
+  netRetPct: number;
+  maxDdPct: number;
+  trades: number;
+}
+
+export interface AdaptiveCohortMetrics {
+  adaptiveType?: 'adaptive' | 'non_adaptive';
+  labelTh?: string;
+  count: number;
+  avgNetRetPct: number;
+  avgFeeBurnPct: number;
+  avgMaxDdPct: number;
+  avgTrades: number;
+  avgWinRatePct: number;
+  regimeNetPct: {
+    trending: number;
+    sideways: number;
+    highVol: number;
+  };
+  topIndicators: AdaptiveCohortLeader[];
+}
+
+export interface AdaptiveCompareResponse {
+  ok: boolean;
+  error?: string;
+  requestedSymbol: string;
+  resolvedSymbol: string;
+  usedDirectCryptoDaily: boolean;
+  totalIndicators: number;
+  benchmark: {
+    symbol: string;
+    barsUsed: number;
+    dateStart: string;
+    dateEnd: string;
+    buyHoldPct: number;
+    adaptive: AdaptiveCohortMetrics;
+    nonAdaptive: AdaptiveCohortMetrics;
+    regimeWinnersTh: {
+      trending: string;
+      sideways: string;
+      highVol: string;
+    };
+    honestSummaryTh: string;
+  };
+}
+
+export async function fetchAdaptiveCompare(symbol = 'SPY'): Promise<AdaptiveCompareResponse> {
+  return fetchJsonWithError<AdaptiveCompareResponse>(
+    `/api/lab/adaptive-compare?symbol=${encodeURIComponent(symbol)}`
+  );
+}
+
+export interface SquadHorizonMetrics {
+  d7: number;
+  d30: number;
+  d60Proxy: number;
+  d90: number;
+  d180Proxy: number;
+  m1: number;
+  m2: number;
+  m3: number;
+  tradesPerMo: number;
+}
+
+export interface SquadHorizonsResponse {
+  ok: boolean;
+  mode: string;
+  proxySymbol?: string;
+  horizons: Record<string, SquadHorizonMetrics>;
+}
+
+export async function fetchSquadHorizons(mode: 'short_h1' | 'long_d1'): Promise<SquadHorizonsResponse | null> {
+  return fetchJsonSafe<SquadHorizonsResponse>(`/api/lab/squad-horizons?mode=${encodeURIComponent(mode)}`);
+}
+
+export async function fetchIndicatorHistory(params: {
+  indicator: string;
+  asset: string;
+  mode: 'short_h1' | 'long_d1';
+  window: '7' | '30' | '60' | '90' | '180' | '360' | 'over360';
+}): Promise<IndicatorHistoryResponse> {
+  const qs = new URLSearchParams({
+    indicator: params.indicator,
+    asset: params.asset,
+    mode: params.mode,
+    window: params.window,
+  });
+  return fetchJsonWithError<IndicatorHistoryResponse>(`/api/lab/indicator-history?${qs.toString()}`);
+}
+
+export async function fetchEvolutionLabState(): Promise<EvolutionLabState | null> {
+  const res = await fetchJsonSafe<{ ok: boolean; state?: EvolutionLabState }>('/api/lab/evolution');
+  return res?.state || null;
+}
+
+export async function runEvolutionLab(payload: {
+  symbol: string;
+  generations: number;
+  populationSize: number;
+  feeMultiplier: number;
+}): Promise<{ ok: boolean; run?: EvolutionRunResult; state?: EvolutionLabState; error?: string }> {
+  const res = await fetch('/api/lab/evolution/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await res.json()) as {
+    ok: boolean;
+    run?: EvolutionRunResult;
+    state?: EvolutionLabState;
+    error?: string;
+  };
+}
+
+export async function fetchOmegaState(): Promise<OmegaMlState | null> {
+  const res = await fetchJsonSafe<{ ok: boolean; state?: OmegaMlState }>('/api/omega/state');
+  return res?.state || null;
+}
+
+export async function updateCommanderDirective(
+  patch: Partial<CommanderDirective>
+): Promise<{ ok: boolean; state?: OmegaMlState; error?: string }> {
+  const res = await fetch('/api/omega/directive', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return (await res.json()) as { ok: boolean; state?: OmegaMlState; error?: string };
+}
+
+export async function triggerOmegaCycle(): Promise<{ ok: boolean; state?: OmegaMlState; error?: string }> {
+  const res = await fetch('/api/omega/run-cycle', { method: 'POST' });
+  return (await res.json()) as { ok: boolean; state?: OmegaMlState; error?: string };
+}
+
+export async function fetchAlphaVault(query = ''): Promise<AlphaVaultPayload | null> {
+  const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+  const res = await fetchJsonSafe<{ ok: boolean; vault?: AlphaVaultPayload }>(`/api/omega/alpha-vault${qs}`);
+  return res?.vault || null;
 }
 
 export async function fetchLabMemory(): Promise<ExperimentMemoryState | null> {
@@ -334,7 +889,12 @@ export async function fetchPaperStatus(): Promise<PaperStatusResponse | null> {
 export async function togglePaperAutoPilot(payload: {
   enabled?: boolean;
   intervalSec?: number;
-  strategy?: 'balanced_momentum' | 'trend_breakout' | 'defensive_mean_revert';
+  strategy?:
+    | 'balanced_momentum'
+    | 'trend_breakout'
+    | 'defensive_mean_revert'
+    | 'dual_momentum_gem'
+    | 'cta_long_short';
 }) {
   const res = await fetch('/api/paper/autopilot/toggle', {
     method: 'POST',
@@ -354,7 +914,7 @@ export async function submitPaperOrder(payload: {
   side: 'BUY' | 'SELL';
   qty: number;
   price: number;
-  venue?: 'local_paper' | 'binance_testnet' | 'okx_demo';
+  venue?: 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper';
   stopLossPct?: number;
 }) {
   const res = await fetch('/api/paper/order', {
@@ -365,11 +925,13 @@ export async function submitPaperOrder(payload: {
   return res.json();
 }
 
-export async function triggerPaperReconcile() {
+export async function triggerPaperReconcile(
+  venue: 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper' = 'local_paper'
+) {
   const res = await fetch('/api/paper/reconcile', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ venue: 'local_paper' }),
+    body: JSON.stringify({ venue }),
   });
   return res.json();
 }
@@ -383,69 +945,592 @@ export async function triggerPaperKillSwitch(activate: boolean) {
   return res.json();
 }
 
+export async function updatePaperLimits(payload: Partial<RiskLimits>): Promise<{ ok: boolean; limits?: RiskLimits }> {
+  const res = await fetch('/api/paper/limits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await res.json()) as { ok: boolean; limits?: RiskLimits };
+}
+
 export async function resetPaperPortfolio() {
   const res = await fetch('/api/paper/reset', { method: 'POST' });
   return res.json();
 }
 
-export async function fetchSymbolBars(symbol: string): Promise<{ ok: boolean; symbol: string; bars: OhlcvBar[] }> {
-  const data = await fetchJsonSafe<{ ok: boolean; symbol: string; bars: OhlcvBar[] }>(
-    `/api/bars/${encodeURIComponent(symbol)}`
-  );
-  return data || { ok: false, symbol, bars: [] };
+export async function fetchSymbolBars(
+  symbol: string,
+  tf: '15m' | '1h' | '4h' | '1d' = '1h'
+): Promise<{
+  ok: boolean;
+  symbol: string;
+  tf?: string;
+  source?: string;
+  intradayUnavailable?: boolean;
+  bars: OhlcvBar[];
+}> {
+  const data = await fetchJsonSafe<{
+    ok: boolean;
+    symbol: string;
+    tf?: string;
+    source?: string;
+    intradayUnavailable?: boolean;
+    bars: OhlcvBar[];
+  }>(`/api/bars/${encodeURIComponent(symbol)}?tf=${encodeURIComponent(tf)}`);
+  return data || { ok: false, symbol, tf, bars: [] };
 }
 
-export async function verifyScamText(text: string): Promise<(ScamAuditResult & { ok: boolean }) | null> {
-  return fetchJsonSafe<ScamAuditResult & { ok: boolean }>('/api/verify/scam', {
+export interface GeminiStatusResponse {
+  ok: boolean;
+  configured: boolean;
+  hasKey?: boolean;
+  activeModel?: string | null;
+  envModel: string | null;
+  preferredUserModel?: string | null;
+  preferredEnvModel?: string | null;
+  lastWorkingModel: string | null;
+  configWarningTh?: string | null;
+  discoveredModels?: string[];
+  candidates: string[];
+  mode?: string;
+  aiBrain: AiBrainSummary | null;
+}
+
+export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> {
+  return fetchJsonSafe<GeminiStatusResponse>('/api/gemini/status');
+}
+
+export async function setGeminiModel(model: string): Promise<(GeminiStatusResponse & { ok: boolean; error?: string }) | null> {
+  return fetchJsonWithError<GeminiStatusResponse & { ok: boolean; error?: string }>('/api/gemini/model', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model }),
+  });
+}
+
+export async function verifyScamText(text: string): Promise<ScamAuditResult & { ok: boolean; error?: string }> {
+  return fetchJsonWithError<ScamAuditResult & { ok: boolean; error?: string }>('/api/verify/scam', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   });
 }
 
-export async function verifyEvmToken(chainId: string, address: string): Promise<TokenSecurityResult | null> {
-  return fetchJsonSafe<TokenSecurityResult>(
+export async function verifyEvmToken(chainId: string, address: string): Promise<TokenSecurityResult> {
+  return fetchJsonWithError<TokenSecurityResult>(
     `/api/verify/token?chainId=${encodeURIComponent(chainId)}&address=${encodeURIComponent(address)}`
   );
 }
 
-export async function askQuantAssistant(prompt: string, context: string): Promise<{
+export async function askQuantAssistant(
+  prompt: string,
+  context: string,
+  model?: string
+): Promise<{
   text: string;
   mode: string;
   model: string;
+  toolsUsed?: string[];
+  upstreamError?: string;
 } | null> {
-  return fetchJsonSafe<{ text: string; mode: string; model: string }>('/api/gemini/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, context }),
-  });
+  try {
+    const res = await fetch('/api/gemini/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, context, ...(model ? { model } : {}) }),
+    });
+    const payload = (await res.json()) as {
+      text?: string;
+      mode?: string;
+      model?: string;
+      toolsUsed?: string[];
+      error?: string;
+      upstreamError?: string;
+    };
+    if (!res.ok) {
+      const msg = payload.upstreamError || payload.error || `HTTP ${res.status}`;
+      return {
+        mode: payload.mode || 'gemini_error',
+        model: payload.model || 'gemini-auto',
+        toolsUsed: Array.isArray(payload.toolsUsed) ? payload.toolsUsed : [],
+        upstreamError: msg,
+        text: `เชื่อมต่อ AI ไม่สำเร็จ: ${msg}`,
+      };
+    }
+    return {
+      text: payload.text || '',
+      mode: payload.mode || 'local_zero_key_quant',
+      model: payload.model || 'alina-local-quant-zero-key',
+      toolsUsed: Array.isArray(payload.toolsUsed) ? payload.toolsUsed : [],
+      upstreamError: payload.upstreamError,
+    };
+  } catch {
+    return null;
+  }
 }
 
-export function normalizeBotRows(summary: LiveBotsSummaryData | null): HonestStrategyRow[] {
-  const list = summary?.modes?.short_h1?.overall_leaderboard || [];
+export async function fetchProStress(params: {
+  symbol: string;
+  strategy: string;
+  slippageBps: number;
+  fundingAnnualPct: number;
+  fxTaxDragPct: number;
+}): Promise<{ ok: boolean; report?: ProStressReport; proxyUsed?: string; requestedSymbol?: string; error?: string }> {
+  const qs = new URLSearchParams({
+    symbol: params.symbol,
+    strategy: params.strategy,
+    slippageBps: String(params.slippageBps),
+    fundingAnnualPct: String(params.fundingAnnualPct),
+    fxTaxDragPct: String(params.fxTaxDragPct),
+  });
+  return fetchJsonWithError<{ ok: boolean; report?: ProStressReport; proxyUsed?: string; requestedSymbol?: string; error?: string }>(
+    `/api/lab/pro-stress?${qs.toString()}`
+  );
+}
+
+export async function fetchCorrelationMatrix(
+  symbols = 'SPY,QQQ,GLD,TLT,IBIT,ETHE,MSTR,THD',
+  days = 252
+): Promise<{ ok: boolean; report?: CorrelationReport; error?: string }> {
+  const qs = new URLSearchParams({ symbols, days: String(days) });
+  return fetchJsonWithError<{ ok: boolean; report?: CorrelationReport; error?: string }>(
+    `/api/lab/correlation?${qs.toString()}`
+  );
+}
+
+export async function fetchHeadToHeadArena(params: {
+  symbol: string;
+  years: number;
+  monthlyThb: number;
+  slippageBps?: number;
+  fundingAnnualPct?: number;
+  fxTaxDragPct?: number;
+}): Promise<{ ok: boolean; report?: HeadToHeadArenaReport; proxyUsed?: string; requestedSymbol?: string; error?: string }> {
+  const qs = new URLSearchParams({
+    symbol: params.symbol,
+    years: String(params.years),
+    monthlyThb: String(params.monthlyThb),
+    ...(params.slippageBps !== undefined ? { slippageBps: String(params.slippageBps) } : {}),
+    ...(params.fundingAnnualPct !== undefined ? { fundingAnnualPct: String(params.fundingAnnualPct) } : {}),
+    ...(params.fxTaxDragPct !== undefined ? { fxTaxDragPct: String(params.fxTaxDragPct) } : {}),
+  });
+  return fetchJsonWithError<{ ok: boolean; report?: HeadToHeadArenaReport; proxyUsed?: string; requestedSymbol?: string; error?: string }>(
+    `/api/lab/arena?${qs.toString()}`
+  );
+}
+
+export async function fetchDecisionJournal(): Promise<DecisionJournalEntry[]> {
+  const live = await fetchJsonSafe<{ ok: boolean; decisions?: DecisionJournalEntry[] }>(
+    '/api/journal/decisions'
+  );
+  return Array.isArray(live?.decisions) ? live.decisions : [];
+}
+
+export async function createDecisionEntry(payload: {
+  symbol: string;
+  action: 'BUY' | 'SELL' | 'WATCH';
+  thesisTh: string;
+  preMortemTh: string;
+  killCriteriaTh: string;
+  confidence: number;
+  emotionalState: 'CALM' | 'FOMO' | 'FEAR' | 'REVENGE';
+}): Promise<{ ok: boolean; entry?: DecisionJournalEntry; decisions?: DecisionJournalEntry[]; error?: string }> {
+  const res = await fetch('/api/journal/decisions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await res.json()) as {
+    ok: boolean;
+    entry?: DecisionJournalEntry;
+    decisions?: DecisionJournalEntry[];
+    error?: string;
+  };
+}
+
+export async function updateDecisionEntry(
+  id: string,
+  payload: {
+    status?: 'OPEN' | 'FOLLOWED_PLAN' | 'BROKE_PLAN' | 'LUCKY_WIN';
+    outcomePnlPct?: number;
+    reviewNoteTh?: string;
+  }
+): Promise<{ ok: boolean; entry?: DecisionJournalEntry; decisions?: DecisionJournalEntry[]; error?: string }> {
+  const res = await fetch(`/api/journal/decisions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await res.json()) as {
+    ok: boolean;
+    entry?: DecisionJournalEntry;
+    decisions?: DecisionJournalEntry[];
+    error?: string;
+  };
+}
+
+export interface StrategyResearchBundleResponse {
+  ok: boolean;
+  error?: string;
+  symbol: string;
+  resolvedSymbol: string;
+  capital: number;
+  years: number;
+  portfolioSpecs: PortfolioModelSpec[];
+  crashScenarios: CrashPlaybookReport[];
+  allPortfolios: {
+    barsUsed: number;
+    dateStart: string;
+    dateEnd: string;
+    initialCapitalThb: number;
+    spyReturnPct: number;
+    spyMaxDdPct: number;
+    models: PortfolioBacktestResult[];
+    summaryTh: string;
+  };
+  allTheories: AllTheoriesMatrixReport;
+}
+
+export async function fetchStrategyResearchBundle(params: {
+  symbol?: string;
+  capital?: number;
+  years?: number;
+} = {}): Promise<StrategyResearchBundleResponse> {
+  const qs = new URLSearchParams({
+    symbol: params.symbol || 'SPY',
+    capital: String(params.capital ?? 100_000),
+    years: String(params.years ?? 3),
+  });
+  return fetchJsonWithError<StrategyResearchBundleResponse>(`/api/strategy/research-bundle?${qs.toString()}`);
+}
+
+export async function fetchGridVsMartingale(params: {
+  symbol: string;
+  days?: number;
+  levels?: number;
+  rangePct?: number;
+  stepDropPct?: number;
+  multiplier?: number;
+}): Promise<{ ok: boolean; report?: GridVsMartingaleResult; error?: string }> {
+  const qs = new URLSearchParams({
+    symbol: params.symbol,
+    days: String(params.days ?? 365),
+    levels: String(params.levels ?? 8),
+    rangePct: String(params.rangePct ?? 24),
+    stepDropPct: String(params.stepDropPct ?? 5),
+    multiplier: String(params.multiplier ?? 2.0),
+  });
+  return fetchJsonWithError<{ ok: boolean; report?: GridVsMartingaleResult; error?: string }>(
+    `/api/strategy/grid-martingale?${qs.toString()}`
+  );
+}
+
+export async function fetchPairsSpread(params: {
+  symA: string;
+  symB: string;
+  days?: number;
+  lookback?: number;
+  entryZ?: number;
+}): Promise<{ ok: boolean; report?: PairsSpreadReport; error?: string }> {
+  const qs = new URLSearchParams({
+    symA: params.symA,
+    symB: params.symB,
+    days: String(params.days ?? 365),
+    lookback: String(params.lookback ?? 30),
+    entryZ: String(params.entryZ ?? 2.0),
+  });
+  return fetchJsonWithError<{ ok: boolean; report?: PairsSpreadReport; error?: string }>(
+    `/api/strategy/pairs?${qs.toString()}`
+  );
+}
+
+export async function fetchOptionsIncome(params: {
+  symbol: string;
+  days?: number;
+  otmPct?: number;
+}): Promise<{ ok: boolean; report?: OptionsIncomeReport; error?: string }> {
+  const qs = new URLSearchParams({
+    symbol: params.symbol,
+    days: String(params.days ?? 365),
+    otmPct: String(params.otmPct ?? 5),
+  });
+  return fetchJsonWithError<{ ok: boolean; report?: OptionsIncomeReport; error?: string }>(
+    `/api/strategy/options-income?${qs.toString()}`
+  );
+}
+
+export interface DataHealthResponse {
+  ok: boolean;
+  updatedUtc: string;
+  totalFeeds: number;
+  keylessOkCount: number;
+  keylessTotal: number;
+  okCount: number;
+  fallbackCount: number;
+  unconfiguredCount: number;
+  feeds: LiveFeedHealthItem[];
+  gdeltSentiment?: {
+    toneLabel: 'RISK_OFF' | 'MIXED' | 'CONSTRUCTIVE';
+    articleCount: number;
+    headlines: Array<{ title: string; domain: string; url: string }>;
+  } | null;
+  treasury?: {
+    date: string;
+    y3mPct: number;
+    y2yPct: number;
+    y10yPct: number;
+    spread10y2y: number;
+    spread10y3m: number;
+  } | null;
+  stablecoins?: {
+    totalMcapUsdB: number;
+    usdtDominancePct: number;
+    pegs: Array<{ symbol: string; price: number; devBps: number; healthy: boolean }>;
+  } | null;
+  geminiState?: {
+    configured: boolean;
+    hasKey: boolean;
+    hasGroqKey: boolean;
+    hasOpenRouterKey: boolean;
+    activeModel: string | null;
+    mode: string;
+    quota?: {
+      maxPerMin: number;
+      maxPerDay: number;
+      usedLastMin: number;
+      usedToday: number;
+      remainingMin: number;
+      remainingDay: number;
+    };
+  };
+  alertsConfigured?: { telegram: boolean; discord: boolean };
+  alpacaPaperConfigured?: boolean;
+  error?: string;
+}
+
+export async function fetchDataHealth(refresh = false): Promise<DataHealthResponse | null> {
+  return fetchJsonSafe<DataHealthResponse>(refresh ? '/api/system/data-health?refresh=1' : '/api/system/data-health');
+}
+
+export interface AlertDispatchRecord {
+  id: string;
+  ts: string;
+  title: string;
+  message: string;
+  severity: 'INFO' | 'WARN' | 'CRITICAL';
+  telegramSent: boolean;
+  discordSent: boolean;
+  error?: string;
+}
+
+export interface AlertsStatusResponse {
+  ok: boolean;
+  telegramConfigured: boolean;
+  discordConfigured: boolean;
+  recentAlerts: AlertDispatchRecord[];
+}
+
+export async function fetchAlertsStatus(): Promise<AlertsStatusResponse | null> {
+  return fetchJsonSafe<AlertsStatusResponse>('/api/alerts/status');
+}
+
+export async function testAlertChannels(): Promise<{
+  ok: boolean;
+  configured: boolean;
+  error?: string;
+  dispatch?: AlertDispatchRecord;
+}> {
+  return fetchJsonWithError('/api/alerts/test', { method: 'POST' });
+}
+
+export interface Cron12hLogEntry {
+  runId: string;
+  ts: string;
+  trigger: 'SCHEDULE_12H' | 'MANUAL_UI' | 'EXTERNAL_CRON';
+  liveFeedsOk: number;
+  liveFeedsTotal: number;
+  experimentSymbol?: string;
+  paperActionsTaken: number;
+  paperEquityUsd: number;
+  omegaCycleId: number;
+  aiProvider: string;
+  alertSent: boolean;
+  summaryTh: string;
+}
+
+export interface Cron12hStatusResponse {
+  ok: boolean;
+  nextCron12hUtc: string;
+  cronSecretConfigured: boolean;
+  finmemEpisodesCount: number;
+  latestRun: Cron12hLogEntry | null;
+  logs: Cron12hLogEntry[];
+}
+
+export async function fetchCron12hStatus(): Promise<Cron12hStatusResponse | null> {
+  return fetchJsonSafe<Cron12hStatusResponse>('/api/cron/12h/status');
+}
+
+export async function triggerCron12h(): Promise<{
+  ok: boolean;
+  entry?: Cron12hLogEntry;
+  episode?: FinMemEpisode;
+  logs?: Cron12hLogEntry[];
+  nextCron12hUtc?: string;
+  error?: string;
+}> {
+  return fetchJsonWithError('/api/cron/12h', { method: 'POST' });
+}
+
+export function normalizeBotRows(
+  summary: LiveBotsSummaryData | null,
+  mode: 'short_h1' | 'long_d1' = 'short_h1'
+): HonestStrategyRow[] {
+  const modeBlock = summary?.modes?.[mode];
+  const list = modeBlock?.overall_leaderboard || [];
   const startCap = summary?.start_capital || 10000;
+  // total_fees is aggregated across all tracked assets while cum_ret_pct is per-asset average % on start_capital
+  const trackedAssetCount = Math.max(
+    1,
+    Object.keys(modeBlock?.asset_meta || {}).length || summary?.assets?.length || 1
+  );
+  const aggregatedCap = Math.max(1, trackedAssetCount * startCap);
+
+  // Detect identical signal/outcome clones so UI can flag duplicates clearly
+  const sigCount = new Map<string, string[]>();
+  for (const b of list) {
+    const sig = `${b.cum_ret_pct ?? 0}|${b.total_trades ?? 0}|${b.total_fees ?? 0}|${b.worst_dd_pct ?? 0}`;
+    const arr = sigCount.get(sig) || [];
+    arr.push(b.indicator);
+    sigCount.set(sig, arr);
+  }
+
   return list.map((b) => {
     const netRet = Number(b.cum_ret_pct ?? 0);
     const fees = Number(b.total_fees ?? 0);
-    const avgEq = Number(b.avg_equity ?? startCap * (1 + netRet / 100));
-    // Realistic 2x fee stress estimate on 100,000 THB equivalent base
-    const feePctOfCap = (fees / Math.max(1, startCap)) * 100;
-    const stressRetPct = netRet - feePctOfCap;
+    const fundingPaid = Number(b.funding_paid ?? 0);
+    // cum_ret_pct already reflects 1x fees; subtracting 1x per-asset fee+half-funding models realistic 2x friction stress
+    const perAssetFeePct = ((fees + fundingPaid * 0.5) / aggregatedCap) * 100;
+    const stressRetPct = netRet - perAssetFeePct;
     const stressEqThb = Math.round(100000 * (1 + stressRetPct / 100));
     const trades = Number(b.total_trades ?? 0);
+    const wr = Number(Number(b.win_rate_pct ?? 0).toFixed(1));
+    const dd = Number(Math.abs(Number(b.worst_dd_pct ?? 0)).toFixed(2));
+    const pf = typeof b.profit_factor === 'number' ? Number(b.profit_factor.toFixed(2)) : undefined;
+    const sig = `${b.cum_ret_pct ?? 0}|${b.total_trades ?? 0}|${b.total_fees ?? 0}|${b.worst_dd_pct ?? 0}`;
+    const peers = sigCount.get(sig) || [];
+    const duplicateGroup = peers.length > 1 ? peers.filter((id) => id !== b.indicator).map(formatBotName).join(', ') : undefined;
+
+    let diagnosisTh = '';
+    if (trades === 0) {
+      diagnosisTh = 'ยังไม่ออกไม้ครบจบในรอบนี้';
+    } else if (netRet > 0 && stressRetPct <= 0) {
+      diagnosisTh = `กำไรบาง (+${netRet.toFixed(2)}%) จึงโดนค่าฟี 2× กลืนเหลือ -${Math.abs(stressRetPct).toFixed(2)}%`;
+    } else if (netRet > 0 && (pf ?? 1) >= 1.1) {
+      diagnosisTh = `ทำกำไรเหนือค่าฟี 2× (PF ${pf?.toFixed(2) ?? '—'} · เด่นสุดบน ${b.best_asset || '—'})`;
+    } else if (trades >= 90 && wr < 45) {
+      diagnosisTh = `เทรดถี่เกินไป (${trades} ไม้, Win ${wr}%) โดนสะบัดหลอก + ค่าฟี ฿${Math.round(fees).toLocaleString('th-TH')} บั่นทอน`;
+    } else if (netRet <= 0) {
+      diagnosisTh = `ติดลบ ${netRet.toFixed(2)}% (จุดลากลงลึกสุดบน ${b.worst_asset || '—'} · DD -${dd.toFixed(1)}%)`;
+    } else {
+      diagnosisTh = `บวกเล็กน้อย +${netRet.toFixed(2)}% (Win ${wr}% · PF ${pf?.toFixed(2) ?? '—'})`;
+    }
+
+    const adaptiveType: 'adaptive' | 'non_adaptive' =
+      b.adaptive_type === 'adaptive' ? 'adaptive' : 'non_adaptive';
+    const adaptiveLabelTh =
+      adaptiveType === 'adaptive' ? 'ปรับตัวตามตลาด (Adaptive)' : 'พารามิเตอร์คงที่ (Non-Adaptive)';
+
+    const rawGroup = String(b.group || 'Indicator');
+    const category =
+      rawGroup === 'Classic 20'
+        ? 'Classic Trend & Osc'
+        : rawGroup === 'Quant/SMC 10'
+        ? 'Quant & SMC'
+        : rawGroup === 'Volume/SMC 5'
+        ? 'Volume & Flow'
+        : rawGroup === 'TV ดัง 8'
+        ? 'TradingView ยอดนิยม'
+        : rawGroup === '⚡ ซิ่งถี่ 7'
+        ? '⚡ ซิ่งถี่ High-Freq'
+        : rawGroup;
+
     return {
       id: b.indicator,
       name: formatBotName(b.indicator),
-      category: b.group || 'Indicator',
+      category,
+      adaptiveType,
+      adaptiveLabelTh,
       netReturnPct: Number(netRet.toFixed(2)),
-      maxDrawdownPct: Number(Math.abs(Number(b.worst_dd_pct ?? 0)).toFixed(2)),
+      maxDrawdownPct: dd,
       stress2xPass: stressRetPct > 0 && Number(b.n_liquidated ?? 0) === 0,
       stress2xEquityThb: stressEqThb,
       trades,
-      winRatePct: Number(Number(b.win_rate_pct ?? 0).toFixed(1)),
+      winRatePct: wr,
       lowSample: trades < 30,
+      todayRetPct: b.today_ret_pct,
+      ret3dPct: b.ret_3d_pct,
+      ret7dPct: b.ret_7d_pct,
+      profitFactor: pf,
+      maxConsecLosses: b.max_consec_losses,
+      totalFees: Number(fees.toFixed(2)),
+      fundingPaid: Number(fundingPaid.toFixed(2)),
+      effectiveFeePct: Number(perAssetFeePct.toFixed(2)),
+      bestAsset: b.best_asset,
+      worstAsset: b.worst_asset,
+      duplicateGroup,
+      diagnosisTh,
+      dsrProb:
+        typeof b.dsr_prob === 'number' && Number.isFinite(b.dsr_prob)
+          ? Number(Math.max(0, Math.min(1, b.dsr_prob > 1 ? b.dsr_prob / 100 : b.dsr_prob)).toFixed(4))
+          : undefined,
+      dsrPassed95: typeof b.dsr_passed_95 === 'boolean' ? b.dsr_passed_95 : undefined,
+      metaProbPct: typeof b.meta_prob_pct === 'number' ? Number(b.meta_prob_pct.toFixed(1)) : undefined,
+      decayStatus: b.decay_status,
+      decayReasonTh: b.decay_reason_th,
     };
   });
+}
+
+export type DisplayCurrency = 'THB' | 'USD';
+
+export function formatCurrencyFromThb(
+  amountThb: number | null | undefined,
+  currency: DisplayCurrency,
+  usdThb = 33.86,
+  decimals = 0
+): string {
+  const num = Number(amountThb ?? 0);
+  if (!Number.isFinite(num)) return currency === 'THB' ? '฿0' : '$0';
+  const fx = usdThb > 5 ? usdThb : 33.86;
+  const val = currency === 'THB' ? num : num / fx;
+  const sym = currency === 'THB' ? '฿' : '$';
+  const dec = currency === 'USD' && decimals === 0 && Math.abs(val) < 1000 ? 2 : decimals;
+  const sign = val < 0 ? '-' : '';
+  return `${sign}${sym}${Math.abs(val).toLocaleString(undefined, {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec,
+  })}`;
+}
+
+export function formatCurrencyFromUsd(
+  amountUsd: number | null | undefined,
+  currency: DisplayCurrency,
+  usdThb = 33.86,
+  decimals = 2
+): string {
+  const num = Number(amountUsd ?? 0);
+  if (!Number.isFinite(num)) return currency === 'THB' ? '฿0' : '$0';
+  const fx = usdThb > 5 ? usdThb : 33.86;
+  const val = currency === 'USD' ? num : num * fx;
+  const sym = currency === 'THB' ? '฿' : '$';
+  const dec = currency === 'THB' && decimals === 2 && Math.abs(val) >= 100 ? 0 : decimals;
+  const sign = val < 0 ? '-' : '';
+  return `${sign}${sym}${Math.abs(val).toLocaleString(undefined, {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec,
+  })}`;
 }
 
 export function formatBotName(raw: string): string {

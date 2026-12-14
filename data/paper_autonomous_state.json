@@ -1,10 +1,11 @@
 {
-  "updatedUtc": "2026-12-11T10:23:04.763Z",
+  "updatedUtc": "2026-12-14T07:24:01.989Z",
   "zeroKeyMode": true,
-  "equityUsd": 99999,
-  "cashUsd": 99296.52,
-  "unrealizedPnlUsd": -0.72,
-  "dailyRealizedPnlUsd": 0,
+  "equityUsd": 100071.05,
+  "peakEquityUsd": 100097.99,
+  "cashUsd": 92472.08,
+  "unrealizedPnlUsd": 92.68,
+  "dailyRealizedPnlUsd": -18.34,
   "limits": {
     "maxOrderUsd": 15000,
     "maxDailyLossPct": 3,
@@ -13,32 +14,181 @@
     "killSwitchActive": false
   },
   "positions": {
+    "ETH": {
+      "symbol": "ETH",
+      "qty": 1.7593,
+      "avgPrice": 1421.7705,
+      "stopLossPrice": 1350.01,
+      "takeProfitPrice": 1560.32,
+      "openedAt": "2026-12-11T15:10:31.261Z"
+    },
     "BTC": {
       "symbol": "BTC",
-      "qty": 0.015,
-      "avgPrice": 46880.1784,
-      "stopLossPrice": 45825.9,
-      "takeProfitPrice": 48918.45,
-      "openedAt": "2026-12-11T10:01:08.317Z"
+      "qty": 0.0526,
+      "avgPrice": 47594.1952,
+      "stopLossPrice": 45191.89,
+      "takeProfitPrice": 52232.31,
+      "openedAt": "2026-12-12T07:07:21.739Z"
+    },
+    "SOL": {
+      "symbol": "SOL",
+      "qty": 43.19,
+      "avgPrice": 57.9189,
+      "stopLossPrice": 55,
+      "takeProfitPrice": 63.56,
+      "openedAt": "2026-12-12T07:08:19.126Z"
     }
   },
   "autoPilot": {
     "enabled": true,
     "intervalSec": 60,
     "strategy": "balanced_momentum",
-    "ticksCompleted": 16,
-    "tradesExecuted": 0,
+    "ticksCompleted": 193,
+    "tradesExecuted": 4,
     "wins": 0,
-    "losses": 0,
-    "lastTickUtc": "2026-12-11T10:23:04.762Z",
-    "lastTickNote": "สแกน 6 สินทรัพย์ · อัปเดตราคา MTM แล้ว (ยังไม่พบสัญญาณใหม่ที่คุ้มเสี่ยง)",
+    "losses": 1,
+    "lastTickUtc": "2026-12-14T07:24:01.985Z",
+    "lastTickNote": "สแกน 16 สินทรัพย์ · Omega ML ระงับทุนเข้าใหม่ชั่วคราว (0% Satellite) · ตรวจ SL/TP ไม้เดิมแล้ว",
     "lastMarkPrices": {
-      "BTC": 46832.15,
-      "ETH": 1454.16,
-      "SOL": 57.32
+      "BTC": 47345.21,
+      "ETH": 1482.36,
+      "SOL": 57.9
     }
   },
+  "processedClientOrderIds": {},
+  "closedTradesForProtections": [],
+  "equityHistory": [
+    {
+      "ts": "2026-12-14T04:03:54.430Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-14T04:03:58.302Z",
+      "equityUsd": 100053
+    },
+    {
+      "ts": "2026-12-14T04:09:07.034Z",
+      "equityUsd": 100049.14
+    },
+    {
+      "ts": "2026-12-14T07:15:10.158Z",
+      "equityUsd": 100097.99
+    },
+    {
+      "ts": "2026-12-14T07:21:07.970Z",
+      "equityUsd": 100082.69
+    }
+  ],
   "auditTrail": [
+    {
+      "id": "evt_1797059299128_aa617a",
+      "ts": "2026-12-12T07:08:19.128Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 1,
+      "priceSnapshot": 100047.23,
+      "riskPassed": true,
+      "summary": "สแกน 13 สินทรัพย์ · ออกคำสั่งอัตโนมัติ 1 ไม้ (scheduled)"
+    },
+    {
+      "id": "evt_1797059299126_af6612",
+      "ts": "2026-12-12T07:08:19.126Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "SOL",
+      "side": "BUY",
+      "qty": 43.19,
+      "priceSnapshot": 57.9189,
+      "riskPassed": true,
+      "clientOrderId": "auto_1797059299124_SOL_cb91",
+      "summary": "AUTO (Auto-Pilot (balanced_momentum · Champion:SUPERTREND_ATR): สัญญาณ SOL 24h +0.47% ผ่านเกณฑ์เสี่ยง) · FILLED BUY 43.19 SOL @ $57.9189 (fee $1.0006)"
+    },
+    {
+      "id": "evt_1797059241740_302abe",
+      "ts": "2026-12-12T07:07:21.740Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 1,
+      "priceSnapshot": 100049.48,
+      "riskPassed": true,
+      "summary": "สแกน 13 สินทรัพย์ · ออกคำสั่งอัตโนมัติ 1 ไม้ (scheduled)"
+    },
+    {
+      "id": "evt_1797059241739_fc92e4",
+      "ts": "2026-12-12T07:07:21.740Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "BTC",
+      "side": "BUY",
+      "qty": 0.0526,
+      "priceSnapshot": 47594.1952,
+      "riskPassed": true,
+      "clientOrderId": "auto_1797059241739_BTC_16a3",
+      "summary": "AUTO (Auto-Pilot (balanced_momentum · Champion:SUPERTREND_ATR): สัญญาณ BTC 24h +1.62% ผ่านเกณฑ์เสี่ยง) · FILLED BUY 0.0526 BTC @ $47594.1952 (fee $1.0014)"
+    },
+    {
+      "id": "evt_1797001836416_037afb",
+      "ts": "2026-12-11T15:10:36.416Z",
+      "eventType": "ORDER_BLOCKED",
+      "venue": "local_paper",
+      "symbol": "BTC",
+      "side": "BUY",
+      "qty": 5,
+      "priceSnapshot": 60000,
+      "riskPassed": false,
+      "clientOrderId": "alina_1797001836415_81a4",
+      "summary": "Risk Gate BLOCKED BUY 5 BTC: Order notional ($300000.00) exceeds Max Order cap ($15000.00) | Insufficient cash ($97479.06) for BUY notional + slippage/fee (~$300300.00) | Projected BTC exposure (300.1%) exceeds concentration limit (25%)"
+    },
+    {
+      "id": "evt_1797001831262_52c234",
+      "ts": "2026-12-11T15:10:31.262Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 1,
+      "priceSnapshot": 99980.38,
+      "riskPassed": true,
+      "summary": "สแกน 13 สินทรัพย์ · ออกคำสั่งอัตโนมัติ 1 ไม้ (scheduled)"
+    },
+    {
+      "id": "evt_1797001831261_7e33f6",
+      "ts": "2026-12-11T15:10:31.261Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "ETH",
+      "side": "BUY",
+      "qty": 1.7593,
+      "priceSnapshot": 1421.7705,
+      "riskPassed": true,
+      "clientOrderId": "auto_1797001831261_ETH_28c0",
+      "summary": "AUTO (Auto-Pilot (balanced_momentum · Champion:SUPERTREND_ATR): สัญญาณ ETH 24h -2.48% ผ่านเกณฑ์เสี่ยง) · FILLED BUY 1.7593 ETH @ $1421.7705 (fee $1.0005)"
+    },
+    {
+      "id": "evt_1797001229047_d19f73",
+      "ts": "2026-12-11T15:00:29.047Z",
+      "eventType": "AUTOPILOT_TICK",
+      "venue": "local_paper",
+      "symbol": "AUTO",
+      "qty": 1,
+      "priceSnapshot": 99981.38,
+      "riskPassed": true,
+      "summary": "สแกน 13 สินทรัพย์ · ออกคำสั่งอัตโนมัติ 1 ไม้ (scheduled)"
+    },
+    {
+      "id": "evt_1797001229046_093426",
+      "ts": "2026-12-11T15:00:29.046Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "BTC",
+      "side": "SELL",
+      "qty": 0.015,
+      "priceSnapshot": 45675.8007,
+      "riskPassed": true,
+      "clientOrderId": "auto_1797001229045_BTC_ca27",
+      "summary": "AUTO (Auto Stop-Loss ทำงาน (-2.52% @ $45698.65)) · FILLED SELL 0.015 BTC @ $45675.8007 (fee $0.2741)"
+    },
     {
       "id": "evt_1796984559549_b1caeb",
       "ts": "2026-12-11T10:22:39.549Z",

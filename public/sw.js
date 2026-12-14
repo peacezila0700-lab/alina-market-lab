@@ -1,22 +1,7 @@
-const CACHE_NAME = "alina-pwa-v24";
+const CACHE_NAME = "alina-pwa-v26";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./pro_v5.js",
-  "./js/alina-market-bus.js",
-  "./js/alina-quant-worker.js",
-  "./js/alina-vault-sync.js",
-  "./js/alina-quant-suite.js",
-  "./js/alina-markets-invest.js",
-  "./js/alina-news-research.js",
-  "./js/alina-ux-ops.js",
-  "./js/alina-autopilot.js",
-  "./js/alina-twin-lab.js",
-  "./js/alina-quant-experiments.js",
-  "./js/alina-institutional-ai-audit.js",
-  "./js/alina-hedging-dual-lab.js",
-  "./js/alina-200-audit-viewer.js",
-  "./js/alina-institutional-console.js",
   "./manifest.json",
   "./app-icon.svg",
   "./pwa-192x192.png",
@@ -25,8 +10,8 @@ const SHELL_ASSETS = [
   "./apple-touch-icon.png",
 ];
 const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
-const DYNAMIC_API_PAT = /^\/api\/(?:gemini|paper|verify|options)\b/i;
-const SHELL_PAT = /(?:\/|index\.html|pro_v5\.js|alina-(?:market-bus|quant-worker|vault-sync|quant-suite|markets-invest|news-research|ux-ops|autopilot|twin-lab|quant-experiments|institutional-ai-audit|hedging-dual-lab|200-audit-viewer|institutional-console)\.js|manifest\.json|app-icon\.svg|pwa-192x192\.png|pwa-512x512\.png|pwa-maskable-512x512\.png|apple-touch-icon\.png)$/i;
+const DYNAMIC_API_PAT = /^\/api\/(?!v1\/)/i;
+const SHELL_PAT = /^(?:\/|\/index\.html|\/manifest\.json|\/app-icon\.svg|\/pwa-192x192\.png|\/pwa-512x512\.png|\/pwa-maskable-512x512\.png|\/apple-touch-icon\.png)$/i;
 
 function isValidResponseType(pathname, res) {
   if (!res || res.status !== 200) return false;
