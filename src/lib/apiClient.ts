@@ -40,6 +40,7 @@ export interface QuoteItem {
   prev?: number;
   chg_pct?: number;
   bar_time?: string;
+  freshness?: 'LIVE' | 'DELAYED' | 'CACHE';
 }
 
 export interface HomeBootstrapData {
@@ -579,8 +580,12 @@ export interface PaperStatusResponse {
   equityUsd: number;
   peakEquityUsd?: number;
   cashUsd: number;
+  spendableCashUsd?: number;
+  lockedShortCollateralUsd?: number;
+  accruedBorrowFeesUsd?: number;
   unrealizedPnlUsd: number;
   dailyRealizedPnlUsd: number;
+  equityHistory?: Array<{ ts: string; equityUsd: number }>;
   limits: RiskLimits;
   autoPilot: {
     enabled: boolean;
@@ -607,6 +612,27 @@ export interface PaperStatusResponse {
   similarEpisodes?: Array<FinMemEpisode & { similarityPct: number }>;
   venues?: Record<string, { configured: boolean; label?: string; endpoint?: string }>;
   auditTrail: PaperAuditEntry[];
+}
+
+export interface SystemIntegrityCheck {
+  id: string;
+  labelTh: string;
+  ok: boolean;
+  detailTh: string;
+}
+
+export interface SystemIntegrityReport {
+  ok: boolean;
+  checkedUtc: string;
+  overallStatus: 'HEALTHY' | 'DEGRADED';
+  quotesCount: number;
+  liveQuotesCount: number;
+  delayedQuotesCount: number;
+  cacheQuotesCount: number;
+  staleSymbols: string[];
+  setScaleRatio: number | null;
+  setScaleOk: boolean;
+  checks: SystemIntegrityCheck[];
 }
 
 export interface TokenSecurityResult {
@@ -1311,6 +1337,10 @@ export interface DataHealthResponse {
 
 export async function fetchDataHealth(refresh = false): Promise<DataHealthResponse | null> {
   return fetchJsonSafe<DataHealthResponse>(refresh ? '/api/system/data-health?refresh=1' : '/api/system/data-health');
+}
+
+export async function fetchSystemIntegrity(): Promise<SystemIntegrityReport | null> {
+  return fetchJsonSafe<SystemIntegrityReport>('/api/system/integrity');
 }
 
 export interface AlertDispatchRecord {

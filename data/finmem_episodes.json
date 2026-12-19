@@ -1,5 +1,27 @@
 [
   {
+    "id": "mem_1733ffd026489e",
+    "ts": "2026-12-19T08:40:58.190Z",
+    "regimeCode": "ขาลงมีเทรนด์ชัด (Trending Bear)",
+    "vix": 21.8,
+    "fearGreed": 5,
+    "drawdownPct": 0,
+    "actionTakenTh": "ตั้งรับรักษาเงินต้น · เน้นเงินสด/พันธบัตร/ทองคำ",
+    "outcomeSummaryTh": "Paper $100000 · Actions 0 · 4/9 Live Feeds",
+    "pnlDeltaPct": 0
+  },
+  {
+    "id": "mem_cc0a09eee1dc93",
+    "ts": "2026-12-19T08:40:57.979Z",
+    "regimeCode": "ขาลงมีเทรนด์ชัด (Trending Bear)",
+    "vix": 21.8,
+    "fearGreed": 5,
+    "drawdownPct": 0,
+    "actionTakenTh": "ตั้งรับรักษาเงินต้น · เน้นเงินสด/พันธบัตร/ทองคำ",
+    "outcomeSummaryTh": "Paper $100000 · Actions 0 · 4/9 Live Feeds",
+    "pnlDeltaPct": 0
+  },
+  {
     "id": "mem_9b4f5e0f8f35c7",
     "ts": "2026-12-14T04:07:36.453Z",
     "regimeCode": "ขาลงมีเทรนด์ชัด (Trending Bear)",

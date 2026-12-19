@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   ExternalLink,
   Newspaper,
   RefreshCw,
@@ -10,7 +11,6 @@ import {
   ShieldCheck,
   TrendingDown,
   TrendingUp,
-  X,
 } from 'lucide-react';
 import { buildPlainThaiStockBrief } from '../lib/experimentEngine';
 import type { ScamAuditResult } from '../lib/quantCore';
@@ -32,7 +32,8 @@ import {
   type TokenSecurityResult,
 } from '../lib/apiClient';
 import { AlphaVaultPanel } from './AlphaVaultPanel';
-import { ChartToolsView } from './ChartToolsView';
+import { ChartToolsView, DerivativesMacroSection } from './ChartToolsView';
+import { DetailPageBar } from './DetailPageBar';
 import { ForensicsThaiPanel } from './ForensicsThaiPanel';
 import { GuruLensesPanel } from './GuruLensesPanel';
 
@@ -49,6 +50,7 @@ interface MarketResearchViewProps {
   initialSymbol?: string;
   initialSubTab?: MarketSubTab;
   onSubTabChange?: (sub: MarketSubTab) => void;
+  onSelectSymbol?: (symbol: string) => void;
 }
 
 export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
@@ -62,6 +64,7 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
   initialSymbol = 'BTC',
   initialSubTab = 'chart_flow',
   onSubTabChange,
+  onSelectSymbol,
 }) => {
   const [subTab, setSubTab] = useState<MarketSubTab>(initialSubTab);
   const [chartSymbol, setChartSymbol] = useState<string>(initialSymbol || 'BTC');
@@ -94,12 +97,14 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
 
   function inspectSymbolInChart(sym: string) {
     setChartSymbol(sym);
+    onSelectSymbol?.(sym);
     selectSubTab('chart_flow');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // Stock screener state
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'TH' | 'US' | 'ETF'>('ALL');
   const [riskFilter, setRiskFilter] = useState<'ALL' | 'สูง' | 'ปานกลาง' | 'ต่ำ'>('ALL');
   const [stockSort, setStockSort] = useState<'worst_1y' | 'best_1y' | 'low_52w'>('worst_1y');
   const [selectedStock, setSelectedStock] = useState<StockDetailRaw | null>(null);
@@ -118,6 +123,11 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
     [selectedStock]
   );
 
+  function openStockDetail(raw: StockDetailRaw | null) {
+    setSelectedStock(raw);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const stockBriefs = useMemo(() => {
     const rawList = hub?.stock_fundamentals || [];
     const mapped = rawList.map((raw) => ({
@@ -126,6 +136,19 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
     }));
     const q = search.trim().toLowerCase();
     const filtered = mapped.filter(({ raw, brief }) => {
+      if (categoryFilter !== 'ALL') {
+        const symUp = brief.symbol.toUpperCase();
+        const isThai =
+          symUp.endsWith('.BK') ||
+          ['SET_TH', 'PTT', 'SCB', 'AOT', 'ADVANC', 'CPALL', 'KBANK', 'DELTA', 'BDMS', 'THD'].includes(symUp) ||
+          /ไทย|SET/i.test(brief.sectorTh);
+        const isEtf =
+          /ดัชนี|ETF|Index|กองทุน|ทองคำ|พันธบัตร/i.test(brief.sectorTh) ||
+          ['SPY', 'QQQ', 'DIA', 'IWM', 'GLD', 'TLT', 'IBIT', 'ETHE', 'SCHD', 'VOO', 'VTI'].includes(symUp);
+        if (categoryFilter === 'TH' && !isThai) return false;
+        if (categoryFilter === 'ETF' && !isEtf) return false;
+        if (categoryFilter === 'US' && (isThai || isEtf)) return false;
+      }
       if (riskFilter !== 'ALL' && brief.riskLevel !== riskFilter) return false;
       if (!q) return true;
       return (
@@ -140,7 +163,18 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
       if (stockSort === 'best_1y') return Number(b.raw.ret_1y_pct ?? -999) - Number(a.raw.ret_1y_pct ?? -999);
       return Number(a.raw.pos_52w_pct ?? 100) - Number(b.raw.pos_52w_pct ?? 100);
     });
-  }, [hub?.stock_fundamentals, search, riskFilter, stockSort]);
+  }, [hub?.stock_fundamentals, search, categoryFilter, riskFilter, stockSort]);
+
+  const selectedStockIdx = useMemo(() => {
+    if (!selectedStock) return -1;
+    return stockBriefs.findIndex((x) => x.raw.symbol === selectedStock.symbol);
+  }, [stockBriefs, selectedStock]);
+
+  function stepStock(delta: number) {
+    if (!stockBriefs.length || selectedStockIdx < 0) return;
+    const nextIdx = (selectedStockIdx + delta + stockBriefs.length) % stockBriefs.length;
+    openStockDetail(stockBriefs[nextIdx].raw);
+  }
 
   // Anti-scam & 4-tier news state
   const [scamInput, setScamInput] = useState('');
@@ -238,7 +272,7 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
         </div>
       </div>
 
-      {/* TAB 1: Real Chart + Sector Rotation + Squeeze Radar */}
+      {/* TAB 1: Real Chart + Sector Rotation + Squeeze Radar (ChartToolsView mounted ONCE) */}
       {subTab === 'chart_flow' && (
         <ChartToolsView
           embeddedTab="chart_radar"
@@ -247,11 +281,153 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
           currency={currency}
           usdThb={usdThb}
           initialSymbol={chartSymbol}
+          onSymbolChange={(sym) => {
+            setChartSymbol(sym);
+            onSelectSymbol?.(sym);
+          }}
         />
       )}
 
-      {/* TAB 2: Stocks 4-Part Brief + 6 Gurus + Forensics */}
-      {subTab === 'stocks_forensics' && (
+      {/* TAB 2: DEDICATED FULL STOCK DETAIL PAGE OR CLEAN STOCK BOXES GRID */}
+      {subTab === 'stocks_forensics' && selectedStock && selectedBrief && (
+        <div className="space-y-5">
+          <DetailPageBar
+            backLabel="กลับหน้ารวมหุ้น"
+            title={`${selectedStock.symbol} · ${selectedStock.name}`}
+            subtitle={`${selectedStock.sector_th} · ความเสี่ยง${selectedBrief.riskLevel}`}
+            positionLabel={
+              selectedStockIdx >= 0 ? `${selectedStockIdx + 1} / ${stockBriefs.length}` : undefined
+            }
+            onBack={() => openStockDetail(null)}
+            onPrev={selectedStockIdx >= 0 ? () => stepStock(-1) : undefined}
+            onNext={selectedStockIdx >= 0 ? () => stepStock(1) : undefined}
+          />
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 font-mono text-xs tabular-nums dark:bg-slate-950/70 sm:grid-cols-4">
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">ราคาล่าสุด</div>
+                <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {selectedBrief.livePrice
+                    ? formatCurrencyFromUsd(selectedBrief.livePrice, currency, usdThb, 2)
+                    : '—'}
+                </div>
+              </div>
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">ผลตอบแทน 1 เดือน</div>
+                <div
+                  className={`mt-0.5 text-lg font-bold ${
+                    selectedBrief.returns.m1.startsWith('+')
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {selectedBrief.returns.m1}
+                </div>
+              </div>
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">ผลตอบแทน 1 ปี</div>
+                <div
+                  className={`mt-0.5 text-lg font-bold ${
+                    selectedBrief.returns.y1.startsWith('+')
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {selectedBrief.returns.y1}
+                </div>
+              </div>
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">ระดับความเสี่ยง</div>
+                <div
+                  className={`mt-0.5 text-lg font-bold ${
+                    selectedBrief.riskLevel === 'สูง'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : selectedBrief.riskLevel === 'ต่ำ'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  เสี่ยง{selectedBrief.riskLevel}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs leading-relaxed">
+              <div className="rounded-lg bg-slate-50/90 p-3.5 dark:bg-slate-950/60">
+                <div className="font-semibold text-slate-900 dark:text-slate-100">1. เกิดอะไรขึ้นตอนนี้?</div>
+                <p className="mt-1 text-slate-700 dark:text-slate-300">{selectedBrief.whatHappenedTh}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-lg bg-emerald-50/60 p-3.5 dark:bg-emerald-950/25">
+                  <div className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    2. ฝั่งน่าสนใจ (Bull Case)
+                  </div>
+                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
+                    {selectedBrief.bullCaseTh.map((b, i) => (
+                      <li key={i}>• {b}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-lg bg-rose-50/60 p-3.5 dark:bg-rose-950/25">
+                  <div className="flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-400">
+                    <TrendingDown className="h-3.5 w-3.5" />
+                    3. ความเสี่ยง &amp; จุดขาดทุน (Bear Case)
+                  </div>
+                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
+                    {selectedBrief.bearCaseTh.map((b, i) => (
+                      <li key={i}>• {b}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-slate-50/90 p-3.5 text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">4. ถูกหรือแพงภาษาคน: </span>
+                {selectedBrief.valuationPlainTh}
+              </div>
+            </div>
+
+            {selectedStock.dca_1y_sim && (
+              <div className="mt-4 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
+                <div className="font-semibold text-slate-900 dark:text-slate-100">
+                  จำลองออมจริงย้อนหลัง 1 ปี (เดือนละ{' '}
+                  {formatCurrencyFromThb(selectedStock.dca_1y_sim.monthly_thb, currency, usdThb)})
+                </div>
+                <div className="mt-1 font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                  เงินต้น {formatCurrencyFromThb(selectedStock.dca_1y_sim.total_invested_thb, currency, usdThb)} → มูลค่า{' '}
+                  {formatCurrencyFromThb(selectedStock.dca_1y_sim.final_value_thb, currency, usdThb)} (
+                  {selectedStock.dca_1y_sim.dca_ret_pct.toFixed(1)}%)
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              ข้อมูลเพื่อประกอบการวิเคราะห์และเปรียบเทียบความเสี่ยงเท่านั้น ไม่ใช่คำแนะนำการซื้อขายหลักทรัพย์
+            </div>
+          </section>
+
+          <ChartToolsView
+            key={selectedStock.symbol}
+            embeddedTab="chart_radar"
+            derivativesMacro={derivativesMacro}
+            screener={screener}
+            currency={currency}
+            usdThb={usdThb}
+            initialSymbol={selectedStock.symbol}
+            onSymbolChange={(sym) => {
+              setChartSymbol(sym);
+              onSelectSymbol?.(sym);
+            }}
+          />
+        </div>
+      )}
+
+      {subTab === 'stocks_forensics' && !selectedStock && (
         <div className="space-y-6">
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
@@ -266,14 +442,37 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex max-w-full flex-wrap items-center gap-2 text-xs">
+                <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto">
+                  {(
+                    [
+                      { id: 'ALL', label: 'ทุกหมวด' },
+                      { id: 'US', label: 'หุ้นสหรัฐฯ' },
+                      { id: 'TH', label: 'หุ้นไทย' },
+                      { id: 'ETF', label: 'ETF / ดัชนี' },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat.id)}
+                      className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 font-medium transition ${
+                        categoryFilter === cat.id
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
                 <span className="text-slate-500 dark:text-slate-400">ความเสี่ยง:</span>
                 {(['ALL', 'สูง', 'ปานกลาง', 'ต่ำ'] as const).map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
                     onClick={() => setRiskFilter(lvl)}
-                    className={`min-h-[36px] rounded-lg px-3 py-1.5 font-medium transition ${
+                    className={`min-h-[34px] rounded-lg px-2.5 py-1 font-medium transition ${
                       riskFilter === lvl
                         ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -286,7 +485,7 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
                   aria-label="เรียงลำดับหุ้น"
                   value={stockSort}
                   onChange={(e) => setStockSort(e.target.value as 'worst_1y' | 'best_1y' | 'low_52w')}
-                  className="min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                  className="min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                 >
                   <option value="worst_1y">เรียงจาก 1 ปีร่วงหนักสุดก่อน</option>
                   <option value="best_1y">เรียงจาก 1 ปีขึ้นแรงสุดก่อน</option>
@@ -295,76 +494,60 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[780px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <th className="px-4 py-3 font-medium">หุ้น</th>
-                      <th className="px-3 py-3 font-medium">กลุ่ม &amp; ความเสี่ยง</th>
-                      <th className="px-3 py-3 text-right font-medium">ราคา</th>
-                      <th className="px-3 py-3 text-right font-medium">1M / 1Y</th>
-                      <th className="px-3 py-3 font-medium">สรุป 1 บรรทัด (เหตุการณ์ &amp; มูลค่า)</th>
-                      <th className="px-4 py-3 text-right font-medium">รายละเอียด 4 ข้อ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {stockBriefs.map(({ raw, brief }) => (
-                      <tr
-                        key={brief.symbol}
-                        onClick={() => setSelectedStock(raw)}
-                        className="cursor-pointer transition hover:bg-slate-50/90 dark:hover:bg-slate-800/40"
+            {/* Responsive Clean Stock Boxes Grid */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {stockBriefs.map(({ raw, brief }) => (
+                <button
+                  key={brief.symbol}
+                  type="button"
+                  onClick={() => openStockDetail(raw)}
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500"
+                >
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="truncate">{brief.sectorTh}</span>
+                      <span
+                        className={`shrink-0 font-medium ${
+                          brief.riskLevel === 'สูง'
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : brief.riskLevel === 'ต่ำ'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        }`}
                       >
-                        <td className="px-4 py-3">
-                          <div className="font-mono text-sm font-bold text-slate-900 dark:text-slate-100">{brief.symbol}</div>
-                          <div className="max-w-[140px] truncate text-[11px] text-slate-500 dark:text-slate-400">{brief.name}</div>
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <div className="text-slate-700 dark:text-slate-300">{brief.sectorTh}</div>
-                          <div
-                            className={`mt-0.5 text-[11px] font-medium ${
-                              brief.riskLevel === 'สูง'
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : brief.riskLevel === 'ต่ำ'
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-amber-600 dark:text-amber-400'
-                            }`}
-                          >
-                            เสี่ยง{brief.riskLevel}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                          {brief.livePrice ? formatCurrencyFromUsd(brief.livePrice, currency, usdThb, 2) : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
-                          <div className={brief.returns.m1.startsWith('+') ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-                            1M {brief.returns.m1}
-                          </div>
-                          <div className={`text-[11px] font-semibold ${brief.returns.y1.startsWith('+') ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                            1Y {brief.returns.y1}
-                          </div>
-                        </td>
-                        <td className="max-w-[300px] px-3 py-3 text-slate-600 dark:text-slate-300">
-                          <div className="line-clamp-1 font-medium text-slate-800 dark:text-slate-200">{brief.whatHappenedTh}</div>
-                          <div className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">{brief.valuationPlainTh}</div>
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedStock(raw);
-                            }}
-                            className="min-h-[36px] rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-50 dark:bg-slate-800 dark:text-sky-400 dark:hover:bg-slate-700"
-                          >
-                            เปิดดู 4 ข้อ &amp; กราฟ →
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        เสี่ยง{brief.riskLevel}
+                      </span>
+                    </div>
+
+                    <div className="mt-1 flex items-baseline justify-between gap-2">
+                      <h3 className="font-mono text-base font-bold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
+                        {brief.symbol}
+                      </h3>
+                      <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        {brief.livePrice ? formatCurrencyFromUsd(brief.livePrice, currency, usdThb, 2) : '—'}
+                      </span>
+                    </div>
+                    <div className="truncate text-xs text-slate-500 dark:text-slate-400">{brief.name}</div>
+                    <p className="mt-2 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                      {brief.whatHappenedTh}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
+                    <div className="flex gap-2.5 font-mono tabular-nums">
+                      <span className={brief.returns.m1.startsWith('+') ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+                        1M {brief.returns.m1}
+                      </span>
+                      <span className={`font-semibold ${brief.returns.y1.startsWith('+') ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        1Y {brief.returns.y1}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400">
+                      เจาะลึก 4 ข้อ &amp; กราฟ <ArrowRight className="h-3 w-3" />
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </section>
 
@@ -633,132 +816,11 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
             ) : null}
           </section>
 
-          <ChartToolsView
-            embeddedTab="derivatives_macro"
-            derivativesMacro={derivativesMacro}
-            screener={screener}
-            currency={currency}
-            usdThb={usdThb}
-            initialSymbol={chartSymbol}
-          />
+          <DerivativesMacroSection derivativesMacro={derivativesMacro} />
           <AlphaVaultPanel />
         </div>
       )}
 
-      {/* Stock Detail Modal */}
-      {selectedStock && selectedBrief && (
-        <div
-          onClick={() => setSelectedStock(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`รายละเอียดหุ้น ${selectedStock.symbol}`}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                  {selectedStock.symbol} · {selectedStock.name}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {selectedStock.sector_th} · ความเสี่ยง:{' '}
-                  <span
-                    className={
-                      selectedBrief.riskLevel === 'สูง'
-                        ? 'font-medium text-rose-600 dark:text-rose-400'
-                        : selectedBrief.riskLevel === 'ต่ำ'
-                        ? 'font-medium text-emerald-600 dark:text-emerald-400'
-                        : 'font-medium text-amber-600 dark:text-amber-400'
-                    }
-                  >
-                    {selectedBrief.riskLevel}
-                  </span>
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const sym = selectedStock.symbol;
-                    setSelectedStock(null);
-                    inspectSymbolInChart(sym);
-                  }}
-                  className="min-h-[36px] whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-700"
-                >
-                  เปิดกราฟ {selectedStock.symbol} →
-                </button>
-                <button
-                  type="button"
-                  aria-label="ปิดหน้าต่าง"
-                  onClick={() => setSelectedStock(null)}
-                  className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 text-xs leading-relaxed dark:border-slate-800">
-              <div className="rounded-lg bg-slate-50/90 p-3 dark:bg-slate-950/60">
-                <div className="font-semibold text-slate-900 dark:text-slate-100">1. เกิดอะไรขึ้นตอนนี้?</div>
-                <p className="mt-1 text-slate-700 dark:text-slate-300">{selectedBrief.whatHappenedTh}</p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg bg-emerald-50/60 p-3 dark:bg-emerald-950/25">
-                  <div className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    2. ฝั่งน่าสนใจ (Bull Case)
-                  </div>
-                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
-                    {selectedBrief.bullCaseTh.map((b, i) => (
-                      <li key={i}>• {b}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="rounded-lg bg-rose-50/60 p-3 dark:bg-rose-950/25">
-                  <div className="flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-400">
-                    <TrendingDown className="h-3.5 w-3.5" />
-                    3. ความเสี่ยง &amp; จุดขาดทุน (Bear Case)
-                  </div>
-                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
-                    {selectedBrief.bearCaseTh.map((b, i) => (
-                      <li key={i}>• {b}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-slate-50/90 p-3 text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
-                <span className="font-semibold text-slate-900 dark:text-slate-100">4. ถูกหรือแพงภาษาคน: </span>
-                {selectedBrief.valuationPlainTh}
-              </div>
-            </div>
-
-            {selectedStock.dca_1y_sim && (
-              <div className="mt-4 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
-                <div className="font-semibold text-slate-900 dark:text-slate-100">
-                  จำลองออมจริงย้อนหลัง 1 ปี (เดือนละ {formatCurrencyFromThb(selectedStock.dca_1y_sim.monthly_thb, currency, usdThb)})
-                </div>
-                <div className="mt-1 font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                  เงินต้น {formatCurrencyFromThb(selectedStock.dca_1y_sim.total_invested_thb, currency, usdThb)} → มูลค่า{' '}
-                  {formatCurrencyFromThb(selectedStock.dca_1y_sim.final_value_thb, currency, usdThb)} (
-                  {selectedStock.dca_1y_sim.dca_ret_pct.toFixed(1)}%)
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-slate-950 dark:text-slate-400">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-              ข้อมูลเพื่อประกอบการวิเคราะห์และเปรียบเทียบความเสี่ยงเท่านั้น ไม่ใช่คำแนะนำการซื้อขายหลักทรัพย์
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

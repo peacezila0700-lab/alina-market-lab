@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Briefcase,
@@ -24,6 +24,7 @@ import {
   fetchOmegaState,
   fetchPaperStatus,
   fetchScreenerStructure,
+  fetchSystemIntegrity,
   normalizeBotRows,
   runLabExperiment,
   type CatalystsData,
@@ -37,19 +38,14 @@ import {
   type MarketAttributionData,
   type PaperStatusResponse,
   type ScreenerStructureData,
+  type SystemIntegrityReport,
 } from './lib/apiClient';
-import {
-  resolveNavigationRoute,
-  type AppRoomTab,
-  type SystemModalTab,
-} from './lib/navigationRouting';
-import type { MasterTargetTab } from './lib/masterCatalog500';
+import type { AppRoomTab } from './lib/navigationRouting';
 import { TodayView } from './components/TodayView';
 import { PortfolioCrashView, type PortfolioSubTab } from './components/PortfolioCrashView';
 import { AutoLabView, type LabSubTab } from './components/AutoLabView';
 import { PaperDeskView } from './components/PaperDeskView';
 import { MarketResearchView, type MarketSubTab } from './components/MarketResearchView';
-import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { SettingsSystemModal } from './components/SettingsSystemModal';
 
 const NAV_ITEMS: Array<{
@@ -65,6 +61,41 @@ const NAV_ITEMS: Array<{
   { id: 'market', label: 'หุ้น & กราฟ', shortLabel: 'หุ้น/กราฟ', Icon: LineChart },
 ];
 
+class RoomErrorBoundary extends React.Component<
+  { roomName: string; children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { roomName: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'เกิดข้อผิดพลาดในการแสดงผลห้องนี้' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center dark:border-rose-900 dark:bg-rose-950/40">
+          <h2 className="text-sm font-semibold text-rose-800 dark:text-rose-200">
+            ห้อง {this.props.roomName} ขัดข้องชั่วคราว
+          </h2>
+          <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, message: '' })}
+            className="mt-4 inline-flex min-h-[38px] items-center rounded-lg bg-rose-600 px-4 text-xs font-medium text-white hover:bg-rose-700"
+          >
+            โหลดห้องนี้ใหม่อีกครั้ง
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppRoomTab>('today');
   const [portfolioSubTab, setPortfolioSubTab] = useState<PortfolioSubTab>('crash_matrix');
@@ -73,7 +104,6 @@ export default function App() {
   const [marketSubTab, setMarketSubTab] = useState<MarketSubTab>('chart_flow');
   const [selectedChartSymbol, setSelectedChartSymbol] = useState<string>('BTC');
   const [systemModalOpen, setSystemModalOpen] = useState(false);
-  const [systemModalTab, setSystemModalTab] = useState<SystemModalTab>('settings');
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
@@ -94,6 +124,7 @@ export default function App() {
 
   const [bootstrap, setBootstrap] = useState<HomeBootstrapData | null>(null);
   const [liveQuotes, setLiveQuotes] = useState<LiveQuotesResponse | null>(null);
+  const [systemIntegrity, setSystemIntegrity] = useState<SystemIntegrityReport | null>(null);
   const [refreshingQuotes, setRefreshingQuotes] = useState(false);
   const [botsSummary, setBotsSummary] = useState<LiveBotsSummaryData | null>(null);
   const [investHub, setInvestHub] = useState<InvestmentHubData | null>(null);
@@ -105,7 +136,6 @@ export default function App() {
   const [memory, setMemory] = useState<ExperimentMemoryState | null>(null);
   const [paper, setPaper] = useState<PaperStatusResponse | null>(null);
   const [omega, setOmega] = useState<OmegaMlState | null>(null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [runningExperiment, setRunningExperiment] = useState(false);
   const [inspectedBotId, setInspectedBotId] = useState<string>('');
@@ -116,7 +146,8 @@ export default function App() {
     null
   );
   const [cloudUid, setCloudUid] = useState<string | null>(null);
-  const lastSyncedAuditIdRef = React.useRef<string>('');
+  const lastSyncedAuditIdRef = useRef<string>('');
+  const loadedRoomsRef = useRef<Set<string>>(new Set());
 
   const notify = useCallback((msg: string, tone: 'info' | 'success' | 'error' = 'info') => {
     setToast({ msg, tone });
@@ -234,7 +265,10 @@ export default function App() {
     async (force = false) => {
       setRefreshingQuotes(true);
       try {
-        const lq = await fetchLiveQuotes(force);
+        const [lq, integ] = await Promise.all([
+          fetchLiveQuotes(force),
+          force ? fetchSystemIntegrity() : Promise.resolve(null),
+        ]);
         if (lq && lq.ok) {
           setLiveQuotes(lq);
           if (force) {
@@ -243,6 +277,7 @@ export default function App() {
         } else if (force) {
           notify('ไม่สามารถดึงราคาสดใหม่ได้ชั่วคราว (คงราคาล่าสุดไว้)', 'error');
         }
+        if (integ && integ.ok) setSystemIntegrity(integ);
       } finally {
         setRefreshingQuotes(false);
       }
@@ -251,68 +286,117 @@ export default function App() {
   );
 
   const refreshDynamicState = useCallback(async () => {
-    const [mem, pap, omg, lq] = await Promise.all([
-      fetchLabMemory(),
-      fetchPaperStatus(),
-      fetchOmegaState(),
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const [lq, pap, omg, mem] = await Promise.all([
       fetchLiveQuotes(false),
+      activeTab === 'paper' || activeTab === 'today' ? fetchPaperStatus() : Promise.resolve(null),
+      activeTab === 'today' ? fetchOmegaState() : Promise.resolve(null),
+      activeTab === 'lab' ? fetchLabMemory() : Promise.resolve(null),
     ]);
-    if (mem) setMemory(mem);
+    if (lq && lq.ok) setLiveQuotes(lq);
     if (pap) setPaper(pap);
     if (omg) setOmega(omg);
-    if (lq && lq.ok) setLiveQuotes(lq);
-  }, []);
+    if (mem) setMemory(mem);
+  }, [activeTab]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
+  // Initial lightweight Home boot (avoids firing all 11 heavy endpoints simultaneously)
   useEffect(() => {
     let mounted = true;
     Promise.all([
       fetchHomeBootstrap(),
       fetchLiveQuotes(false),
-      fetchLiveBotsSummary(),
       fetchInvestmentHub(),
-      fetchInstitutionalQuant(),
       fetchMarketAttribution(),
       fetchCatalysts(),
-      fetchDerivativesMacro(),
-      fetchScreenerStructure(),
-      fetchLabMemory(),
-      fetchPaperStatus(),
       fetchOmegaState(),
-    ]).then(([boot, lq, bots, hub, inst, attr, cat, deriv, scr, mem, pap, omg]) => {
+      fetchPaperStatus(),
+      fetchSystemIntegrity(),
+    ]).then(([boot, lq, hub, attr, cat, omg, pap, integ]) => {
       if (!mounted) return;
       if (boot) setBootstrap(boot);
       if (lq && lq.ok) setLiveQuotes(lq);
-      if (bots) setBotsSummary(bots);
       if (hub) setInvestHub(hub);
-      if (inst) setInstitutional(inst);
       if (attr) setAttribution(attr);
       if (cat) setCatalysts(cat);
-      if (deriv) setDerivativesMacro(deriv);
-      if (scr) setScreener(scr);
-      if (mem) setMemory(mem);
-      if (pap) setPaper(pap);
       if (omg) setOmega(omg);
+      if (pap) setPaper(pap);
+      if (integ && integ.ok) setSystemIntegrity(integ);
+      loadedRoomsRef.current.add('today');
+      loadedRoomsRef.current.add('portfolio');
+      loadedRoomsRef.current.add('paper');
       setLoading(false);
     });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
+  // Lazy-load room-specific heavy endpoints independently so fast datasets render immediately
+  useEffect(() => {
+    let active = true;
+    if (activeTab === 'lab' && !loadedRoomsRef.current.has('lab')) {
+      loadedRoomsRef.current.add('lab');
+      void fetchLiveBotsSummary().then((bots) => {
+        if (active && bots) setBotsSummary(bots);
+      });
+      void fetchLabMemory().then((mem) => {
+        if (active && mem) setMemory(mem);
+      });
+    } else if (activeTab === 'market' && !loadedRoomsRef.current.has('market')) {
+      loadedRoomsRef.current.add('market');
+      void fetchScreenerStructure().then((scr) => {
+        if (active && scr) setScreener(scr);
+      });
+      void fetchInstitutionalQuant().then((inst) => {
+        if (active && inst) setInstitutional(inst);
+      });
+      void fetchDerivativesMacro().then((deriv) => {
+        if (active && deriv) setDerivativesMacro(deriv);
+      });
+    } else if (activeTab === 'paper') {
+      void fetchPaperStatus().then((pap) => {
+        if (active && pap) setPaper(pap);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!systemModalOpen) return;
+    let active = true;
+    void Promise.all([
+      !institutional ? fetchInstitutionalQuant() : Promise.resolve(null),
+      !memory ? fetchLabMemory() : Promise.resolve(null),
+      fetchSystemIntegrity(),
+    ]).then(([inst, mem, integ]) => {
+      if (!active) return;
+      if (inst) setInstitutional(inst);
+      if (mem) setMemory(mem);
+      if (integ && integ.ok) setSystemIntegrity(integ);
+    });
+    return () => {
+      active = false;
+    };
+  }, [systemModalOpen, institutional, memory]);
+
+  // 30s background polling paused automatically while tab is hidden
+  useEffect(() => {
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       void refreshDynamicState();
     }, 30_000);
 
+    const onVisChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void refreshDynamicState();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
     return () => {
-      mounted = false;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisChange);
     };
   }, [refreshDynamicState]);
 
@@ -366,81 +450,25 @@ export default function App() {
 
   const botRows = useMemo(() => normalizeBotRows(botsSummary), [botsSummary]);
 
-  const handleNavigate = useCallback((tab: MasterTargetTab | AppRoomTab, sub?: string) => {
-    const resolved = resolveNavigationRoute(tab, sub);
-    if (resolved.kind === 'system_modal') {
-      setSystemModalTab(resolved.modalTab || 'settings');
-      setSystemModalOpen(true);
-      return;
-    }
-    setSystemModalOpen(false);
-    if (resolved.subTab) {
-      if (resolved.mainTab === 'portfolio') setPortfolioSubTab(resolved.subTab as PortfolioSubTab);
-      if (resolved.mainTab === 'lab') setLabSubTab(resolved.subTab as LabSubTab);
-      if (resolved.mainTab === 'paper') {
-        setPaperSubTab(resolved.subTab === 'journal' ? 'journal' : 'desk');
-      }
-      if (resolved.mainTab === 'market') setMarketSubTab(resolved.subTab as MarketSubTab);
-    }
-    if (resolved.mainTab) {
-      setActiveTab(resolved.mainTab);
-    }
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
-
-  const handleInspectChart = useCallback(
-    (symbol: string, subTab: MarketSubTab = 'chart_flow') => {
-      const normalized = String(symbol || 'BTC')
-        .toUpperCase()
-        .replace(/\/USDT$|USDT$|-USD$/, '')
-        .replace(/^XAUUSD$|^GC=F$/, 'GOLD')
-        .replace(/^XAGUSD$|^SI=F$/, 'SILVER')
-        .replace(/^\^SET\.BK$|^SET$/, 'SET_TH')
-        .trim();
-      setSelectedChartSymbol(normalized || 'BTC');
-      setMarketSubTab(subTab);
-      setActiveTab('market');
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    []
-  );
-
-  const handleInspectBot = useCallback(
-    (botId: string, tf: 'short_h1' | 'long_d1' = 'short_h1', asset = 'BTC') => {
-      setInspectedBotId(botId);
-      setInspectedBotTf(tf);
-      setInspectedBotAsset(asset || 'BTC');
-      setLabSubTab('scoreboard');
-      setActiveTab('lab');
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    []
+  const currentRoomLabel = useMemo(
+    () => NAV_ITEMS.find((n) => n.id === activeTab)?.label || 'หน้าแรก',
+    [activeTab]
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       {/* Clean 3-Zone Top Bar: Brand | 5 Dedicated Mode Rooms | Currency + Settings + Theme */}
       <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
-          {/* Zone 1: Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('today')}
-            className="flex min-h-[36px] shrink-0 items-center gap-2 text-left"
-          >
+          {/* Zone 1: Brand Wordmark (non-duplicate navigation label) */}
+          <div className="flex min-h-[36px] shrink-0 items-center gap-2 select-none">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white dark:bg-sky-500 dark:text-slate-950">
               A
             </span>
             <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
               ALINA
             </span>
-          </button>
+          </div>
 
           {/* Zone 2: Strictly 5 Single-Line Room Tabs (Desktop) */}
           <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 md:flex">
@@ -454,8 +482,8 @@ export default function App() {
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition ${
                     active
-                      ? 'bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-white'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100'
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -465,7 +493,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Currency Toggle + Settings/AI Modal + Theme Toggle */}
+          {/* Zone 3: Currency Toggle + Settings/Watchdog Modal + Theme Toggle */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
@@ -480,12 +508,9 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => {
-                setSystemModalTab('settings');
-                setSystemModalOpen(true);
-              }}
-              aria-label="ตั้งค่า AI โมเดล สำรองข้อมูล และศูนย์ระบบ 500 ข้อ"
-              title="ตั้งค่า AI โมเดล สำรองข้อมูล & ศูนย์ระบบ 500 ข้อ"
+              onClick={() => setSystemModalOpen(true)}
+              aria-label="ตั้งค่าและสำรองข้อมูล"
+              title="ตั้งค่า & สำรองข้อมูล"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -520,8 +545,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content Container */}
-      <main className="mx-auto max-w-6xl px-4 pb-20 pt-5 md:pb-12">
+      {/* Main Content Container (pb-24 clears fixed mobile bottom nav cleanly) */}
+      <main className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-4 md:pb-12">
         {loading ? (
           <div className="space-y-4 py-8">
             <div className="h-32 animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-800/60" />
@@ -531,7 +556,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <>
+          <RoomErrorBoundary key={activeTab} roomName={currentRoomLabel}>
             {activeTab === 'today' && (
               <TodayView
                 omega={omega}
@@ -540,16 +565,13 @@ export default function App() {
                 institutional={institutional}
                 attribution={attribution}
                 catalysts={catalysts}
-                botRows={botRows}
                 paper={paper}
+                integrity={systemIntegrity}
                 currency={currency}
                 usdThb={usdThb}
                 liveQuotesUpdatedUtc={liveQuotes?.updatedUtc}
                 refreshingQuotes={refreshingQuotes}
                 onRefreshLiveQuotes={() => void refreshLiveQuotesNow(true)}
-                onNavigate={handleNavigate}
-                onInspectChart={handleInspectChart}
-                onSelectBot={(id) => handleInspectBot(id, 'short_h1')}
               />
             )}
 
@@ -582,7 +604,6 @@ export default function App() {
                   if (tf) setInspectedBotTf(tf);
                   if (asset) setInspectedBotAsset(asset);
                 }}
-                onInspectChart={handleInspectChart}
                 runningExperiment={runningExperiment}
                 onRunExperiment={handleRunExperiment}
                 onRefreshAll={refreshDynamicState}
@@ -614,9 +635,10 @@ export default function App() {
                 initialSymbol={selectedChartSymbol}
                 initialSubTab={marketSubTab}
                 onSubTabChange={setMarketSubTab}
+                onSelectSymbol={setSelectedChartSymbol}
               />
             )}
-          </>
+          </RoomErrorBoundary>
         )}
       </main>
 
@@ -646,18 +668,9 @@ export default function App() {
         })}
       </nav>
 
-      <CommandPaletteModal
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onJumpTo={handleNavigate}
-      />
-
       <SettingsSystemModal
         open={systemModalOpen}
-        initialTab={systemModalTab}
-        onTabChange={setSystemModalTab}
         onClose={() => setSystemModalOpen(false)}
-        onJumpTo={handleNavigate}
         theme={theme}
         onToggleTheme={toggleTheme}
         currency={currency}
@@ -665,6 +678,7 @@ export default function App() {
         onToggleCurrency={toggleCurrency}
         institutional={institutional}
         memory={memory}
+        integrity={systemIntegrity}
         onNotify={notify}
       />
     </div>

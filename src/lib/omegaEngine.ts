@@ -339,19 +339,26 @@ function buildCauseEffectPair(cat: NewsCategory, sentiment: ClassifiedNewsItem['
 
 export function classifyNewsItem(raw: RawNewsInput, nowMs: number): ClassifiedNewsItem {
   const parsedTs = raw.publishedIso ? Date.parse(raw.publishedIso) : NaN;
-  const pubMs = Number.isFinite(parsedTs) ? parsedTs : nowMs - 12 * 3600_000;
-  const ageHours = Math.max(0.1, Number(((nowMs - pubMs) / 3600_000).toFixed(1)));
+  const hasValidDate = Number.isFinite(parsedTs) && parsedTs > 0;
+  // Never fabricate a fake "12h ago BREAKING" timestamp when source date is missing/corrupt
+  const pubMs = hasValidDate ? parsedTs : nowMs - 24 * 120 * 3600_000;
+  const ageHours = hasValidDate ? Math.max(0.1, Number(((nowMs - pubMs) / 3600_000).toFixed(1))) : 9999;
   const { cat, labelTh, halfLifeHours } = detectCategory(raw.title, raw.categoryHint);
-  const remainingImpactPct = Math.round(
-    Math.max(2, Math.min(100, 100 * Math.pow(0.5, ageHours / halfLifeHours)))
-  );
-  const pricedInPct = Math.round(Math.max(5, Math.min(98, 100 - remainingImpactPct * 0.85)));
+  const remainingImpactPct = hasValidDate
+    ? Math.round(Math.max(2, Math.min(100, 100 * Math.pow(0.5, ageHours / halfLifeHours))))
+    : 5;
+  const pricedInPct = hasValidDate
+    ? Math.round(Math.max(5, Math.min(98, 100 - remainingImpactPct * 0.85)))
+    : 95;
   const sentiment = detectSentiment(raw.title, raw.sentimentHint);
   const affectedAssets = detectAssets(raw.title, raw.affectedAssets);
 
   let stage: NewsLifecycleStage;
   let stageLabelTh: string;
-  if (ageHours <= 18) {
+  if (!hasValidDate) {
+    stage = 'EXPIRED';
+    stageLabelTh = 'ไม่ระบุเวลาข่าว (Undated)';
+  } else if (ageHours <= 18) {
     stage = 'BREAKING';
     stageLabelTh = 'ข่าวสดใหม่ (Breaking)';
   } else if (ageHours <= 72 && remainingImpactPct >= 45) {
@@ -380,7 +387,7 @@ export function classifyNewsItem(raw: RawNewsInput, nowMs: number): ClassifiedNe
     source: raw.source || 'Market Feed',
     tier: raw.tier ?? 2,
     credibilityScore: raw.credibilityScore ?? 82,
-    publishedIso: new Date(pubMs).toISOString(),
+    publishedIso: hasValidDate ? new Date(pubMs).toISOString() : '',
     ageHours,
     category: cat,
     categoryLabelTh: labelTh,
@@ -476,14 +483,22 @@ export function buildNewsLifecycleReport(params: {
     });
   }
   if (hasEarn || dominoChains.length < 3) {
+    const earnItems = classified.filter((x) => x.category === 'EARNINGS_FUNDAMENTAL' && x.remainingImpactPct >= 20);
+    const earnBull = earnItems.filter((x) => x.sentiment === 'BULLISH').length;
+    const earnBear = earnItems.filter((x) => x.sentiment === 'BEARISH').length;
+    const earnBias: DominoChain['netBias'] =
+      earnBull > earnBear ? 'BULLISH' : earnBear > earnBull ? 'BEARISH' : 'VOLATILE';
+    const earnStrength = earnItems.length
+      ? Math.min(92, Math.max(40, Math.round(earnItems.reduce((s, x) => s + x.remainingImpactPct, 0) / earnItems.length)))
+      : 50;
     dominoChains.push({
       id: 'domino_earnings',
       triggerTh: 'งบการเงิน Big Tech & รอบลงทุน AI Capex',
       firstOrderTh: 'นักวิเคราะห์ปรับประมาณการกำไร (EPS Revision) ของกลุ่มชิปและคลาวด์',
       secondOrderTh: 'กำหนดทิศทางกระแสเงินหมุนกลุ่ม (Sector Rotation) ระหว่าง Tech vs Value/Defensive',
       affectedAssets: ['NVDA', 'MSFT', 'TSM', 'QQQ'],
-      netBias: 'BULLISH',
-      strengthPct: 64,
+      netBias: earnBias,
+      strengthPct: earnStrength,
     });
   }
 

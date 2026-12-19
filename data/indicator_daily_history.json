@@ -1,0 +1,972 @@
+[
+  {
+    "date": "2026-12-14",
+    "capturedUtc": "2026-12-14T10:25:20.608Z",
+    "modes": {
+      "short_h1": {
+        "causal_rsi_div": {
+          "cumRetPct": 3.36,
+          "winRatePct": 81.7,
+          "worstDdPct": 17.29,
+          "trades": 71
+        },
+        "liquidity_sweep": {
+          "cumRetPct": 1.79,
+          "winRatePct": 88.2,
+          "worstDdPct": 15.99,
+          "trades": 34
+        },
+        "bollinger_percent_b": {
+          "cumRetPct": 1.28,
+          "winRatePct": 64.9,
+          "worstDdPct": 20.54,
+          "trades": 171
+        },
+        "vwap_zscore_band": {
+          "cumRetPct": 1.24,
+          "winRatePct": 60.6,
+          "worstDdPct": 16.83,
+          "trades": 127
+        },
+        "tema_triple": {
+          "cumRetPct": 1.02,
+          "winRatePct": 34.9,
+          "worstDdPct": 22.59,
+          "trades": 172
+        },
+        "macd": {
+          "cumRetPct": 0.68,
+          "winRatePct": 34.3,
+          "worstDdPct": 22.5,
+          "trades": 175
+        },
+        "klinger_volume": {
+          "cumRetPct": 0.53,
+          "winRatePct": 32,
+          "worstDdPct": 20.73,
+          "trades": 410
+        },
+        "bb_revert": {
+          "cumRetPct": 0.53,
+          "winRatePct": 65.2,
+          "worstDdPct": 16.16,
+          "trades": 69
+        },
+        "connors_rsi_dip": {
+          "cumRetPct": 0.47,
+          "winRatePct": 55.2,
+          "worstDdPct": 12.93,
+          "trades": 466
+        },
+        "cmf_20": {
+          "cumRetPct": 0.26,
+          "winRatePct": 31.2,
+          "worstDdPct": 20.09,
+          "trades": 202
+        },
+        "macd_divergence": {
+          "cumRetPct": 0.01,
+          "winRatePct": 34.2,
+          "worstDdPct": 19.42,
+          "trades": 406
+        },
+        "rsi_revert": {
+          "cumRetPct": -0.01,
+          "winRatePct": 55.7,
+          "worstDdPct": 17.95,
+          "trades": 115
+        },
+        "vortex_trend": {
+          "cumRetPct": -0.01,
+          "winRatePct": 29.5,
+          "worstDdPct": 23.62,
+          "trades": 217
+        },
+        "volume_zone_osc": {
+          "cumRetPct": -0.13,
+          "winRatePct": 33.3,
+          "worstDdPct": 23.44,
+          "trades": 129
+        },
+        "tsi_true_strength": {
+          "cumRetPct": -0.21,
+          "winRatePct": 31,
+          "worstDdPct": 24.32,
+          "trades": 187
+        },
+        "dema_double": {
+          "cumRetPct": -0.33,
+          "winRatePct": 28,
+          "worstDdPct": 31.16,
+          "trades": 157
+        },
+        "ut_bot_alerts": {
+          "cumRetPct": -0.35,
+          "winRatePct": 34.2,
+          "worstDdPct": 19.28,
+          "trades": 117
+        },
+        "regime_filtered_top5": {
+          "cumRetPct": -1.1,
+          "winRatePct": 37.3,
+          "worstDdPct": 22.27,
+          "trades": 142
+        },
+        "qqe_mod": {
+          "cumRetPct": -1.33,
+          "winRatePct": 33.5,
+          "worstDdPct": 24.97,
+          "trades": 251
+        },
+        "wavetrend_lazybear": {
+          "cumRetPct": -1.36,
+          "winRatePct": 28.1,
+          "worstDdPct": 23.71,
+          "trades": 324
+        },
+        "coppock_curve": {
+          "cumRetPct": -1.39,
+          "winRatePct": 31.4,
+          "worstDdPct": 28.52,
+          "trades": 245
+        },
+        "choppiness_trend": {
+          "cumRetPct": -1.4,
+          "winRatePct": 28.9,
+          "worstDdPct": 13.52,
+          "trades": 201
+        },
+        "lorentzian_knn": {
+          "cumRetPct": -1.49,
+          "winRatePct": 48,
+          "worstDdPct": 18.53,
+          "trades": 294
+        },
+        "supertrend": {
+          "cumRetPct": -1.58,
+          "winRatePct": 28.2,
+          "worstDdPct": 24.01,
+          "trades": 71
+        },
+        "chandelier": {
+          "cumRetPct": -1.6,
+          "winRatePct": 24.5,
+          "worstDdPct": 20.35,
+          "trades": 196
+        },
+        "supertrend_ai": {
+          "cumRetPct": -1.68,
+          "winRatePct": 30.6,
+          "worstDdPct": 24.01,
+          "trades": 85
+        },
+        "fisher_transform": {
+          "cumRetPct": -1.86,
+          "winRatePct": 30.3,
+          "worstDdPct": 30.22,
+          "trades": 373
+        },
+        "mfi_trend": {
+          "cumRetPct": -1.9,
+          "winRatePct": 32.6,
+          "worstDdPct": 24.46,
+          "trades": 233
+        },
+        "alma_gaussian": {
+          "cumRetPct": -2.02,
+          "winRatePct": 20.7,
+          "worstDdPct": 17.35,
+          "trades": 232
+        },
+        "ssl_channel": {
+          "cumRetPct": -2.05,
+          "winRatePct": 29.6,
+          "worstDdPct": 24.4,
+          "trades": 206
+        },
+        "adx_di": {
+          "cumRetPct": -2.07,
+          "winRatePct": 25.5,
+          "worstDdPct": 39.46,
+          "trades": 251
+        },
+        "dpo_cycle": {
+          "cumRetPct": -2.22,
+          "winRatePct": 51.5,
+          "worstDdPct": 28.71,
+          "trades": 460
+        },
+        "obv_trend": {
+          "cumRetPct": -2.25,
+          "winRatePct": 28.1,
+          "worstDdPct": 35.41,
+          "trades": 260
+        },
+        "roc_momentum_12": {
+          "cumRetPct": -2.27,
+          "winRatePct": 30.6,
+          "worstDdPct": 23.27,
+          "trades": 252
+        },
+        "turbo_ema_3_8": {
+          "cumRetPct": -2.32,
+          "winRatePct": 25.9,
+          "worstDdPct": 24.24,
+          "trades": 274
+        },
+        "impulse_macd_lb": {
+          "cumRetPct": -2.39,
+          "winRatePct": 2.3,
+          "worstDdPct": 23.58,
+          "trades": 43
+        },
+        "anchored_vwap_weekly": {
+          "cumRetPct": -2.4,
+          "winRatePct": 26.8,
+          "worstDdPct": 25.07,
+          "trades": 302
+        },
+        "smc_fvg": {
+          "cumRetPct": -2.62,
+          "winRatePct": 23.6,
+          "worstDdPct": 25.74,
+          "trades": 191
+        },
+        "hma_slope": {
+          "cumRetPct": -2.65,
+          "winRatePct": 24.1,
+          "worstDdPct": 24.4,
+          "trades": 290
+        },
+        "smc_order_block": {
+          "cumRetPct": -2.69,
+          "winRatePct": 22.9,
+          "worstDdPct": 19.36,
+          "trades": 105
+        },
+        "sma_cross": {
+          "cumRetPct": -2.91,
+          "winRatePct": 23.3,
+          "worstDdPct": 35.64,
+          "trades": 129
+        },
+        "squeeze_mom_pro": {
+          "cumRetPct": -2.94,
+          "winRatePct": 21.3,
+          "worstDdPct": 18.68,
+          "trades": 216
+        },
+        "ema_ribbon": {
+          "cumRetPct": -3.05,
+          "winRatePct": 22.5,
+          "worstDdPct": 27.67,
+          "trades": 89
+        },
+        "cm_williams_vix_fix": {
+          "cumRetPct": -3.08,
+          "winRatePct": 33.3,
+          "worstDdPct": 23.77,
+          "trades": 33
+        },
+        "ichimoku": {
+          "cumRetPct": -3.11,
+          "winRatePct": 20.9,
+          "worstDdPct": 34.38,
+          "trades": 191
+        },
+        "vwma_20_cross": {
+          "cumRetPct": -3.18,
+          "winRatePct": 26,
+          "worstDdPct": 35.44,
+          "trades": 131
+        },
+        "stoch_cross": {
+          "cumRetPct": -3.19,
+          "winRatePct": 21.9,
+          "worstDdPct": 24.5,
+          "trades": 288
+        },
+        "chandelier_exit_pro": {
+          "cumRetPct": -3.22,
+          "winRatePct": 19.7,
+          "worstDdPct": 32.49,
+          "trades": 238
+        },
+        "madrid_ma_ribbon": {
+          "cumRetPct": -3.3,
+          "winRatePct": 21.3,
+          "worstDdPct": 28.4,
+          "trades": 122
+        },
+        "causal_swing_bos": {
+          "cumRetPct": -3.3,
+          "winRatePct": 15.9,
+          "worstDdPct": 19.72,
+          "trades": 69
+        },
+        "williams_r": {
+          "cumRetPct": -3.32,
+          "winRatePct": 21.8,
+          "worstDdPct": 24.5,
+          "trades": 285
+        },
+        "range_filter": {
+          "cumRetPct": -3.34,
+          "winRatePct": 24.6,
+          "worstDdPct": 22.05,
+          "trades": 411
+        },
+        "ultimate_oscillator": {
+          "cumRetPct": -3.43,
+          "winRatePct": 27.7,
+          "worstDdPct": 31.51,
+          "trades": 303
+        },
+        "cci_zero": {
+          "cumRetPct": -3.47,
+          "winRatePct": 24.1,
+          "worstDdPct": 34.23,
+          "trades": 245
+        },
+        "donchian": {
+          "cumRetPct": -3.49,
+          "winRatePct": 20.1,
+          "worstDdPct": 32.67,
+          "trades": 259
+        },
+        "ehlers_supersmoother": {
+          "cumRetPct": -3.53,
+          "winRatePct": 25.1,
+          "worstDdPct": 23.18,
+          "trades": 363
+        },
+        "aroon_osc": {
+          "cumRetPct": -3.55,
+          "winRatePct": 24.4,
+          "worstDdPct": 30.46,
+          "trades": 82
+        },
+        "ppo_price_osc": {
+          "cumRetPct": -3.58,
+          "winRatePct": 18.4,
+          "worstDdPct": 38.65,
+          "trades": 87
+        },
+        "turbo_bb_scalp": {
+          "cumRetPct": -3.69,
+          "winRatePct": 24.3,
+          "worstDdPct": 27.34,
+          "trades": 346
+        },
+        "hurst_adaptive": {
+          "cumRetPct": -3.74,
+          "winRatePct": 39.1,
+          "worstDdPct": 23.24,
+          "trades": 312
+        },
+        "chaikin_vol_flow": {
+          "cumRetPct": -3.9,
+          "winRatePct": 30.7,
+          "worstDdPct": 25.64,
+          "trades": 342
+        },
+        "ease_of_movement": {
+          "cumRetPct": -4.08,
+          "winRatePct": 29,
+          "worstDdPct": 42.76,
+          "trades": 210
+        },
+        "psar": {
+          "cumRetPct": -4.14,
+          "winRatePct": 26.9,
+          "worstDdPct": 39.07,
+          "trades": 201
+        },
+        "rolling_vwap": {
+          "cumRetPct": -4.17,
+          "winRatePct": 23.4,
+          "worstDdPct": 32.44,
+          "trades": 209
+        },
+        "turbo_cci_7": {
+          "cumRetPct": -4.2,
+          "winRatePct": 23.2,
+          "worstDdPct": 24.7,
+          "trades": 298
+        },
+        "Coral_trend_lb": {
+          "cumRetPct": -4.2,
+          "winRatePct": 12.3,
+          "worstDdPct": 31.5,
+          "trades": 146
+        },
+        "turbo_vwap_scalp": {
+          "cumRetPct": -4.31,
+          "winRatePct": 20.4,
+          "worstDdPct": 34.79,
+          "trades": 284
+        },
+        "kama_adaptive": {
+          "cumRetPct": -4.39,
+          "winRatePct": 22.9,
+          "worstDdPct": 28.67,
+          "trades": 280
+        },
+        "ttm_squeeze": {
+          "cumRetPct": -4.44,
+          "winRatePct": 21.1,
+          "worstDdPct": 34.36,
+          "trades": 289
+        },
+        "turbo_rsi_5": {
+          "cumRetPct": -4.44,
+          "winRatePct": 19.7,
+          "worstDdPct": 30.75,
+          "trades": 406
+        },
+        "mcginley_dynamic": {
+          "cumRetPct": -4.5,
+          "winRatePct": 20.8,
+          "worstDdPct": 32.91,
+          "trades": 264
+        },
+        "atr_trailing_channel": {
+          "cumRetPct": -4.66,
+          "winRatePct": 8.9,
+          "worstDdPct": 30.46,
+          "trades": 56
+        },
+        "rsi50": {
+          "cumRetPct": -4.76,
+          "winRatePct": 15.6,
+          "worstDdPct": 33.77,
+          "trades": 243
+        },
+        "keltner_breakout": {
+          "cumRetPct": -4.84,
+          "winRatePct": 8,
+          "worstDdPct": 30.46,
+          "trades": 50
+        },
+        "elder_impulse": {
+          "cumRetPct": -5.02,
+          "winRatePct": 27.4,
+          "worstDdPct": 28.23,
+          "trades": 482
+        },
+        "frama_fractal": {
+          "cumRetPct": -5.29,
+          "winRatePct": 20.4,
+          "worstDdPct": 37.05,
+          "trades": 427
+        },
+        "kalman_trend": {
+          "cumRetPct": -6.35,
+          "winRatePct": 29.5,
+          "worstDdPct": 24.3,
+          "trades": 590
+        },
+        "turbo_breakout_3": {
+          "cumRetPct": -6.97,
+          "winRatePct": 27.3,
+          "worstDdPct": 35.73,
+          "trades": 619
+        },
+        "heikin_ashi": {
+          "cumRetPct": -8.32,
+          "winRatePct": 27,
+          "worstDdPct": 36.26,
+          "trades": 893
+        },
+        "turbo_candle_mom": {
+          "cumRetPct": -9.91,
+          "winRatePct": 28.2,
+          "worstDdPct": 37.55,
+          "trades": 973
+        }
+      },
+      "long_d1": {
+        "aroon_osc": {
+          "cumRetPct": 20.86,
+          "winRatePct": 37.3,
+          "worstDdPct": 59.16,
+          "trades": 177
+        },
+        "chandelier": {
+          "cumRetPct": 19.57,
+          "winRatePct": 26.7,
+          "worstDdPct": 55.48,
+          "trades": 397
+        },
+        "supertrend": {
+          "cumRetPct": 17.62,
+          "winRatePct": 35.5,
+          "worstDdPct": 76.37,
+          "trades": 141
+        },
+        "ut_bot_alerts": {
+          "cumRetPct": 16.3,
+          "winRatePct": 36.4,
+          "worstDdPct": 68.4,
+          "trades": 272
+        },
+        "atr_trailing_channel": {
+          "cumRetPct": 16,
+          "winRatePct": 34,
+          "worstDdPct": 69.49,
+          "trades": 100
+        },
+        "ppo_price_osc": {
+          "cumRetPct": 15.78,
+          "winRatePct": 23.1,
+          "worstDdPct": 76.19,
+          "trades": 173
+        },
+        "regime_filtered_top5": {
+          "cumRetPct": 15.47,
+          "winRatePct": 40.3,
+          "worstDdPct": 52.96,
+          "trades": 303
+        },
+        "supertrend_ai": {
+          "cumRetPct": 14.11,
+          "winRatePct": 31.9,
+          "worstDdPct": 74.15,
+          "trades": 163
+        },
+        "keltner_breakout": {
+          "cumRetPct": 13.99,
+          "winRatePct": 32.3,
+          "worstDdPct": 64.64,
+          "trades": 93
+        },
+        "ichimoku": {
+          "cumRetPct": 13.79,
+          "winRatePct": 29.5,
+          "worstDdPct": 50.16,
+          "trades": 363
+        },
+        "volume_zone_osc": {
+          "cumRetPct": 12.8,
+          "winRatePct": 32,
+          "worstDdPct": 83.05,
+          "trades": 356
+        },
+        "Coral_trend_lb": {
+          "cumRetPct": 11.71,
+          "winRatePct": 20.9,
+          "worstDdPct": 60.76,
+          "trades": 292
+        },
+        "obv_trend": {
+          "cumRetPct": 11.47,
+          "winRatePct": 30.7,
+          "worstDdPct": 67.69,
+          "trades": 610
+        },
+        "smc_order_block": {
+          "cumRetPct": 11.39,
+          "winRatePct": 32.3,
+          "worstDdPct": 65.71,
+          "trades": 217
+        },
+        "sma_cross": {
+          "cumRetPct": 10.4,
+          "winRatePct": 35.2,
+          "worstDdPct": 64.68,
+          "trades": 290
+        },
+        "ema_ribbon": {
+          "cumRetPct": 10.32,
+          "winRatePct": 23.3,
+          "worstDdPct": 71.5,
+          "trades": 176
+        },
+        "madrid_ma_ribbon": {
+          "cumRetPct": 9.01,
+          "winRatePct": 24,
+          "worstDdPct": 70.68,
+          "trades": 262
+        },
+        "rolling_vwap": {
+          "cumRetPct": 8.36,
+          "winRatePct": 23.8,
+          "worstDdPct": 68.18,
+          "trades": 432
+        },
+        "dema_double": {
+          "cumRetPct": 8.09,
+          "winRatePct": 28.6,
+          "worstDdPct": 78.87,
+          "trades": 343
+        },
+        "causal_swing_bos": {
+          "cumRetPct": 5.45,
+          "winRatePct": 26.1,
+          "worstDdPct": 74.67,
+          "trades": 165
+        },
+        "rsi50": {
+          "cumRetPct": 5.38,
+          "winRatePct": 19.2,
+          "worstDdPct": 61.89,
+          "trades": 563
+        },
+        "mfi_trend": {
+          "cumRetPct": 4.67,
+          "winRatePct": 31.8,
+          "worstDdPct": 59.61,
+          "trades": 544
+        },
+        "impulse_macd_lb": {
+          "cumRetPct": 4.66,
+          "winRatePct": 22.3,
+          "worstDdPct": 67.07,
+          "trades": 103
+        },
+        "vwma_20_cross": {
+          "cumRetPct": 4.6,
+          "winRatePct": 30.8,
+          "worstDdPct": 66.47,
+          "trades": 302
+        },
+        "cci_zero": {
+          "cumRetPct": 4.25,
+          "winRatePct": 21.2,
+          "worstDdPct": 74.3,
+          "trades": 613
+        },
+        "turbo_vwap_scalp": {
+          "cumRetPct": 4.18,
+          "winRatePct": 22.6,
+          "worstDdPct": 64.71,
+          "trades": 674
+        },
+        "ease_of_movement": {
+          "cumRetPct": 3.7,
+          "winRatePct": 31.3,
+          "worstDdPct": 60.68,
+          "trades": 585
+        },
+        "ttm_squeeze": {
+          "cumRetPct": 3.57,
+          "winRatePct": 21,
+          "worstDdPct": 65.3,
+          "trades": 653
+        },
+        "squeeze_mom_pro": {
+          "cumRetPct": 3.21,
+          "winRatePct": 25.3,
+          "worstDdPct": 68.69,
+          "trades": 542
+        },
+        "donchian": {
+          "cumRetPct": 1.89,
+          "winRatePct": 23,
+          "worstDdPct": 64.95,
+          "trades": 605
+        },
+        "adx_di": {
+          "cumRetPct": 1.65,
+          "winRatePct": 25.4,
+          "worstDdPct": 64.08,
+          "trades": 613
+        },
+        "vortex_trend": {
+          "cumRetPct": 0.89,
+          "winRatePct": 28.6,
+          "worstDdPct": 66.66,
+          "trades": 597
+        },
+        "hurst_adaptive": {
+          "cumRetPct": 0.8,
+          "winRatePct": 46.5,
+          "worstDdPct": 75.85,
+          "trades": 692
+        },
+        "chandelier_exit_pro": {
+          "cumRetPct": 0.66,
+          "winRatePct": 21.7,
+          "worstDdPct": 68.19,
+          "trades": 608
+        },
+        "cmf_20": {
+          "cumRetPct": -0.68,
+          "winRatePct": 36.8,
+          "worstDdPct": 68.78,
+          "trades": 563
+        },
+        "mcginley_dynamic": {
+          "cumRetPct": -0.97,
+          "winRatePct": 22.3,
+          "worstDdPct": 70.95,
+          "trades": 645
+        },
+        "choppiness_trend": {
+          "cumRetPct": -3.88,
+          "winRatePct": 32.1,
+          "worstDdPct": 71.9,
+          "trades": 446
+        },
+        "coppock_curve": {
+          "cumRetPct": -3.95,
+          "winRatePct": 33,
+          "worstDdPct": 60.79,
+          "trades": 652
+        },
+        "bb_revert": {
+          "cumRetPct": -4.08,
+          "winRatePct": 67.9,
+          "worstDdPct": 95.62,
+          "trades": 190
+        },
+        "connors_rsi_dip": {
+          "cumRetPct": -4.37,
+          "winRatePct": 60.8,
+          "worstDdPct": 74.48,
+          "trades": 1110
+        },
+        "anchored_vwap_weekly": {
+          "cumRetPct": -4.69,
+          "winRatePct": 27.5,
+          "worstDdPct": 72.88,
+          "trades": 754
+        },
+        "vwap_zscore_band": {
+          "cumRetPct": -6.24,
+          "winRatePct": 68,
+          "worstDdPct": 100,
+          "trades": 281
+        },
+        "macd": {
+          "cumRetPct": -6.25,
+          "winRatePct": 27.6,
+          "worstDdPct": 70.4,
+          "trades": 427
+        },
+        "turbo_ema_3_8": {
+          "cumRetPct": -6.39,
+          "winRatePct": 22.5,
+          "worstDdPct": 72.3,
+          "trades": 694
+        },
+        "kalman_trend": {
+          "cumRetPct": -6.48,
+          "winRatePct": 33.6,
+          "worstDdPct": 72.42,
+          "trades": 1395
+        },
+        "turbo_rsi_5": {
+          "cumRetPct": -6.64,
+          "winRatePct": 25.3,
+          "worstDdPct": 70.74,
+          "trades": 1034
+        },
+        "bollinger_percent_b": {
+          "cumRetPct": -6.85,
+          "winRatePct": 69.9,
+          "worstDdPct": 100,
+          "trades": 376
+        },
+        "stoch_cross": {
+          "cumRetPct": -6.91,
+          "winRatePct": 22.3,
+          "worstDdPct": 64.05,
+          "trades": 752
+        },
+        "williams_r": {
+          "cumRetPct": -7.5,
+          "winRatePct": 23.1,
+          "worstDdPct": 63.62,
+          "trades": 762
+        },
+        "dpo_cycle": {
+          "cumRetPct": -7.61,
+          "winRatePct": 50.4,
+          "worstDdPct": 100,
+          "trades": 1195
+        },
+        "ultimate_oscillator": {
+          "cumRetPct": -7.82,
+          "winRatePct": 28.8,
+          "worstDdPct": 61.48,
+          "trades": 845
+        },
+        "elder_impulse": {
+          "cumRetPct": -7.98,
+          "winRatePct": 29.7,
+          "worstDdPct": 70.56,
+          "trades": 1219
+        },
+        "chaikin_vol_flow": {
+          "cumRetPct": -8.22,
+          "winRatePct": 35.7,
+          "worstDdPct": 66.88,
+          "trades": 1037
+        },
+        "tema_triple": {
+          "cumRetPct": -8.48,
+          "winRatePct": 32.3,
+          "worstDdPct": 68.47,
+          "trades": 403
+        },
+        "turbo_bb_scalp": {
+          "cumRetPct": -8.52,
+          "winRatePct": 25.3,
+          "worstDdPct": 69.89,
+          "trades": 957
+        },
+        "turbo_breakout_3": {
+          "cumRetPct": -8.7,
+          "winRatePct": 31.8,
+          "worstDdPct": 83.02,
+          "trades": 1464
+        },
+        "kama_adaptive": {
+          "cumRetPct": -8.84,
+          "winRatePct": 19.7,
+          "worstDdPct": 68.71,
+          "trades": 649
+        },
+        "turbo_cci_7": {
+          "cumRetPct": -9.18,
+          "winRatePct": 26.4,
+          "worstDdPct": 69.17,
+          "trades": 832
+        },
+        "liquidity_sweep": {
+          "cumRetPct": -9.32,
+          "winRatePct": 63.6,
+          "worstDdPct": 84.4,
+          "trades": 88
+        },
+        "roc_momentum_12": {
+          "cumRetPct": -9.44,
+          "winRatePct": 26.9,
+          "worstDdPct": 73.39,
+          "trades": 756
+        },
+        "smc_fvg": {
+          "cumRetPct": -9.6,
+          "winRatePct": 27.6,
+          "worstDdPct": 69.21,
+          "trades": 631
+        },
+        "frama_fractal": {
+          "cumRetPct": -9.81,
+          "winRatePct": 23.1,
+          "worstDdPct": 87.15,
+          "trades": 1051
+        },
+        "ssl_channel": {
+          "cumRetPct": -9.89,
+          "winRatePct": 25,
+          "worstDdPct": 77.26,
+          "trades": 533
+        },
+        "ehlers_supersmoother": {
+          "cumRetPct": -10.37,
+          "winRatePct": 27.5,
+          "worstDdPct": 77.08,
+          "trades": 943
+        },
+        "wavetrend_lazybear": {
+          "cumRetPct": -10.4,
+          "winRatePct": 29.9,
+          "worstDdPct": 77.66,
+          "trades": 844
+        },
+        "klinger_volume": {
+          "cumRetPct": -11.57,
+          "winRatePct": 33,
+          "worstDdPct": 72.65,
+          "trades": 1109
+        },
+        "lorentzian_knn": {
+          "cumRetPct": -12.04,
+          "winRatePct": 50.2,
+          "worstDdPct": 72.23,
+          "trades": 1074
+        },
+        "range_filter": {
+          "cumRetPct": -12.11,
+          "winRatePct": 23.3,
+          "worstDdPct": 75.51,
+          "trades": 948
+        },
+        "fisher_transform": {
+          "cumRetPct": -12.26,
+          "winRatePct": 31.2,
+          "worstDdPct": 81.52,
+          "trades": 1002
+        },
+        "tsi_true_strength": {
+          "cumRetPct": -12.38,
+          "winRatePct": 29.6,
+          "worstDdPct": 76.17,
+          "trades": 483
+        },
+        "rsi_revert": {
+          "cumRetPct": -12.69,
+          "winRatePct": 64.2,
+          "worstDdPct": 100,
+          "trades": 229
+        },
+        "turbo_candle_mom": {
+          "cumRetPct": -13.55,
+          "winRatePct": 36,
+          "worstDdPct": 80.57,
+          "trades": 2219
+        },
+        "cm_williams_vix_fix": {
+          "cumRetPct": -13.59,
+          "winRatePct": 41.7,
+          "worstDdPct": 89.85,
+          "trades": 96
+        },
+        "psar": {
+          "cumRetPct": -14.51,
+          "winRatePct": 30.5,
+          "worstDdPct": 77.57,
+          "trades": 498
+        },
+        "hma_slope": {
+          "cumRetPct": -14.81,
+          "winRatePct": 22.3,
+          "worstDdPct": 75.16,
+          "trades": 721
+        },
+        "heikin_ashi": {
+          "cumRetPct": -15.7,
+          "winRatePct": 34.4,
+          "worstDdPct": 61.93,
+          "trades": 2257
+        },
+        "causal_rsi_div": {
+          "cumRetPct": -15.87,
+          "winRatePct": 66,
+          "worstDdPct": 100,
+          "trades": 100
+        },
+        "macd_divergence": {
+          "cumRetPct": -16.15,
+          "winRatePct": 30.5,
+          "worstDdPct": 76.76,
+          "trades": 1096
+        },
+        "qqe_mod": {
+          "cumRetPct": -16.76,
+          "winRatePct": 32.3,
+          "worstDdPct": 86.03,
+          "trades": 711
+        },
+        "alma_gaussian": {
+          "cumRetPct": -20.36,
+          "winRatePct": 22.5,
+          "worstDdPct": 82.05,
+          "trades": 770
+        }
+      }
+    }
+  }
+]

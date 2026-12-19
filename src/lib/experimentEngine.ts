@@ -274,6 +274,8 @@ export function runBarBacktest(
   let entryRegime: 'trending' | 'sideways' | 'highVol' = 'sideways';
 
   const tradeReturns: number[] = [];
+  const barEquityReturns: number[] = [];
+  let prevMtmEq = 100;
   const equityCurve: number[] = [100];
   const underwaterCurve: number[] = [0];
   const regimeStats = {
@@ -289,40 +291,60 @@ export function runBarBacktest(
       : defaultWarmup;
   const evalSpan = Math.max(1, clean.length - 1 - startIdx);
   for (let i = startIdx; i < clean.length - 1; i++) {
+    const bar = clean[i];
     const c = closes[i];
     const nextOpen = clean[i + 1].o;
-    const spreadPct = Math.abs(fast[i] - slow[i]) / Math.max(1e-9, slow[i]) * 100;
+    const spreadPct = (Math.abs(fast[i] - slow[i]) / Math.max(1e-9, slow[i])) * 100;
     const vol = calcRealizedVol(closes, i, 14);
     const barRegime: 'trending' | 'sideways' | 'highVol' =
       vol > 0.022 ? 'highVol' : spreadPct >= 0.35 ? 'trending' : 'sideways';
 
-    // Check open position exit on bar i
+    // Check open position exit on bar i (intrabar SL/TP with conservative gap fill, SL checked before TP)
     if (posSide !== 0) {
-      const rawRetPct = ((c - entryPx) / entryPx) * 100 * posSide;
-      const stopHit = rawRetPct <= -params.stopLossPct;
-      const tpHit = rawRetPct >= params.takeProfitPct;
+      const slPrice =
+        posSide === 1
+          ? entryPx * (1 - params.stopLossPct / 100)
+          : entryPx * (1 + params.stopLossPct / 100);
+      const tpPrice =
+        posSide === 1
+          ? entryPx * (1 + params.takeProfitPct / 100)
+          : entryPx * (1 - params.takeProfitPct / 100);
+
+      const barLow = Number.isFinite(bar.l) && bar.l > 0 ? Math.min(bar.l, bar.o, bar.c) : Math.min(bar.o, bar.c);
+      const barHigh = Number.isFinite(bar.h) && bar.h > 0 ? Math.max(bar.h, bar.o, bar.c) : Math.max(bar.o, bar.c);
+
+      const stopHit = posSide === 1 ? barLow <= slPrice : barHigh >= slPrice;
+      const tpHit = !stopHit && (posSide === 1 ? barHigh >= tpPrice : barLow <= tpPrice);
       const flipExit =
-        (posSide === 1 && fast[i] < slow[i] && params.mode !== 'mean_revert') ||
-        (posSide === -1 && fast[i] > slow[i] && params.mode !== 'mean_revert') ||
-        (params.mode === 'mean_revert' && Math.abs(rsi[i] - 50) < 5);
+        !stopHit &&
+        !tpHit &&
+        ((posSide === 1 && fast[i] < slow[i] && params.mode !== 'mean_revert') ||
+          (posSide === -1 && fast[i] > slow[i] && params.mode !== 'mean_revert') ||
+          (params.mode === 'mean_revert' && Math.abs(rsi[i] - 50) < 5));
 
       if (stopHit || tpHit || flipExit || i === clean.length - 2) {
-        const exitPx = nextOpen;
+        let exitPx = nextOpen;
+        if (stopHit) {
+          // If bar opened past stop (gap), fill at worse open; otherwise fill at stop price
+          exitPx = posSide === 1 ? Math.min(bar.o, slPrice) : Math.max(bar.o, slPrice);
+        } else if (tpHit) {
+          exitPx = posSide === 1 ? Math.max(bar.o, tpPrice) : Math.min(bar.o, tpPrice);
+        }
         const grossPct = ((exitPx - entryPx) / entryPx) * 100 * posSide;
         const roundTripCostPct = costFrac * 2 * 100;
         const netPct = grossPct - roundTripCostPct;
         const stressPct = grossPct - roundTripCostPct * 2;
 
-        equity *= 1 + netPct / 100;
-        grossEquity *= 1 + grossPct / 100;
-        stressEquity *= 1 + stressPct / 100;
+        equity = Math.max(0, equity * (1 + netPct / 100));
+        grossEquity = Math.max(0, grossEquity * (1 + grossPct / 100));
+        stressEquity = Math.max(0, stressEquity * (1 + stressPct / 100));
         tradeReturns.push(netPct);
         regimeStats[entryRegime].trades += 1;
         regimeStats[entryRegime].netPct = Number((regimeStats[entryRegime].netPct + netPct).toFixed(2));
         posSide = 0;
         entryPx = 0;
       }
-    } else {
+    } else if (equity > 0) {
       // Flat: evaluate new entry at bar i close -> execute at bar i+1 open
       let sig: 0 | 1 | -1 = 0;
       if (params.mode === 'mean_revert') {
@@ -343,12 +365,17 @@ export function runBarBacktest(
       }
     }
 
-    // Track mark-to-market equity & underwater drawdown
+    // Track mark-to-market equity & underwater drawdown with liquidation floor (>= 0)
     let mtmEq = equity;
     if (posSide !== 0 && entryPx > 0) {
       const openRet = ((c - entryPx) / entryPx) * posSide;
-      mtmEq = equity * (1 + openRet);
+      mtmEq = Math.max(0, equity * (1 + openRet));
     }
+    if (prevMtmEq > 0) {
+      barEquityReturns.push((mtmEq - prevMtmEq) / prevMtmEq);
+    }
+    prevMtmEq = mtmEq;
+
     if (mtmEq > peak) peak = mtmEq;
     const ddPct = peak > 0 ? ((mtmEq - peak) / peak) * 100 : 0; // <= 0
     if (Math.abs(ddPct) > maxDd) maxDd = Math.abs(ddPct);
@@ -361,12 +388,27 @@ export function runBarBacktest(
   const trades = tradeReturns.length;
   const wins = tradeReturns.filter((r) => r > 0).length;
   const worstTradePct = trades ? Math.min(...tradeReturns) : 0;
-  const meanR = trades ? tradeReturns.reduce((a, b) => a + b, 0) / trades : 0;
-  const stdR =
-    trades > 1
-      ? Math.sqrt(tradeReturns.reduce((s, r) => s + (r - meanR) ** 2, 0) / (trades - 1))
+  // Time-based Sharpe ratio from bar-by-bar MTM equity returns (inferred periodicity from bar timestamps)
+  let barsPerYear = 252;
+  if (clean.length >= 4) {
+    const dtMs = Math.max(60_000, (clean[clean.length - 1].t - clean[0].t) / (clean.length - 1));
+    if (dtMs <= 4 * 3600_000) {
+      barsPerYear = Math.min(365 * 24, Math.max(252, Math.round((365 * 24 * 3600_000) / dtMs)));
+    }
+  }
+  const meanBarR = barEquityReturns.length
+    ? barEquityReturns.reduce((a, b) => a + b, 0) / barEquityReturns.length
+    : 0;
+  const stdBarR =
+    barEquityReturns.length > 1
+      ? Math.sqrt(
+          barEquityReturns.reduce((s, r) => s + (r - meanBarR) ** 2, 0) / (barEquityReturns.length - 1)
+        )
       : 0;
-  const sharpe = stdR > 1e-6 ? Number(((meanR / stdR) * Math.sqrt(Math.min(252, trades))).toFixed(2)) : 0;
+  const sharpe =
+    stdBarR > 1e-9 && trades > 0
+      ? Number(Math.max(-10, Math.min(10, (meanBarR / stdBarR) * Math.sqrt(barsPerYear))).toFixed(2))
+      : 0;
 
   return {
     netReturnPct: Number((equity - 100).toFixed(2)),
@@ -425,16 +467,21 @@ function generateChallengers(champion: StrategyParams, cycleNumber: number, grav
     },
   ];
 
-  // If a fingerprint already failed in the graveyard, shift its EMA slightly so the engine explores new territory
+  // If a fingerprint already failed in the graveyard, shift its EMA slightly while strictly enforcing fastEma < slowEma - 3
   return rawPool.map((p, idx) => {
-    let candidate = { ...p };
+    let candidate = {
+      ...p,
+      slowEma: Math.max(p.fastEma + 4, p.slowEma),
+    };
     let tries = 0;
     while (graveyard.has(paramFingerprint(candidate)) && tries < 6) {
       tries += 1;
+      const nextFast = Math.max(4, Math.min(30, candidate.fastEma + (idx % 2 === 0 ? 1 : -1) * tries));
+      const nextSlow = Math.max(nextFast + 4, Math.min(90, candidate.slowEma + tries * 2));
       candidate = {
         ...candidate,
-        fastEma: Math.max(4, Math.min(30, candidate.fastEma + (idx % 2 === 0 ? 1 : -1) * tries)),
-        slowEma: Math.max(14, Math.min(90, candidate.slowEma + tries * 2)),
+        fastEma: nextFast,
+        slowEma: nextSlow,
       };
     }
     return candidate;

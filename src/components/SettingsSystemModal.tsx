@@ -6,7 +6,6 @@ import {
   ChevronUp,
   Cloud,
   CloudOff,
-  Compass,
   Cpu,
   Download,
   Moon,
@@ -26,17 +25,12 @@ import {
   type DisplayCurrency,
   type GeminiStatusResponse,
   type InstitutionalQuantData,
+  type SystemIntegrityReport,
 } from '../lib/apiClient';
-import type { MasterTargetTab } from '../lib/masterCatalog500';
-import type { SystemModalTab } from '../lib/navigationRouting';
-import { MasterBlueprintPanel } from './MasterBlueprintPanel';
 
 interface SettingsSystemModalProps {
   open: boolean;
-  initialTab: SystemModalTab;
-  onTabChange: (tab: SystemModalTab) => void;
   onClose: () => void;
-  onJumpTo: (tab: MasterTargetTab, subTab?: string) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   currency: DisplayCurrency;
@@ -44,15 +38,13 @@ interface SettingsSystemModalProps {
   onToggleCurrency: () => void;
   institutional: InstitutionalQuantData | null;
   memory: ExperimentMemoryState | null;
+  integrity?: SystemIntegrityReport | null;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'error') => void;
 }
 
 export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
   open,
-  initialTab,
-  onTabChange,
   onClose,
-  onJumpTo,
   theme,
   onToggleTheme,
   currency,
@@ -60,6 +52,7 @@ export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
   onToggleCurrency,
   institutional,
   memory,
+  integrity,
   onNotify,
 }) => {
   const [expertOpen, setExpertOpen] = useState(false);
@@ -188,11 +181,11 @@ export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label="ตั้งค่า สำรองข้อมูล และศูนย์รวมระบบ 500 ข้อ"
+      aria-label="ตั้งค่าและสำรองข้อมูล"
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-5xl flex-col border-l border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-800 dark:bg-slate-950"
+        className="flex h-full w-full max-w-4xl flex-col border-l border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-800 dark:bg-slate-950"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
@@ -201,65 +194,27 @@ export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
             <SlidersHorizontal className="h-4 w-4 text-sky-600 dark:text-sky-400" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                ตั้งค่า · สำรองข้อมูล &amp; ศูนย์รวมระบบ 500 ข้อ
+                ตั้งค่า &amp; สำรองข้อมูลระบบ
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                จัดการธีม สำรองไฟล์ JSON ซิงก์ข้ามเครื่อง และค้นหาเครื่องมือทั้งหมด #001–#500
+                จัดการธีม สกุลเงิน สำรองไฟล์ JSON ซิงก์ข้ามเครื่อง และตรวจสถานะฟีดข้อมูล
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div
-              role="tablist"
-              aria-label="แท็บตั้งค่าและศูนย์ระบบ"
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={initialTab === 'settings'}
-                onClick={() => onTabChange('settings')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition ${
-                  initialTab === 'settings'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                ตั้งค่า &amp; สำรองข้อมูล
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={initialTab === 'catalog_500'}
-                onClick={() => onTabChange('catalog_500')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition ${
-                  initialTab === 'catalog_500'
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                <Compass className="h-3.5 w-3.5" />
-                ศูนย์ระบบ 500 ข้อ
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="ปิดหน้าต่างตั้งค่า"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ปิดหน้าต่างตั้งค่า"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto p-5">
-          {initialTab === 'settings' ? (
-            <div className="space-y-5">
+          <div className="space-y-5">
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {/* Backup, Currency & Theme */}
                 <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -494,6 +449,33 @@ export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
                     ))}
                   </div>
                 ) : null}
+
+                {integrity && (
+                  <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        Data Integrity Watchdog ({integrity.overallStatus})
+                      </span>
+                      <span className="font-mono text-slate-500 dark:text-slate-400">
+                        LIVE {integrity.liveQuotesCount}/{integrity.quotesCount} · SET H1/D1 Ratio{' '}
+                        {integrity.setScaleRatio !== null ? `${integrity.setScaleRatio}×` : '—'}
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {integrity.checks.map((c) => (
+                        <div key={c.id} className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-950/60">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-slate-800 dark:text-slate-200">{c.labelTh}</span>
+                            <span className={`font-mono text-[11px] font-semibold ${c.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                              {c.ok ? 'PASS' : 'WARN'}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{c.detailTh}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </section>
 
               {/* Collapsible Institutional Quant Diagnostics */}
@@ -578,14 +560,7 @@ export const SettingsSystemModal: React.FC<SettingsSystemModalProps> = ({
                   </div>
                 )}
               </section>
-            </div>
-          ) : (
-            <MasterBlueprintPanel
-              onJumpTo={(tab, sub) => {
-                onJumpTo(tab, sub);
-              }}
-            />
-          )}
+          </div>
         </div>
       </div>
     </div>

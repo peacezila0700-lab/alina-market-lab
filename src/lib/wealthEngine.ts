@@ -238,6 +238,9 @@ export interface ThaiFirePlanInput {
   annualTaxableIncomeThb: number;
   rmfContributionThb: number;
   thaiEsgContributionThb: number;
+  pvdOrGpfContributionThb?: number;
+  annuityInsuranceThb?: number;
+  escalateDcaWithInflation?: boolean;
   monthlyRetirementExpenseThb: number;
   safeWithdrawalRatePct: number; // e.g., 4.0% or 3.5%
   dividendYieldPct?: number;
@@ -258,6 +261,9 @@ export interface ThaiFirePlanResult {
   taxSavedAnnualThb: number;
   marginalRatePct: number;
   effectiveDeductibleThb: number;
+  retirementBucketUsedThb: number;
+  retirementBucketCapThb: number;
+  thaiEsgAllowedThb: number;
   fireTargetRealThb: number;
   finalNominalThb: number;
   finalRealThb: number;
@@ -268,7 +274,7 @@ export interface ThaiFirePlanResult {
   fxImpactNoteTh: string;
 }
 
-/** 30-Year Inflation-Adjusted FIRE + Thai RMF/ThaiESG Tax + Dividend Snowball + Bear Shock */
+/** 30-Year Inflation-Adjusted FIRE + Thai RMF+PVD+GPF (500k combined cap) + ThaiESG (300k separate cap) + Bear Shock */
 export function computeThaiTaxAndFirePlan(input: ThaiFirePlanInput): ThaiFirePlanResult {
   const years = Math.max(1, Math.min(40, Math.round(input.years)));
   const nomRate = Math.max(-5, Math.min(25, input.expectedNominalReturnPct)) / 100;
@@ -276,12 +282,18 @@ export function computeThaiTaxAndFirePlan(input: ThaiFirePlanInput): ThaiFirePla
   const swr = Math.max(2, Math.min(8, input.safeWithdrawalRatePct)) / 100;
   const divYield = Math.max(0, Math.min(10, input.dividendYieldPct ?? 2.8)) / 100;
 
-  // Thai RMF cap <= 30% income & <= 500k; ThaiESG cap <= 30% income & <= 300k
-  const rmfCap = Math.min(500_000, input.annualTaxableIncomeThb * 0.3);
-  const esgCap = Math.min(300_000, input.annualTaxableIncomeThb * 0.3);
-  const allowedRmf = Math.min(Math.max(0, input.rmfContributionThb), rmfCap);
-  const allowedEsg = Math.min(Math.max(0, input.thaiEsgContributionThb), esgCap);
-  const effectiveDeductibleThb = Math.round(allowedRmf + allowedEsg);
+  // Thai Revenue Code: Combined retirement bucket (RMF + PVD/GPF + Retirement Annuity) <= 500,000 THB
+  // RMF itself <= 30% of assessable income; ThaiESG is a SEPARATE bucket (<= 30% income & <= 300,000 THB)
+  const income30Pct = Math.max(0, input.annualTaxableIncomeThb) * 0.3;
+  const pvdGpf = Math.min(500_000, Math.max(0, input.pvdOrGpfContributionThb ?? 0));
+  const annuity = Math.min(200_000, Math.min(Math.max(0, input.annualTaxableIncomeThb) * 0.15, Math.max(0, input.annuityInsuranceThb ?? 0)));
+  const rmfRawAllowed = Math.min(Math.max(0, input.rmfContributionThb), income30Pct, 500_000);
+  const retirementBucketCapThb = 500_000;
+  const retirementBucketUsedThb = Math.min(retirementBucketCapThb, Math.round(rmfRawAllowed + pvdGpf + annuity));
+
+  const esgCap = Math.min(300_000, income30Pct);
+  const thaiEsgAllowedThb = Math.round(Math.min(Math.max(0, input.thaiEsgContributionThb), esgCap));
+  const effectiveDeductibleThb = Math.round(retirementBucketUsedThb + thaiEsgAllowedThb);
 
   const before = computeThaiIncomeTax(input.annualTaxableIncomeThb);
   const after = computeThaiIncomeTax(Math.max(0, input.annualTaxableIncomeThb - effectiveDeductibleThb));
@@ -297,7 +309,8 @@ export function computeThaiTaxAndFirePlan(input: ThaiFirePlanInput): ThaiFirePla
   const yearlyTrajectory: FireYearPoint[] = [];
 
   for (let y = 1; y <= years; y++) {
-    const annualContribution = Math.max(0, input.monthlyDcaThb) * 12 + taxSavedAnnualThb;
+    const dcaScale = input.escalateDcaWithInflation ? Math.pow(1 + infRate, y - 1) : 1;
+    const annualContribution = Math.max(0, input.monthlyDcaThb) * 12 * dcaScale + taxSavedAnnualThb;
     invested += annualContribution;
     nominal = (nominal + annualContribution) * (1 + nomRate);
 
@@ -331,6 +344,9 @@ export function computeThaiTaxAndFirePlan(input: ThaiFirePlanInput): ThaiFirePla
     taxSavedAnnualThb,
     marginalRatePct: before.marginalRatePct,
     effectiveDeductibleThb,
+    retirementBucketUsedThb,
+    retirementBucketCapThb,
+    thaiEsgAllowedThb,
     fireTargetRealThb,
     finalNominalThb: last?.nominalWealthThb ?? 0,
     finalRealThb: last?.realWealthThb ?? 0,
@@ -339,7 +355,7 @@ export function computeThaiTaxAndFirePlan(input: ThaiFirePlanInput): ThaiFirePla
     fireReachedYear,
     yearlyTrajectory,
     fxImpactNoteTh:
-      'หากลงทุนสินทรัพย์สกุลดอลลาร์ (USD) ควรกันสัดส่วนทองคำ 96.5% หรือพันธบัตรบาทอย่างน้อย 20–30% เพื่อลดความผันผวนเวลาค่าเงินบาทแข็งค่าแรง ±10%',
+      'เพดานลดหย่อนเกษียณรวม (RMF+PVD/กบข.+บำนาญ) ≤ 500,000 บ. และ ThaiESG แยกเพดาน ≤ 300,000 บ. · หากลงทุนสกุล USD ควรกันทองคำ 96.5% หรือพันธบัตรบาท 20–30%',
   };
 }
 
@@ -371,12 +387,21 @@ export function computeRiskOfRuinAndKelly(params: {
   const halfKellyPct = Number((fullKellyPct * 0.5).toFixed(2));
   const quarterKellyPct = Number((fullKellyPct * 0.25).toFixed(2));
 
-  // Risk of losing 50% of account (units = 0.50 / f)
+  // Exact asymmetric Risk of losing 50% of account via Lundberg characteristic root:
+  // Solve p * a^(1 + b) - a + q = 0 for a in (0, 1); then RoR(U) = a^U where U = 0.50 / f
   const unitsToHalf = Math.max(1, 0.5 / f);
   let ror = 1;
   if (expectancyR > 0) {
-    const edgeRatio = Math.max(0.01, Math.min(0.99, (1 - expectancyR / (1 + b)) / (1 + expectancyR / (1 + b))));
-    ror = Math.min(1, Math.pow(edgeRatio, unitsToHalf));
+    let lo = 1e-6;
+    let hi = 1 - 1e-6;
+    for (let iter = 0; iter < 50; iter++) {
+      const mid = (lo + hi) / 2;
+      const val = p * Math.pow(mid, 1 + b) - mid + q;
+      if (val > 0) lo = mid;
+      else hi = mid;
+    }
+    const rootA = (lo + hi) / 2;
+    ror = Math.min(1, Math.max(0, Math.pow(rootA, unitsToHalf)));
   }
 
   // Expected max losing streak in 100 trades (95% confidence approximation)

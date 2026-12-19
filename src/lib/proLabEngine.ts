@@ -164,19 +164,37 @@ export function extractTradeReturns(
   const warmup = Math.min(Math.floor(clean.length * 0.3), Math.max(12, Math.min(params.slowEma, 26)));
 
   for (let i = warmup; i < clean.length - 1; i++) {
-    const c = closes[i];
+    const bar = clean[i];
     const nextOpen = clean[i + 1].o;
     if (posSide !== 0) {
-      const rawRetPct = ((c - entryPx) / entryPx) * 100 * posSide;
-      const stopHit = rawRetPct <= -params.stopLossPct;
-      const tpHit = rawRetPct >= params.takeProfitPct;
+      const slPrice =
+        posSide === 1
+          ? entryPx * (1 - params.stopLossPct / 100)
+          : entryPx * (1 + params.stopLossPct / 100);
+      const tpPrice =
+        posSide === 1
+          ? entryPx * (1 + params.takeProfitPct / 100)
+          : entryPx * (1 - params.takeProfitPct / 100);
+      const barLow = Number.isFinite(bar.l) && bar.l > 0 ? Math.min(bar.l, bar.o, bar.c) : Math.min(bar.o, bar.c);
+      const barHigh = Number.isFinite(bar.h) && bar.h > 0 ? Math.max(bar.h, bar.o, bar.c) : Math.max(bar.o, bar.c);
+
+      const stopHit = posSide === 1 ? barLow <= slPrice : barHigh >= slPrice;
+      const tpHit = !stopHit && (posSide === 1 ? barHigh >= tpPrice : barLow <= tpPrice);
       const flipExit =
-        (posSide === 1 && fast[i] < slow[i] && params.mode !== 'mean_revert') ||
-        (posSide === -1 && fast[i] > slow[i] && params.mode !== 'mean_revert') ||
-        (params.mode === 'mean_revert' && Math.abs(rsi[i] - 50) < 5);
+        !stopHit &&
+        !tpHit &&
+        ((posSide === 1 && fast[i] < slow[i] && params.mode !== 'mean_revert') ||
+          (posSide === -1 && fast[i] > slow[i] && params.mode !== 'mean_revert') ||
+          (params.mode === 'mean_revert' && Math.abs(rsi[i] - 50) < 5));
 
       if (stopHit || tpHit || flipExit || i === clean.length - 2) {
-        const grossPct = ((nextOpen - entryPx) / entryPx) * 100 * posSide;
+        let exitPx = nextOpen;
+        if (stopHit) {
+          exitPx = posSide === 1 ? Math.min(bar.o, slPrice) : Math.max(bar.o, slPrice);
+        } else if (tpHit) {
+          exitPx = posSide === 1 ? Math.max(bar.o, tpPrice) : Math.min(bar.o, tpPrice);
+        }
+        const grossPct = ((exitPx - entryPx) / entryPx) * 100 * posSide;
         rets.push(grossPct - roundTripPct);
         posSide = 0;
         entryPx = 0;
@@ -202,7 +220,7 @@ export function extractTradeReturns(
   return rets;
 }
 
-/** #2 Monte Carlo 1,000-Path Bootstrap + Permutation Null Test (p-value) */
+/** #2 Monte Carlo 1,000-Path Stationary Block Bootstrap (Politis-Romano) + Block Sign-Flip Permutation Null Test */
 export function runMonteCarloAndPermutation(
   tradeReturnsPct: number[],
   backtestMaxDdPct: number,
@@ -229,16 +247,23 @@ export function runMonteCarloAndPermutation(
   const finalRets: number[] = [];
   const maxDds: number[] = [];
   let lossCount = 0;
+  // Stationary Block Bootstrap: geometric block length with mean L = max(2, round(n^(1/3))) preserving serial correlation
+  const avgBlockLen = Math.max(2, Math.min(8, Math.round(Math.cbrt(n))));
+  const restartProb = 1 / avgBlockLen;
 
   for (let it = 0; it < iterations; it++) {
     let eq = 100;
     let peak = 100;
     let dd = 0;
+    let idx = Math.floor(rng() * n);
     for (let k = 0; k < n; k++) {
-      const r = tradeReturnsPct[Math.floor(rng() * n)];
-      eq *= Math.max(0.1, 1 + r / 100);
+      if (k > 0) {
+        idx = rng() < restartProb ? Math.floor(rng() * n) : (idx + 1) % n;
+      }
+      const r = tradeReturnsPct[idx];
+      eq = Math.max(0, eq * (1 + r / 100));
       if (eq > peak) peak = eq;
-      const curDd = ((peak - eq) / peak) * 100;
+      const curDd = peak > 0 ? ((peak - eq) / peak) * 100 : 100;
       if (curDd > dd) dd = curDd;
     }
     const netPct = eq - 100;
@@ -250,7 +275,7 @@ export function runMonteCarloAndPermutation(
   finalRets.sort((a, b) => a - b);
   maxDds.sort((a, b) => a - b);
 
-  // Sign-flip permutation null test (250 nulls)
+  // Block sign-flip permutation null test (300 nulls) preserving streak clustering
   const calcTStat = (arr: number[]) => {
     const mean = arr.reduce((s, x) => s + x, 0) / arr.length;
     const varSum = arr.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, arr.length - 1);
@@ -258,10 +283,17 @@ export function runMonteCarloAndPermutation(
     return sd > 1e-9 ? mean / (sd / Math.sqrt(arr.length)) : 0;
   };
   const realStat = calcTStat(tradeReturnsPct);
-  const nullRuns = 250;
+  const nullRuns = 300;
   let beatOrEq = 0;
   for (let r = 0; r < nullRuns; r++) {
-    const permuted = tradeReturnsPct.map((x) => (rng() < 0.5 ? x : -x));
+    const permuted: number[] = [];
+    let sign = rng() < 0.5 ? 1 : -1;
+    for (let k = 0; k < n; k++) {
+      if (k > 0 && rng() < restartProb) {
+        sign = rng() < 0.5 ? 1 : -1;
+      }
+      permuted.push(tradeReturnsPct[k] * sign);
+    }
     if (calcTStat(permuted) >= realStat) beatOrEq++;
   }
   const pValue = Number(((beatOrEq + 1) / (nullRuns + 1)).toFixed(3));
@@ -317,7 +349,8 @@ export function runMultiRegimeStressTest(params: {
   const clean = bars.filter((b) => Number.isFinite(b.c) && b.c > 0 && Number.isFinite(b.o) && b.o > 0);
   const full = runBarBacktest(clean, strategy, oneWayBps);
   const yearsSpan = Math.max(0.25, clean.length / 252);
-  const fundingDrag = Number((friction.fundingAnnualPct * yearsSpan * 0.45).toFixed(2));
+  const activeTimeFrac = full.trades > 0 ? Math.min(0.85, Math.max(0.1, (full.trades * 6) / Math.max(1, clean.length))) : 0;
+  const fundingDrag = full.trades > 0 ? Number((friction.fundingAnnualPct * yearsSpan * activeTimeFrac).toFixed(2)) : 0;
   const taxDrag = full.netReturnPct > 0 ? Number((full.netReturnPct * (friction.fxTaxDragPct / 100)).toFixed(2)) : 0;
   const totalFrictionDrag = Number((full.feeBurnPct + fundingDrag + taxDrag).toFixed(2));
   const netAfterAll = Number((full.netReturnPct - fundingDrag - taxDrag).toFixed(2));
@@ -341,8 +374,10 @@ export function runMultiRegimeStressTest(params: {
     const m = runBarBacktest(slice, strategy, oneWayBps);
     const bh = Number((((slice[slice.length - 1].c - slice[0].c) / slice[0].c) * 100).toFixed(2));
     const sliceYears = slice.length / 252;
-    const fDrag = Number((m.feeBurnPct + friction.fundingAnnualPct * sliceYears * 0.45).toFixed(2));
-    const adjNet = Number((m.netReturnPct - friction.fundingAnnualPct * sliceYears * 0.45).toFixed(2));
+    const sliceActiveFrac = m.trades > 0 ? Math.min(0.85, Math.max(0.1, (m.trades * 6) / Math.max(1, slice.length))) : 0;
+    const sliceFunding = m.trades > 0 ? friction.fundingAnnualPct * sliceYears * sliceActiveFrac : 0;
+    const fDrag = Number((m.feeBurnPct + sliceFunding).toFixed(2));
+    const adjNet = Number((m.netReturnPct - sliceFunding).toFixed(2));
     const verdictTh =
       adjNet > bh && m.maxDrawdownPct < 22
         ? 'รอดและคุมความเสียหายดีกว่าถือเฉยๆ'
@@ -510,6 +545,7 @@ export interface ArenaContender {
   finalValueThb: number;
   investedThb: number;
   netReturnPct: number;
+  annualizedXirrPct?: number;
   maxDrawdownPct: number;
   curve: number[]; // indexed to 100 start
 }
@@ -523,6 +559,30 @@ export interface HeadToHeadArenaReport {
   contenders: ArenaContender[];
   winnerTh: string;
   honestLessonTh: string;
+}
+
+/** Bisection XIRR solver for periodic/irregular cashflows (negative = outflow, positive = terminal value) */
+export function computeCashflowXirrPct(cashflows: Array<{ yearsFromStart: number; amount: number }>): number {
+  if (cashflows.length < 2) return 0;
+  const npv = (rate: number) =>
+    cashflows.reduce((s, cf) => s + cf.amount / Math.pow(1 + rate, cf.yearsFromStart), 0);
+  let lo = -0.95;
+  let hi = 5.0;
+  const fLo = npv(lo);
+  const fHi = npv(hi);
+  if (fLo * fHi > 0) return 0;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const fMid = npv(mid);
+    if (Math.abs(fMid) < 1e-5) {
+      lo = mid;
+      hi = mid;
+      break;
+    }
+    if (fLo * fMid <= 0) hi = mid;
+    else lo = mid;
+  }
+  return Number((((lo + hi) / 2) * 100).toFixed(2));
 }
 
 export function runHeadToHeadArena(params: {
@@ -574,7 +634,7 @@ export function runHeadToHeadArena(params: {
   let lumpMaxDd = 0;
   const lumpCurve: number[] = [100];
   for (let i = evalStartIdx; i <= evalEndIdx - 1; i++) {
-    const val = ((slice[i].c / startPx) * (1 - feeFrac)) * 100;
+    const val = (slice[i].c / startPx) * (1 - feeFrac) * 100;
     if (val > lumpPeak) lumpPeak = val;
     const dd = ((lumpPeak - val) / Math.max(1e-9, lumpPeak)) * 100;
     if (dd > lumpMaxDd) lumpMaxDd = dd;
@@ -584,17 +644,23 @@ export function runHeadToHeadArena(params: {
   const lumpTax = lumpGrossPct > 0 ? lumpGrossPct * (friction.fxTaxDragPct / 100) : 0;
   const lumpRetPct = Number((lumpGrossPct - lumpTax).toFixed(2));
   const lumpFinal = Math.round(totalCapital * (1 + lumpRetPct / 100));
+  const lumpXirrPct = computeCashflowXirrPct([
+    { yearsFromStart: 0, amount: -totalCapital },
+    { yearsFromStart: yearsSpan, amount: lumpFinal },
+  ]);
 
-  // 2. Monthly DCA (every 21 trading days starting at evalStartIdx)
+  // 2. Monthly DCA (every 21 trading days starting at evalStartIdx) with real XIRR cashflows
   let dcaUnits = 0;
   let dcaInvested = 0;
   let dcaPeakRet = 100;
   let dcaMaxDd = 0;
   const dcaCurve: number[] = [100];
+  const dcaFlows: Array<{ yearsFromStart: number; amount: number }> = [];
   for (let i = evalStartIdx; i <= evalEndIdx - 1; i++) {
     if ((i - evalStartIdx) % 21 === 0) {
       dcaUnits += (monthlyThb * (1 - feeFrac)) / slice[i].c;
       dcaInvested += monthlyThb;
+      dcaFlows.push({ yearsFromStart: (i - evalStartIdx) / 252, amount: -monthlyThb });
     }
     const curVal = dcaUnits * slice[i].c;
     const idxVal = dcaInvested > 0 ? (curVal / dcaInvested) * 100 : 100;
@@ -608,19 +674,36 @@ export function runHeadToHeadArena(params: {
   const dcaTax = dcaGrossPct > 0 ? dcaGrossPct * (friction.fxTaxDragPct / 100) : 0;
   const dcaRetPct = Number((dcaGrossPct - dcaTax).toFixed(2));
   const dcaFinal = Math.round(dcaInvested * (1 + dcaRetPct / 100));
+  dcaFlows.push({ yearsFromStart: yearsSpan, amount: dcaFinal });
+  const dcaXirrPct = computeCashflowXirrPct(dcaFlows);
 
   // 3. Active Champion Trend Strategy (causal warmup on 0..evalStartIdx-1, trades from evalStartIdx)
   const champRes = runBarBacktest(slice, PRO_STRATEGIES.champion, oneWayBps, evalStartIdx);
-  const fundingDrag = Number((friction.fundingAnnualPct * yearsSpan * 0.45).toFixed(2));
+  const champFunding =
+    champRes.trades > 0
+      ? Number((friction.fundingAnnualPct * yearsSpan * Math.min(0.85, Math.max(0.1, (champRes.trades * 6) / Math.max(1, evalSpan)))).toFixed(2))
+      : 0;
   const champTax = champRes.netReturnPct > 0 ? Number((champRes.netReturnPct * (friction.fxTaxDragPct / 100)).toFixed(2)) : 0;
-  const champAdjNet = Number((champRes.netReturnPct - fundingDrag - champTax).toFixed(2));
+  const champAdjNet = Number((champRes.netReturnPct - champFunding - champTax).toFixed(2));
   const champFinal = Math.round(totalCapital * (1 + champAdjNet / 100));
+  const champXirrPct = computeCashflowXirrPct([
+    { yearsFromStart: 0, amount: -totalCapital },
+    { yearsFromStart: yearsSpan, amount: champFinal },
+  ]);
 
   // 4. Turtle 20/55 Trend Strategy (shared evalStartIdx)
   const turtleRes = runBarBacktest(slice, PRO_STRATEGIES.turtle, oneWayBps, evalStartIdx);
+  const turtleFunding =
+    turtleRes.trades > 0
+      ? Number((friction.fundingAnnualPct * yearsSpan * Math.min(0.85, Math.max(0.1, (turtleRes.trades * 6) / Math.max(1, evalSpan)))).toFixed(2))
+      : 0;
   const turtleTax = turtleRes.netReturnPct > 0 ? Number((turtleRes.netReturnPct * (friction.fxTaxDragPct / 100)).toFixed(2)) : 0;
-  const turtleAdjNet = Number((turtleRes.netReturnPct - fundingDrag - turtleTax).toFixed(2));
+  const turtleAdjNet = Number((turtleRes.netReturnPct - turtleFunding - turtleTax).toFixed(2));
   const turtleFinal = Math.round(totalCapital * (1 + turtleAdjNet / 100));
+  const turtleXirrPct = computeCashflowXirrPct([
+    { yearsFromStart: 0, amount: -totalCapital },
+    { yearsFromStart: yearsSpan, amount: turtleFinal },
+  ]);
 
   const contenders: ArenaContender[] = [
     {
@@ -629,6 +712,7 @@ export function runHeadToHeadArena(params: {
       finalValueThb: lumpFinal,
       investedThb: totalCapital,
       netReturnPct: lumpRetPct,
+      annualizedXirrPct: lumpXirrPct,
       maxDrawdownPct: Number(lumpMaxDd.toFixed(2)),
       curve: lumpCurve,
     },
@@ -638,6 +722,7 @@ export function runHeadToHeadArena(params: {
       finalValueThb: dcaFinal,
       investedThb: dcaInvested,
       netReturnPct: dcaRetPct,
+      annualizedXirrPct: dcaXirrPct,
       maxDrawdownPct: Number(dcaMaxDd.toFixed(2)),
       curve: dcaCurve,
     },
@@ -647,6 +732,7 @@ export function runHeadToHeadArena(params: {
       finalValueThb: champFinal,
       investedThb: totalCapital,
       netReturnPct: champAdjNet,
+      annualizedXirrPct: champXirrPct,
       maxDrawdownPct: champRes.maxDrawdownPct,
       curve: champRes.equityCurve,
     },
@@ -656,6 +742,7 @@ export function runHeadToHeadArena(params: {
       finalValueThb: turtleFinal,
       investedThb: totalCapital,
       netReturnPct: turtleAdjNet,
+      annualizedXirrPct: turtleXirrPct,
       maxDrawdownPct: turtleRes.maxDrawdownPct,
       curve: turtleRes.equityCurve,
     },
@@ -671,8 +758,8 @@ export function runHeadToHeadArena(params: {
     dateEnd: slice[evalEndIdx].date,
     monthlyThb,
     contenders,
-    winnerTh: `${byRet[0].labelTh} นำสูงสุดที่ ${byRet[0].netReturnPct >= 0 ? '+' : ''}${byRet[0].netReturnPct}%`,
-    honestLessonTh: `แม้ "${byRet[0].labelTh}" จะทำกำไรสูงสุด (${byRet[0].netReturnPct >= 0 ? '+' : ''}${byRet[0].netReturnPct}%) แต่ระหว่างทางเคยย่อลึกถึง -${byRet[0].maxDrawdownPct}% ขณะที่ตัวที่เหวี่ยงเบาสุดคือ "${safest.labelTh}" (ย่อลึกสุด -${safest.maxDrawdownPct}%) — เปรียบเทียบตั้งแต่ ${slice[evalStartIdx].date} ถึง ${slice[evalEndIdx].date}`,
+    winnerTh: `${byRet[0].labelTh} นำสูงสุดที่ ${byRet[0].netReturnPct >= 0 ? '+' : ''}${byRet[0].netReturnPct}% (XIRR ${byRet[0].annualizedXirrPct ?? 0}%/ปี)`,
+    honestLessonTh: `แม้ "${byRet[0].labelTh}" จะทำกำไรสูงสุด (${byRet[0].netReturnPct >= 0 ? '+' : ''}${byRet[0].netReturnPct}% · XIRR ${byRet[0].annualizedXirrPct ?? 0}%/ปี) แต่ระหว่างทางเคยย่อลึกถึง -${byRet[0].maxDrawdownPct}% ขณะที่ตัวที่เหวี่ยงเบาสุดคือ "${safest.labelTh}" (ย่อลึกสุด -${safest.maxDrawdownPct}%) — เปรียบเทียบตั้งแต่ ${slice[evalStartIdx].date} ถึง ${slice[evalEndIdx].date}`,
   };
 }
 

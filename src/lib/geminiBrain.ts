@@ -48,10 +48,14 @@ export interface OmegaCoBrainContext {
   paperPositionsCount?: number;
 }
 
-// Active non-deprecated fallback candidates (prefer free-tier compatible flash/lite models first, then pro tier)
+// Active non-deprecated free-tier-first text models (per @google/genai active catalog)
 export const DEFAULT_ACTIVE_MODELS = [
   'gemini-4-hydrogen',
   'gemini-3.5-flash-lite',
+] as const;
+
+// Paid-tier active text models (available via model discovery or explicit user selection)
+export const PAID_ACTIVE_MODELS = [
   'gemini-4-neon',
   'gemini-4-carbon',
   'gemini-4-argon',

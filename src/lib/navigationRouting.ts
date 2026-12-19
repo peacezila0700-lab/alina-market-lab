@@ -60,8 +60,11 @@ export function resolveNavigationRoute(
     if (sub === 'wealth_plan') {
       return { kind: 'tab', mainTab: 'portfolio', subTab: 'portfolios_rebalance' };
     }
-    if (sub === 'forensics_th') {
+    if (sub === 'tax_fire') {
       return { kind: 'tab', mainTab: 'portfolio', subTab: 'tax_fire' };
+    }
+    if (sub === 'forensics_th') {
+      return { kind: 'tab', mainTab: 'market', subTab: 'stocks_forensics' };
     }
     if (sub === 'dca_gold') {
       return { kind: 'tab', mainTab: 'portfolio', subTab: 'money_mgmt' };
@@ -84,9 +87,6 @@ export function resolveNavigationRoute(
   if (tab === 'lab') {
     if (sub === 'paper') {
       return { kind: 'tab', mainTab: 'paper', subTab: 'desk' };
-    }
-    if (sub === 'omega_ml') {
-      return { kind: 'tab', mainTab: 'lab', subTab: 'theories' };
     }
     if (sub === 'scoreboard' || sub === 'pro_stress' || sub === 'squads' || sub === 'evolution' || sub === 'memory' || sub === 'squads_evolution' || sub === 'theories') {
       return { kind: 'tab', mainTab: 'lab', subTab: sub };

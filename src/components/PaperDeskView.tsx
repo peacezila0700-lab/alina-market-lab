@@ -69,7 +69,7 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
   const [orderSym, setOrderSym] = useState('BTC');
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
   const [orderQty, setOrderQty] = useState('0.05');
-  const [orderVenue, setOrderVenue] = useState<'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper'>('local_paper');
+  const [orderVenue, setOrderVenue] = useState<'local_paper' | 'binance_testnet'>('local_paper');
   const [orderStopPct, setOrderStopPct] = useState<number>(2.2);
   const [busyPaper, setBusyPaper] = useState(false);
   const [busy12h, setBusy12h] = useState(false);
@@ -77,6 +77,7 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
   const [cronStatus, setCronStatus] = useState<Cron12hStatusResponse | null>(null);
   const [alertsStatus, setAlertsStatus] = useState<AlertsStatusResponse | null>(null);
   const [killConfirmStep, setKillConfirmStep] = useState(false);
+  const [resetConfirmStep, setResetConfirmStep] = useState(false);
   const [editingLimits, setEditingLimits] = useState(false);
   const [limOrderUsdStr, setLimOrderUsdStr] = useState<string>(String(paper?.limits.maxOrderUsd ?? 10000));
   const [limDailyLossStr, setLimDailyLossStr] = useState<string>(String(paper?.limits.maxDailyLossPct ?? 3));
@@ -192,6 +193,7 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
     setBusyPaper(true);
     try {
       await resetPaperPortfolio();
+      setResetConfirmStep(false);
       await onRefreshAll();
       onNotify('รีเซ็ตพอร์ตจำลองกลับเป็นเงินต้น $100,000.00 แล้ว', 'info');
     } catch {
@@ -282,8 +284,14 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
               <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {paper ? formatCurrencyFromUsd(paper.equityUsd, currency, usdThb, 0) : '—'}
               </div>
-              <div className="mt-0.5 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                เงินสด {paper ? formatCurrencyFromUsd(paper.cashUsd, currency, usdThb, 0) : '—'}
+              <div className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                ใช้ซื้อได้ {paper ? formatCurrencyFromUsd(paper.spendableCashUsd ?? paper.cashUsd, currency, usdThb, 0) : '—'}
+                {(paper?.lockedShortCollateralUsd ?? 0) > 0 && (
+                  <> · ค้ำ Short {formatCurrencyFromUsd(paper!.lockedShortCollateralUsd!, currency, usdThb, 0)}</>
+                )}
+                {(paper?.accruedBorrowFeesUsd ?? 0) > 0 && (
+                  <> · ดอกยืม -{formatCurrencyFromUsd(paper!.accruedBorrowFeesUsd!, currency, usdThb, 2)}</>
+                )}
               </div>
             </div>
 
@@ -344,6 +352,57 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
               </div>
             </div>
           </div>
+
+          {/* 1B. Paper Portfolio Equity Curve SVG */}
+          {paper?.equityHistory && paper.equityHistory.length >= 2 && (() => {
+            const pts = paper.equityHistory.slice(-120);
+            const vals = pts.map((p) => p.equityUsd);
+            const minV = Math.min(...vals, 100_000) * 0.995;
+            const maxV = Math.max(...vals, 100_000) * 1.005;
+            const span = Math.max(100, maxV - minV);
+            const w = 680;
+            const h = 135;
+            const padL = 70;
+            const padR = 14;
+            const padT = 14;
+            const padB = 22;
+            const innerW = w - padL - padR;
+            const innerH = h - padT - padB;
+            const toX = (i: number) => padL + (i / Math.max(1, pts.length - 1)) * innerW;
+            const toY = (v: number) => padT + ((maxV - v) / span) * innerH;
+            const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(1)} ${toY(p.equityUsd).toFixed(1)}`).join(' ');
+            const baseY = toY(100_000);
+            const isUp = vals[vals.length - 1] >= 100_000;
+            return (
+              <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    กราฟมูลค่าพอร์ตจำลองตามเวลาจริง (Paper Equity Curve · {pts.length} จุด)
+                  </span>
+                  <span className="font-mono text-slate-500 dark:text-slate-400">
+                    Peak {formatCurrencyFromUsd(paper.peakEquityUsd ?? paper.equityUsd, currency, usdThb, 0)}
+                  </span>
+                </div>
+                <div className="mt-2 max-w-full overflow-x-auto">
+                  <svg viewBox={`0 0 ${w} ${h}`} className="h-32 w-full min-w-[320px]" role="img" aria-label="กราฟมูลค่าพอร์ตจำลอง">
+                    <line x1={padL} y1={baseY} x2={w - padR} y2={baseY} stroke="currentColor" strokeDasharray="3 3" className="text-slate-300 dark:text-slate-700" />
+                    {[maxV, minV].map((v, idx) => (
+                      <text key={idx} x={padL - 8} y={toY(v) + 3.5} textAnchor="end" className="fill-slate-500 font-mono text-[10px] dark:fill-slate-400">
+                        {formatCurrencyFromUsd(v, currency, usdThb, 0)}
+                      </text>
+                    ))}
+                    <path d={pathD} fill="none" strokeWidth={2.2} className={isUp ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-rose-600 dark:stroke-rose-400'} />
+                    <text x={padL} y={h - 5} className="fill-slate-500 font-mono text-[10px] dark:fill-slate-400">
+                      {formatThaiDateTime(pts[0]?.ts)}
+                    </text>
+                    <text x={w - padR} y={h - 5} textAnchor="end" className="fill-slate-500 font-mono text-[10px] dark:fill-slate-400">
+                      {formatThaiDateTime(pts[pts.length - 1]?.ts)}
+                    </text>
+                  </svg>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* 2. Auto-Pilot Strategy & Risk Controls */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -452,14 +511,28 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
                 >
                   Reconcile ยอด
                 </button>
-                <button
-                  type="button"
-                  disabled={busyPaper}
-                  onClick={() => void handleResetPaper()}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" /> รีเซ็ต $100k
-                </button>
+                {resetConfirmStep ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busyPaper}
+                      onClick={() => void handleResetPaper()}
+                      className="min-h-[34px] rounded-lg bg-amber-600 px-3 font-medium text-white hover:bg-amber-700"
+                    >
+                      ยืนยันรีเซ็ตเป็น $100k
+                    </button>
+                    <button type="button" onClick={() => setResetConfirmStep(false)} className="text-slate-500">ยกเลิก</button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyPaper}
+                    onClick={() => setResetConfirmStep(true)}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" /> รีเซ็ต $100k
+                  </button>
+                )}
                 {paper?.limits.killSwitchActive ? (
                   <button
                     type="button"
@@ -525,12 +598,10 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
               </div>
               <label className="mt-2.5 block text-xs">
                 <span className="text-slate-500 dark:text-slate-400">กระดานจำลอง</span>
-                <select value={orderVenue} onChange={(e) => setOrderVenue(e.target.value as 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper')} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-950">
-                  <option value="local_paper">Local Paper OMS (Zero-Key)</option>
-                  <option value="binance_testnet">Binance Spot Testnet</option>
-                  <option value="okx_demo">OKX Demo Trading</option>
-                  <option value="alpaca_paper">
-                    Alpaca US Equities Paper ({paper?.venues?.alpaca_paper?.configured ? 'พร้อมเชื่อม' : 'โหมดจำลองในเครื่อง'})
+                <select value={orderVenue} onChange={(e) => setOrderVenue(e.target.value as 'local_paper' | 'binance_testnet')} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-950">
+                  <option value="local_paper">Local Paper OMS (Zero-Key · คิดค่าฟี + เงินค้ำ Short จริง)</option>
+                  <option value="binance_testnet">
+                    Binance Spot Testnet ({paper?.venues?.binance_testnet?.configured ? 'พร้อมเชื่อมต่อจริง' : 'ต้องตั้งคีย์บนเซิร์ฟเวอร์'})
                   </option>
                 </select>
               </label>

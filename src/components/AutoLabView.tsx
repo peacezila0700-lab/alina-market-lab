@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
+  ArrowRight,
   FlaskConical,
   Pause,
   Play,
@@ -38,6 +38,7 @@ export type LabSubTab =
   | 'memory';
 
 import { BotSquadsPanel } from './BotSquadsPanel';
+import { DetailPageBar } from './DetailPageBar';
 import { EvolutionLabPanel } from './EvolutionLabPanel';
 import { ProStressArenaPanel } from './ProStressArenaPanel';
 import { IndicatorDetailDrawer } from './IndicatorDetailDrawer';
@@ -55,7 +56,6 @@ interface AutoLabViewProps {
   initialBotAsset?: string;
   onSubTabChange?: (sub: LabSubTab) => void;
   onSelectBot?: (botId: string, tf?: 'short_h1' | 'long_d1', asset?: string) => void;
-  onInspectChart?: (symbol: string) => void;
   runningExperiment: boolean;
   onRunExperiment: (symbol?: string) => Promise<void>;
   onRefreshAll: () => Promise<void>;
@@ -207,7 +207,6 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
   initialBotAsset,
   onSubTabChange,
   onSelectBot,
-  onInspectChart,
   runningExperiment,
   onRunExperiment,
   onRefreshAll,
@@ -235,7 +234,11 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
     }
   }, [initialSubTab]);
 
-  function selectSubTab(next: CoreLabTab) {
+  function selectSubTab(next: CoreLabTab, keepDetail = false) {
+    if (!keepDetail) {
+      setDrawerOpen(false);
+      onSelectBot?.('');
+    }
     setSubTab(next);
     onSubTabChange?.(next);
   }
@@ -250,6 +253,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
   const [selectedGroup, setSelectedGroup] = useState<string>('ALL');
   const [adaptiveFilter, setAdaptiveFilter] = useState<'all' | 'adaptive' | 'non_adaptive'>('all');
   const [pnlFilter, setPnlFilter] = useState<'all' | 'winners' | 'losers'>('all');
+  const [hideQuarantined, setHideQuarantined] = useState<boolean>(false);
   const [sortMode, setSortMode] = useState<HonestSortMode>('honest_win');
   const [botSearch, setBotSearch] = useState('');
   const [selectedBotId, setSelectedBotId] = useState<string>(initialBotId || '');
@@ -293,11 +297,14 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
   React.useEffect(() => {
     if (!drawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+        onSelectBot?.('');
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen]);
+  }, [drawerOpen, onSelectBot]);
 
   const activeModeRows = useMemo(
     () => (botsSummary ? normalizeBotRows(botsSummary, botTf) : botRows),
@@ -373,6 +380,11 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
     return { adaptive, nonAdaptive: activeModeRows.length - adaptive };
   }, [activeModeRows]);
 
+  const quarantinedCount = useMemo(
+    () => activeModeRows.filter((r) => r.decayStatus === 'QUARANTINED').length,
+    [activeModeRows]
+  );
+
   const sortedBots = useMemo(() => {
     const q = botSearch.trim().toLowerCase();
     const filtered = activeModeRows.filter((r) => {
@@ -381,6 +393,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
       if (adaptiveFilter === 'non_adaptive' && r.adaptiveType === 'adaptive') return false;
       if (pnlFilter === 'winners' && r.netReturnPct <= 0) return false;
       if (pnlFilter === 'losers' && r.netReturnPct > 0) return false;
+      if (hideQuarantined && r.decayStatus === 'QUARANTINED') return false;
       if (!q) return true;
       return (
         r.name.toLowerCase().includes(q) ||
@@ -390,7 +403,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
       );
     });
     return sortStrategiesHonest(filtered, sortMode);
-  }, [activeModeRows, selectedGroup, adaptiveFilter, pnlFilter, sortMode, botSearch]);
+  }, [activeModeRows, selectedGroup, adaptiveFilter, pnlFilter, hideQuarantined, sortMode, botSearch]);
 
   const activeInspectedBot = useMemo(() => {
     if (selectedBotId) {
@@ -399,6 +412,39 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
     }
     return winLossStats.topWinners[0] || sortedBots[0] || activeModeRows[0] || null;
   }, [selectedBotId, activeModeRows, winLossStats.topWinners, sortedBots]);
+
+  const botNavList = useMemo(
+    () => (sortedBots.length > 0 ? sortedBots : activeModeRows),
+    [sortedBots, activeModeRows]
+  );
+
+  const activeBotIdx = useMemo(() => {
+    if (!activeInspectedBot) return 0;
+    const idx = botNavList.findIndex((b) => b.id === activeInspectedBot.id);
+    return idx >= 0 ? idx : 0;
+  }, [botNavList, activeInspectedBot]);
+
+  function openBotDetail(id: string, asset?: string) {
+    setSelectedBotId(id);
+    if (asset) setSelectedBotAsset(asset);
+    setDrawerOpen(true);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function closeBotDetail() {
+    setDrawerOpen(false);
+    onSelectBot?.('');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stepBot(delta: number) {
+    if (botNavList.length === 0) return;
+    const nextIdx = (activeBotIdx + delta + botNavList.length) % botNavList.length;
+    const next = botNavList[nextIdx];
+    setSelectedBotId(next.id);
+    if (next.bestAsset) setSelectedBotAsset(next.bestAsset);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   const latestCycle = memory?.cycles?.[0] || null;
 
@@ -512,8 +558,9 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
                 setBotTf(tf);
                 setSelectedBotAsset(nextAsset);
                 setDrawerOpen(true);
-                selectSubTab('scoreboard');
+                selectSubTab('scoreboard', true);
                 onSelectBot?.(id, tf, nextAsset);
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
           )}
@@ -527,7 +574,6 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
         <ProStressArenaPanel
           currency={currency}
           usdThb={usdThb}
-          onInspectChart={onInspectChart}
         />
       )}
 
@@ -823,18 +869,43 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
         </div>
       )}
 
-      {/* ==================== SUBTAB 2: ADAPTIVE VS NON-ADAPTIVE BENCHMARK & 80-BOT SCOREBOARD ==================== */}
-      {subTab === 'scoreboard' && (
+      {/* ==================== SUBTAB 2: DEDICATED DETAIL PAGE OR 80-BOT BOX OVERVIEW ==================== */}
+      {subTab === 'scoreboard' && drawerOpen && activeInspectedBot && (
+        <div className="space-y-4">
+          <DetailPageBar
+            backLabel="กลับหน้ารวม 80 อินดิเคเตอร์"
+            title={activeInspectedBot.name}
+            subtitle={`${activeInspectedBot.category} · ${
+              activeInspectedBot.adaptiveType === 'adaptive' ? 'Adaptive ปรับตัว' : 'คงที่'
+            } · ${botTf === 'short_h1' ? 'ระยะสั้น H1' : 'ระยะยาว D1'}`}
+            positionLabel={`${activeBotIdx + 1} / ${Math.max(1, botNavList.length)}`}
+            onBack={closeBotDetail}
+            onPrev={() => stepBot(-1)}
+            onNext={() => stepBot(1)}
+          />
+          <IndicatorDetailDrawer
+            indicatorId={activeInspectedBot.id}
+            indicatorName={activeInspectedBot.name}
+            botRow={activeInspectedBot}
+            mode={botTf}
+            defaultAsset={selectedBotAsset}
+            currency={currency}
+            usdThb={usdThb}
+          />
+        </div>
+      )}
+
+      {subTab === 'scoreboard' && (!drawerOpen || !activeInspectedBot) && (
         <div className="space-y-5">
-          {/* Adaptive (30) vs Non-Adaptive (50) Regime Head-to-Head Benchmark */}
+          {/* Adaptive (30) vs Non-Adaptive (50) Regime Head-to-Head Summary Boxes */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  เทียบจริง: อินดิเคเตอร์ปรับตัวตามตลาด (Adaptive {adaptiveCounts.adaptive}) ปะทะ พารามิเตอร์คงที่ (Non-Adaptive {adaptiveCounts.nonAdaptive})
+                  เทียบกลุ่มปรับตัว ({adaptiveCounts.adaptive}) ปะทะ พารามิเตอร์คงที่ ({adaptiveCounts.nonAdaptive})
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  รันทดสอบย้อนหลังหลายปีบนแท่งเทียนจริงทุกตัว (Zero-Lookahead + หักค่าฟี/Slippage) แยกผลตามสภาวะตลาด เทรนด์ / ไซด์เวย์ / ผันผวนสูง
+                  สรุปผลรวมแยกตามสภาวะตลาดจริง — คลิกกล่องสูตรไหนก็ได้เพื่อเปิดหน้าเจาะลึกเฉพาะตัวนั้น
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -858,7 +929,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
             {loadingBench ? (
               <div className="mt-4 h-36 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/60" />
             ) : benchData?.benchmark ? (
-              <div className="mt-4 space-y-4">
+              <div className="mt-4 space-y-3">
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {(
                     [
@@ -887,7 +958,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
                           onClick={() => setAdaptiveFilter(side.key)}
                           className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
                         >
-                          กรองตารางดูกลุ่มนี้
+                          กรองดูเฉพาะกลุ่มนี้
                         </button>
                       </div>
 
@@ -924,79 +995,53 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-200 pt-2.5 font-mono text-[11px] tabular-nums text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                        <span>เทรนด์: <strong className="text-slate-900 dark:text-slate-100">{fmtPct(side.cohort.regimeNetPct?.trending)}</strong></span>
-                        <span>ไซด์เวย์: <strong className="text-slate-900 dark:text-slate-100">{fmtPct(side.cohort.regimeNetPct?.sideways)}</strong></span>
-                        <span>ผันผวนสูง: <strong className="text-slate-900 dark:text-slate-100">{fmtPct(side.cohort.regimeNetPct?.highVol)}</strong></span>
-                      </div>
-
                       {Array.isArray(side.cohort.topIndicators) && side.cohort.topIndicators.length > 0 && (
-                        <div className="mt-2.5 border-t border-slate-200 pt-2.5 dark:border-slate-800">
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                            Top 3 เด่นสุดบน {benchData.resolvedSymbol} (คลิกเจาะลึก):
-                          </div>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {side.cohort.topIndicators.slice(0, 3).map((ld) => (
-                              <button
-                                key={ld.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedBotId(ld.id);
-                                  setSelectedBotAsset(benchSymbol === 'GLD' ? 'GOLD' : benchSymbol);
-                                  setDrawerOpen(true);
-                                }}
-                                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500"
+                        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-200 pt-2.5 dark:border-slate-800">
+                          {side.cohort.topIndicators.slice(0, 3).map((ld) => (
+                            <button
+                              key={ld.id}
+                              type="button"
+                              onClick={() => openBotDetail(ld.id, benchSymbol === 'GLD' ? 'GOLD' : benchSymbol)}
+                              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500"
+                            >
+                              <span>{ld.labelTh || ld.nameTh || ld.id}</span>
+                              <span
+                                className={`font-mono font-semibold tabular-nums ${
+                                  Number(ld.netRetPct ?? 0) >= 0
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                }`}
                               >
-                                <span>{ld.labelTh || ld.nameTh || ld.id}</span>
-                                <span
-                                  className={`font-mono font-semibold tabular-nums ${
-                                    Number(ld.netRetPct ?? 0) >= 0
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-rose-600 dark:text-rose-400'
-                                  }`}
-                                >
-                                  {fmtPct(ld.netRetPct)}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
+                                {fmtPct(ld.netRetPct)}
+                              </span>
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
 
-                {benchData.benchmark.regimeWinnersTh && (
-                  <div className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
-                    <span>เทรนด์: <strong className="text-slate-900 dark:text-slate-100">{benchData.benchmark.regimeWinnersTh.trending}</strong></span>
-                    <span>ไซด์เวย์: <strong className="text-slate-900 dark:text-slate-100">{benchData.benchmark.regimeWinnersTh.sideways}</strong></span>
-                    <span>ผันผวนสูง: <strong className="text-slate-900 dark:text-slate-100">{benchData.benchmark.regimeWinnersTh.highVol}</strong></span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 dark:bg-slate-950/70 dark:text-slate-300">
-                  <span>
-                    <strong className="text-slate-900 dark:text-slate-100">สรุปความจริง ({benchData.resolvedSymbol} · {benchData.benchmark.barsUsed} วัน · B&amp;H {fmtPct(benchData.benchmark.buyHoldPct)}):</strong>{' '}
-                    {benchData.benchmark.honestSummaryTh}
-                  </span>
+                <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 dark:bg-slate-950/70 dark:text-slate-300">
+                  <strong className="text-slate-900 dark:text-slate-100">สรุปความจริง ({benchData.resolvedSymbol} · {benchData.benchmark.barsUsed} วัน · B&amp;H {fmtPct(benchData.benchmark.buyHoldPct)}):</strong>{' '}
+                  {benchData.benchmark.honestSummaryTh}
                 </div>
               </div>
             ) : null}
           </section>
 
-          {/* 5 Indicator Groups Comparison & Filter Surface */}
+          {/* 5 Indicator Groups Boxes & Timeframe Switcher */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  กลุ่มอินดิเคเตอร์ทั้ง {groupSummaries.length} กลุ่ม ({activeModeRows.length}/{botsSummary?.n_indicators ?? activeModeRows.length} สูตรจริง · อัปเดต {formatThaiDateTime(botsSummary?.updated_utc || botsSummary?.generated_utc)})
+                  เลือกดูตาม {groupSummaries.length} กลุ่มหลัก ({activeModeRows.length}/{botsSummary?.n_indicators ?? activeModeRows.length} สูตร · อัปเดต {formatThaiDateTime(botsSummary?.updated_utc || botsSummary?.generated_utc)})
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  รวม {adaptiveCounts.adaptive} สูตรปรับตัว (Adaptive) + {adaptiveCounts.nonAdaptive} สูตรคงที่ (Non-Adaptive) = {activeModeRows.length} สูตรแยกคณิตศาสตร์คนละตัว — กดเลือกกลุ่มเพื่อกรองตารางด้านล่าง
+                  กดเลือกกลุ่มเพื่อกรองกล่องสูตรด้านล่าง (กำไร {winLossStats.winnersCount} / ขาดทุน {winLossStats.losersCount})
                 </p>
               </div>
 
-              {/* Timeframe Switcher: H1 vs D1 */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-800 dark:bg-slate-950">
                 <button
                   type="button"
@@ -1029,7 +1074,6 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
               </div>
             </div>
 
-            {/* Clickable Group Summary Grid */}
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
               <button
                 type="button"
@@ -1085,148 +1129,40 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
             </div>
           </section>
 
-          {/* Balanced Winners vs Losers Side-by-Side Reality Strip */}
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Top 3 Winners */}
-            <div className="rounded-xl border border-emerald-200/80 bg-white p-4 dark:border-emerald-900/50 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  ฝั่งกำไรจริง Top 3 ({winLossStats.winnersCount}/{activeModeRows.length} สูตรที่บวก)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPnlFilter('winners');
-                    setSortMode('honest_win');
-                  }}
-                  className="min-h-[32px] text-xs font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400"
-                >
-                  ดูฝั่งกำไรทั้งหมด
-                </button>
-              </div>
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {winLossStats.topWinners.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedBotId(w.id);
-                      if (w.bestAsset) setSelectedBotAsset(w.bestAsset);
-                      setDrawerOpen(true);
-                    }}
-                    className={`rounded-lg p-2.5 text-left transition ${
-                      drawerOpen && activeInspectedBot?.id === w.id
-                        ? 'bg-emerald-50 ring-1 ring-emerald-500 dark:bg-emerald-950/40 dark:ring-emerald-400'
-                        : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-950/60 dark:hover:bg-slate-800/60'
-                    }`}
-                  >
-                    <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {w.name}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                      {fmtPct(w.netReturnPct)}
-                    </div>
-                    <div className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                      DD -{w.maxDrawdownPct.toFixed(1)}% · Win {w.winRatePct?.toFixed(0) ?? 0}%
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Worst 3 Losers */}
-            <div className="rounded-xl border border-rose-200/80 bg-white p-4 dark:border-rose-900/50 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-rose-700 dark:text-rose-400">
-                  ฝั่งขาดทุนหนักสุด Top 3 ({winLossStats.losersCount}/{activeModeRows.length} สูตรที่ติดลบ)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPnlFilter('losers');
-                    setSortMode('worst_loss');
-                  }}
-                  className="min-h-[32px] text-xs font-medium text-rose-700 underline-offset-2 hover:underline dark:text-rose-400"
-                >
-                  ดูฝั่งขาดทุนทั้งหมด
-                </button>
-              </div>
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {winLossStats.worstLosers.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedBotId(l.id);
-                      if (l.bestAsset) setSelectedBotAsset(l.bestAsset);
-                      setDrawerOpen(true);
-                    }}
-                    className={`rounded-lg p-2.5 text-left transition ${
-                      drawerOpen && activeInspectedBot?.id === l.id
-                        ? 'bg-rose-50 ring-1 ring-rose-500 dark:bg-rose-950/40 dark:ring-rose-400'
-                        : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-950/60 dark:hover:bg-slate-800/60'
-                    }`}
-                  >
-                    <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {l.name}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">
-                      {fmtPct(l.netReturnPct)}
-                    </div>
-                    <div className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                      DD -{l.maxDrawdownPct.toFixed(1)}% · Win {l.winRatePct?.toFixed(0) ?? 0}%
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* 50-Bot Truth Table Immediately Accessible (Slide-Over Drawer Opens on Demand) */}
+          {/* Search, Filters & Clean Indicator Boxes Grid */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  ตารางความจริงอินดิเคเตอร์{' '}
+                  กล่องสูตรอินดิเคเตอร์{' '}
                   {selectedGroup === 'ALL'
-                    ? `(${sortedBots.length} สูตร · กำไร ${winLossStats.winnersCount} / ขาดทุน ${winLossStats.losersCount})`
+                    ? `(${sortedBots.length} สูตร)`
                     : `· กลุ่ม ${selectedGroup} (${sortedBots.length} สูตร)`}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  คลิกแถวใดก็ได้เพื่อเปิดหน้าต่างสไลด์เจาะลึกกราฟรายวัน 7–360 วัน, สถิติ &gt;360 วัน และประวัติออกไม้จริง
+                  กดกล่องสูตรใดก็ได้เพื่อเข้าหน้าเจาะลึกเฉพาะตัว (เหตุผลกำไร/ขาดทุน · จำนวนไม้ · กราฟ 7–360D)
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {activeInspectedBot && (
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(true)}
-                    className="min-h-[38px] whitespace-nowrap rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-100 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300"
-                  >
-                    เจาะลึก: {activeInspectedBot.name}
-                  </button>
-                )}
-                <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-3 top-3 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={botSearch}
-                    onChange={(e) => setBotSearch(e.target.value)}
-                    placeholder="ค้นหาสูตร เช่น RSI, Supertrend"
-                    className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-3 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={botSearch}
+                  onChange={(e) => setBotSearch(e.target.value)}
+                  placeholder="ค้นหาสูตร เช่น RSI, Supertrend"
+                  className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
               </div>
             </div>
 
-            {/* Balanced Filter + Adaptive Filter + 4 Honest Sort Mode Controls */}
+            {/* Filter + Sort Strip */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
                     { id: 'all', label: `ทั้งหมด (${activeModeRows.length})` },
-                    { id: 'adaptive', label: `Adaptive ปรับตัว (${adaptiveCounts.adaptive})` },
-                    { id: 'non_adaptive', label: `คงที่ Non-Adaptive (${adaptiveCounts.nonAdaptive})` },
+                    { id: 'adaptive', label: `Adaptive (${adaptiveCounts.adaptive})` },
+                    { id: 'non_adaptive', label: `คงที่ (${adaptiveCounts.nonAdaptive})` },
                   ] as const
                 ).map((af) => (
                   <button
@@ -1244,9 +1180,9 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
                 ))}
                 {(
                   [
-                    { id: 'all', label: 'ทุกผลลัพธ์' },
-                    { id: 'winners', label: `ฝั่งกำไร (${winLossStats.winnersCount})` },
-                    { id: 'losers', label: `ฝั่งขาดทุน (${winLossStats.losersCount})` },
+                    { id: 'all', label: 'ทุกผล' },
+                    { id: 'winners', label: `กำไร (${winLossStats.winnersCount})` },
+                    { id: 'losers', label: `ขาดทุน (${winLossStats.losersCount})` },
                   ] as const
                 ).map((f) => (
                   <button
@@ -1266,187 +1202,142 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
                     {f.label}
                   </button>
                 ))}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: 'honest_win', label: 'เรียงกำไรสูงสุด' },
-                    { id: 'worst_loss', label: 'เรียงขาดทุนหนักสุด' },
-                    { id: 'worst_dd', label: 'เรียงย่อลึกสุด' },
-                    { id: 'failed_fee', label: 'เรียงแพ้ค่าฟี 2×' },
-                  ] as const
-                ).map((m) => (
+                {quarantinedCount > 0 && (
                   <button
-                    key={m.id}
                     type="button"
-                    onClick={() => setSortMode(m.id)}
+                    onClick={() => setHideQuarantined((v) => !v)}
                     className={`min-h-[36px] whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                      sortMode === m.id
-                        ? m.id === 'honest_win'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-rose-600 text-white'
-                        : 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                      hideQuarantined
+                        ? 'bg-amber-600 text-white'
+                        : 'border border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/30'
                     }`}
                   >
-                    {m.label}
+                    {hideQuarantined
+                      ? `ซ่อนสูตรถูกกักกันอยู่ (${quarantinedCount})`
+                      : `ซ่อนสูตรถูกกักกัน (${quarantinedCount})`}
                   </button>
-                ))}
+                )}
               </div>
+
+              <select
+                aria-label="เรียงลำดับอินดิเคเตอร์"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as HonestSortMode)}
+                className="min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+              >
+                <option value="honest_win">เรียงกำไรสูงสุด</option>
+                <option value="worst_loss">เรียงขาดทุนหนักสุด</option>
+                <option value="worst_dd">เรียงย่อลึกสุด</option>
+                <option value="failed_fee">เรียงแพ้ค่าฟี 2×</option>
+              </select>
             </div>
 
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <th className="py-2 pr-2 font-medium">#</th>
-                    <th className="px-2 py-2 font-medium">ชื่อสูตร · กลุ่ม &amp; ประเภท (คลิกดูกราฟ 7–360D)</th>
-                    <th className="px-2 py-2 text-right font-medium">กำไรสุทธิจริง</th>
-                    <th className="px-2 py-2 text-right font-medium">ย่อลึกสุด (Max DD)</th>
-                    <th className="px-2 py-2 text-right font-medium">จำนวนไม้ / Win%</th>
-                    <th className="pl-2 py-2 text-right font-medium">
-                      ด่านค่าฟี 2× (ฐาน {formatCurrencyFromThb(100000, currency, usdThb, 0)})
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {sortedBots.map((row, idx) => {
-                    const isSelected = drawerOpen && activeInspectedBot?.id === row.id;
-                    return (
-                      <tr
-                        key={row.id}
-                        onClick={() => {
-                          setSelectedBotId(row.id);
-                          if (row.bestAsset) setSelectedBotAsset(row.bestAsset);
-                          setDrawerOpen(true);
-                        }}
-                        className={`cursor-pointer transition ${
-                          isSelected
-                            ? 'bg-sky-50/90 dark:bg-sky-950/40'
-                            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
-                        }`}
-                      >
-                        <td className="py-2.5 pr-2 font-mono text-slate-400 tabular-nums">{idx + 1}</td>
-                        <td className="px-2 py-2.5">
-                          <div className="flex flex-wrap items-center gap-x-2 font-medium text-slate-900 dark:text-slate-100">
-                            <span>{row.name}</span>
-                            <span
-                              className={`text-[11px] font-medium ${
-                                row.adaptiveType === 'adaptive'
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              · {row.adaptiveType === 'adaptive' ? 'Adaptive ปรับตัว' : 'คงที่'}
-                            </span>
-                            {isSelected && (
-                              <span className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                                · กำลังเปิดดู
-                              </span>
-                            )}
-                            {row.duplicateGroup && (
-                              <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                                · สัญญาณซ้ำชุดเดียวกับ {row.duplicateGroup}
-                              </span>
-                            )}
-                            {row.decayStatus === 'QUARANTINED' && (
-                              <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                                · พักใช้ (Decay)
-                              </span>
-                            )}
-                            {row.decayStatus === 'WARNING' && (
-                              <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                                · เริ่มแผ่ว
-                              </span>
-                            )}
+            {/* Clean Responsive Grid of Indicator Boxes */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sortedBots.map((row, idx) => {
+                const passed2x = row.stress2xPass && row.stress2xEquityThb > 100_000;
+                const quarantined = row.decayStatus === 'QUARANTINED';
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => openBotDetail(row.id, row.bestAsset || selectedBotAsset)}
+                    className={`group flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+                      quarantined
+                        ? 'border-rose-200/80 bg-rose-50/25 hover:border-rose-400 dark:border-rose-900/40 dark:bg-rose-950/10'
+                        : 'border-slate-200 bg-white hover:border-sky-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>
+                          #{idx + 1} · {row.category} ·{' '}
+                          <span
+                            className={
+                              row.adaptiveType === 'adaptive'
+                                ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                                : ''
+                            }
+                          >
+                            {row.adaptiveType === 'adaptive' ? 'Adaptive' : 'คงที่'}
+                          </span>
+                        </span>
+                        {quarantined ? (
+                          <span className="font-semibold text-rose-600 dark:text-rose-400">พักใช้ (Decay)</span>
+                        ) : row.lowSample ? (
+                          <span className="text-amber-600 dark:text-amber-400">ไม้น้อย &lt;30</span>
+                        ) : row.bestAsset ? (
+                          <span className="font-mono text-slate-400">เด่น {row.bestAsset}</span>
+                        ) : null}
+                      </div>
+
+                      <h3 className="mt-1 truncate text-sm font-semibold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
+                        {row.name}
+                      </h3>
+                      {row.diagnosisTh && (
+                        <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          {row.diagnosisTh}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">กำไรสุทธิ</div>
+                          <div
+                            className={`text-sm font-bold ${
+                              row.netReturnPct >= 0
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {fmtPct(row.netReturnPct)}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {row.category}
-                            {row.profitFactor !== undefined ? ` · PF ${row.profitFactor.toFixed(2)}` : ''}
-                            {row.dsrProb !== undefined
-                              ? ` · DSR ${(Math.max(0, Math.min(1, row.dsrProb > 1 ? row.dsrProb / 100 : row.dsrProb)) * 100).toFixed(0)}%`
-                              : ''}
-                            {row.metaProbPct !== undefined ? ` · Meta ${row.metaProbPct.toFixed(0)}%` : ''}
-                            {row.bestAsset ? ` · เด่น ${row.bestAsset}` : ''}
-                            {row.lowSample ? (
-                              <span className="text-amber-600 dark:text-amber-400">
-                                {' '}
-                                · ข้อมูลยังน้อย (&lt;30 ไม้ เสี่ยงฟลุ๊ค)
-                              </span>
-                            ) : null}
+                        </div>
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">ย่อลึกสุด</div>
+                          <div className="text-sm font-bold text-rose-600 dark:text-rose-400">
+                            -{row.maxDrawdownPct.toFixed(1)}%
                           </div>
-                          {row.diagnosisTh && (
-                            <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                              {row.diagnosisTh}
-                            </div>
-                          )}
-                        </td>
-                        <td
-                          className={`px-2 py-2.5 text-right font-mono font-semibold tabular-nums ${
-                            row.netReturnPct >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                        </div>
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">ไม้ · Win%</div>
+                          <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            {row.trades} · {row.winRatePct?.toFixed(0) ?? 0}%
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                        <span
+                          className={`font-mono tabular-nums ${
+                            passed2x
+                              ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
-                          {fmtPct(row.netReturnPct)}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                          -{row.maxDrawdownPct.toFixed(1)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                          {row.trades} ไม้ · {row.winRatePct?.toFixed(0) ?? 0}%
-                        </td>
-                        <td className="pl-2 py-2.5 text-right font-mono tabular-nums">
-                          <div
-                            className={
-                              row.stress2xPass
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }
-                          >
-                            {formatCurrencyFromThb(row.stress2xEquityThb, currency, usdThb, 0)}
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {row.stress2xPass ? `ผ่าน (-${row.effectiveFeePct ?? 0}%)` : 'ไม่ผ่าน (ค่าฟีกิน)'}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          {passed2x ? 'ผ่านด่านฟี 2×' : 'แพ้ค่าฟี 2×'} ·{' '}
+                          {formatCurrencyFromThb(row.stress2xEquityThb, currency, usdThb, 0)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400">
+                          ดูเจาะลึก <ArrowRight className="h-3 w-3" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </section>
 
-          {/* Slide-Over Detail Drawer for Active Inspected Bot */}
-          {drawerOpen && activeInspectedBot && (
-            <div
-              className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs"
-              onClick={() => setDrawerOpen(false)}
-            >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`รายละเอียดอินดิเคเตอร์ ${activeInspectedBot.name}`}
-                className="h-full w-full max-w-3xl overflow-y-auto bg-white shadow-2xl dark:bg-slate-900"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <IndicatorDetailDrawer
-                  indicatorId={activeInspectedBot.id}
-                  indicatorName={activeInspectedBot.name}
-                  mode={botTf}
-                  defaultAsset={selectedBotAsset}
-                  currency={currency}
-                  usdThb={usdThb}
-                  onInspectChart={onInspectChart}
-                  onClose={() => setDrawerOpen(false)}
-                />
+            {sortedBots.length === 0 && (
+              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                ไม่พบอินดิเคเตอร์ที่ตรงกับตัวกรองที่เลือก
               </div>
-            </div>
-          )}
+            )}
+          </section>
         </div>
       )}
-
     </div>
   );
 };

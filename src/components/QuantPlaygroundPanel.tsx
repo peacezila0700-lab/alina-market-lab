@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeftRight,
+  ArrowRight,
   Cpu,
   Layers,
   ShieldCheck,
@@ -19,11 +20,13 @@ import {
   type HomeBootstrapData,
   type StrategyResearchBundleResponse,
 } from '../lib/apiClient';
+import { buildTheoryCausalBrief } from '../lib/detailNarrator';
 import type {
   GridVsMartingaleResult,
   OptionsIncomeReport,
   PairsSpreadReport,
 } from '../lib/strategyPlaybookEngine';
+import { DetailPageBar } from './DetailPageBar';
 
 interface QuantPlaygroundPanelProps {
   bootstrap: HomeBootstrapData | null;
@@ -34,19 +37,15 @@ interface QuantPlaygroundPanelProps {
 const LINE_COLORS = [
   'stroke-emerald-600 dark:stroke-emerald-400',
   'stroke-sky-600 dark:stroke-sky-400',
-  'stroke-amber-600 dark:stroke-amber-400',
-  'stroke-violet-600 dark:stroke-violet-400',
   'stroke-rose-600 dark:stroke-rose-400',
-  'stroke-teal-600 dark:stroke-teal-400',
+  'stroke-amber-600 dark:stroke-amber-400',
 ];
 
 const DOT_COLORS = [
   'bg-emerald-600 dark:bg-emerald-400',
   'bg-sky-600 dark:bg-sky-400',
-  'bg-amber-600 dark:bg-amber-400',
-  'bg-violet-600 dark:bg-violet-400',
   'bg-rose-600 dark:bg-rose-400',
-  'bg-teal-600 dark:bg-teal-400',
+  'bg-amber-600 dark:bg-amber-400',
 ];
 
 function downsample<T>(arr: T[], maxPts = 90): T[] {
@@ -72,7 +71,7 @@ const NormalizedCurvesSvg: React.FC<{
   const maxVal = Math.max(minVal + 5, ...allVals) * 1.03;
 
   const w = 720;
-  const h = 215;
+  const h = 220;
   const padL = 56;
   const padR = 16;
   const padT = 16;
@@ -106,7 +105,6 @@ const NormalizedCurvesSvg: React.FC<{
               </g>
             );
           })}
-          {/* Base 100 line */}
           {100 >= minVal && 100 <= maxVal && (
             <line
               x1={padL}
@@ -127,7 +125,7 @@ const NormalizedCurvesSvg: React.FC<{
                 key={s.id}
                 d={d}
                 fill="none"
-                strokeWidth={idx === 0 ? 2.4 : 1.7}
+                strokeWidth={idx === 0 ? 2.5 : 1.7}
                 className={LINE_COLORS[idx % LINE_COLORS.length]}
               />
             );
@@ -171,9 +169,6 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
   const [selectedTheoryId, setSelectedTheoryId] = useState<string>('');
   const [bundle, setBundle] = useState<StrategyResearchBundleResponse | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Deep-dive simulator tabs
-  const [deepTab, setDeepTab] = useState<'grid_martingale' | 'pairs' | 'options' | 'carry'>('grid_martingale');
 
   // Grid vs Martingale custom params
   const [gridRangePct, setGridRangePct] = useState(24);
@@ -225,6 +220,15 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
     }
   }, [bundle, customGrid, customPairs, customOpt]);
 
+  useEffect(() => {
+    if (!selectedTheoryId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedTheoryId('');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedTheoryId]);
+
   const sortedTheories = useMemo(() => {
     const list = [...(bundle?.allTheories?.theories || [])];
     if (sortBy === 'return') return list.sort((a, b) => b.netReturnPct - a.netReturnPct);
@@ -232,30 +236,50 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
     return list.sort((a, b) => b.sharpe - a.sharpe);
   }, [bundle, sortBy]);
 
-  const featuredTheory = useMemo(() => {
-    if (selectedTheoryId) {
-      const f = sortedTheories.find((t) => t.id === selectedTheoryId);
-      if (f) return f;
-    }
-    return sortedTheories[0] || null;
-  }, [sortedTheories, selectedTheoryId]);
+  const activeTheoryIndex = useMemo(
+    () => sortedTheories.findIndex((t) => t.id === selectedTheoryId),
+    [sortedTheories, selectedTheoryId]
+  );
 
-  const topChartSeries = useMemo(() => {
-    const picked = new Map<string, { id: string; label: string; curve: number[] }>();
-    const addIf = (id: string, shortLabel?: string) => {
-      const t = sortedTheories.find((x) => x.id === id);
-      if (t && !picked.has(t.id)) {
-        picked.set(t.id, { id: t.id, label: shortLabel || t.nameTh.split('(')[0].trim(), curve: t.curve });
+  const featuredTheory = useMemo(() => {
+    if (activeTheoryIndex < 0) return null;
+    return sortedTheories[activeTheoryIndex] || null;
+  }, [sortedTheories, activeTheoryIndex]);
+
+  const detailBrief = useMemo(
+    () => (featuredTheory ? buildTheoryCausalBrief(featuredTheory) : null),
+    [featuredTheory]
+  );
+
+  const detailChartSeries = useMemo(() => {
+    if (!featuredTheory) return [];
+    const out: Array<{ id: string; label: string; curve: number[] }> = [
+      {
+        id: featuredTheory.id,
+        label: featuredTheory.nameTh.split('(')[0].trim(),
+        curve: featuredTheory.curve,
+      },
+    ];
+    if (featuredTheory.id !== 'buy_hold') {
+      const bh = sortedTheories.find((x) => x.id === 'buy_hold');
+      if (bh) {
+        out.push({ id: bh.id, label: 'ซื้อถือ Buy & Hold (เทียบมาตรฐาน)', curve: bh.curve });
       }
-    };
-    if (featuredTheory) addIf(featuredTheory.id, `เลือกดู: ${featuredTheory.nameTh.split('(')[0].trim()}`);
-    for (const t of sortedTheories.slice(0, 3)) {
-      addIf(t.id);
     }
-    addIf('buy_hold', 'Buy & Hold');
-    addIf('martingale_trap', 'Martingale (กับดัก)');
-    return Array.from(picked.values()).slice(0, 5);
-  }, [sortedTheories, featuredTheory]);
+    return out;
+  }, [featuredTheory, sortedTheories]);
+
+  function openTheory(id: string) {
+    setSelectedTheoryId(id);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stepTheory(delta: number) {
+    if (sortedTheories.length === 0 || activeTheoryIndex < 0) return;
+    const nextIdx = (activeTheoryIndex + delta + sortedTheories.length) % sortedTheories.length;
+    setSelectedTheoryId(sortedTheories[nextIdx].id);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   async function runCustomGrid() {
     setLoadingGrid(true);
@@ -313,233 +337,165 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
   const activePairs = customPairs || bundle?.allTheories?.pairsReport || null;
   const activeOpt = customOpt || bundle?.allTheories?.optionsReport || null;
 
-  return (
-    <div className="space-y-5">
-      {/* Control Strip (Zero-Click Auto-Run) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                ทดลองทุกทฤษฎีเทรดและบอทยอดฮิต 14 สายพร้อมกัน (Auto Full-Spectrum)
-              </h2>
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              ไม่ต้องกดเลือกทีละตัว — รันเทียบ Real Data ครบทั้ง Momentum, CTA, Turtle, Connors RSI(2), Grid, Martingale, Pairs, Funding Carry และ Options
-            </p>
+  // ==================== DEDICATED THEORY DETAIL PAGE ====================
+  if (featuredTheory && detailBrief && bundle) {
+    const showGridSim = featuredTheory.id === 'grid_bot' || featuredTheory.id === 'martingale_trap';
+    const showPairsSim = featuredTheory.id === 'pairs_stat_arb';
+    const showOptionsSim =
+      featuredTheory.id === 'covered_call' ||
+      featuredTheory.id === 'wheel_options' ||
+      featuredTheory.id === 'protective_collar';
+    const showCarrySim = featuredTheory.id === 'funding_carry';
+
+    return (
+      <div className="space-y-5">
+        <DetailPageBar
+          backLabel="กลับหน้ารวม 14 ทฤษฎี"
+          title={featuredTheory.nameTh}
+          subtitle={`${bundle.resolvedSymbol} · ${featuredTheory.familyTh} · ${featuredTheory.horizonTh} · ${years} ปีล่าสุด`}
+          positionLabel={`${activeTheoryIndex + 1} / ${sortedTheories.length}`}
+          onBack={() => openTheory('')}
+          onPrev={() => stepTheory(-1)}
+          onNext={() => stepTheory(1)}
+        />
+
+        {/* Headline Stats + Profit/Loss Ratio + Plain-Thai WHY Reasoning */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>{featuredTheory.mechanismTh}</span>
+            <span className="font-mono tabular-nums">
+              {bundle.allTheories.dateStart} → {bundle.allTheories.dateEnd}
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex flex-wrap gap-1">
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 font-mono text-xs tabular-nums dark:bg-slate-950/70 sm:grid-cols-5">
+            <div>
+              <div className="font-sans text-[11px] text-slate-500">กำไรรวมสุทธิ</div>
+              <div
+                className={`mt-0.5 text-lg font-bold ${
+                  featuredTheory.netReturnPct >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {featuredTheory.netReturnPct >= 0 ? '+' : ''}
+                {featuredTheory.netReturnPct.toFixed(1)}%
+              </div>
+            </div>
+            <div>
+              <div className="font-sans text-[11px] text-slate-500">เฉลี่ยต่อปี (CAGR)</div>
+              <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                {featuredTheory.cagrPct >= 0 ? '+' : ''}
+                {featuredTheory.cagrPct.toFixed(1)}%
+              </div>
+            </div>
+            <div>
+              <div className="font-sans text-[11px] text-slate-500">ย่อลึกสุด (Max DD)</div>
+              <div className="mt-0.5 text-lg font-bold text-rose-600 dark:text-rose-400">
+                -{featuredTheory.maxDrawdownPct.toFixed(1)}%
+              </div>
+            </div>
+            <div>
+              <div className="font-sans text-[11px] text-slate-500">Sharpe / DSR</div>
+              <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                {featuredTheory.sharpe.toFixed(2)}{' '}
+                <span className="text-xs font-normal text-slate-500">
+                  ({(featuredTheory.dsrProb * 100).toFixed(0)}%)
+                </span>
+              </div>
+            </div>
+            <div>
+              <div className="font-sans text-[11px] text-slate-500">จำนวนไม้ทั้งหมด</div>
+              <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                {featuredTheory.trades} ไม้
+              </div>
+            </div>
+          </div>
+
+          {/* Win vs Loss Proportion Bar */}
+          {featuredTheory.trades > 0 && (
+            <div className="mt-4 space-y-1.5 text-xs">
+              <div className="flex justify-between font-mono tabular-nums">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  ไม้กำไร {detailBrief.winSharePct.toFixed(0)}% ({detailBrief.winTrades} ไม้)
+                </span>
+                <span className="font-semibold text-rose-700 dark:text-rose-400">
+                  ไม้ขาดทุน {detailBrief.lossSharePct.toFixed(0)}% ({detailBrief.lossTrades} ไม้)
+                </span>
+              </div>
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-rose-500/80 dark:bg-rose-500/70">
+                <div
+                  className="h-full bg-emerald-500 dark:bg-emerald-400"
+                  style={{ width: `${Math.max(4, Math.min(96, detailBrief.winSharePct))}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Causal WHY Reasoning */}
+          <div className="mt-5 space-y-3 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              ทำไมสูตรนี้ถึงได้ผลลัพธ์แบบนี้? ({detailBrief.headlineTh})
+            </h3>
+            <ul className="space-y-1.5 leading-relaxed text-slate-700 dark:text-slate-300">
+              {detailBrief.reasonsWhyTh.map((reason, idx) => (
+                <li key={idx}>• {reason}</li>
+              ))}
+            </ul>
+            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+              <div className="rounded-lg bg-emerald-50/70 p-3 text-slate-700 dark:bg-emerald-950/25 dark:text-slate-300">
+                <div className="font-semibold text-emerald-800 dark:text-emerald-400">
+                  ตลาดแบบไหนที่ทฤษฎีนี้ได้เปรียบ
+                </div>
+                <p className="mt-1 leading-relaxed">{detailBrief.strengthRegimeTh}</p>
+              </div>
+              <div className="rounded-lg bg-rose-50/70 p-3 text-slate-700 dark:bg-rose-950/25 dark:text-slate-300">
+                <div className="font-semibold text-rose-800 dark:text-rose-400">
+                  จุดตายและเหตุผลที่อาจขาดทุนหนัก
+                </div>
+                <p className="mt-1 leading-relaxed">{detailBrief.weaknessOrTrapTh}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Dedicated Equity Curve for THIS theory only */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              กราฟเส้นเติบโตของทุนฐาน 100 ({featuredTheory.nameTh.split('(')[0].trim()} vs Buy &amp; Hold)
+            </h3>
+            <div className="flex gap-1">
               {(['SPY', 'QQQ', 'BTC', 'ETH', 'GLD'] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSymbol(s)}
-                  className={`min-h-[34px] rounded-md px-2.5 font-mono font-semibold transition ${
+                  className={`min-h-[30px] rounded-md px-2 font-mono text-[11px] font-semibold transition ${
                     symbol === s
                       ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                      : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                      : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {s}
                 </button>
               ))}
             </div>
-
-            <select
-              aria-label="ช่วงเวลาย้อนหลัง"
-              value={years}
-              onChange={(e) => setYears(Number(e.target.value))}
-              className="min-h-[34px] rounded-md border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
-            >
-              <option value={1}>1 ปี</option>
-              <option value={3}>3 ปี</option>
-              <option value={5}>5 ปี</option>
-            </select>
           </div>
-        </div>
+          <NormalizedCurvesSvg
+            series={detailChartSeries}
+            dateStart={bundle.allTheories.dateStart}
+            dateEnd={bundle.allTheories.dateEnd}
+            ariaLabel={`กราฟเปรียบเทียบ ${featuredTheory.nameTh} บน ${bundle.resolvedSymbol}`}
+          />
+        </section>
 
-        {loading || !bundle ? (
-          <div className="mt-4 h-64 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/60" />
-        ) : (
-          <div className="mt-4 space-y-4">
-            <div className="rounded-lg bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
-              <strong className="text-slate-900 dark:text-slate-100">สรุปผลรวม 14 ทฤษฎี:</strong>{' '}
-              {bundle.allTheories.summaryTh}
-            </div>
-
-            {/* Equity Curves Comparison SVG */}
-            <NormalizedCurvesSvg
-              series={topChartSeries}
-              dateStart={bundle.allTheories.dateStart}
-              dateEnd={bundle.allTheories.dateEnd}
-              ariaLabel={`กราฟเปรียบเทียบผลตอบแทน 14 ทฤษฎีบน ${bundle.resolvedSymbol}`}
-            />
-
-            {/* Sort Controls + All 14 Theories Table */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                ตารางจัดอันดับทั้ง {sortedTheories.length} ทฤษฎี (คลิกแถวเพื่อพล็อตเทียบกราฟด้านบน)
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                {(
-                  [
-                    { id: 'sharpe', label: 'เรียงคุ้มเสี่ยง (Sharpe)' },
-                    { id: 'return', label: 'เรียงกำไรรวมสูงสุด' },
-                    { id: 'low_dd', label: 'เรียงย่อลึกน้อยสุด' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setSortBy(m.id)}
-                    className={`min-h-[32px] whitespace-nowrap rounded-md px-2.5 font-medium transition ${
-                      sortBy === m.id
-                        ? 'bg-sky-600 text-white'
-                        : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <th className="py-2 pr-2 font-medium">#</th>
-                    <th className="px-2 py-2 font-medium">ทฤษฎี / กลไกภาษาคน</th>
-                    <th className="px-2 py-2 font-medium">หมวด / รอบถือ</th>
-                    <th className="px-2 py-2 text-right font-medium">กำไรรวม</th>
-                    <th className="px-2 py-2 text-right font-medium">CAGR/ปี</th>
-                    <th className="px-2 py-2 text-right font-medium">ย่อลึกสุด (DD)</th>
-                    <th className="px-2 py-2 text-right font-medium">Sharpe / DSR</th>
-                    <th className="pl-2 py-2 text-right font-medium">เทรด · Win%</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {sortedTheories.map((row, idx) => {
-                    const isPicked = featuredTheory?.id === row.id;
-                    const isTrap = row.id === 'martingale_trap' || row.maxDrawdownPct >= 95;
-                    return (
-                      <tr
-                        key={row.id}
-                        onClick={() => setSelectedTheoryId(row.id)}
-                        className={`cursor-pointer transition ${
-                          isPicked
-                            ? 'bg-sky-50/80 dark:bg-sky-950/35'
-                            : isTrap
-                            ? 'bg-rose-50/35 hover:bg-rose-50/60 dark:bg-rose-950/15 dark:hover:bg-rose-950/25'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                        }`}
-                      >
-                        <td className="py-2.5 pr-2 font-mono text-slate-400 tabular-nums">{idx + 1}</td>
-                        <td className="px-2 py-2.5">
-                          <div className="flex flex-wrap items-center gap-x-2 font-semibold text-slate-900 dark:text-slate-100">
-                            <span>{row.nameTh}</span>
-                            <span
-                              className={`text-[11px] font-medium ${
-                                row.statusTh.includes('แตก') || row.statusTh.includes('ขาดทุน')
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-emerald-600 dark:text-emerald-400'
-                              }`}
-                            >
-                              · {row.statusTh}
-                            </span>
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {row.mechanismTh}
-                          </div>
-                        </td>
-                        <td className="px-2 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                          <div>{row.familyTh}</div>
-                          <div className="text-[11px] text-slate-400">{row.horizonTh}</div>
-                        </td>
-                        <td
-                          className={`px-2 py-2.5 text-right font-mono font-bold tabular-nums ${
-                            row.netReturnPct >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400'
-                          }`}
-                        >
-                          {row.netReturnPct >= 0 ? '+' : ''}
-                          {row.netReturnPct.toFixed(1)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                          {row.cagrPct >= 0 ? '+' : ''}
-                          {row.cagrPct.toFixed(1)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                          -{row.maxDrawdownPct.toFixed(1)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                          <div>{row.sharpe.toFixed(2)}</div>
-                          <div className={`text-[11px] font-normal ${row.dsrPassed95 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
-                            DSR {(row.dsrProb * 100).toFixed(0)}%
-                          </div>
-                        </td>
-                        <td className="pl-2 py-2.5 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                          {row.trades} · {row.winRatePct.toFixed(0)}%
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Interactive Deep-Dive Lab for Popular Bots & Derivatives */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+        {/* Contextual Parameter Simulator (ONLY shown when matching this specific theory) */}
+        {showGridSim && activeGrid && (
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              เจาะลึกและปรับพารามิเตอร์บอท &amp; อนุพันธ์รายสาย
+              จำลองปรับพารามิเตอร์ Grid vs Martingale บน {bundle.resolvedSymbol}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              ปรับระยะ Grid / ตัวคูณ Martingale / Z-Score คู่เทรด / Strike Options / Funding Carry เพื่อทดสอบจุดแตกจริง
-            </p>
-          </div>
-          <div
-            role="tablist"
-            aria-label="เจาะลึกบอทเฉพาะทาง"
-            className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950"
-          >
-            {(
-              [
-                { id: 'grid_martingale', label: 'Grid vs Martingale (จุดแตก)' },
-                { id: 'pairs', label: 'Pairs Stat-Arb Z-Score' },
-                { id: 'options', label: 'Options Wheel / Call / Collar' },
-                { id: 'carry', label: 'Delta-Neutral Funding Carry' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={deepTab === t.id}
-                onClick={() => setDeepTab(t.id)}
-                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-md px-3 text-xs font-medium transition ${
-                  deepTab === t.id
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Deep Tab 1: Grid Bot vs Martingale */}
-        {deepTab === 'grid_martingale' && activeGrid && (
-          <div className="mt-4 space-y-4">
             <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3.5 text-xs dark:bg-slate-950/60">
               <label className="block">
                 <span className="text-slate-500 dark:text-slate-400">กรอบ Grid กว้าง (±%)</span>
@@ -648,12 +604,14 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
                 <p className="mt-2.5 text-slate-700 dark:text-slate-300">{activeGrid.martingale.verdictTh}</p>
               </div>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Deep Tab 2: Pairs Stat-Arb Z-Score */}
-        {deepTab === 'pairs' && activePairs && (
-          <div className="mt-4 space-y-4">
+        {showPairsSim && activePairs && (
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              ปรับคู่เทรดและระยะ Z-Score สำหรับ Pairs Stat-Arb
+            </h3>
             <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3.5 text-xs dark:bg-slate-950/60">
               <label className="block">
                 <span className="text-slate-500 dark:text-slate-400">สินทรัพย์ A</span>
@@ -701,7 +659,6 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
                 {loadingPairs ? 'กำลังคำนวณ...' : 'ทดสอบคู่สเปรดนี้'}
               </button>
             </div>
-
             <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 p-4 font-mono text-xs tabular-nums dark:border-slate-800 sm:grid-cols-5">
               <div>
                 <div className="font-sans text-[11px] text-slate-500">สหสัมพันธ์ (Corr)</div>
@@ -730,12 +687,14 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
             <p className="text-xs text-slate-700 dark:text-slate-300">
               <strong className="text-slate-900 dark:text-slate-100">สัญญาณปัจจุบัน ({activePairs.pairLabel}):</strong> {activePairs.signalTh}
             </p>
-          </div>
+          </section>
         )}
 
-        {/* Deep Tab 3: Options Wheel / Covered Call / Protective Collar */}
-        {deepTab === 'options' && activeOpt && (
-          <div className="mt-4 space-y-4">
+        {showOptionsSim && activeOpt && (
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              ปรับระยะ Strike OTM สำหรับกลยุทธ์ Options บน {bundle.resolvedSymbol}
+            </h3>
             <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3.5 text-xs dark:bg-slate-950/60">
               <label className="block">
                 <span className="text-slate-500 dark:text-slate-400">ระยะ OTM Strike รายเดือน (%)</span>
@@ -755,147 +714,281 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
                 onClick={() => void runCustomOpt()}
                 className="min-h-[36px] rounded-lg bg-sky-600 px-3.5 font-medium text-white hover:bg-sky-700 disabled:opacity-50"
               >
-                {loadingOpt ? 'กำลังจำลอง...' : `อัปเดต Options ±${optOtmPct}% OTM บน ${symbol}`}
+                {loadingOpt ? 'กำลังจำลอง...' : `อัปเดต Options ±${optOtmPct}% OTM`}
               </button>
               <span className="font-mono text-slate-500 dark:text-slate-400">
-                Realized Vol: {activeOpt.realizedVolPct.toFixed(1)}%/ปี · Buy &amp; Hold {activeOpt.buyHoldRetPct >= 0 ? '+' : ''}
-                {activeOpt.buyHoldRetPct.toFixed(1)}% (DD -{activeOpt.buyHoldMaxDdPct.toFixed(1)}%)
+                Realized Vol: {activeOpt.realizedVolPct.toFixed(1)}%/ปี
               </span>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-xs">
+            <div className="grid grid-cols-1 gap-4 text-xs md:grid-cols-3">
               <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-                <div className="font-semibold text-slate-900 dark:text-slate-100">Covered Call (ถือสินทรัพย์ + ขาย Call)</div>
+                <div className="font-semibold text-slate-900 dark:text-slate-100">Covered Call</div>
                 <div className="mt-2 font-mono text-lg font-bold tabular-nums text-sky-600 dark:text-sky-400">
                   {activeOpt.coveredCall.netReturnPct >= 0 ? '+' : ''}
                   {activeOpt.coveredCall.netReturnPct.toFixed(1)}%
                 </div>
                 <div className="mt-1 font-mono tabular-nums text-slate-500">
-                  ย่อลึกสุด -{activeOpt.coveredCall.maxDrawdownPct.toFixed(1)}% · ค่าพรีเมียมสะสม +{activeOpt.coveredCall.premiumYieldPct.toFixed(1)}%
+                  DD -{activeOpt.coveredCall.maxDrawdownPct.toFixed(1)}% · พรีเมียม +{activeOpt.coveredCall.premiumYieldPct.toFixed(1)}%
                 </div>
-                <p className="mt-2 text-slate-600 dark:text-slate-400">
-                  เหมาะตลาดออกข้างหรือขึ้นช้าๆ ช่วยลดต้นทุนทุกเดือน แต่ถูกจำกัดกำไรเมื่อตลาดพุ่งเกิน +{optOtmPct}%
-                </p>
               </div>
-
               <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/30 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/15">
                 <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
                   <TrendingUp className="h-4 w-4" />
-                  The Wheel (Cash-Secured Put → Call)
+                  The Wheel
                 </div>
                 <div className="mt-2 font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {activeOpt.wheel.netReturnPct >= 0 ? '+' : ''}
                   {activeOpt.wheel.netReturnPct.toFixed(1)}%
                 </div>
                 <div className="mt-1 font-mono tabular-nums text-slate-500">
-                  ย่อลึกสุด -{activeOpt.wheel.maxDrawdownPct.toFixed(1)}% · ค่าพรีเมียม +{activeOpt.wheel.premiumYieldPct.toFixed(1)}% · {activeOpt.wheel.cyclesCompleted} รอบ
+                  DD -{activeOpt.wheel.maxDrawdownPct.toFixed(1)}% · {activeOpt.wheel.cyclesCompleted} รอบ
                 </div>
-                <p className="mt-2 text-slate-600 dark:text-slate-400">
-                  เก็บค่าเช่าเงินสดระหว่างรอตลาดย่อ ถ้าโดนยัดของค่อยวนขาย Call ออก — ใช้เงินเย็น 100% ห้ามมาร์จิ้น
-                </p>
               </div>
-
               <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                 <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
                   <ShieldCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                  Protective Collar (จำกัดขาดทุน -{activeOpt.collar.protectionFloorPct}%)
+                  Protective Collar (-{activeOpt.collar.protectionFloorPct}%)
                 </div>
                 <div className="mt-2 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
                   {activeOpt.collar.netReturnPct >= 0 ? '+' : ''}
                   {activeOpt.collar.netReturnPct.toFixed(1)}%
                 </div>
                 <div className="mt-1 font-mono tabular-nums text-slate-500">
-                  ย่อลึกสุดจริง -{activeOpt.collar.maxDrawdownPct.toFixed(1)}% (กันวิกฤตแรง)
+                  DD จริง -{activeOpt.collar.maxDrawdownPct.toFixed(1)}%
                 </div>
-                <p className="mt-2 text-slate-600 dark:text-slate-400">
-                  นำเงินค่า Call ไปซื้อ Put กันพัง ใช้ได้ผลดีที่สุดช่วงก่อนเหตุการณ์ความผันผวนแรงหรือไม่อยากขายหุ้นหนีภาษี
-                </p>
               </div>
             </div>
             <p className="text-xs text-slate-700 dark:text-slate-300">{activeOpt.verdictTh}</p>
-          </div>
+          </section>
         )}
 
-        {/* Deep Tab 4: Delta-Neutral Funding Rate & Basis Carry */}
-        {deepTab === 'carry' && (
-          <div className="mt-4 space-y-4 text-xs">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-                <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
-                  <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  Cash-and-Carry / Funding Rate Arbitrage (Long Spot + Short 1× Perp)
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <label className="block">
-                    <span className="text-slate-500">เงินทุนตั้งต้น (บาท)</span>
-                    <input
-                      type="number"
-                      min={10000}
-                      step={50000}
-                      value={carryCapitalThb}
-                      onChange={(e) => setCarryCapitalThb(Math.max(10000, Number(e.target.value) || 10000))}
-                      className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-slate-500">Funding เฉลี่ย (%/ปี)</span>
-                    <input
-                      type="number"
-                      min={-10}
-                      max={40}
-                      step={0.5}
-                      value={carryAprPct}
-                      onChange={(e) => setCarryAprPct(Number(e.target.value) || 0)}
-                      className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-slate-500">ค่าฟี/รีบาลานซ์ (%/ปี)</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={0.2}
-                      value={carryCostPct}
-                      onChange={(e) => setCarryCostPct(Math.max(0, Number(e.target.value) || 0))}
-                      className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 font-mono tabular-nums dark:border-slate-800">
-                  <div>
-                    <div className="font-sans text-[11px] text-slate-500">สุทธิหลังหักต้นทุน</div>
-                    <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                      {carryStats.netPct.toFixed(1)}%/ปี
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-sans text-[11px] text-slate-500">คาดการณ์/เดือน</div>
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-100">
-                      {formatCurrencyFromThb(carryStats.monthlyIncomeThb, currency, usdThb)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-sans text-[11px] text-slate-500">คาดการณ์/ปี</div>
-                    <div className="text-base font-bold text-sky-600 dark:text-sky-400">
-                      {formatCurrencyFromThb(carryStats.annualIncomeThb, currency, usdThb)}
-                    </div>
-                  </div>
+        {showCarrySim && (
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
+              <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              เครื่องคำนวณ Cash-and-Carry / Funding Rate Arbitrage
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="block">
+                <span className="text-slate-500">เงินทุนตั้งต้น (บาท)</span>
+                <input
+                  type="number"
+                  min={10000}
+                  step={50000}
+                  value={carryCapitalThb}
+                  onChange={(e) => setCarryCapitalThb(Math.max(10000, Number(e.target.value) || 10000))}
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
+              <label className="block">
+                <span className="text-slate-500">Funding เฉลี่ย (%/ปี)</span>
+                <input
+                  type="number"
+                  min={-10}
+                  max={40}
+                  step={0.5}
+                  value={carryAprPct}
+                  onChange={(e) => setCarryAprPct(Number(e.target.value) || 0)}
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
+              <label className="block">
+                <span className="text-slate-500">ค่าฟี/รีบาลานซ์ (%/ปี)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.2}
+                  value={carryCostPct}
+                  onChange={(e) => setCarryCostPct(Math.max(0, Number(e.target.value) || 0))}
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 font-mono tabular-nums dark:border-slate-800">
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">สุทธิหลังหักต้นทุน</div>
+                <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                  {carryStats.netPct.toFixed(1)}%/ปี
                 </div>
               </div>
-
-              <div className="rounded-lg border border-amber-200/80 bg-amber-50/40 p-4 text-xs leading-relaxed dark:border-amber-900/40 dark:bg-amber-950/15">
-                <div className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
-                  <AlertTriangle className="h-4 w-4" />
-                  ความเสี่ยงซ่อนเร้นของ Delta-Neutral ที่ห้ามลืม
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">คาดการณ์/เดือน</div>
+                <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {formatCurrencyFromThb(carryStats.monthlyIncomeThb, currency, usdThb)}
                 </div>
-                <ul className="mt-2 space-y-1.5 text-slate-700 dark:text-slate-300">
-                  <li>1. <strong>Negative Funding Regime:</strong> ช่วงตลาดหมีจัด Funding อาจพลิกติดลบ (ฝั่ง Short ต้องจ่ายให้ Long) ต้องตั้งเกณฑ์ปิดคู่เมื่อ Funding เฉลี่ย 7 วันต่ำกว่า 0%</li>
-                  <li>2. <strong>Exchange Counterparty Risk:</strong> เงินค้ำประกันฝั่ง Short อยู่บนกระดานอนุพันธ์ — กระจายหลายกระดานและใช้ Leverage ต่ำ (1× หรือไม่เกิน 2×) เพื่อไม่ให้ขา Short โดน Liquidation เวลาราคาดีดแรง</li>
-                  <li>3. <strong>ปัจจุบัน (Live BTC Funding):</strong> อ้างอิงตลาดจริงอยู่ที่ {liveBtcFunding >= 0 ? '+' : ''}{liveBtcFunding.toFixed(1)}%/ปี</li>
-                </ul>
               </div>
+              <div>
+                <div className="font-sans text-[11px] text-slate-500">คาดการณ์/ปี</div>
+                <div className="text-base font-bold text-sky-600 dark:text-sky-400">
+                  {formatCurrencyFromThb(carryStats.annualIncomeThb, currency, usdThb)}
+                </div>
+              </div>
+            </div>
+            <div className="rounded-lg bg-amber-50/70 p-3 text-slate-700 dark:bg-amber-950/20 dark:text-slate-300">
+              <div className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4" />
+                จุดที่ต้องระวัง: หาก Funding 7 วันพลิกต่ำกว่า 0% ต้องปิดคู่ทันที และใช้ Leverage ≤ 2×
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  // ==================== BOX OVERVIEW MODE (NO GIANT CHARTS / BROCHURES) ====================
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Cpu className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                กล่องสรุป 14 ทฤษฎีเทรดและบอทยอดนิยม
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              ดูตัวเลขสรุปสำคัญแบบเร็ว กดเข้ากล่องไหนเพื่อเปิดหน้าเจาะลึก เหตุผลกำไร/ขาดทุน กราฟ และตัวจำลองของสายนั้น
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap gap-1">
+              {(['SPY', 'QQQ', 'BTC', 'ETH', 'GLD'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSymbol(s)}
+                  className={`min-h-[36px] rounded-md px-2.5 font-mono font-semibold transition ${
+                    symbol === s
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            <select
+              aria-label="ช่วงเวลาย้อนหลัง"
+              value={years}
+              onChange={(e) => setYears(Number(e.target.value))}
+              className="min-h-[36px] rounded-md border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+            >
+              <option value={1}>1 ปี</option>
+              <option value={3}>3 ปี</option>
+              <option value={5}>5 ปี</option>
+            </select>
+
+            <select
+              aria-label="เรียงลำดับทฤษฎี"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'sharpe' | 'return' | 'low_dd')}
+              className="min-h-[36px] rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-950"
+            >
+              <option value="sharpe">เรียงคุ้มเสี่ยง (Sharpe)</option>
+              <option value="return">เรียงกำไรรวมสูงสุด</option>
+              <option value="low_dd">เรียงย่อลึกน้อยสุด</option>
+            </select>
+          </div>
+        </div>
+
+        {loading || !bundle ? (
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-36 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/60" />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            <p className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+              <strong className="text-slate-900 dark:text-slate-100">สรุปภาพรวม ({bundle.resolvedSymbol} · {years} ปี):</strong>{' '}
+              {bundle.allTheories.summaryTh}
+            </p>
+
+            {/* Clean Summary Boxes Grid */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sortedTheories.map((row, idx) => {
+                const isTrap = row.id === 'martingale_trap' || row.maxDrawdownPct >= 95;
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => openTheory(row.id)}
+                    className={`group flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+                      isTrap
+                        ? 'border-rose-200/90 bg-rose-50/35 hover:border-rose-400 dark:border-rose-900/50 dark:bg-rose-950/15'
+                        : 'border-slate-200 bg-white hover:border-sky-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                          #{idx + 1} · {row.familyTh} · {row.horizonTh}
+                        </span>
+                        <span
+                          className={`text-[11px] font-medium ${
+                            row.statusTh.includes('แตก') || row.statusTh.includes('ขาดทุน')
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {row.statusTh}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-1 text-sm font-semibold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
+                        {row.nameTh}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+                        {row.mechanismTh}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">กำไรรวม</div>
+                          <div
+                            className={`text-sm font-bold ${
+                              row.netReturnPct >= 0
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {row.netReturnPct >= 0 ? '+' : ''}
+                            {row.netReturnPct.toFixed(1)}%
+                          </div>
+                        </div>
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">ย่อลึกสุด</div>
+                          <div className="text-sm font-bold text-rose-600 dark:text-rose-400">
+                            -{row.maxDrawdownPct.toFixed(1)}%
+                          </div>
+                        </div>
+                        <div>
+                          <div className="font-sans text-[11px] text-slate-500">ไม้ · Win%</div>
+                          <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            {row.trades} · {row.winRatePct.toFixed(0)}%
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="font-mono tabular-nums">
+                          Sharpe {row.sharpe.toFixed(2)} · DSR {(row.dsrProb * 100).toFixed(0)}%
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400">
+                          ดูเจาะลึก <ArrowRight className="h-3 w-3" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -903,3 +996,4 @@ export const QuantPlaygroundPanel: React.FC<QuantPlaygroundPanelProps> = ({
     </div>
   );
 };
+

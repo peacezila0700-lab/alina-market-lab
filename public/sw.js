@@ -1,7 +1,5 @@
-const CACHE_NAME = "alina-pwa-v26";
-const SHELL_ASSETS = [
-  "./",
-  "./index.html",
+const CACHE_NAME = "alina-pwa-v27";
+const STATIC_ICON_ASSETS = [
   "./manifest.json",
   "./app-icon.svg",
   "./pwa-192x192.png",
@@ -9,9 +7,8 @@ const SHELL_ASSETS = [
   "./pwa-maskable-512x512.png",
   "./apple-touch-icon.png",
 ];
-const HEAVY_JSON_PAT = /(?:live_bot_league|live_bots|indicator_arena|\/arena)\.json$/i;
-const DYNAMIC_API_PAT = /^\/api\/(?!v1\/)/i;
-const SHELL_PAT = /^(?:\/|\/index\.html|\/manifest\.json|\/app-icon\.svg|\/pwa-192x192\.png|\/pwa-512x512\.png|\/pwa-maskable-512x512\.png|\/apple-touch-icon\.png)$/i;
+const ALL_API_PAT = /^\/api\//i;
+const STATIC_ASSET_PAT = /^\/(?:manifest\.json|app-icon\.svg|pwa-192x192\.png|pwa-512x512\.png|pwa-maskable-512x512\.png|apple-touch-icon\.png)$/i;
 
 function isValidResponseType(pathname, res) {
   if (!res || res.status !== 200) return false;
@@ -25,18 +22,26 @@ function isValidResponseType(pathname, res) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset)))
-    ).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(STATIC_ICON_ASSETS.map((asset) => cache.add(asset))))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -44,18 +49,39 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Never intercept Vite dev/HMR, TS source modules, or live Express API endpoints
+
+  // Never intercept Vite dev/HMR, TS source modules, service worker script, or ANY /api/* routes (including /api/v1/*)
   if (
+    url.pathname === "/sw.js" ||
     url.pathname.startsWith("/@") ||
     url.pathname.startsWith("/node_modules/") ||
     url.pathname.startsWith("/src/") ||
-    DYNAMIC_API_PAT.test(url.pathname)
+    ALL_API_PAT.test(url.pathname)
   ) {
     return;
   }
 
-  // App Shell: Stale-While-Revalidate (instant startup + background refresh)
-  if (SHELL_PAT.test(url.pathname)) {
+  // Navigation & HTML shell: Network-First so new Vite builds never serve stale index.html chunk hashes
+  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(req);
+          return cached || new Response("Offline", { status: 503 });
+        })
+    );
+    return;
+  }
+
+  // Static manifest & icon assets: Cache-First with background refresh
+  if (STATIC_ASSET_PAT.test(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
@@ -71,27 +97,5 @@ self.addEventListener("fetch", (event) => {
         return validCached || (await netPromise) || new Response("Offline", { status: 503 });
       })
     );
-    return;
   }
-
-  // Static Data JSON: Network-First so market feeds stay fresh, falling back to cache offline
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (isValidResponseType(url.pathname, res)) {
-          const isJson = url.pathname.endsWith(".json");
-          const cLen = Number(res.headers.get("content-length") || "0");
-          const skipHeavy = isJson && (HEAVY_JSON_PAT.test(url.pathname) || cLen > 300000);
-          if (!skipHeavy && isJson) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
-          }
-        }
-        return res;
-      })
-      .catch(async () => {
-        const cached = await caches.match(req);
-        return cached && isValidResponseType(url.pathname, cached) ? cached : new Response("Offline", { status: 503 });
-      })
-  );
 });

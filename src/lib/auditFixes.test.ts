@@ -69,7 +69,7 @@ test('evolutionEngine keeps hallOfFame strictly passed and surfaces nearMissCand
   }
 });
 
-test('omegaEngine forces botPct to 0% when evoSurvivorsCount === 0', () => {
+test('omegaEngine forces botPct to 0% in DEFENSIVE mode when evoSurvivorsCount === 0', () => {
   const newsReport = buildNewsLifecycleReport({
     rawItems: [
       {
@@ -84,7 +84,7 @@ test('omegaEngine forces botPct to 0% when evoSurvivorsCount === 0', () => {
   const cycle = runAutonomousMlSynthesis({
     cycleId: 1,
     trigger: 'BOOT',
-    directive: DEFAULT_COMMANDER_DIRECTIVE,
+    directive: { ...DEFAULT_COMMANDER_DIRECTIVE, riskMode: 'DEFENSIVE' },
     regimeLabelTh: 'แกว่งตัวออกข้าง (Sideways)',
     isBearRegime: false,
     fearGreed: 45,

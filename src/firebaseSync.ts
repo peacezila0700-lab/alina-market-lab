@@ -81,7 +81,11 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+let connectionChecked = false;
+
 async function testConnection() {
+  if (connectionChecked) return;
+  connectionChecked = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -91,10 +95,6 @@ async function testConnection() {
   }
 }
 
-if (typeof window !== 'undefined') {
-  testConnection();
-}
-
 let currentUser: User | null = null;
 let authReady = false;
 const authListeners = new Set<(u: User | null) => void>();
@@ -102,6 +102,9 @@ const authListeners = new Set<(u: User | null) => void>();
 onAuthStateChanged(auth, (u) => {
   currentUser = u;
   authReady = true;
+  if (u && typeof window !== 'undefined') {
+    void testConnection();
+  }
   authListeners.forEach((fn) => {
     try {
       fn(u);

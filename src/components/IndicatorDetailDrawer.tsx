@@ -18,6 +18,8 @@ import {
   type DisplayCurrency,
   type IndicatorHistoryResponse,
 } from '../lib/apiClient';
+import type { HonestStrategyRow } from '../lib/experimentEngine';
+import { buildIndicatorCausalBrief } from '../lib/detailNarrator';
 
 export type IndicatorWindow = '7' | '30' | '60' | '90' | '180' | '360' | 'over360';
 
@@ -35,30 +37,43 @@ const ASSET_OPTIONS = [
   { id: 'BTC', label: 'BTC (Bitcoin)' },
   { id: 'ETH', label: 'ETH (Ethereum)' },
   { id: 'SOL', label: 'SOL (Solana)' },
+  { id: 'BNB', label: 'BNB' },
+  { id: 'XRP', label: 'XRP' },
+  { id: 'DOGE', label: 'DOGE' },
+  { id: 'ADA', label: 'ADA' },
+  { id: 'AVAX', label: 'AVAX' },
+  { id: 'LINK', label: 'LINK' },
   { id: 'GOLD', label: 'GOLD (ทองคำ)' },
+  { id: 'SILVER', label: 'SILVER (แร่เงิน)' },
+  { id: 'OIL', label: 'OIL (น้ำมันดิบ)' },
   { id: 'SPY', label: 'SPY (S&P 500)' },
   { id: 'QQQ', label: 'QQQ (Nasdaq)' },
+  { id: 'DIA', label: 'DIA (Dow Jones)' },
+  { id: 'IWM', label: 'IWM (Russell 2000)' },
   { id: 'NVDA', label: 'NVDA (Nvidia)' },
   { id: 'AAPL', label: 'AAPL (Apple)' },
-  { id: 'TSLA', label: 'TSLA (Tesla)' },
   { id: 'MSFT', label: 'MSFT (Microsoft)' },
+  { id: 'TSLA', label: 'TSLA (Tesla)' },
   { id: 'AMD', label: 'AMD' },
   { id: 'AMZN', label: 'AMZN' },
   { id: 'META', label: 'META' },
   { id: 'GOOGL', label: 'GOOGL' },
+  { id: 'NFLX', label: 'NFLX' },
+  { id: 'JPM', label: 'JPM' },
   { id: 'SET_TH', label: 'SET_TH (หุ้นไทย)' },
+  { id: 'PTT', label: 'PTT (ปตท.)' },
+  { id: 'SCB', label: 'SCB (เอสซีบี)' },
   { id: 'EURUSD', label: 'EURUSD' },
-  { id: 'SILVER', label: 'SILVER (แร่เงิน)' },
 ];
 
 interface IndicatorDetailDrawerProps {
   indicatorId: string;
   indicatorName?: string;
+  botRow?: HonestStrategyRow;
   mode: 'short_h1' | 'long_d1';
   defaultAsset?: string;
   currency?: DisplayCurrency;
   usdThb?: number;
-  onInspectChart?: (symbol: string) => void;
   onClose?: () => void;
 }
 
@@ -361,11 +376,11 @@ const DualEquitySvgChart: React.FC<{
 export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
   indicatorId,
   indicatorName,
+  botRow,
   mode,
   defaultAsset = 'BTC',
   currency = 'THB',
   usdThb = 33.86,
-  onInspectChart,
   onClose,
 }) => {
   const normalizeAsset = (sym?: string) =>
@@ -408,6 +423,36 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
   const live = data?.liveSummary;
   const activeWindowLabel =
     WINDOW_OPTIONS.find((w) => w.id === windowKey)?.label || `${windowKey} วัน`;
+  const effectiveRow = useMemo<HonestStrategyRow | null>(() => {
+    if (!botRow && !data?.windowMetrics) return null;
+    if (data?.windowMetrics && data.indicatorFound !== false) {
+      const wm = data.windowMetrics;
+      return {
+        id: indicatorId,
+        name: title,
+        category: live?.group || botRow?.category || 'Indicator',
+        adaptiveType: data.adaptiveType || botRow?.adaptiveType || 'non_adaptive',
+        adaptiveLabelTh: data.adaptiveLabelTh || botRow?.adaptiveLabelTh,
+        bestAsset: asset,
+        netReturnPct: wm.netRetPct,
+        maxDrawdownPct: wm.maxDdPct,
+        trades: wm.trades,
+        winRatePct: wm.winRatePct ?? botRow?.winRatePct ?? 0,
+        profitFactor: undefined,
+        stress2xEquityThb: botRow?.stress2xEquityThb ?? 100_000,
+        stress2xPass: wm.netRetPct > 2 && (botRow?.stress2xPass ?? true),
+        effectiveFeePct: botRow?.effectiveFeePct,
+        decayStatus: botRow?.decayStatus,
+        diagnosisTh: undefined,
+        lowSample: wm.trades < 20,
+      };
+    }
+    return botRow || null;
+  }, [botRow, data, indicatorId, title, live?.group, asset]);
+  const causalBrief = useMemo(
+    () => (effectiveRow ? buildIndicatorCausalBrief(effectiveRow) : null),
+    [effectiveRow]
+  );
 
   const yearlyStats = useMemo(() => {
     const rows = data?.yearlyTable || [];
@@ -429,7 +474,7 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
       }
     >
       {/* Top Header + Asset Picker + Drawer Close */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-sky-700 dark:text-sky-400">
             <BarChart3 className="h-3.5 w-3.5" />
@@ -464,14 +509,14 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
             </span>
           </h3>
           {live?.lastActionTh && (
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               สถานะล่าสุดบน {asset}: <strong className="text-slate-900 dark:text-slate-100">{live.lastActionTh}</strong>
             </p>
           )}
         </div>
 
         {/* Asset Selector + Chart Jump + Optional Close Button */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
           <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
             สินทรัพย์:
           </label>
@@ -487,15 +532,6 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
               </option>
             ))}
           </select>
-          {onInspectChart && (
-            <button
-              type="button"
-              onClick={() => onInspectChart(asset)}
-              className="min-h-[36px] whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-50 dark:border-slate-700 dark:text-sky-400 dark:hover:bg-sky-950/30"
-            >
-              เปิดกราฟ {asset} →
-            </button>
-          )}
           {onClose && (
             <button
               type="button"
@@ -511,7 +547,7 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
 
       {/* Horizon Switcher: 7 / 30 / 60 / 90 / 180 / 360 / >360 (Data Only) */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-slate-200 py-3 dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="ช่วงเวลาประวัติอินดิเคเตอร์">
+        <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="ช่วงเวลาประวัติอินดิเคเตอร์">
           {WINDOW_OPTIONS.map((opt) => {
             const active = windowKey === opt.id;
             return (
@@ -541,6 +577,58 @@ export const IndicatorDetailDrawer: React.FC<IndicatorDetailDrawerProps> = ({
           </span>
         </div>
       </div>
+
+      {causalBrief && effectiveRow && (
+        <div className="mt-4 rounded-xl bg-slate-50/90 p-4 text-xs dark:bg-slate-950/60">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h4 className="font-semibold text-slate-900 dark:text-slate-100">
+              ทำไมสูตรนี้ถึงได้ผลลัพธ์แบบนี้ บน {asset} ({activeWindowLabel})?
+            </h4>
+            <span className="font-mono text-slate-500 tabular-nums dark:text-slate-400">
+              ออกทั้งหมด {effectiveRow.trades} ไม้ (ชนะ {causalBrief.winTrades} · แพ้ {causalBrief.lossTrades})
+            </span>
+          </div>
+
+          <p className="mt-1.5 font-medium text-slate-800 dark:text-slate-200">{causalBrief.headlineTh}</p>
+
+          {/* Win vs Loss Proportion Bar */}
+          {effectiveRow.trades > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="flex justify-between font-mono text-[11px] tabular-nums">
+                <span className="text-emerald-700 dark:text-emerald-400">
+                  ไม้กำไร {causalBrief.winSharePct.toFixed(0)}% ({causalBrief.winTrades} ไม้)
+                </span>
+                <span className="text-rose-700 dark:text-rose-400">
+                  ไม้ขาดทุน {causalBrief.lossSharePct.toFixed(0)}% ({causalBrief.lossTrades} ไม้)
+                </span>
+              </div>
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-rose-500/80 dark:bg-rose-500/70">
+                <div
+                  className="h-full bg-emerald-500 dark:bg-emerald-400"
+                  style={{ width: `${Math.max(4, Math.min(96, causalBrief.winSharePct))}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <ul className="mt-3 space-y-1.5 leading-relaxed text-slate-700 dark:text-slate-300">
+            {causalBrief.reasonsWhyTh.map((r, i) => (
+              <li key={i}>• {r}</li>
+            ))}
+          </ul>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800 sm:grid-cols-2">
+            <div>
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">จังหวะที่ได้เปรียบ: </span>
+              <span className="text-slate-600 dark:text-slate-300">{causalBrief.strengthRegimeTh}</span>
+            </div>
+            <div>
+              <span className="font-semibold text-rose-700 dark:text-rose-400">จุดที่ต้องระวัง: </span>
+              <span className="text-slate-600 dark:text-slate-300">{causalBrief.weaknessOrTrapTh}</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {data?.proxyNoticeTh && (
         <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">

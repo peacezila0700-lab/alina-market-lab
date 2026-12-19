@@ -1,11 +1,14 @@
 {
-  "updatedUtc": "2026-12-14T07:24:01.989Z",
+  "updatedUtc": "2026-12-14T12:58:32.963Z",
   "zeroKeyMode": true,
-  "equityUsd": 100071.05,
-  "peakEquityUsd": 100097.99,
-  "cashUsd": 92472.08,
-  "unrealizedPnlUsd": 92.68,
-  "dailyRealizedPnlUsd": -18.34,
+  "equityUsd": 100000,
+  "peakEquityUsd": 100000,
+  "cashUsd": 100000,
+  "lockedShortCollateralUsd": 0,
+  "accruedBorrowFeesUsd": 0,
+  "lastBorrowFeeDate": "2026-12-14",
+  "unrealizedPnlUsd": 0,
+  "dailyRealizedPnlUsd": 0,
   "limits": {
     "maxOrderUsd": 15000,
     "maxDailyLossPct": 3,
@@ -13,73 +16,120 @@
     "maxOrdersPerMin": 12,
     "killSwitchActive": false
   },
-  "positions": {
-    "ETH": {
-      "symbol": "ETH",
-      "qty": 1.7593,
-      "avgPrice": 1421.7705,
-      "stopLossPrice": 1350.01,
-      "takeProfitPrice": 1560.32,
-      "openedAt": "2026-12-11T15:10:31.261Z"
-    },
-    "BTC": {
-      "symbol": "BTC",
-      "qty": 0.0526,
-      "avgPrice": 47594.1952,
-      "stopLossPrice": 45191.89,
-      "takeProfitPrice": 52232.31,
-      "openedAt": "2026-12-12T07:07:21.739Z"
-    },
-    "SOL": {
-      "symbol": "SOL",
-      "qty": 43.19,
-      "avgPrice": 57.9189,
-      "stopLossPrice": 55,
-      "takeProfitPrice": 63.56,
-      "openedAt": "2026-12-12T07:08:19.126Z"
-    }
-  },
+  "positions": {},
   "autoPilot": {
     "enabled": true,
     "intervalSec": 60,
     "strategy": "balanced_momentum",
-    "ticksCompleted": 193,
-    "tradesExecuted": 4,
+    "ticksCompleted": 258,
+    "tradesExecuted": 0,
     "wins": 0,
-    "losses": 1,
-    "lastTickUtc": "2026-12-14T07:24:01.985Z",
+    "losses": 0,
+    "lastTickUtc": "2026-12-14T12:58:32.958Z",
     "lastTickNote": "สแกน 16 สินทรัพย์ · Omega ML ระงับทุนเข้าใหม่ชั่วคราว (0% Satellite) · ตรวจ SL/TP ไม้เดิมแล้ว",
     "lastMarkPrices": {
-      "BTC": 47345.21,
-      "ETH": 1482.36,
-      "SOL": 57.9
+      "BTC": 46857.6,
+      "ETH": 1455.38,
+      "SOL": 57.26,
+      "AAPL": 199.81
     }
   },
-  "processedClientOrderIds": {},
+  "processedClientOrderIds": {
+    "alina_1797244113173_a5f6": {
+      "id": "evt_1797244113189_02d7fe",
+      "ts": "2026-12-14T10:28:33.190Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "AAPL",
+      "side": "SELL",
+      "qty": 10,
+      "priceSnapshot": 199.81,
+      "riskPassed": true,
+      "clientOrderId": "alina_1797244113173_a5f6",
+      "summary": "FILLED SELL 10 AAPL @ $199.81 (slip 9.5bps · fee $0.7992)"
+    }
+  },
   "closedTradesForProtections": [],
   "equityHistory": [
     {
-      "ts": "2026-12-14T04:03:54.430Z",
+      "ts": "2026-12-14T10:28:33.236Z",
       "equityUsd": 100000
     },
     {
-      "ts": "2026-12-14T04:03:58.302Z",
-      "equityUsd": 100053
+      "ts": "2026-12-14T12:40:04.393Z",
+      "equityUsd": 100000
     },
     {
-      "ts": "2026-12-14T04:09:07.034Z",
-      "equityUsd": 100049.14
+      "ts": "2026-12-14T12:46:01.538Z",
+      "equityUsd": 100000
     },
     {
-      "ts": "2026-12-14T07:15:10.158Z",
-      "equityUsd": 100097.99
+      "ts": "2026-12-14T12:52:01.485Z",
+      "equityUsd": 100000
     },
     {
-      "ts": "2026-12-14T07:21:07.970Z",
-      "equityUsd": 100082.69
+      "ts": "2026-12-14T12:57:51.133Z",
+      "equityUsd": 100000
     }
   ],
   "auditTrail": [
+    {
+      "id": "evt_1797244113236_f0ffb2",
+      "ts": "2026-12-14T10:28:33.236Z",
+      "eventType": "PORTFOLIO_RESET",
+      "venue": "local_paper",
+      "symbol": "ALL",
+      "qty": 0,
+      "priceSnapshot": 100000,
+      "riskPassed": true,
+      "summary": "รีเซ็ตพอร์ตจำลอง Zero-Key เป็นเงินต้น $100,000.00 เรียบร้อยแล้ว"
+    },
+    {
+      "id": "evt_1797244113224_070a94",
+      "ts": "2026-12-14T10:28:33.224Z",
+      "eventType": "KILL_SWITCH",
+      "venue": "local_paper",
+      "symbol": "ALL",
+      "qty": 0,
+      "priceSnapshot": 99996.8,
+      "riskPassed": true,
+      "summary": "GLOBAL Kill-Switch RE-ARMED — Order routing resumed under Risk Engine limits"
+    },
+    {
+      "id": "evt_1797244113201_2d3bfc",
+      "ts": "2026-12-14T10:28:33.202Z",
+      "eventType": "KILL_SWITCH",
+      "venue": "local_paper",
+      "symbol": "ALL",
+      "qty": 1,
+      "priceSnapshot": 99996.8,
+      "riskPassed": false,
+      "summary": "GLOBAL KILL-SWITCH ACTIVATED — Flattened 1 open positions (incl. exit fee/slip) & locked new orders"
+    },
+    {
+      "id": "evt_1797244113189_02d7fe",
+      "ts": "2026-12-14T10:28:33.190Z",
+      "eventType": "ORDER_FILLED",
+      "venue": "local_paper",
+      "symbol": "AAPL",
+      "side": "SELL",
+      "qty": 10,
+      "priceSnapshot": 199.81,
+      "riskPassed": true,
+      "clientOrderId": "alina_1797244113173_a5f6",
+      "summary": "FILLED SELL 10 AAPL @ $199.81 (slip 9.5bps · fee $0.7992)"
+    },
+    {
+      "id": "evt_1797244113163_740f51",
+      "ts": "2026-12-14T10:28:33.164Z",
+      "eventType": "PORTFOLIO_RESET",
+      "venue": "local_paper",
+      "symbol": "ALL",
+      "qty": 0,
+      "priceSnapshot": 100000,
+      "riskPassed": true,
+      "summary": "รีเซ็ตพอร์ตจำลอง Zero-Key เป็นเงินต้น $100,000.00 เรียบร้อยแล้ว"
+    },
     {
       "id": "evt_1797059299128_aa617a",
       "ts": "2026-12-12T07:08:19.128Z",

@@ -157,13 +157,11 @@ const ArenaMultiLineSvg: React.FC<{ report: HeadToHeadArenaReport }> = ({ report
 interface ProStressArenaPanelProps {
   currency?: DisplayCurrency;
   usdThb?: number;
-  onInspectChart?: (symbol: string) => void;
 }
 
 export const ProStressArenaPanel: React.FC<ProStressArenaPanelProps> = ({
   currency = 'THB',
   usdThb = 33.86,
-  onInspectChart,
 }) => {
   // #1 + #2 + #9 Controls
   const [symbol, setSymbol] = useState('SPY');
@@ -300,15 +298,6 @@ export const ProStressArenaPanel: React.FC<ProStressArenaPanelProps> = ({
                 </option>
               ))}
             </select>
-            {onInspectChart && (
-              <button
-                type="button"
-                onClick={() => onInspectChart(symbol)}
-                className="min-h-[36px] whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-700"
-              >
-                เปิดกราฟ {symbol} →
-              </button>
-            )}
           </div>
         </div>
 
@@ -656,13 +645,14 @@ export const ProStressArenaPanel: React.FC<ProStressArenaPanelProps> = ({
 
             {/* Legend & Results Table */}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-xs">
+              <table className="w-full min-w-[620px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     <th className="py-2 pr-2 font-medium">ผู้เข้าแข่งขัน</th>
                     <th className="px-2 py-2 text-right font-medium">เงินลงทุนรวม</th>
                     <th className="px-2 py-2 text-right font-medium">มูลค่าปลายทาง</th>
                     <th className="px-2 py-2 text-right font-medium">ผลตอบแทนสุทธิ</th>
+                    <th className="px-2 py-2 text-right font-medium">XIRR ต่อปี</th>
                     <th className="pl-2 py-2 text-right font-medium">ย่อลึกสุด (Max DD)</th>
                   </tr>
                 </thead>
@@ -695,6 +685,15 @@ export const ProStressArenaPanel: React.FC<ProStressArenaPanelProps> = ({
                       >
                         {fmtPct(c.netReturnPct)}
                       </td>
+                      <td
+                        className={`px-2 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                          (c.annualizedXirrPct ?? 0) >= 0
+                            ? 'text-sky-700 dark:text-sky-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {typeof c.annualizedXirrPct === 'number' ? `${fmtPct(c.annualizedXirrPct)}/ปี` : '—'}
+                      </td>
                       <td className="pl-2 py-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
                         -{c.maxDrawdownPct.toFixed(1)}%
                       </td>
@@ -709,7 +708,7 @@ export const ProStressArenaPanel: React.FC<ProStressArenaPanelProps> = ({
               {arenaReport.honestLessonTh}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              หมายเหตุฐานทุน: Buy &amp; Hold / บอทลงเงินก้อน 100% ตั้งแต่วันแรกหลัง Warmup และหักต้นทุนสลิปเพจ/Funding/FX ตามค่าด้านบน ขณะที่ DCA ทยอยเติมเงินรายเดือนในแต่ละเดือน (ROI% คำนวณจากมูลค่าปลายทางเทียบเงินต้นรวมจริงของวิธีนั้น)
+              หมายเหตุฐานทุน: Buy &amp; Hold / บอทลงเงินก้อน 100% ตั้งแต่วันแรกหลัง Warmup และหักต้นทุนสลิปเพจ/Funding/FX ตามค่าด้านบน ขณะที่ DCA ทยอยเติมเงินรายเดือน — คอลัมน์ XIRR ต่อปีถ่วงน้ำหนักเวลาเงินเข้าจริงเพื่อเทียบ DCA กับเงินก้อนอย่างยุติธรรม
             </p>
           </div>
         )}

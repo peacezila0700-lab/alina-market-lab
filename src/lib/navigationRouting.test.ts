@@ -53,10 +53,15 @@ test('resolveNavigationRoute resolves 5-room routes and redirects legacy routes 
     subTab: 'desk',
   });
   // Legacy invest -> portfolio or market
-  assert.deepEqual(resolveNavigationRoute('invest', 'forensics_th'), {
+  assert.deepEqual(resolveNavigationRoute('invest', 'tax_fire'), {
     kind: 'tab',
     mainTab: 'portfolio',
     subTab: 'tax_fire',
+  });
+  assert.deepEqual(resolveNavigationRoute('invest', 'forensics_th'), {
+    kind: 'tab',
+    mainTab: 'market',
+    subTab: 'stocks_forensics',
   });
   assert.deepEqual(resolveNavigationRoute('invest', 'gurus'), {
     kind: 'tab',

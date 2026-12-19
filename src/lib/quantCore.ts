@@ -220,12 +220,12 @@ const TRUSTED_FINANCIAL_DOMAINS = [
 ];
 
 const SCAM_PATTERNS: Array<{ re: RegExp; weight: number; label: string }> = [
-  { re: /(การันตีกำไร|รับประกันกำไร|guaranteed\s+profit|risk[- ]?free\s+\d+%)/i, weight: 35, label: 'อ้างการันตีกำไรไร้ความเสี่ยง (ผิด พ.ร.ก. สินทรัพย์ดิจิทัล / ก.ล.ต.)' },
-  { re: /(โอนเข้าบัญชีบุคคล|โอนเข้าบัญชีส่วนตัว|บัญชีม้า|personal\s+bank\s+account)/i, weight: 35, label: 'ให้โอนเงินเข้าบัญชีบุคคลธรรมดา ไม่ใช่บัญชีบริษัทรับอนุญาต' },
-  { re: /(กำไรวันละ\s*[1-9]|ปันผลรายวัน|daily\s+return\s+[1-9]%|300%\s+ต่อเดือน)/i, weight: 30, label: 'สัญญาผลตอบแทนรายวันสูงผิดปกติ (รูปแบบแชร์ลูกโซ่)' },
-  { re: /(แอดไลน์\s*@|เข้ากลุ่ม\s*vip|อาจารย์พาเทรด|โค้ชสอนเทรดลับ|signal\s+vip)/i, weight: 20, label: 'ชักชวนเข้ากลุ่มลับ VIP / อาจารย์พาเทรด' },
-  { re: /(ค่าปลดล็อกถอนเงิน|จ่ายภาษีก่อนถอน|เติมเงินเพื่อปลดอายัด|unlock\s+withdrawal\s+fee)/i, weight: 40, label: 'เรียกเก็บค่าธรรมเนียม/ภาษีก่อนถอนเงิน (กลโกง Pig Butchering)' },
-  { re: /(seed\s+phrase|12\s*คำ|24\s*คำ|private\s+key|เชื่อมกระเป๋าเพื่อรับแอร์ดรอป)/i, weight: 40, label: 'ขอ Seed Phrase / Private Key หรือให้เชื่อมกระเป๋าปลอม' },
+  { re: /(การันตี|รับประกันกำไร|กำไรแน่นอน|ไม่ขาดทุน|guaranteed\s+profit|risk[- ]?free\s+\d+%)/i, weight: 35, label: 'อ้างการันตีกำไร/ผลตอบแทนแน่นอน (ผิด พ.ร.ก. สินทรัพย์ดิจิทัล / ก.ล.ต.)' },
+  { re: /(โอนเข้าบัญชีบุคคล|โอนเข้าบัญชีส่วนตัว|บัญชีม้า|บัญชีชื่อบุคคล|personal\s+bank\s+account)/i, weight: 35, label: 'ให้โอนเงินเข้าบัญชีบุคคลธรรมดา ไม่ใช่บัญชีบริษัทรับอนุญาต' },
+  { re: /(กำไรวันละ\s*\d|ต่อวัน\s*\d|\d+\s*%\s*ต่อวัน|\d+\s*%\s*ต่อสัปดาห์|ปันผลรายวัน|daily\s+return\s+[1-9]%|300%\s+ต่อเดือน)/i, weight: 35, label: 'สัญญาผลตอบแทนรายวัน/รายสัปดาห์สูงผิดปกติ (รูปแบบแชร์ลูกโซ่)' },
+  { re: /(แอดไลน์|ไลน์\s*@|line\s*@|เข้ากลุ่ม\s*vip|กลุ่ม\s*vip|อาจารย์พาเทรด|ครูสอนเทรด|โค้ชสอนเทรด|signal\s+vip|กดรับออเดอร์|ทำภารกิจรับเงิน)/i, weight: 25, label: 'ชักชวนแอดไลน์ @ / เข้ากลุ่มลับ VIP / อาจารย์พาเทรด / กดรับออเดอร์ทำภารกิจ' },
+  { re: /(ค่าปลดล็อกถอนเงิน|ค่าปลดล็อกบัญชี|ถอนไม่ได้|จ่ายภาษีก่อนถอน|เติมเงินเพื่อปลดอายัด|ต้องเติมเพิ่ม|โอนค่าภาษี|unlock\s+withdrawal\s+fee)/i, weight: 40, label: 'เรียกเก็บค่าธรรมเนียม/ภาษีก่อนถอนเงิน หรืออ้างบัญชีถูกอายัด (กลโกง Pig Butchering)' },
+  { re: /(seed\s+phrase|12\s*คำ|24\s*คำ|private\s+key|เชื่อมกระเป๋าเพื่อรับแอร์ดรอป|connect\s+wallet\s+to\s+claim)/i, weight: 40, label: 'ขอ Seed Phrase / Private Key หรือให้เชื่อมกระเป๋าปลอม' },
 ];
 
 export interface ScamAuditResult {
@@ -249,8 +249,18 @@ export function analyzeScamPayload(input: string): ScamAuditResult {
     }
   }
 
-  // Extract URLs / domains and detect typosquatting / lookalike phishing domains
-  const domainMatches = text.match(/(?:https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi) || [];
+  // Punycode (xn--) or Cyrillic/Greek mixed-script homograph attack detection
+  if (/xn--[a-z0-9-]+/i.test(text)) {
+    score += 35;
+    flags.push('ตรวจพบโดเมน Punycode (xn--) ซึ่งมักใช้ปลอมอักษรให้ดูเหมือนเว็บจริง');
+  }
+  if (/[a-zA-Z]/.test(text) && /[\u0400-\u04FF\u0370-\u03FF]/.test(text)) {
+    score += 35;
+    flags.push('ตรวจพบอักษรต่างชุดผสม (Cyrillic/Greek Homograph) เพื่อลวงตาให้คล้ายเว็บการเงิน');
+  }
+
+  // Extract URLs / real domains (strictly require TLD letters >= 2 chars so decimals like 3.5% never match)
+  const domainMatches = text.match(/(?:https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,12})/gi) || [];
   for (const raw of domainMatches) {
     const host = raw.replace(/^https?:\/\//i, '').toLowerCase().replace(/^www\./, '');
     if (TRUSTED_FINANCIAL_DOMAINS.includes(host)) continue;
@@ -265,7 +275,9 @@ export function analyzeScamPayload(input: string): ScamAuditResult {
     }
   }
 
-  const detectedAddresses = Array.from(new Set(text.match(/0x[a-fA-F0-9]{40}/g) || []));
+  const evmAddrs = text.match(/0x[a-fA-F0-9]{40}/g) || [];
+  const solAddrs = text.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g)?.filter((s) => /[A-Z]/.test(s) && /[a-z]/.test(s) && /\d/.test(s)) || [];
+  const detectedAddresses = Array.from(new Set([...evmAddrs, ...solAddrs]));
   const clamped = Math.min(100, score);
   const verdict = clamped >= 50 ? 'HIGH_RISK' : clamped >= 20 ? 'CAUTION' : 'LOW_SIGNAL';
   return {
@@ -440,15 +452,12 @@ export function evaluateAutonomousTick(params: {
   const tpPct = champTpFrac ?? (strategy === 'trend_breakout' || strategy === 'cta_long_short' ? 0.06 : 0.042);
 
   const allowSet = FOCUS_ASSET_ALLOWLIST[focus] || null;
-  const focusedMarkets = markets.filter((m) => {
+  // Strictly respect Commander focus allowlist — never leak into crypto/foreign assets when focus !== 'ALL'
+  const poolMarkets = markets.filter((m) => {
     if (!Number.isFinite(m.price) || m.price <= 0 || positions[m.symbol.toUpperCase()]) return false;
     if (!allowSet) return true;
     return allowSet.has(m.symbol.toUpperCase());
   });
-  const poolMarkets =
-    focusedMarkets.length > 0
-      ? focusedMarkets
-      : markets.filter((m) => Number.isFinite(m.price) && m.price > 0 && !positions[m.symbol.toUpperCase()]);
 
   const candidates = poolMarkets
     .map((m) => {

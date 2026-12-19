@@ -1011,7 +1011,7 @@ export function getIndicatorMeta(indicatorId: string): IndicatorMeta {
 
 // ==================== CAUSAL MATH PRIMITIVES ====================
 
-function calcEma(vals: number[], period: number): number[] {
+export function calcEma(vals: number[], period: number): number[] {
   const n = vals.length;
   if (!n) return [];
   const k = 2 / (Math.max(1, period) + 1);
@@ -1021,7 +1021,7 @@ function calcEma(vals: number[], period: number): number[] {
   return out;
 }
 
-function calcSma(vals: number[], period: number): number[] {
+export function calcSma(vals: number[], period: number): number[] {
   const n = vals.length;
   const out = new Array<number>(n);
   let sum = 0;
@@ -1033,7 +1033,25 @@ function calcSma(vals: number[], period: number): number[] {
   return out;
 }
 
-function calcStdev(vals: number[], period: number): number[] {
+export function calcWma(vals: number[], period: number): number[] {
+  const n = vals.length;
+  const p = Math.max(1, Math.floor(period));
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    const len = Math.min(i + 1, p);
+    let weighted = 0;
+    let wSum = 0;
+    for (let k = 0; k < len; k++) {
+      const w = len - k;
+      weighted += vals[i - k] * w;
+      wSum += w;
+    }
+    out[i] = weighted / Math.max(1, wSum);
+  }
+  return out;
+}
+
+export function calcStdev(vals: number[], period: number): number[] {
   const n = vals.length;
   const out = new Array<number>(n).fill(0);
   for (let i = 0; i < n; i++) {
@@ -1049,7 +1067,7 @@ function calcStdev(vals: number[], period: number): number[] {
   return out;
 }
 
-function calcAtr(bars: IndicatorOhlcvBar[], period = 14): number[] {
+export function calcAtr(bars: IndicatorOhlcvBar[], period = 14): number[] {
   const n = bars.length;
   const tr = new Array<number>(n).fill(0);
   for (let i = 0; i < n; i++) {
@@ -1063,7 +1081,7 @@ function calcAtr(bars: IndicatorOhlcvBar[], period = 14): number[] {
   return calcEma(tr, period);
 }
 
-function calcRsi(closes: number[], period = 14): number[] {
+export function calcRsi(closes: number[], period = 14): number[] {
   const n = closes.length;
   const out = new Array<number>(n).fill(50);
   let avgG = 0;
@@ -1124,7 +1142,7 @@ function calcAdx(bars: IndicatorOhlcvBar[], period = 14): { adx: number[]; pDi: 
   return { adx, pDi, mDi };
 }
 
-function calcKama(closes: number[], erPeriod = 10, fastPeriod = 2, slowPeriod = 30): number[] {
+export function calcKama(closes: number[], erPeriod = 10, fastPeriod = 2, slowPeriod = 30): number[] {
   const n = closes.length;
   const out = [...closes];
   const fastSc = 2 / (fastPeriod + 1);
@@ -1169,7 +1187,7 @@ function calcFrama(bars: IndicatorOhlcvBar[], period = 16): number[] {
   return out;
 }
 
-function calcAdaptiveKalman(closes: number[], atr14: number[]): { level: number[]; velocity: number[] } {
+export function calcAdaptiveKalman(closes: number[], atr14: number[]): { level: number[]; velocity: number[] } {
   const n = closes.length;
   const level = new Array<number>(n).fill(closes[0] || 0);
   const velocity = new Array<number>(n).fill(0);
@@ -1842,7 +1860,9 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
 
   if (id === 'klinger_volume') {
     const vf = bars.map((b, i) => (i > 0 && tp[i] >= tp[i - 1] ? vols[i] : -vols[i]));
-    const kvo = calcEma(vf, 34).map((v, i) => v - calcEma(vf, 55)[i]);
+    const vfFast = calcEma(vf, 34);
+    const vfSlow = calcEma(vf, 55);
+    const kvo = vfFast.map((v, i) => v - vfSlow[i]);
     const kSig = calcEma(kvo, 13);
     for (let i = 35; i < n; i++) sig[i] = kvo[i] >= kSig[i] ? 1 : -1;
     return sig;
@@ -1896,14 +1916,14 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
   }
   if (id === 'impulse_macd_lb') {
     // LazyBear Impulse MACD: Zero-Lag EMA(34) of HLC3 vs EMA(high/low, 34) channel
-    const e1 = calcEma(tp, 21);
-    const e2 = calcEma(e1, 21);
+    const e1 = calcEma(tp, 34);
+    const e2 = calcEma(e1, 34);
     const mi = e1.map((v, i) => 2 * v - e2[i]);
-    const hiS = calcEma(highs, 21);
-    const loS = calcEma(lows, 21);
+    const hiS = calcEma(highs, 34);
+    const loS = calcEma(lows, 34);
     const md = mi.map((v, i) => (v > hiS[i] ? v - hiS[i] : v < loS[i] ? v - loS[i] : 0));
     const sb = calcSma(md, 9);
-    for (let i = 24; i < n; i++) {
+    for (let i = 35; i < n; i++) {
       if (md[i] > 0 && md[i] >= sb[i]) sig[i] = 1;
       else if (md[i] < 0 && md[i] <= sb[i]) sig[i] = -1;
       else sig[i] = 0;
@@ -2002,26 +2022,35 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
     let ep = highs[0];
     let af = 0.02;
     for (let i = 2; i < n; i++) {
-      sar = sar + af * (ep - sar);
+      let nextSar = sar + af * (ep - sar);
+      // Wilder's mandatory 2-bar SAR clamp
       if (isLong) {
-        if (lows[i] < sar) {
+        nextSar = Math.min(nextSar, lows[i - 1], lows[i - 2]);
+        if (lows[i] < nextSar) {
           isLong = false;
-          sar = ep;
+          sar = Math.max(ep, highs[i - 1], highs[i]);
           ep = lows[i];
           af = 0.02;
-        } else if (highs[i] > ep) {
-          ep = highs[i];
-          af = Math.min(0.2, af + 0.02);
+        } else {
+          sar = nextSar;
+          if (highs[i] > ep) {
+            ep = highs[i];
+            af = Math.min(0.2, af + 0.02);
+          }
         }
       } else {
-        if (highs[i] > sar) {
+        nextSar = Math.max(nextSar, highs[i - 1], highs[i - 2]);
+        if (highs[i] > nextSar) {
           isLong = true;
-          sar = ep;
+          sar = Math.min(ep, lows[i - 1], lows[i]);
           ep = highs[i];
           af = 0.02;
-        } else if (lows[i] < ep) {
-          ep = lows[i];
-          af = Math.min(0.2, af + 0.02);
+        } else {
+          sar = nextSar;
+          if (lows[i] < ep) {
+            ep = lows[i];
+            af = Math.min(0.2, af + 0.02);
+          }
         }
       }
       sig[i] = isLong ? 1 : -1;
@@ -2097,9 +2126,10 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
     return sig;
   }
   if (id === 'hma_slope') {
-    const hHalf = calcEma(closes, 8);
-    const hFull = calcEma(closes, 16);
-    const hma = calcEma(hHalf.map((v, i) => 2 * v - hFull[i]), 4);
+    // True Hull Moving Average using Weighted Moving Averages: WMA(2*WMA(n/2) - WMA(n), sqrt(n))
+    const hHalf = calcWma(closes, 8);
+    const hFull = calcWma(closes, 16);
+    const hma = calcWma(hHalf.map((v, i) => 2 * v - hFull[i]), 4);
     for (let i = 16; i < n; i++) sig[i] = hma[i] >= hma[i - 1] ? 1 : -1;
     return sig;
   }
@@ -2121,20 +2151,36 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
       const e2 = calcEma(e1, p);
       return e1.map((v, i) => 2 * v - e2[i]);
     };
-    const dFast = dema(6);
-    const dSlow = dema(18);
-    for (let i = 20; i < n; i++) {
+    const dFast = dema(12);
+    const dSlow = dema(26);
+    for (let i = 26; i < n; i++) {
       const spread = dFast[i] - dSlow[i];
-      if (spread > 0.1 * atr14[i]) sig[i] = 1;
-      else if (spread < -0.1 * atr14[i]) sig[i] = -1;
+      if (spread > 0.08 * atr14[i]) sig[i] = 1;
+      else if (spread < -0.08 * atr14[i]) sig[i] = -1;
       else sig[i] = 0;
     }
     return sig;
   }
   if (id === 'coral_trend_lb') {
-    const s1 = calcEma(closes, 21);
-    const s2 = calcEma(s1, 21);
-    const coral = calcEma(s2, 21);
+    // Authentic LazyBear Coral Trend: 6-layer EMA with smoothing constant D = 0.4
+    const di = (21 - 1) / 2 + 1;
+    const c1 = 2 / (di + 1);
+    const c2 = 1 - c1;
+    const cd = 0.4;
+    const c3 = 3 * (cd * cd + cd * cd * cd);
+    const c4 = -3 * (2 * cd * cd + cd + cd * cd * cd);
+    const c5 = 3 * cd + 1 + cd * cd * cd + 3 * cd * cd;
+    let i1 = closes[0], i2 = closes[0], i3 = closes[0], i4 = closes[0], i5 = closes[0], i6 = closes[0];
+    const coral = new Array<number>(n).fill(closes[0]);
+    for (let i = 1; i < n; i++) {
+      i1 = c1 * closes[i] + c2 * i1;
+      i2 = c1 * i1 + c2 * i2;
+      i3 = c1 * i2 + c2 * i3;
+      i4 = c1 * i3 + c2 * i4;
+      i5 = c1 * i4 + c2 * i5;
+      i6 = c1 * i5 + c2 * i6;
+      coral[i] = -(cd * cd * cd) * i6 + c3 * i5 + c4 * i4 + c5 * i3;
+    }
     for (let i = 22; i < n; i++) sig[i] = coral[i] >= coral[i - 1] ? 1 : -1;
     return sig;
   }
@@ -2250,15 +2296,23 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
   }
   if (id === 'connors_rsi_dip') {
     const streak = new Array<number>(n).fill(0);
+    const roc1 = new Array<number>(n).fill(0);
     for (let i = 1; i < n; i++) {
       if (closes[i] > closes[i - 1]) streak[i] = streak[i - 1] > 0 ? streak[i - 1] + 1 : 1;
       else if (closes[i] < closes[i - 1]) streak[i] = streak[i - 1] < 0 ? streak[i - 1] - 1 : -1;
+      roc1[i] = (closes[i] - closes[i - 1]) / Math.max(1e-9, closes[i - 1]);
     }
     const streakRsi = calcRsi(streak, 2);
     for (let i = 25; i < n; i++) {
-      const crsi = (rsi3[i] + streakRsi[i] + rsi14[i]) / 3;
-      if (crsi <= 26) sig[i] = 1;
-      else if (crsi >= 74) sig[i] = -1;
+      const look = Math.min(100, i);
+      let below = 0;
+      for (let j = i - look; j < i; j++) {
+        if (roc1[j] < roc1[i]) below++;
+      }
+      const pctRank100 = (below / Math.max(1, look)) * 100;
+      const crsi = (rsi3[i] + streakRsi[i] + pctRank100) / 3;
+      if (crsi <= 24) sig[i] = 1;
+      else if (crsi >= 76) sig[i] = -1;
       else if (Math.abs(crsi - 50) < 8) sig[i] = 0;
       else sig[i] = sig[i - 1];
     }
@@ -2266,10 +2320,18 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
   }
   if (id === 'coppock_curve') {
     const rocSum = closes.map((c, i) =>
-      i >= 14 ? ((c - closes[i - 14]) / closes[i - 14] + (c - closes[i - 11]) / closes[i - 11]) * 100 : 0
+      i >= 14
+        ? ((c - closes[i - 14]) / Math.max(1e-9, closes[i - 14]) +
+            (c - closes[i - 11]) / Math.max(1e-9, closes[i - 11])) *
+          100
+        : 0
     );
-    const cop = calcEma(rocSum, 10);
-    for (let i = 16; i < n; i++) sig[i] = cop[i] >= 0 ? 1 : -1;
+    const cop = calcWma(rocSum, 10);
+    for (let i = 16; i < n; i++) {
+      if (cop[i] > cop[i - 1] && (cop[i] > 0 || cop[i - 1] < -0.5)) sig[i] = 1;
+      else if (cop[i] < cop[i - 1] && (cop[i] < 0 || cop[i - 1] > 0.5)) sig[i] = -1;
+      else sig[i] = sig[i - 1];
+    }
     return sig;
   }
   if (id === 'tsi_true_strength') {
@@ -2283,10 +2345,9 @@ export function computeIndicatorSignals(bars: IndicatorOhlcvBar[], indicatorId: 
     return sig;
   }
   if (id === 'ppo_price_osc') {
-    const ema10 = calcEma(closes, 10);
-    const ppo = ema10.map((v, i) => ((v - ema21[i]) / Math.max(1e-9, ema21[i])) * 100);
-    const pSig = calcEma(ppo, 6);
-    for (let i = 22; i < n; i++) {
+    const ppo = ema12.map((v, i) => ((v - ema26[i]) / Math.max(1e-9, ema26[i])) * 100);
+    const pSig = calcEma(ppo, 9);
+    for (let i = 26; i < n; i++) {
       if (ppo[i] > pSig[i] + 0.04 && ppo[i] > 0) sig[i] = 1;
       else if (ppo[i] < pSig[i] - 0.04 && ppo[i] < 0) sig[i] = -1;
       else sig[i] = sig[i - 1];
@@ -2356,7 +2417,8 @@ function getOneWayCostFrac(symbol: string): number {
 export function runIndicatorMultiYearSeries(
   bars: IndicatorOhlcvBar[],
   indicatorId: string,
-  symbol = 'SPY'
+  symbol = 'SPY',
+  timeframe: 'd1' | 'h1' = 'd1'
 ): IndicatorSimulationResult {
   const meta = getIndicatorMeta(indicatorId);
   if (bars.length < 40) {
@@ -2383,7 +2445,13 @@ export function runIndicatorMultiYearSeries(
 
   const sig = computeIndicatorSignals(bars, meta.id);
   const closes = bars.map((b) => b.c);
+  const atr14 = calcAtr(bars, 14);
   const costFrac = getOneWayCostFrac(symbol);
+  const symUpper = symbol.toUpperCase();
+  const isCrypto = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE'].includes(symUpper);
+  const barsPerYear =
+    timeframe === 'h1' ? (isCrypto ? 365 * 24 : 252 * 6.5) : isCrypto ? 365 : 252;
+  const shortBorrowPerBar = (isCrypto ? 0.05 : 0.025) / barsPerYear;
 
   let eq = 10000;
   let grossEq = 10000;
@@ -2407,39 +2475,43 @@ export function runIndicatorMultiYearSeries(
     const prevC = closes[i - 1];
     const curC = closes[i];
     const barRet = (curC - prevC) / Math.max(1e-9, prevC);
-    // Strict zero-lookahead: bar i trades on signal known at bar i-1 close
+    // Strict zero-lookahead: bar i trades on signal & volatility known at bar i-1 close
     const desired: 0 | 1 | -1 = i >= 30 ? sig[i - 1] : 0;
+    const causalVolPct = atr14[i - 1] / Math.max(1e-9, prevC);
+    const smartScale = causalVolPct > 0.025 ? 0.5 : 0.75;
 
     let tradeCounted = 0;
     const prevEq = eq;
-    if (desired !== pos) {
+    if (eq > 0 && desired !== pos) {
       if (pos !== 0) {
         closedTrades += 1;
         if (eq > tradeEntryEq) winningTrades += 1;
       }
       const sidesChanged = (pos !== 0 ? 1 : 0) + (desired !== 0 ? 1 : 0);
       const feeCost = costFrac * sidesChanged;
-      eq *= 1 - feeCost;
-      smartEq *= 1 - feeCost * 0.65;
+      eq *= Math.max(0, 1 - feeCost);
+      smartEq *= Math.max(0, 1 - feeCost * smartScale);
       if (desired !== 0) tradeEntryEq = eq;
       pos = desired;
       tradeCounted = 1;
     }
 
-    const stratRet = pos * barRet;
-    const barNet = (eq * Math.max(0.2, 1 + stratRet) - prevEq) / Math.max(1e-9, prevEq);
+    const carryDrag = pos === -1 ? shortBorrowPerBar : 0;
+    const stratRet = pos * barRet - carryDrag;
+    const netMult = Math.max(0, 1 + stratRet);
+    const nextEq = eq > 0 ? eq * netMult : 0;
+    const barNet = prevEq > 1e-9 ? (nextEq - prevEq) / prevEq : 0;
     barRets.push(barNet);
 
-    eq *= Math.max(0.2, 1 + stratRet);
-    grossEq *= Math.max(0.2, 1 + stratRet);
-    const smartScale = Math.abs(barRet) > 0.025 ? 0.5 : 0.75;
-    smartEq *= Math.max(0.2, 1 + stratRet * smartScale);
+    eq = nextEq;
+    grossEq = grossEq > 0 ? grossEq * Math.max(0, 1 + pos * barRet) : 0;
+    smartEq = smartEq > 0 ? smartEq * Math.max(0, 1 + stratRet * smartScale) : 0;
 
     if (eq > peakEq) peakEq = eq;
     const curDd = ((peakEq - eq) / Math.max(1e-9, peakEq)) * 100;
     if (curDd > maxDd) maxDd = curDd;
 
-    const dailyPct = ((eq - prevEq) / Math.max(1e-9, prevEq)) * 100;
+    const dailyPct = prevEq > 1e-9 ? ((eq - prevEq) / prevEq) * 100 : 0;
     const bhEq = 10000 * (curC / Math.max(1e-9, startClose));
     const date = bars[i].date;
 
@@ -2489,7 +2561,7 @@ export function runIndicatorMultiYearSeries(
 
   const meanBar = barRets.reduce((s, r) => s + r, 0) / Math.max(1, barRets.length);
   const sdBar = Math.sqrt(barRets.reduce((s, r) => s + (r - meanBar) ** 2, 0) / Math.max(1, barRets.length - 1));
-  const sharpe = sdBar > 1e-9 ? Number(((meanBar / sdBar) * Math.sqrt(252)).toFixed(2)) : 0;
+  const sharpe = sdBar > 1e-9 ? Number(((meanBar / sdBar) * Math.sqrt(barsPerYear)).toFixed(2)) : 0;
 
   const netRetPct = Number(((eq / 10000 - 1) * 100).toFixed(2));
   const grossRetPct = Number(((grossEq / 10000 - 1) * 100).toFixed(2));

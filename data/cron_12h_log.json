@@ -1,5 +1,33 @@
 [
   {
+    "runId": "cron12h_1797669658190",
+    "ts": "2026-12-19T08:40:58.190Z",
+    "trigger": "SCHEDULE_12H",
+    "liveFeedsOk": 4,
+    "liveFeedsTotal": 9,
+    "experimentSymbol": "SOL",
+    "paperActionsTaken": 0,
+    "paperEquityUsd": 100000,
+    "omegaCycleId": 39,
+    "aiProvider": "local_quant",
+    "alertSent": false,
+    "summaryTh": "รอบ 12 ชม. (SCHEDULE_12H): ฟีดสด 4/9 · ทดลอง SOL · Paper $100000 (0 ไม้ · DD -0%) · local_quant"
+  },
+  {
+    "runId": "cron12h_1797669657979",
+    "ts": "2026-12-19T08:40:57.979Z",
+    "trigger": "SCHEDULE_12H",
+    "liveFeedsOk": 4,
+    "liveFeedsTotal": 9,
+    "experimentSymbol": "GOLD",
+    "paperActionsTaken": 0,
+    "paperEquityUsd": 100000,
+    "omegaCycleId": 38,
+    "aiProvider": "local_quant",
+    "alertSent": false,
+    "summaryTh": "รอบ 12 ชม. (SCHEDULE_12H): ฟีดสด 4/9 · ทดลอง GOLD · Paper $100000 (0 ไม้ · DD -0%) · local_quant"
+  },
+  {
     "runId": "cron12h_1797221256454",
     "ts": "2026-12-14T04:07:36.454Z",
     "trigger": "MANUAL_UI",

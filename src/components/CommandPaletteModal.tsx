@@ -4,26 +4,72 @@ import {
   MASTER_CATALOG_500,
   type MasterTargetTab,
 } from '../lib/masterCatalog500';
+import type { AppRoomTab } from '../lib/navigationRouting';
 
 interface CommandPaletteModalProps {
   open: boolean;
   onClose: () => void;
-  onJumpTo: (tab: MasterTargetTab, subTab?: string) => void;
+  onJumpTo: (tab: MasterTargetTab | AppRoomTab, subTab?: string) => void;
 }
 
-const QUICK_SHORTCUTS: Array<{
+interface PaletteActionItem {
+  key: string;
+  badge?: string;
   labelTh: string;
   descTh: string;
-  tab: MasterTargetTab;
+  tab: MasterTargetTab | AppRoomTab;
   subTab?: string;
-}> = [
-  { labelTh: 'สภาวะตลาดวันนี้ & ศูนย์บัญชาการ ML', descTh: 'ดูภาพรวมตลาด 3-Agent Debate & ข่าวมีผล', tab: 'today' },
-  { labelTh: 'ศูนย์ ML 24/7 & Audit Hash SLA', descTh: 'ดูรอบการทำงานอัตโนมัติและ Audit Hash Chain', tab: 'lab', subTab: 'omega_ml' },
-  { labelTh: 'วิวัฒนาการยีน AI + Bandit', descTh: 'Genetic DNA 6 ตระกูล · Purged OOS · Graveyard', tab: 'lab', subTab: 'evolution' },
-  { labelTh: 'คลังข้อมูลลับกองทุน (Alpha Vault)', descTh: 'Congress Trades · Dark Pool DIX/GEX · GPR · Deribit Options · On-Chain', tab: 'chart', subTab: 'alpha_vault' },
-  { labelTh: 'เจาะงบ Forensics & แผนไทยครบวงจร', descTh: 'Piotroski F-Score · Altman Z · Reverse DCF · เครดิตภาษี · เกษียณ 3 ถัง', tab: 'invest', subTab: 'forensics_th' },
-  { labelTh: 'แผนความมั่งคั่ง Core-Satellite & Rebalance', descTh: 'Auto-Rebalance เงินบาท · RMF/ThaiESG · FIRE · Half-Kelly', tab: 'invest', subTab: 'wealth_plan' },
-  { labelTh: 'ตั้งค่า & ศูนย์รวมระบบ 500 ข้อ', descTh: 'สำรองข้อมูล JSON · ธีม · และค้นหาเครื่องมือ #001–#500', tab: 'chart', subTab: 'blueprint_200' },
+}
+
+const QUICK_SHORTCUTS: PaletteActionItem[] = [
+  {
+    key: 'sc_today',
+    labelTh: 'หน้าแรก · สภาวะตลาดวันนี้ & ข่าวมีผล',
+    descTh: 'ภาพรวมตลาด ความสมบูรณ์ข้อมูล ข่าวคงค้าง ปฏิทิน 48 ชม. และจังหวะช้อน',
+    tab: 'today',
+  },
+  {
+    key: 'sc_portfolio_crash',
+    labelTh: 'พอร์ต & วิกฤต · จำลองเริ่มวันนี้เจอตลาดร่วง',
+    descTh: 'เทียบ Lump-Sum, DCA, ช้อน, Dual Momentum, CTA และ 9 พอร์ตดังระดับโลก',
+    tab: 'portfolio',
+    subTab: 'crash_matrix',
+  },
+  {
+    key: 'sc_portfolio_tax',
+    labelTh: 'แผนภาษีไทย RMF/ThaiESG · เครดิตภาษีปันผล & เกษียณ 3 ถัง',
+    descTh: 'เพดาน RMF+PVD 500k แยก ThaiESG 300k · มาตรา 47 ทวิ ข้ามฐาน · มาตรา 41',
+    tab: 'portfolio',
+    subTab: 'tax_fire',
+  },
+  {
+    key: 'sc_lab_theories',
+    labelTh: 'ห้องทดลอง · 14 ทฤษฎีการเงิน & บอท 80 อินดิเคเตอร์',
+    descTh: 'Dual Momentum, CTA, Grid/Martingale, Pairs, Options, Evolutionary Lab',
+    tab: 'lab',
+    subTab: 'theories',
+  },
+  {
+    key: 'sc_paper_desk',
+    labelTh: 'พอร์ตจำลอง 24/7 · Auto-Pilot & Risk Gate',
+    descTh: 'ซื้อขายจำลอง เงินค้ำ Short จริง Kill-Switch และสมุด Pre-Mortem จับอคติ',
+    tab: 'paper',
+    subTab: 'desk',
+  },
+  {
+    key: 'sc_market_forensics',
+    labelTh: 'หุ้น & กราฟ · กราฟ 30 สินทรัพย์ · เจาะงบ Forensics & กันโกง',
+    descTh: 'Piotroski F-Score · Altman Z · Reverse DCF · เช็กมิจฉาชีพ & Alpha Vault',
+    tab: 'market',
+    subTab: 'stocks_forensics',
+  },
+  {
+    key: 'sc_settings',
+    labelTh: 'ตั้งค่า · Watchdog ตรวจสอบระบบ & ศูนย์ระบบ 500 ข้อ',
+    descTh: 'สำรองข้อมูล JSON · ธีม · Telegram/Cron 12 ชม. · ค้นหา #001–#500',
+    tab: 'chart',
+    subTab: 'blueprint_200',
+  },
 ];
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
@@ -32,35 +78,69 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onJumpTo,
 }) => {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 20);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  const matches = useMemo(() => {
+  const visibleItems = useMemo<PaletteActionItem[]>(() => {
     const q = query.trim().toLowerCase().replace(/^#/, '');
-    if (!q) return [];
+    if (!q) return QUICK_SHORTCUTS;
     return MASTER_CATALOG_500.filter(
       (item) =>
         String(item.id) === q ||
         item.titleTh.toLowerCase().includes(q) ||
         item.techEn.toLowerCase().includes(q) ||
         item.pillarTh.toLowerCase().includes(q)
-    ).slice(0, 14);
+    )
+      .slice(0, 14)
+      .map((item) => ({
+        key: `cat_${item.id}`,
+        badge: `#${String(item.id).padStart(3, '0')}`,
+        labelTh: item.titleTh,
+        descTh: item.techEn,
+        tab: item.targetTab,
+        subTab: item.targetSubTab,
+      }));
   }, [query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActiveIndex(0);
+      setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (visibleItems.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % visibleItems.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev - 1 + visibleItems.length) % visibleItems.length);
+      } else if (e.key === 'Enter') {
+        const chosen = visibleItems[activeIndex];
+        if (chosen) {
+          e.preventDefault();
+          onJumpTo(chosen.tab, chosen.subTab);
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose, onJumpTo, visibleItems, activeIndex]);
 
   if (!open) return null;
 
@@ -97,61 +177,51 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-2">
-          {!query.trim() ? (
+          {visibleItems.length > 0 ? (
             <div className="space-y-1">
-              <div className="px-2 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                ทางลัดหลักของผู้บัญชาการ (ALINA OMEGA · 500 ระบบ)
-              </div>
-              {QUICK_SHORTCUTS.map((sc) => (
-                <button
-                  key={sc.labelTh}
-                  type="button"
-                  onClick={() => {
-                    onJumpTo(sc.tab, sc.subTab);
-                    onClose();
-                  }}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {sc.labelTh}
+              {!query.trim() && (
+                <div className="px-2 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  ทางลัด 5 ห้องหลัก (ใช้ลูกศร ↑↓ และ Enter เพื่อเลือก)
+                </div>
+              )}
+              {visibleItems.map((item, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => {
+                      onJumpTo(item.tab, item.subTab);
+                      onClose();
+                    }}
+                    className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition ${
+                      isActive
+                        ? 'bg-sky-50 ring-1 ring-sky-300 dark:bg-sky-950/50 dark:ring-sky-700'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        {item.badge && (
+                          <span className="font-mono text-xs text-slate-400">{item.badge}</span>
+                        )}
+                        <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          {item.labelTh}
+                        </span>
+                      </div>
+                      <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {item.descTh}
+                      </div>
                     </div>
-                    <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-                      {sc.descTh}
-                    </div>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                </button>
-              ))}
-            </div>
-          ) : matches.length > 0 ? (
-            <div className="space-y-1">
-              {matches.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onJumpTo(item.targetTab, item.targetSubTab);
-                    onClose();
-                  }}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-xs text-slate-400">
-                        #{String(item.id).padStart(3, '0')}
-                      </span>
-                      <span className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
-                        {item.titleTh}
-                      </span>
-                    </div>
-                    <div className="truncate font-mono text-xs text-slate-500 dark:text-slate-400">
-                      {item.techEn}
-                    </div>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                </button>
-              ))}
+                    <ArrowRight
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        isActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -162,7 +232,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
         <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
           <span className="inline-flex items-center gap-1">
-            <Command className="h-3 w-3" /> กด Ctrl+K / Cmd+K ได้จากทุกหน้า
+            <Command className="h-3 w-3" /> Ctrl+K / ↑↓ เลือก / Enter เปิด
           </span>
           <span>ESC เพื่อปิด</span>
         </div>

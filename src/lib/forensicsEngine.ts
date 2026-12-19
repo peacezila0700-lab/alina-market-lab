@@ -3,6 +3,7 @@
  * & Thailand Local Wealth/Tax/Debt/Retirement 3-Bucket Monte Carlo Engine
  * 100% pure deterministic TypeScript (zero network/DOM dependencies).
  */
+import { computeThaiIncomeTax } from './wealthEngine';
 
 export interface ForensicStockInput {
   symbol: string;
@@ -48,14 +49,18 @@ export interface ForensicStockReport {
 
 export function evaluateStockForensics(stock: ForensicStockInput): ForensicStockReport {
   const pe = typeof stock.peRatio === 'number' && Number.isFinite(stock.peRatio) && stock.peRatio > 0 ? stock.peRatio : null;
-  const margin = typeof stock.profitMarginPct === 'number' && Number.isFinite(stock.profitMarginPct) ? stock.profitMarginPct : 14;
+  const hasMargin = typeof stock.profitMarginPct === 'number' && Number.isFinite(stock.profitMarginPct);
+  const margin = hasMargin ? (stock.profitMarginPct as number) : null;
   const hasExplicitRoe = typeof stock.roePct === 'number' && Number.isFinite(stock.roePct);
   const roe = hasExplicitRoe
     ? (stock.roePct as number)
-    : Number(Math.max(4, Math.min(42, margin * 0.92)).toFixed(1));
+    : margin !== null
+    ? Number(Math.max(-30, Math.min(45, margin * 0.92)).toFixed(1))
+    : null;
   const hasRevGrowth = typeof stock.revenueGrowthPct === 'number' && Number.isFinite(stock.revenueGrowthPct);
-  const revGrowth = hasRevGrowth ? (stock.revenueGrowthPct as number) : 8;
-  const de = typeof stock.debtToEquity === 'number' && Number.isFinite(stock.debtToEquity) ? stock.debtToEquity : 0.7;
+  const revGrowth = hasRevGrowth ? (stock.revenueGrowthPct as number) : null;
+  const hasDe = typeof stock.debtToEquity === 'number' && Number.isFinite(stock.debtToEquity);
+  const de = hasDe ? (stock.debtToEquity as number) : null;
   const ret1y = typeof stock.ret1yPct === 'number' && Number.isFinite(stock.ret1yPct) ? stock.ret1yPct : 0;
 
   const isIndexOrEtf =
@@ -64,46 +69,58 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
   const pb = typeof stock.pbRatio === 'number' && Number.isFinite(stock.pbRatio) && stock.pbRatio > 0 ? stock.pbRatio : null;
 
   const missingParts: string[] = [];
-  if (!isIndexOrEtf && !hasExplicitRoe) missingParts.push('ประมาณการ ROE จาก Profit Margin');
-  if (!isIndexOrEtf && !hasRevGrowth) missingParts.push('ใช้ค่ามาตรฐานโต 8%/ปี (ไม่พบ YoY)');
+  if (!isIndexOrEtf && !hasMargin) missingParts.push('ไม่มี Profit Margin (N/A)');
+  if (!isIndexOrEtf && !hasExplicitRoe) missingParts.push(margin !== null ? 'ประมาณการ ROE จาก Margin' : 'ไม่มี ROE (N/A)');
+  if (!isIndexOrEtf && !hasRevGrowth) missingParts.push('ไม่มี Revenue Growth YoY (N/A)');
+  if (!isIndexOrEtf && !hasDe) missingParts.push('ไม่มี Debt/Equity (N/A)');
   if (pe === null) missingParts.push('ไม่มี P/E ปัจจุบัน');
   const dataCompletenessNoteTh = isIndexOrEtf
     ? 'ดัชนี/ETF ประเมินจาก Valuation & Momentum โดยไม่ใช้งบล้มละลายบริษัทเดี่ยว'
     : missingParts.length === 0
     ? 'ข้อมูลงบการเงินหลักครบถ้วน'
-    : `หมายเหตุข้อมูล: ${missingParts.join(' · ')}`;
+    : `ข้อมูลไม่ครบ (${missingParts.length} รายการ): ${missingParts.join(' · ')} — ไม่ปั้นคะแนนแทนช่องว่าง`;
 
-  // 1. Piotroski F-Score proxy (0..9) grounded in real profitability, leverage, growth & quality
+  // 1. Piotroski F-Score proxy (0..9) — strictly awards points ONLY when real metric exists
   let fScore = 0;
-  if (margin > 0) fScore += 1; // Positive Net Income
-  if (roe > 0) fScore += 1; // Positive ROA/ROE
-  if (margin >= 10) fScore += 1; // Strong Cashflow Quality proxy
-  if (roe >= 15) fScore += 1; // Capital Efficiency
-  if (de < 1.2) fScore += 1; // Conservative Leverage
-  if (de < 0.6) fScore += 1; // Strong Liquidity Cushion
-  if (revGrowth > 5) fScore += 1; // Revenue Momentum
-  if (margin >= 18) fScore += 1; // Expanding/Wide Moat Margin
+  if (margin !== null && margin > 0) fScore += 1; // Positive Net Income
+  if (roe !== null && roe > 0) fScore += 1; // Positive ROA/ROE
+  if (margin !== null && margin >= 10) fScore += 1; // Strong Cashflow Quality proxy
+  if (roe !== null && roe >= 15) fScore += 1; // Capital Efficiency
+  if (de !== null && de < 1.2) fScore += 1; // Conservative Leverage
+  if (de !== null && de < 0.6) fScore += 1; // Strong Liquidity Cushion
+  if (revGrowth !== null && revGrowth > 5) fScore += 1; // Revenue Momentum
+  if (margin !== null && margin >= 18) fScore += 1; // Expanding/Wide Moat Margin
   if (ret1y > -10) fScore += 1; // Operational Stability
 
   const piotroskiLabelTh = isIndexOrEtf
     ? 'คะแนนภาพรวมดัชนี/ETF (Composite Proxy)'
+    : !hasMargin && !hasDe && !hasRevGrowth
+    ? 'ข้อมูลพื้นฐานไม่พอประเมิน F-Score (N/A)'
     : fScore >= 7
     ? 'แข็งแกร่งมาก (คุณภาพสูง)'
     : fScore >= 5
     ? 'ปานกลาง (พอใช้ได้)'
     : 'อ่อนแอ (ระวังกับดักหุ้นถูก)';
 
-  // 2. Altman Z-Score proxy (Safe > 2.99, Grey 1.81..2.99, Distress < 1.81) — bypassed on ETF/Index
-  const leverageTerm = de > 0 ? Math.min(3.5, 2.1 / Math.pow(Math.max(0.15, de), 0.75)) : 3.2;
-  const profitTerm = Math.max(-1.2, Math.min(2.8, (margin / 14) * 1.15 + (roe / 28) * 0.75));
+  // 2. Altman Z-Score proxy (Safe > 2.99, Grey 1.81..2.99, Distress < 1.81) — bypassed on ETF/Index or missing balance sheet
+  const insufficientBalanceSheet = !isIndexOrEtf && (margin === null || de === null);
+  const safeDe = de ?? 1.2;
+  const safeMargin = margin ?? 0;
+  const safeRoe = roe ?? 0;
+  const safeRevG = revGrowth ?? 0;
+  const leverageTerm = safeDe > 0 ? Math.min(3.5, 2.1 / Math.pow(Math.max(0.15, safeDe), 0.75)) : 3.2;
+  const profitTerm = Math.max(-1.2, Math.min(2.8, (safeMargin / 14) * 1.15 + (safeRoe / 28) * 0.75));
   const marketValueTerm =
-    (pb !== null ? Math.min(1.6, Math.max(-0.4, Math.log10(Math.max(0.5, pb)) * 0.85)) : 0.35) +
-    Math.max(-0.5, Math.min(1.0, revGrowth / 30));
-  const altmanZScore = isIndexOrEtf
-    ? 0
-    : Number(Math.max(0.4, Math.min(12.5, 0.7 + leverageTerm + profitTerm + marketValueTerm)).toFixed(2));
+    (pb !== null ? Math.min(1.6, Math.max(-0.4, Math.log10(Math.max(0.5, pb)) * 0.85)) : 0.2) +
+    Math.max(-0.5, Math.min(1.0, safeRevG / 30));
+  const altmanZScore =
+    isIndexOrEtf || insufficientBalanceSheet
+      ? 0
+      : Number(Math.max(0.4, Math.min(12.5, 0.7 + leverageTerm + profitTerm + marketValueTerm)).toFixed(2));
   const altmanZone: ForensicStockReport['altmanZone'] = isIndexOrEtf
     ? 'SAFE'
+    : insufficientBalanceSheet
+    ? 'GREY'
     : altmanZScore >= 3.0
     ? 'SAFE'
     : altmanZScore >= 1.81
@@ -111,6 +128,8 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
     : 'DISTRESS';
   const altmanLabelTh = isIndexOrEtf
     ? 'ดัชนี/ETF ไม่ใช่งบกิจการเดี่ยว (ประเมินจาก Valuation & Momentum)'
+    : insufficientBalanceSheet
+    ? 'ข้อมูลงบไม่พอคำนวณ Altman Z-Score (N/A)'
     : altmanZone === 'SAFE'
     ? 'โซนปลอดภัย (โอกาสล้มละลายต่ำมาก)'
     : altmanZone === 'GREY'
@@ -118,18 +137,22 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
     : 'โซนเสี่ยงทางการเงินสูง';
 
   // 3. Beneish Heuristic Quality Check Flag
-  const rapidUnbalancedGrowth = revGrowth > 35 && margin < 8;
-  const highLeverageLowMargin = de > 2.2 && margin < 7;
-  const extremeValuationStretch = pe !== null && pe > 65 && revGrowth < 18;
+  const rapidUnbalancedGrowth = revGrowth !== null && margin !== null && revGrowth > 35 && margin < 8;
+  const highLeverageLowMargin = de !== null && margin !== null && de > 2.2 && margin < 7;
+  const extremeValuationStretch = pe !== null && revGrowth !== null && pe > 65 && revGrowth < 18;
   const beneishMFlag: ForensicStockReport['beneishMFlag'] = isIndexOrEtf
     ? 'CLEAN'
+    : insufficientBalanceSheet
+    ? 'WATCH'
     : rapidUnbalancedGrowth || highLeverageLowMargin
     ? 'HIGH_RISK'
-    : extremeValuationStretch || de > 1.8
+    : extremeValuationStretch || (de !== null && de > 1.8)
     ? 'WATCH'
     : 'CLEAN';
   const beneishLabelTh = isIndexOrEtf
     ? 'ดัชนี/ETF กระจายตัว (N/A สำหรับ Heuristic Quality Check)'
+    : insufficientBalanceSheet
+    ? 'ข้อมูลงบไม่ครบ — ควรตรวจงบกระแสเงินสดด้วยตนเอง (N/A)'
     : beneishMFlag === 'CLEAN'
     ? 'ไม่พบสัญญาณคุณภาพกำไรผิดปกติ (Heuristic Check)'
     : beneishMFlag === 'WATCH'
@@ -137,9 +160,8 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
     : 'ธงแดง: เติบโต/หนี้ไม่สมดุลกับมาร์จิ้น (Heuristic Alert)';
 
   // 4. Reverse DCF: Given current P/E and 9.5% discount rate (WACC), what 10-year EPS growth rate is priced in?
-  // Approx formula: P/E ≈ sum_{t=1..10} ((1+g)/(1+r))^t + Terminal(14x)/((1+r)^10)
   const wacc = 0.095;
-  let impliedG = 8.0;
+  let impliedG = 0;
   if (pe !== null) {
     let lo = -0.05;
     let hi = 0.45;
@@ -158,25 +180,31 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
     impliedG = Number((((lo + hi) / 2) * 100).toFixed(1));
   }
 
-  const estRoic = roe / (1 + Math.max(0, de) * 0.45);
-  const roicMinusWaccPct = Number((estRoic - 9.5).toFixed(1));
+  const estRoic = roe !== null ? roe / (1 + Math.max(0, de ?? 0.8) * 0.45) : 0;
+  const roicMinusWaccPct = roe !== null ? Number((estRoic - 9.5).toFixed(1)) : 0;
 
   const redFlagsTh: string[] = [];
   const strengthsTh: string[] = [];
 
-  if (impliedG > revGrowth + 8) {
-    redFlagsTh.push(`ราคาปัจจุบันคาดหวังการโต ${impliedG}%/ปี ซึ่งสูงกว่าอัตราโตอ้างอิง (${revGrowth.toFixed(1)}%) — เสี่ยงซื้อแพงเกินพื้นฐาน`);
-  } else {
-    strengthsTh.push(`ความคาดหวังในราคา (${impliedG}%/ปี) สมเหตุสมผลเมื่อเทียบการเติบโต (${revGrowth.toFixed(1)}%)`);
+  if (pe !== null && revGrowth !== null) {
+    if (impliedG > revGrowth + 8) {
+      redFlagsTh.push(`ราคาปัจจุบันคาดหวังการโต ${impliedG}%/ปี ซึ่งสูงกว่าอัตราโตจริง (${revGrowth.toFixed(1)}%) — เสี่ยงซื้อแพงเกินพื้นฐาน`);
+    } else {
+      strengthsTh.push(`ความคาดหวังในราคา (${impliedG}%/ปี) สมเหตุสมผลเมื่อเทียบการเติบโต (${revGrowth.toFixed(1)}%)`);
+    }
+  } else if (!isIndexOrEtf) {
+    redFlagsTh.push('ข้อมูล P/E หรืออัตราเติบโต YoY ไม่ครบ — ยังสรุป Reverse DCF เต็มรูปแบบไม่ได้');
   }
   if (!isIndexOrEtf) {
-    if (roicMinusWaccPct > 3) {
-      strengthsTh.push(`สร้างมูลค่าเพิ่มจริง (ROIC สูงกว่าต้นทุนเงินทุน +${roicMinusWaccPct}%${hasExplicitRoe ? '' : ' · ประมาณการ'})`);
-    } else if (roicMinusWaccPct < 0) {
-      redFlagsTh.push(`ผลตอบแทนต่อเงินลงทุนต่ำกว่าต้นทุนเงินทุน (${roicMinusWaccPct}%${hasExplicitRoe ? '' : ' · ประมาณการ'})`);
+    if (roe !== null) {
+      if (roicMinusWaccPct > 3) {
+        strengthsTh.push(`สร้างมูลค่าเพิ่มจริง (ROIC สูงกว่าต้นทุนเงินทุน +${roicMinusWaccPct}%${hasExplicitRoe ? '' : ' · ประมาณการ'})`);
+      } else if (roicMinusWaccPct < 0) {
+        redFlagsTh.push(`ผลตอบแทนต่อเงินลงทุนต่ำกว่าต้นทุนเงินทุน (${roicMinusWaccPct}%${hasExplicitRoe ? '' : ' · ประมาณการ'})`);
+      }
     }
-    if (de > 1.6) redFlagsTh.push(`หนี้สินต่อทุนสูง (${de.toFixed(2)}×) อ่อนไหวต่อดอกเบี้ยสูงนาน`);
-    if (margin >= 18) strengthsTh.push(`อัตรากำไรสุทธิสูง (${margin.toFixed(1)}%) สะท้อนอำนาจต่อรองราคา (Moat)`);
+    if (de !== null && de > 1.6) redFlagsTh.push(`หนี้สินต่อทุนสูง (${de.toFixed(2)}×) อ่อนไหวต่อดอกเบี้ยสูงนาน`);
+    if (margin !== null && margin >= 18) strengthsTh.push(`อัตรากำไรสุทธิสูง (${margin.toFixed(1)}%) สะท้อนอำนาจต่อรองราคา (Moat)`);
     if (fScore >= 7) strengthsTh.push(`ผ่านเกณฑ์คุณภาพงบ Piotroski F-Score ${fScore}/9`);
   } else {
     if (ret1y >= 8) strengthsTh.push(`โมเมนตัมดัชนีรอบ 1 ปีแข็งแรง (${ret1y >= 0 ? '+' : ''}${ret1y.toFixed(1)}%)`);
@@ -185,19 +213,23 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
   }
 
   const valuationVerdictTh =
-    impliedG > 22
+    pe === null
+      ? 'ไม่มีค่า P/E สำหรับคำนวณ Reverse DCF (N/A)'
+      : impliedG > 22
       ? `ตลาดตั้งความหวังสูงมาก (ต้องโต ${impliedG}%/ปี ต่อเนื่อง 10 ปี) — ห้ามพลาดงบแม้แต่ไตรมาสเดียว`
       : impliedG < 7
       ? `ตลาดตั้งความหวังต่ำ (${impliedG}%/ปี) — มีส่วนเผื่อความปลอดภัยหากพื้นฐานไม่เสื่อมถอย`
       : `ราคาสะท้อนการโตระดับกลาง (${impliedG}%/ปี) — เหมาะทยอยสะสมช่วงย่อตัว`;
 
   const overallGrade: ForensicStockReport['overallGrade'] = isIndexOrEtf
-    ? impliedG <= revGrowth + 10 && ret1y >= 0
+    ? impliedG <= (revGrowth ?? 10) + 10 && ret1y >= 0
       ? 'A'
       : fScore >= 5 && ret1y >= -5
       ? 'B'
       : 'C'
-    : fScore >= 7 && altmanZone === 'SAFE' && beneishMFlag === 'CLEAN' && impliedG <= revGrowth + 10
+    : insufficientBalanceSheet
+    ? 'C'
+    : fScore >= 7 && altmanZone === 'SAFE' && beneishMFlag === 'CLEAN' && impliedG <= (revGrowth ?? 0) + 10
     ? 'A'
     : fScore >= 5 && altmanZone !== 'DISTRESS'
     ? 'B'
@@ -211,7 +243,7 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
     sectorTh: stock.sectorTh || 'หุ้นโลก',
     isIndexOrEtf,
     livePrice: typeof stock.livePrice === 'number' ? stock.livePrice : null,
-    revenueGrowthUsedPct: Number(revGrowth.toFixed(1)),
+    revenueGrowthUsedPct: revGrowth !== null ? Number(revGrowth.toFixed(1)) : 0,
     roeEstimated: !hasExplicitRoe,
     dataCompletenessNoteTh,
     piotroskiFScore: fScore,
@@ -230,11 +262,13 @@ export function evaluateStockForensics(stock: ForensicStockInput): ForensicStock
   };
 }
 
-// ==================== THAILAND DIVIDEND TAX CREDIT OPTIMIZER ====================
+// ==================== THAILAND DIVIDEND TAX CREDIT OPTIMIZER (Section 47 bis Progressive) ====================
 export interface ThaiDividendTaxInput {
   grossDividendThb: number;
-  corporateTaxRatePct: 20 | 23 | 25 | 30;
-  marginalPersonalTaxPct: number; // 0, 5, 10, 15, 20, 25, 30, 35
+  corporateTaxRatePct: 0 | 20 | 23 | 25 | 30;
+  marginalPersonalTaxPct: number; // 0, 5, 10, 15, 20, 25, 30, 35 (used if baseTaxableIncomeThb omitted)
+  baseTaxableIncomeThb?: number; // Exact progressive bracket crossing when provided
+  boiDividendThb?: number; // Non-creditable BOI 0% dividend portion (must be included under All-or-Nothing rule!)
 }
 
 export interface ThaiDividendTaxResult {
@@ -246,29 +280,51 @@ export interface ThaiDividendTaxResult {
   netRefundOrPayThb: number; // positive = get refund!
   netIfClaimCreditThb: number;
   advantageThb: number;
+  crossedBracket: boolean;
+  allOrNothingNoteTh: string;
   recommendationTh: string;
 }
 
 export function computeThaiDividendTaxCredit(input: ThaiDividendTaxInput): ThaiDividendTaxResult {
   const div = Math.max(0, input.grossDividendThb);
+  const boiDiv = Math.max(0, input.boiDividendThb ?? 0);
+  const totalDiv = div + boiDiv;
   const corp = input.corporateTaxRatePct / 100;
   const personal = Math.max(0, Math.min(35, input.marginalPersonalTaxPct)) / 100;
 
-  const withholding10PctThb = Math.round(div * 0.1);
-  const netIfFinalTaxThb = Math.round(div - withholding10PctThb);
+  const withholding10PctThb = Math.round(totalDiv * 0.1);
+  const netIfFinalTaxThb = Math.round(totalDiv - withholding10PctThb);
 
-  const taxCreditThb = Math.round(div * (corp / (1 - corp)));
-  const assessableIncomeThb = Math.round(div + taxCreditThb);
-  const personalTaxOnTotalThb = Math.round(assessableIncomeThb * personal);
+  // Only non-BOI corporate-taxed dividends generate Section 47 bis tax credit
+  const taxCreditThb = corp > 0 ? Math.round(div * (corp / (1 - corp))) : 0;
+  // All-or-Nothing rule: if claiming credit, ALL Thai dividends (including BOI 0% portion) + credit must enter ภ.ง.ด.90
+  const assessableIncomeThb = Math.round(totalDiv + taxCreditThb);
+
+  let personalTaxOnTotalThb: number;
+  let crossedBracket = false;
+  if (typeof input.baseTaxableIncomeThb === 'number' && Number.isFinite(input.baseTaxableIncomeThb) && input.baseTaxableIncomeThb >= 0) {
+    const baseTax = computeThaiIncomeTax(input.baseTaxableIncomeThb);
+    const afterTax = computeThaiIncomeTax(input.baseTaxableIncomeThb + assessableIncomeThb);
+    personalTaxOnTotalThb = Math.max(0, afterTax.taxThb - baseTax.taxThb);
+    crossedBracket = afterTax.marginalRatePct > baseTax.marginalRatePct;
+  } else {
+    personalTaxOnTotalThb = Math.round(assessableIncomeThb * personal);
+  }
+
   const totalPrepaidTax = withholding10PctThb + taxCreditThb;
   const netRefundOrPayThb = Math.round(totalPrepaidTax - personalTaxOnTotalThb);
-  const netIfClaimCreditThb = Math.round(div - withholding10PctThb + netRefundOrPayThb);
+  const netIfClaimCreditThb = Math.round(totalDiv - withholding10PctThb + netRefundOrPayThb);
   const advantageThb = Math.round(netIfClaimCreditThb - netIfFinalTaxThb);
+
+  const allOrNothingNoteTh =
+    boiDiv > 0
+      ? `กฎ All-or-Nothing (ม.47 ทวิ): ถ้ายื่นเครดิตภาษี ต้องนำปันผล BOI ฿${boiDiv.toLocaleString('th-TH')} มารวมคำนวณฐานภาษีด้วย (ไม่ได้เครดิตภาษี)`
+      : 'กฎ All-or-Nothing (ม.47 ทวิ): ต้องเลือกยื่นรวมปันผลหุ้นไทยทุกตัวพร้อมกัน หรือไม่ยื่นรวมทั้งหมด';
 
   const recommendationTh =
     advantageThb > 0
-      ? `ควรยื่นขอคืนเครดิตภาษีปันผล! คุณจะได้เงินภาษีคืนเพิ่มสุทธิ +฿${advantageThb.toLocaleString('th-TH')} (เทียบกับการยอมหัก ณ ที่จ่าย 10%)`
-      : `ไม่ควรนำมารวมคำนวณภาษี — เลือกหัก ณ ที่จ่าย 10% (Final Tax) ประหยัดกว่า ฿${Math.abs(advantageThb).toLocaleString('th-TH')}`;
+      ? `ควรยื่นขอคืนเครดิตภาษีปันผล! ได้เงินคืนสุทธิเพิ่ม +฿${advantageThb.toLocaleString('th-TH')}${crossedBracket ? ' (คำนวณแบบข้ามขั้นบันไดภาษีจริงแล้ว)' : ''}`
+      : `ไม่ควรนำมารวมคำนวณภาษี — เลือกหัก ณ ที่จ่าย 10% (Final Tax) ประหยัดกว่า ฿${Math.abs(advantageThb).toLocaleString('th-TH')}${crossedBracket ? ' (เพราะปันผลดันฐานภาษีข้ามขั้นบันได)' : ''}`;
 
   return {
     withholding10PctThb,
@@ -279,6 +335,8 @@ export function computeThaiDividendTaxCredit(input: ThaiDividendTaxInput): ThaiD
     netRefundOrPayThb,
     netIfClaimCreditThb,
     advantageThb,
+    crossedBracket,
+    allOrNothingNoteTh,
     recommendationTh,
   };
 }
@@ -432,18 +490,24 @@ export function runRetirement3BucketMonteCarlo(
     let alive = true;
 
     for (let y = 0; y < yrs; y++) {
-      // Box-Muller normal draw
+      // Independent Box-Muller draws with realistic low/negative crisis stock-bond correlation
       const u1 = Math.max(1e-7, rand());
       const u2 = rand();
-      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-      const eqRet = Math.max(-0.48, mu + sigma * z);
-      const bondRet = 0.032 + 0.03 * (z * 0.25);
+      const u3 = Math.max(1e-7, rand());
+      const u4 = rand();
+      const zEq = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      const zIndep = Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
+      const eqRet = Math.max(-0.48, mu + sigma * zEq);
+      // Flight-to-quality decorrelation (rho = -0.25) so bonds cushion severe equity crashes
+      const rho = -0.25;
+      const zBond = rho * zEq + Math.sqrt(1 - rho * rho) * zIndep;
+      const bondRet = Math.max(-0.14, 0.032 + 0.045 * zBond);
 
       cash *= 1.018;
       bond *= 1 + bondRet;
       growth *= 1 + eqRet;
 
-      // Withdraw from Cash first, refill from Growth only in up years (3-Bucket Guardrail!)
+      // Withdraw from Cash first, then Bond, then Growth
       let need = draw;
       if (cash >= need) {
         cash -= need;
@@ -461,11 +525,18 @@ export function runRetirement3BucketMonteCarlo(
         }
       }
 
-      // Refill cash buffer when equity market had a positive year
-      if (eqRet > 0.06 && cash < draw * 2 && growth > draw * 2) {
-        const transfer = Math.min(growth * 0.25, draw * 2 - cash);
-        growth -= transfer;
-        cash += transfer;
+      // Dynamic 3-Bucket Refill: in positive equity years, refill Cash (up to 2y) AND Bond (up to 5y)
+      if (eqRet > 0.04 && growth > draw * 2) {
+        if (cash < draw * 2) {
+          const toCash = Math.min(growth * 0.25, draw * 2 - cash);
+          growth -= toCash;
+          cash += toCash;
+        }
+        if (bond < draw * 5 && growth > draw * 3) {
+          const toBond = Math.min(growth * 0.2, draw * 5 - bond);
+          growth -= toBond;
+          bond += toBond;
+        }
       }
 
       if (cash + bond + growth <= 0) {

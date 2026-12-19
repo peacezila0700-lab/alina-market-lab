@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   Calculator,
   CheckCircle2,
   Coins,
@@ -10,8 +11,11 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { DetailPageBar } from './DetailPageBar';
+import { buildCrashCausalBrief, buildPortfolioCausalBrief } from '../lib/detailNarrator';
 import {
   fetchStrategyResearchBundle,
+  fetchSymbolBars,
   formatCurrencyFromThb,
   formatCurrencyFromUsd,
   type DisplayCurrency,
@@ -21,7 +25,9 @@ import {
 } from '../lib/apiClient';
 import {
   EXPANDED_PORTFOLIO_MODELS,
+  simulateCrashStartTodayReplay,
   type CrashPlaybookReport,
+  type DailyBarInput,
   type PortfolioBacktestResult,
 } from '../lib/strategyPlaybookEngine';
 import { computeGold965ThbPerBaht } from '../lib/quantCore';
@@ -264,24 +270,45 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
     onSubTabChange?.(next);
   };
 
-  // Batch auto-loaded Research Bundle (5 crash scenarios x 7 strategies + 8 portfolios simultaneously)
+  // Batch auto-loaded Research Bundle (5 crash scenarios x 7 strategies + 9 portfolios simultaneously)
   const [simSymbol, setSimSymbol] = useState<'SPY' | 'QQQ' | 'BTC' | 'ETH' | 'GLD'>('SPY');
-  const [simCapitalThb, setSimCapitalThb] = useState<number>(100_000);
+  const [capitalInputStr, setCapitalInputStr] = useState<string>('100000');
+  const simCapitalThb = useMemo(() => {
+    const parsed = Number(capitalInputStr.replace(/,/g, ''));
+    return Number.isFinite(parsed) && parsed >= 10_000 ? parsed : 100_000;
+  }, [capitalInputStr]);
   const [simYears, setSimYears] = useState<number>(3);
   const [bundle, setBundle] = useState<StrategyResearchBundleResponse | null>(null);
   const [loadingBundle, setLoadingBundle] = useState<boolean>(true);
-  const [activeScenarioId, setActiveScenarioId] = useState<string>('bear_2022');
+  const [activeScenarioId, setActiveScenarioId] = useState<string>('');
+  const [inspectedModelId, setInspectedModelId] = useState<string>('');
+  const [replayBars, setReplayBars] = useState<DailyBarInput[]>([]);
+  const [shockPresetId, setShockPresetId] = useState<'mild_10' | 'bear_20' | 'crash_35' | 'historical_window'>('bear_20');
 
   useEffect(() => {
     let active = true;
     setLoadingBundle(true);
-    void fetchStrategyResearchBundle({
-      symbol: simSymbol,
-      capital: simCapitalThb,
-      years: simYears,
-    }).then((res) => {
+    void Promise.all([
+      fetchStrategyResearchBundle({
+        symbol: simSymbol,
+        capital: simCapitalThb,
+        years: simYears,
+      }),
+      fetchSymbolBars(simSymbol, '1d'),
+    ]).then(([res, barRes]) => {
       if (!active) return;
       if (res?.ok) setBundle(res);
+      if (barRes?.ok && Array.isArray(barRes.bars)) {
+        setReplayBars(
+          barRes.bars.map((b, idx) => ({
+            date: b.t ? String(b.t).slice(0, 10) : `D${idx + 1}`,
+            open: Number(b.o ?? b.c),
+            high: Number(b.h ?? b.c),
+            low: Number(b.l ?? b.c),
+            close: Number(b.c),
+          }))
+        );
+      }
       setLoadingBundle(false);
     });
     return () => {
@@ -289,14 +316,80 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
     };
   }, [simSymbol, simCapitalThb, simYears]);
 
-  const activeScenarioReport: CrashPlaybookReport | null = useMemo(() => {
-    if (!bundle?.crashScenarios?.length) return null;
-    return (
-      bundle.crashScenarios.find((s) => s.scenarioId === activeScenarioId) ||
-      bundle.crashScenarios[0] ||
-      null
-    );
+  const startTodayReplay = useMemo(() => {
+    if (replayBars.length < 25) return null;
+    return simulateCrashStartTodayReplay({
+      symbol: simSymbol,
+      bars: replayBars,
+      initialCapitalThb: simCapitalThb,
+      shockPresetId,
+    });
+  }, [simSymbol, replayBars, simCapitalThb, shockPresetId]);
+
+  const activeScenarioIdx = useMemo(() => {
+    if (!activeScenarioId || !bundle?.crashScenarios?.length) return -1;
+    return bundle.crashScenarios.findIndex((s) => s.scenarioId === activeScenarioId);
   }, [bundle, activeScenarioId]);
+
+  const activeScenarioReport: CrashPlaybookReport | null = useMemo(() => {
+    if (activeScenarioIdx < 0 || !bundle?.crashScenarios?.length) return null;
+    return bundle.crashScenarios[activeScenarioIdx] || null;
+  }, [bundle, activeScenarioIdx]);
+
+  const portfolioModels = useMemo(
+    () => bundle?.allPortfolios?.models || [],
+    [bundle?.allPortfolios?.models]
+  );
+
+  const inspectedModelIdx = useMemo(() => {
+    if (!inspectedModelId || !portfolioModels.length) return -1;
+    return portfolioModels.findIndex((m) => m.modelId === inspectedModelId);
+  }, [portfolioModels, inspectedModelId]);
+
+  const inspectedModel: PortfolioBacktestResult | null = useMemo(() => {
+    if (inspectedModelIdx < 0) return null;
+    return portfolioModels[inspectedModelIdx] || null;
+  }, [portfolioModels, inspectedModelIdx]);
+
+  useEffect(() => {
+    if (!activeScenarioId && !inspectedModelId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (subTab === 'crash_matrix' && activeScenarioId) setActiveScenarioId('');
+        if (subTab === 'portfolios_rebalance' && inspectedModelId) setInspectedModelId('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeScenarioId, inspectedModelId, subTab]);
+
+  function openScenarioDetail(id: string) {
+    setActiveScenarioId(id);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stepScenario(delta: number) {
+    const list = bundle?.crashScenarios || [];
+    if (!list.length || activeScenarioIdx < 0) return;
+    const nextIdx = (activeScenarioIdx + delta + list.length) % list.length;
+    setActiveScenarioId(list[nextIdx].scenarioId);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openPortfolioDetail(id: string) {
+    setInspectedModelId(id);
+    if (id) setRebalModelId(id);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stepPortfolio(delta: number) {
+    if (!portfolioModels.length || inspectedModelIdx < 0) return;
+    const nextIdx = (inspectedModelIdx + delta + portfolioModels.length) % portfolioModels.length;
+    const nextId = portfolioModels[nextIdx].modelId;
+    setInspectedModelId(nextId);
+    setRebalModelId(nextId);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   // Interactive Rebalance state (seeded cleanly, zero forced exits when fresh cash arrives)
   const [rebalModelId, setRebalModelId] = useState<string>(EXPANDED_PORTFOLIO_MODELS[0].id);
@@ -334,8 +427,12 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
     return computeRebalancePlan(inputs, newDepositThb, driftThreshold);
   }, [activePortfolioSpec, holdingsMap, newDepositThb, driftThreshold, simCapitalThb]);
 
-  // Unified Money Management state
-  const [mmEquityThb, setMmEquityThb] = useState<number>(300_000);
+  // Unified Money Management state (synced with capitalInputStr by default, editable independently if needed)
+  const [mmEquityStr, setMmEquityStr] = useState<string>('300000');
+  const mmEquityThb = useMemo(() => {
+    const parsed = Number(mmEquityStr.replace(/,/g, ''));
+    return Number.isFinite(parsed) && parsed >= 10_000 ? parsed : simCapitalThb;
+  }, [mmEquityStr, simCapitalThb]);
   const [mmRiskPct, setMmRiskPct] = useState<number>(1.5);
   const [mmAtrPct, setMmAtrPct] = useState<number>(3.2); // e.g., daily ATR % of asset price
   const [mmWinRate, setMmWinRate] = useState<number>(48);
@@ -393,10 +490,12 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
     };
   }, [mmEquityThb, mmRiskPct, mmAtrPct, mmWinRate, mmPayoffRatio, mmMonthlyExpenseThb, simCapitalThb, dcaMonthlyThb, dcaYears, dcaExpReturnPct]);
 
-  // Thai Tax & FIRE & Debt State
+  // Thai Tax & FIRE & Debt State (Combined 500k RMF+PVD cap vs Separate 300k ThaiESG cap)
   const [annualIncome, setAnnualIncome] = useState(900_000);
   const [rmfAmt, setRmfAmt] = useState(100_000);
+  const [pvdAmt, setPvdAmt] = useState(60_000);
   const [esgAmt, setEsgAmt] = useState(60_000);
+  const [escalateDca, setEscalateDca] = useState(false);
   const [fireYears, setFireYears] = useState(20);
   const [retireExpense, setRetireExpense] = useState(35_000);
   const [fireNomRet, setFireNomRet] = useState(8);
@@ -413,15 +512,18 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
         inflationPct: fireInf,
         annualTaxableIncomeThb: annualIncome,
         rmfContributionThb: rmfAmt,
+        pvdOrGpfContributionThb: pvdAmt,
         thaiEsgContributionThb: esgAmt,
+        escalateDcaWithInflation: escalateDca,
         monthlyRetirementExpenseThb: retireExpense,
         safeWithdrawalRatePct: 4.0,
         dividendYieldPct: 3.0,
       }),
-    [mmEquityThb, dcaMonthlyThb, fireYears, fireNomRet, fireInf, annualIncome, rmfAmt, esgAmt, retireExpense]
+    [mmEquityThb, dcaMonthlyThb, fireYears, fireNomRet, fireInf, annualIncome, rmfAmt, pvdAmt, esgAmt, escalateDca, retireExpense]
   );
 
   const [grossDiv, setGrossDiv] = useState(120_000);
+  const [boiDiv, setBoiDiv] = useState(0);
   const [corpRate, setCorpRate] = useState<20 | 23 | 25 | 30>(20);
   const divTax = useMemo(
     () =>
@@ -429,8 +531,10 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
         grossDividendThb: grossDiv,
         corporateTaxRatePct: corpRate,
         marginalPersonalTaxPct: Math.min(35, Math.max(0, firePlan.marginalRatePct)),
+        baseTaxableIncomeThb: Math.max(0, annualIncome - firePlan.retirementBucketUsedThb - firePlan.thaiEsgAllowedThb),
+        boiDividendThb: boiDiv,
       }),
-    [grossDiv, corpRate, firePlan.marginalRatePct]
+    [grossDiv, corpRate, firePlan.marginalRatePct, annualIncome, firePlan.retirementBucketUsedThb, firePlan.thaiEsgAllowedThb, boiDiv]
   );
 
   const [debts] = useState<DebtItem[]>([
@@ -518,11 +622,17 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
           <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
             <span className="text-slate-500 dark:text-slate-400">ทุนเริ่ม (฿):</span>
             <input
-              type="number"
-              min={10000}
-              step={50000}
-              value={simCapitalThb}
-              onChange={(e) => setSimCapitalThb(Math.max(10_000, Number(e.target.value) || 100_000))}
+              type="text"
+              inputMode="numeric"
+              value={capitalInputStr}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^0-9]/g, '');
+                setCapitalInputStr(raw);
+                if (raw && Number(raw) >= 10_000) setMmEquityStr(raw);
+              }}
+              onBlur={() => {
+                if (!capitalInputStr || Number(capitalInputStr) < 10_000) setCapitalInputStr('100000');
+              }}
               className="w-24 bg-transparent font-mono font-semibold tabular-nums text-slate-900 outline-none dark:text-slate-100"
             />
           </label>
@@ -560,18 +670,208 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
         ))}
       </div>
 
-      {/* ==================== TAB 1: CRASH-DAY MATRIX (ALL 5 SCENARIOS x 7 APPROACHES) ==================== */}
-      {subTab === 'crash_matrix' && (
+      {/* ==================== TAB 1: CRASH START-TODAY BOXES + 5 HISTORICAL CRASH BOXES / DETAIL PAGE ==================== */}
+      {subTab === 'crash_matrix' && activeScenarioReport && bundle?.crashScenarios && (
         <div className="space-y-5">
-          {/* 1A: All-5 Historical Scenarios Matrix AT ONCE (No manual hunting needed!) */}
+          <DetailPageBar
+            backLabel="กลับหน้ารวมวิกฤต"
+            title={activeScenarioReport.scenarioLabelTh}
+            subtitle={`${activeScenarioReport.symbol} · ${activeScenarioReport.barsUsed} วันทำการ (${activeScenarioReport.dateStart} → ${activeScenarioReport.dateEnd})`}
+            positionLabel={`${activeScenarioIdx + 1} / ${bundle.crashScenarios.length}`}
+            onBack={() => openScenarioDetail('')}
+            onPrev={() => stepScenario(-1)}
+            onNext={() => stepScenario(1)}
+          />
+
+          {(() => {
+            const brief = buildCrashCausalBrief(activeScenarioReport);
+            return (
+              <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  ทำไมกลยุทธ์ในวิกฤตนี้ถึงรอดหรือพัง?
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                  {brief.explanationTh}
+                </p>
+                <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  <div className="rounded-lg bg-emerald-50/70 p-3 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    <div className="font-semibold">รอดและทำผลงานดีสุด</div>
+                    <div className="mt-0.5 font-mono font-semibold tabular-nums">{brief.bestStrategyTh}</div>
+                  </div>
+                  <div className="rounded-lg bg-rose-50/70 p-3 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+                    <div className="font-semibold">เจ็บหนักสุดในวิกฤตนี้</div>
+                    <div className="mt-0.5 font-mono font-semibold tabular-nums">{brief.worstStrategyTh}</div>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              กราฟเปรียบเทียบ 7 กลยุทธ์ช่วง {activeScenarioReport.scenarioLabelTh}
+            </h3>
+            <div className="mt-4">
+              <MultiEquitySvg
+                series={activeScenarioReport.strategies.map((s) => ({
+                  id: s.id,
+                  label: `${s.shortLabelTh} (${s.netReturnPct >= 0 ? '+' : ''}${s.netReturnPct.toFixed(1)}%)`,
+                  curve: s.curve,
+                }))}
+                currency={currency}
+                usdThb={usdThb}
+                dateStart={activeScenarioReport.dateStart}
+                dateEnd={activeScenarioReport.dateEnd}
+                ariaLabel="กราฟเปรียบเทียบ 7 กลยุทธ์ช่วงวิกฤต"
+              />
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <th className="py-2 pr-3 font-medium">กลยุทธ์</th>
+                    <th className="px-2 py-2 text-right font-medium">มูลค่าปลายทาง</th>
+                    <th className="px-2 py-2 text-right font-medium">กำไรสุทธิ</th>
+                    <th className="px-2 py-2 text-right font-medium">ย่อลึกสุด (Max DD)</th>
+                    <th className="px-2 py-2 text-right font-medium">ติดดอยนานสุด</th>
+                    <th className="px-2 py-2 text-right font-medium">ดอกเบี้ย/ค่าฟี</th>
+                    <th className="pl-2 py-2 font-medium">ระดับความเจ็บตัวจริง</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {activeScenarioReport.strategies.map((st) => (
+                    <tr key={st.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-medium text-slate-900 dark:text-slate-100">{st.nameTh}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{st.categoryTh}</div>
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        {fmtMoney(st.finalValueThb)}
+                      </td>
+                      <td
+                        className={`px-2 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                          st.netReturnPct >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {st.netReturnPct >= 0 ? '+' : ''}
+                        {st.netReturnPct.toFixed(2)}%
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                        -{st.maxDrawdownPct.toFixed(1)}%
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                        {st.barsUnderwaterMax} วัน
+                        {st.recoveryBars !== null ? ` (ฟื้น ${st.recoveryBars}ว.)` : ''}
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        +{fmtMoney(st.interestEarnedThb)} / -{fmtMoney(st.feeAndSlipThb)}
+                      </td>
+                      <td className="pl-2 py-2.5 text-slate-700 dark:text-slate-300">
+                        {st.painVerdictTh}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {subTab === 'crash_matrix' && !activeScenarioReport && (
+        <div className="space-y-5">
+          {/* 1.0: Crash Start-Today Replay Boxes */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  จำลอง &ldquo;เริ่มลงทุนวันนี้แล้วเจอตลาดร่วงทันที&rdquo; ({simSymbol})
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  เทียบ 7 แนวทางบนทุนเท่ากัน {fmtMoney(simCapitalThb)} (ก้อนเดียว · DCA · ช้อน · โมเมนตัม · เงินสด)
+                </p>
+              </div>
+              <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs dark:border-slate-800 dark:bg-slate-950">
+                {(
+                  [
+                    { id: 'mild_10', label: 'ย่อ -10%' },
+                    { id: 'bear_20', label: 'หมี -20%' },
+                    { id: 'crash_35', label: 'วิกฤต -35%' },
+                    { id: 'historical_window', label: '1 ปีล่าสุดจริง' },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setShockPresetId(preset.id)}
+                    className={`min-h-[32px] shrink-0 whitespace-nowrap rounded-md px-2.5 font-medium transition ${
+                      shockPresetId === preset.id
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {startTodayReplay ? (
+              <>
+                <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+                  <div className="rounded-lg bg-emerald-50/70 px-3 py-2 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    <strong>ชนะผลตอบแทนสุด:</strong> {startTodayReplay.winnerTh}
+                  </div>
+                  <div className="rounded-lg bg-sky-50/70 px-3 py-2 text-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+                    <strong>เจ็บตัวน้อยสุด (DD ต่ำสุด):</strong> {startTodayReplay.safestTh}
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {startTodayReplay.rows.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/50"
+                    >
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{r.groupTh}</div>
+                      <div className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">{r.nameTh}</div>
+                      <div className="mt-2.5 flex items-baseline justify-between font-mono tabular-nums">
+                        <span
+                          className={`text-base font-bold ${
+                            r.netReturnPct >= 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {r.netReturnPct >= 0 ? '+' : ''}
+                          {r.netReturnPct.toFixed(1)}%
+                        </span>
+                        <span className="text-rose-600 dark:text-rose-400">DD -{r.maxDrawdownPct.toFixed(1)}%</span>
+                      </div>
+                      <div className="mt-1 font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
+                        ปลายทาง {fmtMoney(r.finalValueThb)}
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">{r.verdictTh}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="mt-3 h-24 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/60" />
+            )}
+          </section>
+
+          {/* 1A: 5 Historical Crisis Summary Boxes (Click any box -> Dedicated Crisis Detail Page) */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  ตารางเปรียบเทียบครบทั้ง 5 เหตุการณ์ตลาด ({simSymbol} + Crypto Crash · รันพร้อมกันทันที)
+                  กล่องสรุป 5 วิกฤตจริงในประวัติศาสตร์ ({simSymbol} + Crypto Crash)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  เทียบผลลัพธ์ปลายทางทันทีว่าถ้าเริ่มลงทุนวันแรกของวิกฤตแต่ละยุค ด้วยเงิน {fmtMoney(simCapitalThb)} กลยุทธ์ไหนรอดและกลยุทธ์ไหนเจ็บหนักสุด
+                  กดเลือกวิกฤตไหนเพื่อเปิดหน้าเจาะลึก เปรียบเทียบ 7 กลยุทธ์ กราฟเส้น และเหตุผลว่าทำไมรอด
                 </p>
               </div>
               {loadingBundle && (
@@ -580,184 +880,315 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
             </div>
 
             {bundle?.crashScenarios ? (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[780px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <th className="py-2 pr-3 font-medium">สถานการณ์วิกฤต (คลิกเพื่อดูกราฟละเอียด)</th>
-                      <th className="px-2 py-2 text-right font-medium">ก้อนเดียววันแรก</th>
-                      <th className="px-2 py-2 text-right font-medium">DCA ปกติ</th>
-                      <th className="px-2 py-2 text-right font-medium">Smart Fear-DCA</th>
-                      <th className="px-2 py-2 text-right font-medium">Value Avg (EDCA)</th>
-                      <th className="px-2 py-2 text-right font-medium">Dual Momentum</th>
-                      <th className="px-2 py-2 text-right font-medium">CTA Long/Short</th>
-                      <th className="pl-2 py-2 text-right font-medium">รอเงินสด 6 ด.</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {bundle.crashScenarios.map((sc) => {
-                      const getS = (id: string) => sc.strategies.find((x) => x.id === id);
-                      const cols = [
-                        getS('lump_sum'),
-                        getS('classic_dca'),
-                        getS('smart_fear_dca'),
-                        getS('value_averaging_edca'),
-                        getS('dual_momentum_gem'),
-                        getS('cta_long_short'),
-                        getS('cash_delay_6m'),
-                      ];
-                      const active = sc.scenarioId === activeScenarioReport?.scenarioId;
-                      return (
-                        <tr
-                          key={sc.scenarioId}
-                          onClick={() => setActiveScenarioId(sc.scenarioId)}
-                          className={`cursor-pointer transition ${
-                            active
-                              ? 'bg-sky-50/70 dark:bg-sky-950/30'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                          }`}
-                        >
-                          <td className="py-2.5 pr-3">
-                            <div className="font-semibold text-slate-900 dark:text-slate-100">
-                              {sc.scenarioLabelTh}
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {bundle.crashScenarios.map((sc) => {
+                  const lump = sc.strategies.find((x) => x.id === 'lump_sum');
+                  const best = [...sc.strategies].sort((a, b) => b.netReturnPct - a.netReturnPct)[0];
+                  return (
+                    <button
+                      key={sc.scenarioId}
+                      type="button"
+                      onClick={() => openScenarioDetail(sc.scenarioId)}
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500"
+                    >
+                      <div>
+                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          {sc.symbol} · {sc.barsUsed} วันทำการ ({sc.dateStart})
+                        </div>
+                        <h3 className="mt-1 text-sm font-semibold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
+                          {sc.scenarioLabelTh}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+                          {sc.summaryTh}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
+                          <div>
+                            <div className="font-sans text-[11px] text-slate-500">ก้อนเดียววันแรก</div>
+                            <div
+                              className={`text-sm font-bold ${
+                                (lump?.netReturnPct ?? 0) >= 0
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              {lump ? `${lump.netReturnPct >= 0 ? '+' : ''}${lump.netReturnPct.toFixed(1)}%` : '—'}
                             </div>
-                            <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                              {sc.symbol} · {sc.barsUsed} วันทำการ
+                          </div>
+                          <div>
+                            <div className="font-sans text-[11px] text-slate-500">รอดดีสุด ({best?.shortLabelTh})</div>
+                            <div
+                              className={`text-sm font-bold ${
+                                (best?.netReturnPct ?? 0) >= 0
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              {best ? `${best.netReturnPct >= 0 ? '+' : ''}${best.netReturnPct.toFixed(1)}%` : '—'}
                             </div>
-                          </td>
-                          {cols.map((c, idx) => (
-                            <td key={idx} className="px-2 py-2.5 text-right font-mono tabular-nums">
-                              {c ? (
-                                <div>
-                                  <div
-                                    className={`font-semibold ${
-                                      c.netReturnPct >= 0
-                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                        : 'text-rose-600 dark:text-rose-400'
-                                    }`}
-                                  >
-                                    {c.netReturnPct >= 0 ? '+' : ''}
-                                    {c.netReturnPct.toFixed(1)}%
-                                  </div>
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                    DD -{c.maxDrawdownPct.toFixed(0)}%
-                                  </div>
-                                </div>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          </div>
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                          <span>ก้อนเดียว DD -{lump?.maxDrawdownPct.toFixed(0) ?? 0}%</span>
+                          <span className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400">
+                            เปิดดู 7 กลยุทธ์ &amp; กราฟ <ArrowRight className="h-3 w-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <div className="mt-4 h-36 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/60" />
             )}
           </section>
-
-          {/* 1B: Active Scenario SVG + Full 7-Strategy Leaderboard */}
-          {activeScenarioReport && (
-            <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    เจาะลึกช่วง: {activeScenarioReport.scenarioLabelTh}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                    {activeScenarioReport.summaryTh}
-                  </p>
-                </div>
-                <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                  {activeScenarioReport.dateStart} → {activeScenarioReport.dateEnd}
-                </span>
-              </div>
-
-              <div className="mt-4">
-                <MultiEquitySvg
-                  series={activeScenarioReport.strategies.map((s) => ({
-                    id: s.id,
-                    label: `${s.shortLabelTh} (${s.netReturnPct >= 0 ? '+' : ''}${s.netReturnPct.toFixed(1)}%)`,
-                    curve: s.curve,
-                  }))}
-                  currency={currency}
-                  usdThb={usdThb}
-                  dateStart={activeScenarioReport.dateStart}
-                  dateEnd={activeScenarioReport.dateEnd}
-                  ariaLabel="กราฟเปรียบเทียบ 7 กลยุทธ์ช่วงวิกฤต"
-                />
-              </div>
-
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <th className="py-2 pr-3 font-medium">กลยุทธ์</th>
-                      <th className="px-2 py-2 text-right font-medium">มูลค่าปลายทาง</th>
-                      <th className="px-2 py-2 text-right font-medium">กำไรสุทธิ</th>
-                      <th className="px-2 py-2 text-right font-medium">ย่อลึกสุด (Max DD)</th>
-                      <th className="px-2 py-2 text-right font-medium">ติดดอยนานสุด</th>
-                      <th className="px-2 py-2 text-right font-medium">ดอกเบี้ย/ค่าฟี</th>
-                      <th className="pl-2 py-2 font-medium">ระดับความเจ็บตัวจริง</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {activeScenarioReport.strategies.map((st) => (
-                      <tr key={st.id}>
-                        <td className="py-2.5 pr-3">
-                          <div className="font-medium text-slate-900 dark:text-slate-100">{st.nameTh}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{st.categoryTh}</div>
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                          {fmtMoney(st.finalValueThb)}
-                        </td>
-                        <td
-                          className={`px-2 py-2.5 text-right font-mono font-semibold tabular-nums ${
-                            st.netReturnPct >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400'
-                          }`}
-                        >
-                          {st.netReturnPct >= 0 ? '+' : ''}
-                          {st.netReturnPct.toFixed(2)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                          -{st.maxDrawdownPct.toFixed(1)}%
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                          {st.barsUnderwaterMax} วัน
-                          {st.recoveryBars !== null ? ` (ฟื้น ${st.recoveryBars}ว.)` : ''}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                          +{fmtMoney(st.interestEarnedThb)} / -{fmtMoney(st.feeAndSlipThb)}
-                        </td>
-                        <td className="pl-2 py-2.5 text-slate-700 dark:text-slate-300">
-                          {st.painVerdictTh}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
         </div>
       )}
 
-      {/* ==================== TAB 2: 8 POPULAR PORTFOLIOS BATCH + AUTO-REBALANCE ==================== */}
-      {subTab === 'portfolios_rebalance' && (
+      {/* ==================== TAB 2: 9 PORTFOLIOS BOXES -> DEDICATED PORTFOLIO DETAIL + REBALANCE ==================== */}
+      {subTab === 'portfolios_rebalance' && inspectedModel && bundle?.allPortfolios && (
+        <div className="space-y-5">
+          {(() => {
+            const spec = EXPANDED_PORTFOLIO_MODELS.find((s) => s.id === inspectedModel.modelId);
+            const brief = buildPortfolioCausalBrief(inspectedModel, spec?.subtitleTh);
+            const benchSpy = portfolioModels.find((m) => m.modelId === 'sp500_pure');
+            const chartSeries = [
+              {
+                id: inspectedModel.modelId,
+                label: `${inspectedModel.nameTh.split('(')[0].trim()} (Sharpe ${inspectedModel.sharpe.toFixed(2)})`,
+                curve: inspectedModel.curve,
+              },
+              ...(benchSpy && benchSpy.modelId !== inspectedModel.modelId
+                ? [
+                    {
+                      id: benchSpy.modelId,
+                      label: `เทียบตลาดหุ้น 100% SPY (Sharpe ${benchSpy.sharpe.toFixed(2)})`,
+                      curve: benchSpy.curve,
+                    },
+                  ]
+                : []),
+            ];
+            return (
+              <>
+                <DetailPageBar
+                  backLabel="กลับหน้ารวม 9 พอร์ต"
+                  title={inspectedModel.nameTh}
+                  subtitle={`${inspectedModel.categoryTh} · ย้อนหลัง ${simYears} ปี`}
+                  positionLabel={`${inspectedModelIdx + 1} / ${portfolioModels.length}`}
+                  onBack={() => openPortfolioDetail('')}
+                  onPrev={() => stepPortfolio(-1)}
+                  onNext={() => stepPortfolio(1)}
+                />
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 font-mono text-xs tabular-nums dark:bg-slate-950/70 sm:grid-cols-5">
+                    <div>
+                      <div className="font-sans text-[11px] text-slate-500">มูลค่าปลายทาง</div>
+                      <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                        {fmtMoney(inspectedModel.finalValueThb)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-sans text-[11px] text-slate-500">กำไรรวม</div>
+                      <div
+                        className={`mt-0.5 text-lg font-bold ${
+                          inspectedModel.netReturnPct >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {inspectedModel.netReturnPct >= 0 ? '+' : ''}
+                        {inspectedModel.netReturnPct.toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-sans text-[11px] text-slate-500">เฉลี่ย/ปี (CAGR)</div>
+                      <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                        {inspectedModel.cagrPct >= 0 ? '+' : ''}
+                        {inspectedModel.cagrPct.toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-sans text-[11px] text-slate-500">ย่อลึกสุด (DD)</div>
+                      <div className="mt-0.5 text-lg font-bold text-rose-600 dark:text-rose-400">
+                        -{inspectedModel.maxDrawdownPct.toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-sans text-[11px] text-slate-500">Sharpe / Calmar</div>
+                      <div className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                        {inspectedModel.sharpe.toFixed(2)} / {inspectedModel.calmar.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2 text-xs">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      ทำไมพอร์ตนี้ถึงได้ผลลัพธ์แบบนี้?
+                    </h3>
+                    <ul className="space-y-1.5 leading-relaxed text-slate-700 dark:text-slate-300">
+                      {brief.reasonsWhyTh.map((r, i) => (
+                        <li key={i}>• {r}</li>
+                      ))}
+                    </ul>
+                    <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                      <div className="rounded-lg bg-emerald-50/70 p-3 text-slate-700 dark:bg-emerald-950/25 dark:text-slate-300">
+                        <strong className="text-emerald-800 dark:text-emerald-400">จุดแข็ง: </strong>
+                        {brief.strengthRegimeTh}
+                      </div>
+                      <div className="rounded-lg bg-rose-50/70 p-3 text-slate-700 dark:bg-rose-950/25 dark:text-slate-300">
+                        <strong className="text-rose-800 dark:text-rose-400">ข้อจำกัด: </strong>
+                        {brief.weaknessOrTrapTh}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      กราฟการเติบโตของพอร์ต ({simYears} ปีล่าสุด)
+                    </h3>
+                    <select
+                      aria-label="ช่วงเวลาย้อนหลังพอร์ต"
+                      value={simYears}
+                      onChange={(e) => setSimYears(Number(e.target.value) || 3)}
+                      className="min-h-[34px] rounded-md border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+                    >
+                      <option value={1}>1 ปีล่าสุด</option>
+                      <option value={3}>3 ปีล่าสุด</option>
+                      <option value={5}>5 ปีล่าสุด</option>
+                      <option value={10}>10 ปีล่าสุด</option>
+                    </select>
+                  </div>
+                  <MultiEquitySvg
+                    series={chartSeries}
+                    currency={currency}
+                    usdThb={usdThb}
+                    dateStart={bundle.allPortfolios.dateStart}
+                    dateEnd={bundle.allPortfolios.dateEnd}
+                    ariaLabel={`กราฟเปรียบเทียบ ${inspectedModel.nameTh}`}
+                  />
+                </section>
+
+                {/* Contextual Rebalance Planner for THIS portfolio */}
+                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Scale className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        ปรับสมดุลอัตโนมัติ (Auto-Rebalance) สำหรับพอร์ตนี้
+                      </h3>
+                    </div>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {activePortfolioSpec.rebalanceRuleTh}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                    <label className="block">
+                      <span className="text-slate-500 dark:text-slate-400">เงินเติมรอบนี้ (฿ · ใช้ซื้อตัวที่ต่ำเป้าก่อนขาย):</span>
+                      <input
+                        type="number"
+                        step={5000}
+                        value={newDepositThb}
+                        onChange={(e) => setNewDepositThb(Math.max(0, Number(e.target.value) || 0))}
+                        className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-slate-500 dark:text-slate-400">เกณฑ์สัดส่วนเพี้ยน ±(%):</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={driftThreshold}
+                        onChange={(e) => setDriftThreshold(Math.max(1, Math.min(20, Number(e.target.value) || 5)))}
+                        className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[600px] text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                          <th className="py-2 pr-3 font-medium">สินทรัพย์</th>
+                          <th className="px-2 py-2 text-right font-medium">มูลค่าที่มีอยู่ (฿)</th>
+                          <th className="px-2 py-2 text-right font-medium">สัดส่วนจริง / เป้า</th>
+                          <th className="px-2 py-2 text-right font-medium">เพี้ยน</th>
+                          <th className="pl-2 py-2 text-right font-medium">คำสั่งปรับสมดุล</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                        {rebalancePlan.rows.map((r) => (
+                          <tr key={r.symbol}>
+                            <td className="py-2.5 pr-3">
+                              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{r.symbol}</span>
+                              <span className="ml-2 text-slate-500 dark:text-slate-400">{r.labelTh}</span>
+                            </td>
+                            <td className="px-2 py-2.5 text-right">
+                              <input
+                                type="number"
+                                step={5000}
+                                value={holdingsMap[r.symbol] ?? Math.round((r.targetPct / 100) * simCapitalThb)}
+                                onChange={(e) =>
+                                  setHoldingsMap((prev) => ({
+                                    ...prev,
+                                    [r.symbol]: Math.max(0, Number(e.target.value) || 0),
+                                  }))
+                                }
+                                className="w-28 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-right font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                              />
+                            </td>
+                            <td className="px-2 py-2.5 text-right font-mono tabular-nums">
+                              {r.currentPct.toFixed(1)}% / {r.targetPct.toFixed(1)}%
+                            </td>
+                            <td
+                              className={`px-2 py-2.5 text-right font-mono tabular-nums ${
+                                Math.abs(r.driftPct) >= driftThreshold
+                                  ? 'font-semibold text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {r.driftPct >= 0 ? '+' : ''}
+                              {r.driftPct.toFixed(1)}%
+                            </td>
+                            <td className="pl-2 py-2.5 text-right font-mono font-semibold tabular-nums">
+                              {r.action === 'BUY' ? (
+                                <span className="text-emerald-600 dark:text-emerald-400">ซื้อเพิ่ม +{fmtMoney(r.amountThb)}</span>
+                              ) : r.action === 'SELL' ? (
+                                <span className="text-rose-600 dark:text-rose-400">ลดสัดส่วน -{fmtMoney(r.amountThb)}</span>
+                              ) : (
+                                <span className="text-slate-400">คงเดิม</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">{rebalancePlan.summaryTh}</p>
+                </section>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {subTab === 'portfolios_rebalance' && !inspectedModel && (
         <div className="space-y-5">
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  ทดสอบพอร์ตยอดนิยม &amp; พอร์ต Quant สถาบันครบทั้ง {bundle?.allPortfolios?.models?.length || 9} สูตรพร้อมกัน
+                  กล่องสรุป {portfolioModels.length || 9} สูตรพอร์ตยอดนิยม (รวม HRP)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {bundle?.allPortfolios?.summaryTh || 'คำนวณบนข้อมูลจริง SPY / QQQ / GLD / TLT / IBIT พร้อมกัน (รวม #9 Hierarchical Risk Parity)'}
+                  กดกล่องสูตรไหนก็ได้เพื่อดูเหตุผลผลตอบแทน กราฟเติบโตเทียบตลาด และตารางคำนวณ Rebalance ของพอร์ตนั้น
                 </p>
               </div>
               <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
@@ -775,222 +1206,85 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
               </label>
             </div>
 
-            {bundle?.allPortfolios?.models?.length ? (
-              <>
-                <div className="mt-4">
-                  <MultiEquitySvg
-                    series={(() => {
-                      const all = bundle.allPortfolios.models;
-                      const top5 = all.slice(0, 5);
-                      const hrp = all.find((x) => x.modelId === 'hrp_risk_parity');
-                      const picked =
-                        hrp && !top5.some((x) => x.modelId === hrp.modelId)
-                          ? [...top5, hrp]
-                          : all.slice(0, 6);
-                      return picked.map((m) => ({
-                        id: m.modelId,
-                        label: `${m.nameTh.split('(')[0].trim()} (Sharpe ${m.sharpe.toFixed(2)})`,
-                        curve: m.curve,
-                      }));
-                    })()}
-                    currency={currency}
-                    usdThb={usdThb}
-                    dateStart={bundle.allPortfolios.dateStart}
-                    dateEnd={bundle.allPortfolios.dateEnd}
-                    ariaLabel="กราฟเปรียบเทียบพอร์ตยอดนิยม 9 สูตรรวม HRP"
-                  />
-                </div>
+            {portfolioModels.length ? (
+              <div className="mt-4 space-y-4">
+                <p className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                  {bundle?.allPortfolios?.summaryTh}
+                </p>
 
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[780px] text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                        <th className="py-2 pr-3 font-medium">สูตรพอร์ต</th>
-                        <th className="px-2 py-2 text-right font-medium">มูลค่าปลายทาง</th>
-                        <th className="px-2 py-2 text-right font-medium">กำไรรวม</th>
-                        <th className="px-2 py-2 text-right font-medium">เฉลี่ย/ปี (CAGR)</th>
-                        <th className="px-2 py-2 text-right font-medium">ย่อลึกสุด (DD)</th>
-                        <th className="px-2 py-2 text-right font-medium">Sharpe / Calmar</th>
-                        <th className="pl-2 py-2 text-right font-medium">ใช้งาน</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {bundle.allPortfolios.models.map((m: PortfolioBacktestResult) => {
-                        const spec = EXPANDED_PORTFOLIO_MODELS.find((s) => s.id === m.modelId);
-                        const selected = rebalModelId === m.modelId;
-                        const weightList = m.latestWeightsPct
-                          ? Object.entries(m.latestWeightsPct).sort((a, b) => b[1] - a[1])
-                          : [];
-                        return (
-                          <tr
-                            key={m.modelId}
-                            className={selected ? 'bg-sky-50/70 dark:bg-sky-950/30' : ''}
-                          >
-                            <td className="py-2.5 pr-3">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100">{m.nameTh}</div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {spec?.subtitleTh || m.categoryTh}
-                              </div>
-                              {weightList.length > 0 && (
-                                <div className="mt-0.5 font-mono text-[11px] text-sky-700 dark:text-sky-400">
-                                  น้ำหนักล่าสุด: {weightList.map(([sym, pct]) => `${sym} ${pct}%`).join(' · ')}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                              {fmtMoney(m.finalValueThb)}
-                            </td>
-                            <td
-                              className={`px-2 py-2.5 text-right font-mono font-semibold tabular-nums ${
-                                m.netReturnPct >= 0
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-rose-600 dark:text-rose-400'
-                              }`}
-                            >
-                              {m.netReturnPct >= 0 ? '+' : ''}
-                              {m.netReturnPct.toFixed(1)}%
-                            </td>
-                            <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                              {m.cagrPct >= 0 ? '+' : ''}
-                              {m.cagrPct.toFixed(1)}%
-                            </td>
-                            <td className="px-2 py-2.5 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                              -{m.maxDrawdownPct.toFixed(1)}%
-                            </td>
-                            <td className="px-2 py-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                              {m.sharpe.toFixed(2)} / {m.calmar.toFixed(2)}
-                            </td>
-                            <td className="pl-2 py-2.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setRebalModelId(m.modelId)}
-                                className="min-h-[32px] whitespace-nowrap rounded-md border border-slate-200 px-2.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:text-sky-400 dark:hover:bg-sky-950/40"
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {portfolioModels.map((m: PortfolioBacktestResult) => {
+                    const spec = EXPANDED_PORTFOLIO_MODELS.find((s) => s.id === m.modelId);
+                    const weightList = m.latestWeightsPct
+                      ? Object.entries(m.latestWeightsPct).sort((a, b) => b[1] - a[1])
+                      : [];
+                    return (
+                      <button
+                        key={m.modelId}
+                        type="button"
+                        onClick={() => openPortfolioDetail(m.modelId)}
+                        className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500"
+                      >
+                        <div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {m.categoryTh}
+                          </div>
+                          <h3 className="mt-0.5 text-sm font-semibold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-sky-400">
+                            {m.nameTh}
+                          </h3>
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+                            {spec?.subtitleTh || ''}
+                          </p>
+                          {weightList.length > 0 && (
+                            <div className="mt-2 font-mono text-[11px] text-sky-700 dark:text-sky-400">
+                              {weightList.map(([sym, pct]) => `${sym} ${pct}%`).join(' · ')}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                          <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                            <div>
+                              <div className="font-sans text-[11px] text-slate-500">กำไรรวม</div>
+                              <div
+                                className={`text-sm font-bold ${
+                                  m.netReturnPct >= 0
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                }`}
                               >
-                                {selected ? 'กำลังคำนวณ' : 'คำนวณ Rebalance'}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                {m.netReturnPct >= 0 ? '+' : ''}
+                                {m.netReturnPct.toFixed(1)}%
+                              </div>
+                            </div>
+                            <div>
+                              <div className="font-sans text-[11px] text-slate-500">ย่อลึกสุด</div>
+                              <div className="text-sm font-bold text-rose-600 dark:text-rose-400">
+                                -{m.maxDrawdownPct.toFixed(1)}%
+                              </div>
+                            </div>
+                            <div>
+                              <div className="font-sans text-[11px] text-slate-500">Sharpe</div>
+                              <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                {m.sharpe.toFixed(2)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="font-mono tabular-nums">ปลายทาง {fmtMoney(m.finalValueThb)}</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-sky-600 dark:text-sky-400">
+                              ดูเจาะลึก &amp; Rebalance <ArrowRight className="h-3 w-3" />
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              </>
+              </div>
             ) : (
               <div className="mt-4 h-44 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800/60" />
             )}
-          </section>
-
-          {/* Interactive Rebalance Planner */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Scale className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  ตารางปรับสมดุลพอร์ตอัตโนมัติ (Auto-Rebalance): {activePortfolioSpec.nameTh}
-                </h2>
-              </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {activePortfolioSpec.rebalanceRuleTh}
-              </span>
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-              <label className="block">
-                <span className="text-slate-500 dark:text-slate-400">เลือกแม่แบบพอร์ต:</span>
-                <select
-                  value={rebalModelId}
-                  onChange={(e) => setRebalModelId(e.target.value)}
-                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 dark:border-slate-700 dark:bg-slate-950"
-                >
-                  {EXPANDED_PORTFOLIO_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>{m.nameTh}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-slate-500 dark:text-slate-400">เงินเติมรอบนี้ (฿ · ใช้ซื้อตัวที่ต่ำเป้าก่อนขาย):</span>
-                <input
-                  type="number"
-                  step={5000}
-                  value={newDepositThb}
-                  onChange={(e) => setNewDepositThb(Math.max(0, Number(e.target.value) || 0))}
-                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                />
-              </label>
-              <label className="block">
-                <span className="text-slate-500 dark:text-slate-400">เกณฑ์สัดส่วนเพี้ยน ±(%):</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={driftThreshold}
-                  onChange={(e) => setDriftThreshold(Math.max(1, Math.min(20, Number(e.target.value) || 5)))}
-                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                />
-              </label>
-            </div>
-
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <th className="py-2 pr-3 font-medium">สินทรัพย์</th>
-                    <th className="px-2 py-2 text-right font-medium">มูลค่าที่มีอยู่ (฿)</th>
-                    <th className="px-2 py-2 text-right font-medium">สัดส่วนจริง / เป้า</th>
-                    <th className="px-2 py-2 text-right font-medium">เพี้ยน</th>
-                    <th className="pl-2 py-2 text-right font-medium">คำสั่งปรับสมดุล</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {rebalancePlan.rows.map((r) => (
-                    <tr key={r.symbol}>
-                      <td className="py-2.5 pr-3">
-                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{r.symbol}</span>
-                        <span className="ml-2 text-slate-500 dark:text-slate-400">{r.labelTh}</span>
-                      </td>
-                      <td className="px-2 py-2.5 text-right">
-                        <input
-                          type="number"
-                          step={5000}
-                          value={holdingsMap[r.symbol] ?? Math.round((r.targetPct / 100) * simCapitalThb)}
-                          onChange={(e) =>
-                            setHoldingsMap((prev) => ({
-                              ...prev,
-                              [r.symbol]: Math.max(0, Number(e.target.value) || 0),
-                            }))
-                          }
-                          className="w-28 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-right font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
-                        />
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono tabular-nums">
-                        {r.currentPct.toFixed(1)}% / {r.targetPct.toFixed(1)}%
-                      </td>
-                      <td
-                        className={`px-2 py-2.5 text-right font-mono tabular-nums ${
-                          Math.abs(r.driftPct) >= driftThreshold
-                            ? 'font-semibold text-amber-600 dark:text-amber-400'
-                            : 'text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {r.driftPct >= 0 ? '+' : ''}
-                        {r.driftPct.toFixed(1)}%
-                      </td>
-                      <td className="pl-2 py-2.5 text-right font-mono font-semibold tabular-nums">
-                        {r.action === 'BUY' ? (
-                          <span className="text-emerald-600 dark:text-emerald-400">ซื้อเพิ่ม +{fmtMoney(r.amountThb)}</span>
-                        ) : r.action === 'SELL' ? (
-                          <span className="text-rose-600 dark:text-rose-400">ลดสัดส่วน -{fmtMoney(r.amountThb)}</span>
-                        ) : (
-                          <span className="text-slate-400">คงเดิม</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">{rebalancePlan.summaryTh}</p>
           </section>
         </div>
       )}
@@ -1011,10 +1305,13 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
               <label className="block">
                 <span className="text-slate-500 dark:text-slate-400">ทุนลงทุนรวม (฿)</span>
                 <input
-                  type="number"
-                  step={50000}
-                  value={mmEquityThb}
-                  onChange={(e) => setMmEquityThb(Math.max(10_000, Number(e.target.value) || 300_000))}
+                  type="text"
+                  inputMode="numeric"
+                  value={mmEquityStr}
+                  onChange={(e) => setMmEquityStr(e.target.value.replace(/[^0-9]/g, ''))}
+                  onBlur={() => {
+                    if (!mmEquityStr || Number(mmEquityStr) < 10_000) setMmEquityStr(String(simCapitalThb));
+                  }}
                   className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950"
                 />
               </label>
@@ -1217,17 +1514,21 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
               ภาษีเงินได้บุคคลธรรมดา · RMF / ThaiESG · เส้นทางเกษียณ FIRE (หักเงินเฟ้อจริง)
             </h2>
 
-            <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-7">
               <label className="block">
                 <span className="text-slate-500 dark:text-slate-400">เงินได้สุทธิ/ปี (฿)</span>
                 <input type="number" step={50000} value={annualIncome} onChange={(e) => setAnnualIncome(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
               </label>
               <label className="block">
-                <span className="text-slate-500 dark:text-slate-400">RMF/PVD (฿)</span>
+                <span className="text-slate-500 dark:text-slate-400">RMF (฿)</span>
                 <input type="number" step={10000} value={rmfAmt} onChange={(e) => setRmfAmt(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
               </label>
               <label className="block">
-                <span className="text-slate-500 dark:text-slate-400">ThaiESG (฿)</span>
+                <span className="text-slate-500 dark:text-slate-400">PVD/กบข. (฿)</span>
+                <input type="number" step={10000} value={pvdAmt} onChange={(e) => setPvdAmt(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
+              </label>
+              <label className="block">
+                <span className="text-slate-500 dark:text-slate-400">ThaiESG (แยก 3 แสน)</span>
                 <input type="number" step={10000} value={esgAmt} onChange={(e) => setEsgAmt(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
               </label>
               <label className="block">
@@ -1244,6 +1545,22 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
                   <input type="number" step={0.5} value={fireNomRet} onChange={(e) => setFireNomRet(Number(e.target.value) || 8)} className="min-h-[38px] w-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
                   <input type="number" step={0.2} value={fireInf} onChange={(e) => setFireInf(Number(e.target.value) || 2.5)} className="min-h-[38px] w-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
                 </div>
+              </label>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <span>
+                เพดานเกษียณรวม (RMF+PVD): <strong className="font-mono">{fmtMoney(firePlan.retirementBucketUsedThb)} / {fmtMoney(firePlan.retirementBucketCapThb)}</strong> · ThaiESG แยกสิทธิ์:{' '}
+                <strong className="font-mono">{fmtMoney(firePlan.thaiEsgAllowedThb)} / {fmtMoney(300_000)}</strong>
+              </span>
+              <label className="inline-flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={escalateDca}
+                  onChange={(e) => setEscalateDca(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300"
+                />
+                <span>เพิ่มยอด DCA ตามเงินเฟ้อทุกปี</span>
               </label>
             </div>
 
@@ -1301,29 +1618,37 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">เครดิตภาษีเงินปันผล (ม.47 ทวิ)</h3>
-              <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">เครดิตภาษีเงินปันผล (ม.47 ทวิ · คิดข้ามฐานภาษีจริง)</h3>
+              <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
                 <label className="block">
-                  <span className="text-slate-500 dark:text-slate-400">ปันผลรับก่อนหัก ณ ที่จ่าย (฿)</span>
+                  <span className="text-slate-500 dark:text-slate-400">ปันผลทั่วไป (฿)</span>
                   <input type="number" step={10000} value={grossDiv} onChange={(e) => setGrossDiv(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
                 </label>
                 <label className="block">
-                  <span className="text-slate-500 dark:text-slate-400">อัตราภาษีนิติบุคคลบริษัท</span>
+                  <span className="text-slate-500 dark:text-slate-400">ปันผล BOI 0% (฿)</span>
+                  <input type="number" step={10000} value={boiDiv} onChange={(e) => setBoiDiv(Math.max(0, Number(e.target.value) || 0))} className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono tabular-nums dark:border-slate-700 dark:bg-slate-950" />
+                </label>
+                <label className="block">
+                  <span className="text-slate-500 dark:text-slate-400">อัตราภาษีนิติบุคคล</span>
                   <select value={corpRate} onChange={(e) => setCorpRate(Number(e.target.value) as 20 | 23 | 25 | 30)} className="mt-1 min-h-[36px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-950">
-                    <option value={20}>20% (นิติบุคคลทั่วไป)</option>
+                    <option value={20}>20% (ทั่วไป)</option>
                     <option value={23}>23%</option>
                     <option value={25}>25%</option>
                     <option value={30}>30%</option>
                   </select>
                 </label>
               </div>
-              <p className="mt-3 text-xs text-slate-700 dark:text-slate-300">
-                เครดิตภาษีที่ได้: <strong className="font-mono">{fmtMoney(divTax.taxCreditThb)}</strong> · ยื่นขอคืน/ประหยัดสุทธิ{' '}
-                <strong className="font-mono text-emerald-600 dark:text-emerald-400">
-                  {fmtMoney(Math.max(0, divTax.advantageThb))}
+              <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                เครดิตภาษีที่ได้: <strong className="font-mono">{fmtMoney(divTax.taxCreditThb)}</strong> · ผลต่างสุทธิ{' '}
+                <strong className={`font-mono ${divTax.advantageThb > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                  {divTax.advantageThb >= 0 ? '+' : '-'}{fmtMoney(Math.abs(divTax.advantageThb))}
                 </strong>
                 {' '}— {divTax.advantageThb > 0 ? 'แนะนำยื่นรวมเครดิตภาษี (คุ้มกว่าหัก ณ ที่จ่าย 10%)' : 'แนะนำเลือกหัก ณ ที่จ่าย 10% จบ'}
+                {divTax.crossedBracket ? ' · (เตือน: เงินปันผลดันรายได้ข้ามขั้นบันไดภาษี)' : ''}
               </p>
+              {divTax.allOrNothingNoteTh && (
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{divTax.allOrNothingNoteTh}</p>
+              )}
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

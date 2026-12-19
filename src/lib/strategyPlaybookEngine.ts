@@ -240,7 +240,7 @@ export function simulateCrashPlaybook(params: {
   const gemStats = calcMaxDdAndRecovery(gemCurve);
   const gemRet = ((gemCurve[n - 1] - cap) / cap) * 100;
 
-  // 5. CTA Long/Short Trend Following (EMA 20 vs EMA 55 causal)
+  // 5. CTA Long/Short Trend Following (EMA 20 vs EMA 55 causal) with short borrow fee & liquidation floor
   let ctaCash = cap;
   let ctaUnits = 0; // positive = long, negative = short
   let ctaFees = 0;
@@ -249,18 +249,27 @@ export function simulateCrashPlaybook(params: {
   let ema55 = closes[0];
   const k20 = 2 / 21;
   const k55 = 2 / 56;
+  const dailyShortBorrowRate = 0.035 / 252;
   const ctaCurve: number[] = [];
   for (let i = 0; i < n; i++) {
     const px = closes[i];
     ema20 = px * k20 + ema20 * (1 - k20);
     ema55 = px * k55 + ema55 * (1 - k55);
-    const equityNow = ctaCash + ctaUnits * px;
-    if (ctaUnits === 0) {
+    if (ctaUnits === 0 && ctaCash > 0) {
       const earned = ctaCash * dailyCashRate;
       ctaCash += earned;
       ctaInterest += earned;
+    } else if (ctaUnits < 0) {
+      const borrowCost = Math.abs(ctaUnits) * px * dailyShortBorrowRate;
+      ctaCash -= borrowCost;
+      ctaFees += borrowCost;
     }
-    if (i >= 55) {
+    // Liquidation guard before signal transition
+    if (ctaCash + ctaUnits * px <= 0) {
+      ctaCash = 0;
+      ctaUnits = 0;
+    }
+    if (i >= 55 && ctaCash + ctaUnits * px > 100) {
       const desiredDir = ema20 > ema55 * 1.005 ? 1 : ema20 < ema55 * 0.995 ? -1 : 0;
       const curDir = ctaUnits > 0 ? 1 : ctaUnits < 0 ? -1 : 0;
       if (desiredDir !== curDir) {
@@ -269,10 +278,10 @@ export function simulateCrashPlaybook(params: {
           const closeNotional = Math.abs(ctaUnits) * px;
           const fee = closeNotional * feeRate;
           ctaFees += fee;
-          ctaCash = ctaCash + ctaUnits * px - fee;
+          ctaCash = Math.max(0, ctaCash + ctaUnits * px - fee);
           ctaUnits = 0;
         }
-        // Open new leg (50% notional cap on Short to respect bear squeeze risk, 95% on Long)
+        // Open new leg (65% notional cap on Short to respect bear squeeze risk, 95% on Long)
         if (desiredDir !== 0 && ctaCash > 100) {
           const allocPct = desiredDir === 1 ? 0.95 : 0.65;
           const notional = ctaCash * allocPct;
@@ -290,7 +299,7 @@ export function simulateCrashPlaybook(params: {
         }
       }
     }
-    ctaCurve.push(Math.max(0, Math.round(ctaUnits === 0 ? equityNow : ctaCash + ctaUnits * px)));
+    ctaCurve.push(Math.max(0, Math.round(ctaCash + ctaUnits * px)));
   }
   const ctaStats = calcMaxDdAndRecovery(ctaCurve);
   const ctaRet = ((ctaCurve[n - 1] - cap) / cap) * 100;
@@ -558,46 +567,82 @@ export function simulateGridVsMartingale(params: {
   const bhRet = ((bhCurve[n - 1] - cap) / cap) * 100;
   const bhDd = calcMaxDdAndRecovery(bhCurve).maxDdPct;
 
-  // Grid Bot around rolling 60-day anchor (re-centers if price stays outside for 30 days, realistic retail grid)
-  const p0 = closes[0];
-  const lowBound = p0 * (1 - rangePct / 100);
-  const highBound = p0 * (1 + rangePct / 100);
-  const stepPrice = (highBound - lowBound) / levels;
-  const gridRungs: number[] = [];
-  for (let k = 0; k <= levels; k++) gridRungs.push(lowBound + k * stepPrice);
+  // Grid Bot with true rolling 60D re-center (after 20 bars outside bounds), intrabar high/low fills, and honest completed-trip accounting
+  let anchor = closes[0];
+  let lowBound = anchor * (1 - rangePct / 100);
+  let highBound = anchor * (1 + rangePct / 100);
+  let stepPrice = Math.max(1e-6, (highBound - lowBound) / levels);
 
   let gridCash = cap * 0.5;
-  let gridUnits = (cap * 0.5 * (1 - feeRate)) / p0;
-  const sliceCash = (cap * 0.5) / (levels / 2);
-  let lastRung = Math.floor((p0 - lowBound) / stepPrice);
+  let gridUnits = (cap * 0.5 * (1 - feeRate)) / anchor;
+  let gridAcquiredUnits = 0; // only units bought via grid dips count toward completed buy->sell round-trips
+  let sliceCash = (cap * 0.5) / (levels / 2);
+  let lastRung = Math.floor((anchor - lowBound) / stepPrice);
   let completedTrips = 0;
+  let outsideStreak = 0;
   const gridCurve: number[] = [];
 
   for (let i = 0; i < n; i++) {
     const px = closes[i];
-    const rung = Math.max(0, Math.min(levels, Math.floor((px - lowBound) / stepPrice)));
-    if (rung < lastRung && gridCash >= sliceCash * 0.5) {
-      const stepsCrossed = lastRung - rung;
-      for (let s = 0; s < stepsCrossed && gridCash >= sliceCash * 0.5; s++) {
+    const barLow = Number.isFinite(bars[i].low) && (bars[i].low as number) > 0 ? Math.min(bars[i].low as number, px) : px;
+    const barHigh = Number.isFinite(bars[i].high) && (bars[i].high as number) > 0 ? Math.max(bars[i].high as number, px) : px;
+
+    // Track if price escapes grid range and re-center around 60D trailing mean after 20 bars outside
+    if (px < lowBound || px > highBound) {
+      outsideStreak += 1;
+      if (outsideStreak >= 20 && i >= 60) {
+        let sum60 = 0;
+        for (let k = i - 59; k <= i; k++) sum60 += closes[k];
+        anchor = sum60 / 60;
+        lowBound = anchor * (1 - rangePct / 100);
+        highBound = anchor * (1 + rangePct / 100);
+        stepPrice = Math.max(1e-6, (highBound - lowBound) / levels);
+        const eqNow = gridCash + gridUnits * px;
+        sliceCash = Math.max(cap * 0.04, (eqNow * 0.5) / (levels / 2));
+        lastRung = Math.max(0, Math.min(levels, Math.floor((px - lowBound) / stepPrice)));
+        outsideStreak = 0;
+      }
+    } else {
+      outsideStreak = 0;
+    }
+
+    const lowRung = Math.max(0, Math.min(levels, Math.floor((barLow - lowBound) / stepPrice)));
+    const highRung = Math.max(0, Math.min(levels, Math.floor((barHigh - lowBound) / stepPrice)));
+
+    // Intrabar dip fills (buy at rung level)
+    if (lowRung < lastRung && gridCash >= sliceCash * 0.5) {
+      const stepsCrossed = lastRung - lowRung;
+      for (let s = 1; s <= stepsCrossed && gridCash >= sliceCash * 0.5; s++) {
+        const fillPx = Math.max(barLow, lowBound + (lastRung - s) * stepPrice);
         const buyAmt = Math.min(gridCash, sliceCash);
         const fee = buyAmt * feeRate;
+        const added = (buyAmt - fee) / Math.max(1e-6, fillPx);
         gridCash -= buyAmt;
-        gridUnits += (buyAmt - fee) / px;
+        gridUnits += added;
+        gridAcquiredUnits += added;
       }
-      lastRung = rung;
-    } else if (rung > lastRung && gridUnits > 0) {
-      const stepsCrossed = rung - lastRung;
-      const unitsPerSell = sliceCash / Math.max(1e-6, px);
-      for (let s = 0; s < stepsCrossed && gridUnits > 1e-8; s++) {
+      lastRung = lowRung;
+    }
+
+    // Intrabar bounce fills (sell at rung level; completedTrips counts only grid-acquired round-trips)
+    if (highRung > lastRung && gridUnits > 1e-8) {
+      const stepsCrossed = highRung - lastRung;
+      for (let s = 1; s <= stepsCrossed && gridUnits > 1e-8; s++) {
+        const fillPx = Math.min(barHigh, lowBound + (lastRung + s) * stepPrice);
+        const unitsPerSell = sliceCash / Math.max(1e-6, fillPx);
         const sellQty = Math.min(gridUnits, unitsPerSell);
-        const proceeds = sellQty * px;
+        const proceeds = sellQty * fillPx;
         const fee = proceeds * feeRate;
         gridUnits -= sellQty;
         gridCash += proceeds - fee;
-        completedTrips++;
+        if (gridAcquiredUnits >= sellQty * 0.5) {
+          completedTrips++;
+          gridAcquiredUnits = Math.max(0, gridAcquiredUnits - sellQty);
+        }
       }
-      lastRung = rung;
+      lastRung = highRung;
     }
+
     gridCurve.push(Math.round(gridCash + gridUnits * px));
   }
   const gridRet = ((gridCurve[n - 1] - cap) / cap) * 100;
@@ -794,38 +839,71 @@ export function simulatePairsSpread(params: {
   }
   const corr = cov / Math.max(1e-9, Math.sqrt(varA * varB));
 
-  const ratios = aligned.map((p) => Math.log(p.a / p.b));
+  // Causal Rolling OLS Hedge Ratio beta = Cov(logA, logB) / Var(logB)
+  const logA = aligned.map((p) => Math.log(p.a));
+  const logB = aligned.map((p) => Math.log(p.b));
   let equity = 100;
-  let pos: 0 | 1 | -1 = 0; // +1 = Long A / Short B, -1 = Short A / Long B
+  let pos: 0 | 1 | -1 = 0; // +1 = Long A / Short beta*B, -1 = Short A / Long beta*B
+  let activeBeta = 1;
   let entryEquity = 100;
   let trades = 0;
   let wins = 0;
   let lastZ = 0;
+  const dailyBorrowDrag = 0.025 / 252;
   const curve: number[] = [100];
 
   for (let i = 1; i < aligned.length; i++) {
-    // PnL from i-1 to i using position already held at i-1
+    // PnL from i-1 to i using position & beta already locked at i-1
     if (pos !== 0) {
       const retLegA = (aligned[i].a - aligned[i - 1].a) / aligned[i - 1].a;
       const retLegB = (aligned[i].b - aligned[i - 1].b) / aligned[i - 1].b;
-      const spreadRet = pos === 1 ? (retLegA - retLegB) * 0.5 : (retLegB - retLegA) * 0.5;
-      equity *= 1 + spreadRet;
+      const wA = 1 / (1 + activeBeta);
+      const wB = activeBeta / (1 + activeBeta);
+      const spreadRet =
+        pos === 1 ? wA * retLegA - wB * retLegB - wB * dailyBorrowDrag : wB * retLegB - wA * retLegA - wA * dailyBorrowDrag;
+      equity = Math.max(0, equity * (1 + spreadRet));
     }
 
     if (i >= lb) {
-      const win = ratios.slice(i - lb, i);
-      const mean = win.reduce((s, v) => s + v, 0) / win.length;
-      const sd = Math.sqrt(win.reduce((s, v) => s + (v - mean) ** 2, 0) / win.length);
-      const z = sd > 1e-6 ? (ratios[i] - mean) / sd : 0;
+      // Rolling OLS beta strictly over [i - lb, i) (zero lookahead)
+      let mA = 0;
+      let mB = 0;
+      for (let k = i - lb; k < i; k++) {
+        mA += logA[k];
+        mB += logB[k];
+      }
+      mA /= lb;
+      mB /= lb;
+      let covAB = 0;
+      let varBWin = 0;
+      for (let k = i - lb; k < i; k++) {
+        const dA = logA[k] - mA;
+        const dB = logB[k] - mB;
+        covAB += dA * dB;
+        varBWin += dB * dB;
+      }
+      const rollingBeta = varBWin > 1e-10 ? Math.max(0.25, Math.min(4.0, covAB / varBWin)) : 1.0;
+
+      // Spread series using rollingBeta
+      const spreads: number[] = [];
+      for (let k = i - lb; k < i; k++) {
+        spreads.push(logA[k] - rollingBeta * logB[k]);
+      }
+      const curSpread = logA[i] - rollingBeta * logB[i];
+      const mean = spreads.reduce((s, v) => s + v, 0) / spreads.length;
+      const sd = Math.sqrt(spreads.reduce((s, v) => s + (v - mean) ** 2, 0) / spreads.length);
+      const z = sd > 1e-6 ? (curSpread - mean) / sd : 0;
       lastZ = z;
 
-      if (pos === 0) {
+      if (pos === 0 && equity > 1) {
         if (z <= -entryZ) {
-          pos = 1; // A cheap relative to B -> Long A, Short B
+          pos = 1; // A cheap relative to beta*B -> Long A, Short B
+          activeBeta = rollingBeta;
           equity *= 1 - feeRate * 2;
           entryEquity = equity;
         } else if (z >= entryZ) {
-          pos = -1; // A expensive relative to B -> Short A, Long B
+          pos = -1; // A expensive relative to beta*B -> Short A, Long B
+          activeBeta = rollingBeta;
           equity *= 1 - feeRate * 2;
           entryEquity = equity;
         }
@@ -926,8 +1004,30 @@ export function simulateOptionsIncome(params: {
     Math.sqrt((rets.reduce((s, r) => s + (r - meanR) ** 2, 0) / Math.max(1, rets.length - 1)) * 252) *
     100;
 
-  // Monthly cycle = 21 trading days
+  // Standard normal CDF (Abramowitz & Stegun) for Black-Scholes European Option Pricing
+  const normCdf = (x: number): number => {
+    const sign = x < 0 ? -1 : 1;
+    const ax = Math.abs(x) / Math.sqrt(2);
+    const t = 1 / (1 + 0.3275911 * ax);
+    const poly =
+      t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+    const erf = 1 - poly * Math.exp(-ax * ax);
+    return 0.5 * (1 + sign * erf);
+  };
+  const bsPriceFrac = (strikeRatio: number, T: number, r: number, sigma: number, isCall: boolean): number => {
+    const sigT = Math.max(1e-4, sigma * Math.sqrt(T));
+    const d1 = (Math.log(1 / strikeRatio) + (r + 0.5 * sigma * sigma) * T) / sigT;
+    const d2 = d1 - sigT;
+    const discK = strikeRatio * Math.exp(-r * T);
+    if (isCall) return Math.max(0.0005, normCdf(d1) - discK * normCdf(d2));
+    return Math.max(0.0005, discK * normCdf(-d2) - normCdf(-d1));
+  };
+
+  // Monthly cycle = 21 trading days with Black-Scholes pricing + Put Skew + Bid-Ask Spread + Intracycle DD tracking
   const cycleLen = 21;
+  const T = 21 / 252;
+  const rf = 0.035;
+  const optionFriction = 0.0022; // bid-ask spread + contract fee per leg
   let bhEq = 100;
   let ccEq = 100;
   let wheelEq = 100;
@@ -942,45 +1042,68 @@ export function simulateOptionsIncome(params: {
   const wheelCurve = [100];
   const collarCurve = [100];
   const bhCurve = [100];
+  const ccPath = [100];
+  const wheelPath = [100];
+  const collarPath = [100];
+  const bhPath = [100];
 
   for (let i = 21; i + cycleLen < closes.length; i += cycleLen) {
     const seg = rets.slice(Math.max(0, i - 21), i);
     const segMean = seg.reduce((s, v) => s + v, 0) / Math.max(1, seg.length);
     const localVol = Math.max(
       0.12,
-      Math.sqrt((seg.reduce((s, v) => s + (v - segMean) ** 2, 0) / Math.max(1, seg.length - 1)) * 252)
+      Math.min(
+        1.4,
+        Math.sqrt((seg.reduce((s, v) => s + (v - segMean) ** 2, 0) / Math.max(1, seg.length - 1)) * 252)
+      )
     );
-    // Approximate OTM 30-day option premium using Black-Scholes intuition + empirical 15% VRP
-    const monthlySigma = localVol / Math.sqrt(12);
-    const otmPremiumPct = Math.max(0.004, monthlySigma * 0.42 * Math.exp(-otm / Math.max(0.03, monthlySigma)));
+    // Realistic Equity/Crypto Volatility Skew: OTM puts trade at higher IV (+12% skew) than OTM calls (+3%)
+    const callPrem = Math.max(0.001, bsPriceFrac(1 + otm, T, rf, localVol * 1.03, true) - optionFriction);
+    const putOtmPrem = Math.max(0.001, bsPriceFrac(1 - otm, T, rf, localVol * 1.12, false) - optionFriction);
+    const putCollarCost = bsPriceFrac(1 - 0.08, T, rf, localVol * 1.16, false) + optionFriction;
+    const collarNetPrem = callPrem - putCollarCost;
 
     const startPx = closes[i];
+    // Track intracycle daily path drawdown so intra-month crashes are NOT hidden!
+    for (let d = 1; d <= cycleLen; d++) {
+      const subRet = (closes[i + d] - startPx) / startPx;
+      bhPath.push(bhEq * (1 + subRet));
+      ccPath.push(ccEq * (1 + Math.min(otm, subRet) + callPrem));
+      const wheelSubRet = !wheelHoldingShares
+        ? subRet < -otm
+          ? subRet + otm + putOtmPrem
+          : putOtmPrem + (rf * (d / 252))
+        : Math.min(otm, subRet) + callPrem;
+      wheelPath.push(wheelEq * (1 + wheelSubRet));
+      collarPath.push(collarEq * (1 + Math.max(-0.08, Math.min(otm, subRet)) + collarNetPrem));
+    }
+
     const endPx = closes[i + cycleLen];
     const periodRet = (endPx - startPx) / startPx;
 
-    bhEq *= 1 + periodRet;
+    bhEq = Math.max(0, bhEq * (1 + periodRet));
     bhCurve.push(Number(bhEq.toFixed(2)));
 
-    // Covered Call: hold asset + collect premium, upside capped at +otm
-    ccPremiumTotal += otmPremiumPct * 100;
-    const ccRet = Math.min(otm, periodRet) + otmPremiumPct;
+    // Covered Call: hold asset + sell OTM call (net of bid-ask), upside capped at +otm
+    ccPremiumTotal += callPrem * 100;
+    const ccRet = Math.min(otm, periodRet) + callPrem;
     if (periodRet > otm) ccAssigned++;
-    ccEq *= 1 + ccRet;
+    ccEq = Math.max(0, ccEq * (1 + ccRet));
     ccCurve.push(Number(ccEq.toFixed(2)));
 
-    // The Wheel: if in Cash -> Sell Put (collect premium, get assigned if drops below -otm); if holding shares -> Covered Call
-    wheelPremiumTotal += otmPremiumPct * 100;
+    // The Wheel: Cash -> Sell Put (with Put Skew & T-Bill collateral); Shares -> Covered Call
     if (!wheelHoldingShares) {
+      wheelPremiumTotal += putOtmPrem * 100;
       if (periodRet < -otm) {
-        // Put assigned at -otm strike
-        wheelEq *= 1 + (periodRet + otm) + otmPremiumPct;
+        wheelEq = Math.max(0, wheelEq * (1 + (periodRet + otm) + putOtmPrem));
         wheelHoldingShares = true;
       } else {
-        wheelEq *= 1 + otmPremiumPct + 0.0022; // T-Bill collateral + put premium
+        wheelEq = Math.max(0, wheelEq * (1 + putOtmPrem + rf * T));
       }
     } else {
-      const ccSideRet = Math.min(otm, periodRet) + otmPremiumPct;
-      wheelEq *= 1 + ccSideRet;
+      wheelPremiumTotal += callPrem * 100;
+      const ccSideRet = Math.min(otm, periodRet) + callPrem;
+      wheelEq = Math.max(0, wheelEq * (1 + ccSideRet));
       if (periodRet > otm) {
         wheelHoldingShares = false;
         wheelCycles++;
@@ -988,20 +1111,20 @@ export function simulateOptionsIncome(params: {
     }
     wheelCurve.push(Number(wheelEq.toFixed(2)));
 
-    // Protective Collar: Buy -8% Put funded by Selling +5% Call (net ~0 premium cost, strict crash floor)
-    const collarRet = Math.max(-0.08, Math.min(otm, periodRet));
-    collarEq *= 1 + collarRet;
+    // Protective Collar: Buy -8% Put (skew-priced) funded by Selling +otm Call (real net debit/credit, no free lunch)
+    const collarRet = Math.max(-0.08, Math.min(otm, periodRet)) + collarNetPrem;
+    collarEq = Math.max(0, collarEq * (1 + collarRet));
     collarCurve.push(Number(collarEq.toFixed(2)));
   }
 
   const bhRet = bhEq - 100;
-  const bhDd = calcMaxDdAndRecovery(bhCurve).maxDdPct;
+  const bhDd = calcMaxDdAndRecovery(bhPath).maxDdPct;
   const ccRet = ccEq - 100;
-  const ccDd = calcMaxDdAndRecovery(ccCurve).maxDdPct;
+  const ccDd = calcMaxDdAndRecovery(ccPath).maxDdPct;
   const wRet = wheelEq - 100;
-  const wDd = calcMaxDdAndRecovery(wheelCurve).maxDdPct;
+  const wDd = calcMaxDdAndRecovery(wheelPath).maxDdPct;
   const colRet = collarEq - 100;
-  const colDd = calcMaxDdAndRecovery(collarCurve).maxDdPct;
+  const colDd = calcMaxDdAndRecovery(collarPath).maxDdPct;
 
   return {
     symbol: params.symbol,
@@ -1820,15 +1943,18 @@ export function runAllTheoriesMatrix(params: {
     return day >= 27 || day <= 4 ? 1 : 0;
   });
 
-  // 6. Delta-Neutral Funding Rate & Cash-and-Carry Basis Arbitrage (smooth T-Bill + perp funding carry - rebalance drag)
-  const fundingApr = params.fundingAnnualPct ?? (params.symbol === 'BTC' || params.symbol === 'ETH' ? 8.8 : 4.6);
-  const netCarryDaily = Math.pow(1 + Math.max(0.5, fundingApr - 1.2) / 100, 1 / 252) - 1;
+  // 6. Delta-Neutral Funding Rate & Cash-and-Carry Basis Arbitrage (derived from real asset volatility/returns — ZERO synthetic sine waves)
+  const fundingApr = params.fundingAnnualPct ?? (params.symbol === 'BTC' || params.symbol === 'ETH' ? 8.2 : 4.2);
+  const baseCarryDaily = Math.pow(1 + Math.max(0.2, fundingApr - 1.5) / 100, 1 / 252) - 1;
   const carryCurve = [100];
   let carryEq = 100;
   for (let i = 1; i < n; i++) {
-    // Minor realistic basis mark-to-market ripple (±0.08% daily noise) around carry drift
-    const basisRipple = Math.sin(i * 0.31) * 0.0005;
-    carryEq *= 1 + netCarryDaily + basisRipple;
+    const barRet = (closes[i] - closes[i - 1]) / Math.max(1e-9, closes[i - 1]);
+    // Basis widens slightly on sharp rallies and compresses/turns negative during sharp selloffs; rebalancing costs trigger on >2.5% shock moves
+    const basisMove = Math.max(-0.0045, Math.min(0.0045, barRet * 0.045));
+    const rebalanceCost = Math.abs(barRet) > 0.025 ? 0.0008 : 0;
+    const regimeFundingAdj = barRet < -0.02 ? -baseCarryDaily * 1.4 : baseCarryDaily;
+    carryEq = Math.max(0, carryEq * (1 + regimeFundingAdj + basisMove - rebalanceCost));
     carryCurve.push(carryEq);
   }
 
@@ -2012,4 +2138,152 @@ export function runAllTheoriesMatrix(params: {
         : 'ทดสอบเสร็จสิ้น',
   };
 }
+
+// ==================== CRASH START-TODAY REPLAY & UNIFIED BENCHMARK MATRIX ====================
+export interface UnifiedBenchmarkRow {
+  id: string;
+  nameTh: string;
+  groupTh: string;
+  finalValueThb: number;
+  netReturnPct: number;
+  maxDrawdownPct: number;
+  recoveryBars: number | null;
+  verdictTh: string;
+}
+
+export interface CrashStartTodayReport {
+  symbol: string;
+  shockPresetId: 'mild_10' | 'bear_20' | 'crash_35' | 'historical_window';
+  shockLabelTh: string;
+  initialCapitalThb: number;
+  rows: UnifiedBenchmarkRow[];
+  winnerTh: string;
+  safestTh: string;
+}
+
+/**
+ * Simulates "What if I start investing TODAY and the market immediately drops -10% / -20% / -35% (or replays a real historical crash)?"
+ * Benchmarks Buy&Hold, Monthly DCA, Smart Dip-Buy, Cash/Bonds, Dual Momentum, CTA Long/Short, and 60/40 Hybrid on identical capital.
+ */
+export function simulateCrashStartTodayReplay(params: {
+  symbol: string;
+  bars: DailyBarInput[];
+  initialCapitalThb: number;
+  shockPresetId: 'mild_10' | 'bear_20' | 'crash_35' | 'historical_window';
+  cashYieldAnnualPct?: number;
+}): CrashStartTodayReport {
+  const cap = Math.max(10_000, params.initialCapitalThb || 100_000);
+  const cashYield = params.cashYieldAnnualPct ?? 2.8;
+  const clean = params.bars.filter((b) => Number.isFinite(b.close) && b.close > 0);
+  const recent = clean.slice(-Math.min(clean.length, 252));
+
+  // Build deterministic shock path anchored at latest real price (if synthetic shock) or real historical window
+  let pathBars: DailyBarInput[] = recent;
+  let shockLabelTh = 'จำลองย้อนหลัง 1 ปีล่าสุด (ข้อมูลจริง)';
+
+  if (params.shockPresetId !== 'historical_window' && recent.length >= 20) {
+    const dropFrac = params.shockPresetId === 'mild_10' ? 0.1 : params.shockPresetId === 'bear_20' ? 0.2 : 0.35;
+    shockLabelTh =
+      params.shockPresetId === 'mild_10'
+        ? 'เริ่มวันนี้แล้วตลาดย่อ -10% ใน 40 วัน ก่อนค่อยฟื้นตัว'
+        : params.shockPresetId === 'bear_20'
+        ? 'เริ่มวันนี้แล้วเจอตลาดหมี -20% ใน 60 วัน ก่อนไซด์เวย์ฟื้น'
+        : 'เริ่มวันนี้แล้วเจอวิกฤตหนัก -35% ใน 75 วัน (Crash Shock)';
+    const dropDays = params.shockPresetId === 'mild_10' ? 40 : params.shockPresetId === 'bear_20' ? 60 : 75;
+    const basePx = recent[recent.length - 1].close;
+    // Use real trailing daily return fluctuations overlaid on crash + recovery trajectory (zero Math.sin)
+    const realRets: number[] = [];
+    for (let i = 1; i < recent.length; i++) {
+      realRets.push((recent[i].close - recent[i - 1].close) / Math.max(1e-9, recent[i - 1].close));
+    }
+    const synthetic: DailyBarInput[] = [];
+    let px = basePx;
+    const totalDays = 180;
+    const dailyDropTarget = Math.pow(1 - dropFrac, 1 / dropDays) - 1;
+    const dailyRecovTarget = Math.pow(1 / (1 - dropFrac * 0.72), 1 / (totalDays - dropDays)) - 1;
+    for (let d = 0; d < totalDays; d++) {
+      const noise = (realRets[d % Math.max(1, realRets.length)] ?? 0) * 0.25;
+      const drift = d < dropDays ? dailyDropTarget : dailyRecovTarget;
+      if (d > 0) px = Math.max(basePx * 0.25, px * (1 + drift + noise));
+      synthetic.push({
+        date: `Day+${String(d + 1).padStart(3, '0')}`,
+        open: px,
+        high: px * 1.008,
+        low: px * 0.992,
+        close: px,
+      });
+    }
+    pathBars = synthetic;
+  }
+
+  const pb = simulateCrashPlaybook({
+    symbol: params.symbol,
+    bars: pathBars,
+    initialCapitalThb: cap,
+    cashYieldAnnualPct: cashYield,
+    scenarioId: params.shockPresetId,
+    scenarioLabelTh: shockLabelTh,
+  });
+
+  // Add pure Cash/T-Bill + 60/40 Defensive Hybrid benchmarks on identical bars
+  const n = Math.max(1, pathBars.length);
+  const dailyCash = Math.pow(1 + cashYield / 100, 1 / 252) - 1;
+  const cashCurve = Array.from({ length: n }, (_, i) => Math.round(cap * Math.pow(1 + dailyCash, i)));
+  const cashRet = Number((((cashCurve[n - 1] - cap) / cap) * 100).toFixed(2));
+
+  const lsStrategy = pb.strategies.find((s) => s.id === 'lump_sum');
+  const hybrid6040Curve = cashCurve.map((cVal, i) => {
+    const eqVal = lsStrategy?.curve[i] ?? cap;
+    return Math.round(eqVal * 0.6 + cVal * 0.4);
+  });
+  const h6040Stats = calcMaxDdAndRecovery(hybrid6040Curve);
+  const h6040Ret = Number((((hybrid6040Curve[n - 1] - cap) / cap) * 100).toFixed(2));
+
+  const rows: UnifiedBenchmarkRow[] = [
+    ...pb.strategies.map((s) => ({
+      id: s.id,
+      nameTh: s.nameTh,
+      groupTh: s.categoryTh,
+      finalValueThb: s.finalValueThb,
+      netReturnPct: s.netReturnPct,
+      maxDrawdownPct: s.maxDrawdownPct,
+      recoveryBars: s.recoveryBars,
+      verdictTh: s.painVerdictTh,
+    })),
+    {
+      id: 'balanced_60_40',
+      nameTh: 'พอร์ตผสม 60/40 (สินทรัพย์ 60% + พันธบัตร/เงินสด 40%)',
+      groupTh: 'พอร์ตกระจายความเสี่ยง',
+      finalValueThb: hybrid6040Curve[n - 1],
+      netReturnPct: h6040Ret,
+      maxDrawdownPct: h6040Stats.maxDdPct,
+      recoveryBars: h6040Stats.recoveryBars,
+      verdictTh: `ลดแรงกระแทกเหลือ DD -${h6040Stats.maxDdPct.toFixed(1)}%`,
+    },
+    {
+      id: 'pure_cash_tbill',
+      nameTh: `ถือเงินสด/พันธบัตรสั้น 100% (ดอกเบี้ย ${cashYield.toFixed(1)}%/ปี)`,
+      groupTh: 'เกณฑ์เทียบปลอดภัย',
+      finalValueThb: cashCurve[n - 1],
+      netReturnPct: cashRet,
+      maxDrawdownPct: 0,
+      recoveryBars: 0,
+      verdictTh: 'ไม่ติดลบเลย (เกณฑ์ฐานสำหรับเช็กว่ากลยุทธ์คุ้มเสี่ยงหรือไม่)',
+    },
+  ].sort((a, b) => b.netReturnPct - a.netReturnPct);
+
+  const winner = rows[0];
+  const safest = [...rows].sort((a, b) => a.maxDrawdownPct - b.maxDrawdownPct)[0];
+
+  return {
+    symbol: params.symbol,
+    shockPresetId: params.shockPresetId,
+    shockLabelTh,
+    initialCapitalThb: cap,
+    rows,
+    winnerTh: `${winner.nameTh} (${winner.netReturnPct >= 0 ? '+' : ''}${winner.netReturnPct.toFixed(1)}%)`,
+    safestTh: `${safest.nameTh} (DD -${safest.maxDrawdownPct.toFixed(1)}%)`,
+  };
+}
+
 
