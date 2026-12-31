@@ -6,10 +6,11 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "pro_v5.js"
-      - "sw.js"
-      - "manifest.json"
-      - "app-icon.svg"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
       - "robots.txt"
       - "scripts/**"
       - "api/v1/**"
@@ -42,6 +43,13 @@ jobs:
         run: python3 scripts/live_state_sync.py pull
       - name: Run Canary Self-Test
         run: python3 scripts/smoke_test.py --canary
+      - name: Set up Node.js for frontend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Build React/Vite frontend
+        run: npm ci && npm run build
       - name: Stage compact _site directory
         run: python3 scripts/stage_pages_site.py --out _site
       - name: Setup Pages

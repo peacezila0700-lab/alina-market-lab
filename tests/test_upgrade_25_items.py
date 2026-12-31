@@ -314,13 +314,14 @@ def test_dashboard_and_index_html_have_inline_svg_and_offline_invariants() -> No
     pwa = pwa_p.read_text(encoding="utf-8")
     assert "./manifest.json" in pwa
     assert "./sw.js" in pwa
-    assert "data-api.binance.vision" in pwa
-    assert "generativelanguage.googleapis.com" in pwa
-    assert "alina_gemini_api_key_v1" in pwa
-    assert "AQ.Ab8RN" not in pwa
-    assert "AAFDhz_" not in pwa
+    assert "/src/main.tsx" in pwa or "assets/" in pwa
+    hub = (ROOT / "src" / "lib" / "liveDataHub.ts").read_text(encoding="utf-8")
+    brain = (ROOT / "src" / "lib" / "geminiBrain.ts").read_text(encoding="utf-8")
+    assert "AQ.Ab8RN" not in pwa and "AAFDhz_" not in pwa
+    assert "AQ.Ab8RN" not in brain and "AAFDhz_" not in brain
+    assert "data-api.binance.vision" in hub or "binance" in hub.lower()
     for asset in ("manifest.json", "sw.js", "app-icon.svg"):
-        assert (ROOT / asset).exists(), f"Missing PWA asset {asset}"
+        assert (ROOT / "public" / asset).exists(), f"Missing PWA asset public/{asset}"
 
 
 def test_gemini_native_endpoint_header_and_fallback(monkeypatch, tmp_path: Path) -> None:

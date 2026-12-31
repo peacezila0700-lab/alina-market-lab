@@ -36,6 +36,7 @@ function preventHtmlFallbackForAssets() {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [tailwindcss(), react(), preventHtmlFallbackForAssets()],
   server: {
     host: '0.0.0.0',

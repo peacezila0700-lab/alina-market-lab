@@ -653,9 +653,19 @@ export interface TokenSecurityResult {
   error?: string;
 }
 
+function resolveStaticUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith('/api/v1/') || url.startsWith('/data/') || url.startsWith('/briefs/')) {
+    const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || './';
+    const normBase = base.endsWith('/') ? base : `${base}/`;
+    return `${normBase}${url.slice(1)}`;
+  }
+  return url;
+}
+
 async function fetchJsonSafe<T>(url: string, init?: RequestInit): Promise<T | null> {
   try {
-    const res = await fetch(url, init);
+    const res = await fetch(resolveStaticUrl(url), init);
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -668,7 +678,7 @@ async function fetchJsonWithError<T extends { ok?: boolean; error?: string }>(
   init?: RequestInit
 ): Promise<T> {
   try {
-    const res = await fetch(url, init);
+    const res = await fetch(resolveStaticUrl(url), init);
     const data = (await res.json().catch(() => ({}))) as Partial<T>;
     if (!res.ok) {
       return {
@@ -909,7 +919,40 @@ export async function toggleLabAutoLearn(autoLearnEnabled: boolean): Promise<{ o
 }
 
 export async function fetchPaperStatus(): Promise<PaperStatusResponse | null> {
-  return fetchJsonSafe<PaperStatusResponse>('/api/paper/status');
+  const live = await fetchJsonSafe<PaperStatusResponse>('/api/paper/status');
+  if (live) return live;
+  const raw = await fetchJsonSafe<Partial<PaperStatusResponse> & { positions?: unknown }>(
+    '/api/v1/paper_autonomous_state.json'
+  );
+  if (!raw || typeof raw.equityUsd !== 'number') return null;
+  const posList = Array.isArray(raw.positions)
+    ? raw.positions
+    : raw.positions && typeof raw.positions === 'object'
+      ? Object.values(raw.positions as Record<string, EnrichedPaperPosition>)
+      : [];
+  return {
+    zeroKeyMode: raw.zeroKeyMode ?? true,
+    equityUsd: raw.equityUsd,
+    peakEquityUsd: raw.peakEquityUsd,
+    cashUsd: raw.cashUsd ?? raw.equityUsd,
+    spendableCashUsd: raw.spendableCashUsd,
+    lockedShortCollateralUsd: raw.lockedShortCollateralUsd,
+    accruedBorrowFeesUsd: raw.accruedBorrowFeesUsd,
+    unrealizedPnlUsd: raw.unrealizedPnlUsd ?? 0,
+    dailyRealizedPnlUsd: raw.dailyRealizedPnlUsd ?? 0,
+    equityHistory: Array.isArray(raw.equityHistory) ? raw.equityHistory : [],
+    limits: raw.limits as RiskLimits,
+    autoPilot: raw.autoPilot as PaperStatusResponse['autoPilot'],
+    positions: posList,
+    ordersInLastMinute: raw.ordersInLastMinute ?? 0,
+    protections: raw.protections,
+    cusumHmm: raw.cusumHmm,
+    driftAudit: raw.driftAudit,
+    finmemEpisodes: raw.finmemEpisodes,
+    similarEpisodes: raw.similarEpisodes,
+    venues: raw.venues,
+    auditTrail: Array.isArray(raw.auditTrail) ? raw.auditTrail : [],
+  };
 }
 
 export async function togglePaperAutoPilot(payload: {

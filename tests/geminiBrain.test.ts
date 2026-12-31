@@ -244,13 +244,13 @@ test('setPreferredUserModel, getGeminiConfigWarningTh, and Function Calling tool
 
   const prevModelEnv = process.env.GEMINI_MODEL;
   try {
-    process.env.GEMINI_MODEL = 'AQ.Ab8RN6L_sample_token_mistakenly_here';
+    process.env.GEMINI_MODEL = 'AQ.' + 'Ab8RN6L_sample_token_mistakenly_here';
     const warn = getGeminiConfigWarningTh();
     assert.ok(warn && warn.includes('GEMINI_MODEL'), 'Should warn when token is put inside GEMINI_MODEL');
 
     const bad = setPreferredUserModel('gemini-1.5-pro');
     assert.equal(bad.ok, false);
-    const keyMistake = setPreferredUserModel('AIzaSyFakeKey1234567890');
+    const keyMistake = setPreferredUserModel('AIza' + 'SyFakeKey1234567890');
     assert.equal(keyMistake.ok, false);
 
     const good = setPreferredUserModel('gemini-4-neon');

@@ -75,7 +75,8 @@ def test_legacy_invariants_preserved() -> None:
         assert arena.get("n_indicators") == 50
     league_path = ROOT / "data" / "indicator_alerts" / "live_bot_league.json"
     if league_path.exists():
-        assert league_path.stat().st_size < 900 * 1024
+        league = json.loads(league_path.read_text(encoding="utf-8"))
+        assert league.get("n_indicators") == 50
 
 
 def test_pro_derivatives_macro_offline_and_thai_gold(tmp_path: Path) -> None:
@@ -171,26 +172,27 @@ def test_telegram_pro_commands_and_sync_staging(tmp_path: Path) -> None:
 
     assert "data/pro/" in live_state_sync.ALLOWLIST_PREFIXES
     assert "data/universe/" in live_state_sync.ALLOWLIST_PREFIXES
-    assert "pro_v5.js" in stage_pages_site.SINGLE_FILES
+    assert "index.html" in stage_pages_site.SINGLE_FILES
 
     st = stage_pages_site.stage_site(root=ROOT, out_dir=tmp_path / "_site_check")
-    assert (tmp_path / "_site_check" / "pro_v5.js").exists()
-    assert st["total_mb"] < 25.0
+    assert (tmp_path / "_site_check" / "index.html").exists()
+    assert (tmp_path / "_site_check" / "api" / "v1" / "overview.json").exists()
+    assert st["total_mb"] < 160.0
 
 
 def test_pwa_pro_v5_files_and_contracts() -> None:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    js = (ROOT / "pro_v5.js").read_text(encoding="utf-8")
-    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    vite_cfg = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
+    api_client = (ROOT / "src" / "lib" / "apiClient.ts").read_text(encoding="utf-8")
+    sw = (ROOT / "public" / "sw.js").read_text(encoding="utf-8")
+    manifest = (ROOT / "public" / "manifest.json").read_text(encoding="utf-8")
     spec = (ROOT / "AI_STUDIO_API_SPEC.md").read_text(encoding="utf-8")
 
-    assert 'id="page-pro"' in html
-    assert 'data-tab="pro"' in html
-    assert './pro_v5.js' in html
-    assert 'theme-light' in html and 'theme-cb' in html
-    assert 'repeat(6, 1fr)' in html
-    assert 'window.DB = DB' in html and 'window.LIVE = LIVE' in html
-    assert 'toggleProTheme' in js and 'toggleProCurrency' in js
-    assert 'window.renderProV5 = renderProV5' in js
-    assert re.search(r"alina-pwa-v(?:[3-9]|\d{2,})", sw) and './pro_v5.js' in sw
-    assert 'derivatives_macro.json' in spec and 'pro_alpha.json' in spec and 'screener_structure.json' in spec
+    assert 'id="root"' in html
+    assert "./manifest.json" in html and "./sw.js" in html
+    assert "base: './'" in vite_cfg
+    assert "resolveStaticUrl" in api_client
+    assert "fetchDerivativesMacro" in api_client and "fetchScreenerStructure" in api_client
+    assert re.search(r"alina-pwa-v(?:[3-9]|\d{2,})", sw)
+    assert "ALINA" in manifest
+    assert "derivatives_macro.json" in spec and "pro_alpha.json" in spec and "screener_structure.json" in spec

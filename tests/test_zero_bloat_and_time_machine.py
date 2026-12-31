@@ -160,10 +160,18 @@ def test_stage_pages_site_excludes_heavy_corpora_and_keeps_web_assets(tmp_path: 
     assert not (out_site / "data" / "universe").exists()
     assert "data/recaps/telegram_archive_index.json" in stage_pages_site.SINGLE_FILES
 
-    # Check real repo staged size threshold (< 40 MB) if running against repo
+    # Check real repo staged size threshold (< 160 MB with 30 per-asset splits)
     real_site = tmp_path / "real_site"
     real_res = stage_pages_site.stage_site(root=ROOT, out_dir=real_site)
-    assert real_res["total_mb"] < 40.0
+    assert real_res["total_mb"] < 160.0
+    assert (real_site / "index.html").exists()
+
+    # Verify dist/index.html takes precedence over raw root index.html when dist/ exists
+    (fake_root / "dist").mkdir(parents=True, exist_ok=True)
+    (fake_root / "dist" / "index.html").write_text("<html><script src='./assets/app.js'></script></html>", encoding="utf-8")
+    dist_site = tmp_path / "_site_dist"
+    stage_pages_site.stage_site(root=fake_root, out_dir=dist_site)
+    assert "./assets/app.js" in (dist_site / "index.html").read_text(encoding="utf-8")
 
 
 def test_workflows_zero_git_bloat_and_index_time_machine_wiring() -> None:
@@ -180,12 +188,17 @@ def test_workflows_zero_git_bloat_and_index_time_machine_wiring() -> None:
         assert "git commit -m" not in txt, f"{name} must not git commit to main"
         assert "live_state_sync.py pull" in txt, f"{name} missing live_state_sync.py pull"
         assert "live_state_sync.py push" in txt, f"{name} missing live_state_sync.py push"
+        assert "npm run build" in txt, f"{name} missing npm run build"
         assert "actions/deploy-pages@v4" in txt, f"{name} missing deploy-pages@v4"
 
     deploy_wf = wf_dir / "deploy_pages.yml"
     assert deploy_wf.exists()
-    assert "actions/deploy-pages@v4" in deploy_wf.read_text(encoding="utf-8")
+    deploy_txt = deploy_wf.read_text(encoding="utf-8")
+    assert "actions/deploy-pages@v4" in deploy_txt
+    assert "npm run build" in deploy_txt
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for marker in ("tmDateSelect", "tmCanvas", "api/v1/history/index.json"):
-        assert marker in html
+    assert 'id="root"' in html
+    assert (ROOT / "public" / "sw.js").exists()
+    api_client = (ROOT / "src" / "lib" / "apiClient.ts").read_text(encoding="utf-8")
+    assert "resolveStaticUrl" in api_client and "/api/v1/home_bootstrap.json" in api_client

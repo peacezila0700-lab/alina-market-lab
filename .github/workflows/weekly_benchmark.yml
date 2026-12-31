@@ -43,6 +43,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/live_state_sync.py push
+      - name: Set up Node.js for frontend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Build React/Vite frontend
+        run: npm ci && npm run build
       - name: Stage compact site for GitHub Pages
         run: python3 scripts/stage_pages_site.py --out _site
       - name: Setup Pages

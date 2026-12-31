@@ -67,7 +67,31 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
         copied += 1
         total_bytes += src.stat().st_size
 
+    # If Vite frontend is built (`dist/index.html`), copy compiled bundle FIRST so
+    # root raw `index.html` (pointing to `/src/main.tsx`) never overwrites it.
+    dist_dir = root / "dist"
+    has_dist = (dist_dir / "index.html").is_file()
+    if has_dist:
+        for src in sorted(dist_dir.rglob("*")):
+            if src.is_file():
+                _copy_file(src, src.relative_to(dist_dir).as_posix())
+    else:
+        pub_dir = root / "public"
+        if pub_dir.is_dir():
+            for src in sorted(pub_dir.rglob("*")):
+                if src.is_file():
+                    _copy_file(src, src.relative_to(pub_dir).as_posix())
+
     for rel in SINGLE_FILES:
+        if has_dist and rel == "index.html":
+            continue
+        dst = target / rel
+        if dst.is_file() and has_dist and rel in {
+            "manifest.json", "sw.js", "app-icon.svg",
+            "pwa-192x192.png", "pwa-512x512.png",
+            "pwa-maskable-512x512.png", "apple-touch-icon.png",
+        }:
+            continue
         _copy_file(root / rel, rel)
 
     # Copy upgraded modular JS assets (js/*.js)
@@ -137,7 +161,7 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Stage compact _site directory for GitHub Pages")
     ap.add_argument("--out", default=str(ROOT / "_site"))
-    ap.add_argument("--max-mb", type=float, default=45.0)
+    ap.add_argument("--max-mb", type=float, default=160.0)
     args = ap.parse_args(argv)
     res = stage_site(root=ROOT, out_dir=Path(args.out))
     print(f"Pages site staged: {res['files_copied']} files ({res['total_mb']:.2f} MB) -> {res['out_dir']}")

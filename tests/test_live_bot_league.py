@@ -148,17 +148,22 @@ def test_dual_bot_league_init_daily_pnl_idempotency_and_liquidation(tmp_path: Pa
 
 
 def test_dual_bot_league_live_files_and_api_v1_zero_secrets() -> None:
-    for p in (
+    targets = [
         ROOT / "data" / "indicator_alerts" / "live_bot_league.json",
-        ROOT / "api" / "v1" / "live_bots.json",
-    ):
+        ROOT / "api" / "v1" / "live_bots_summary.json",
+    ]
+    full_api = ROOT / "api" / "v1" / "live_bots.json"
+    if full_api.exists():
+        targets.append(full_api)
+    for p in targets:
         assert p.exists(), f"Missing {p}"
         txt = p.read_text(encoding="utf-8")
         assert "AQ.Ab8RN" not in txt
         assert "AAFDhz_" not in txt
         d = json.loads(txt)
         assert d["start_capital"] == 10_000.0
-        assert d["n_indicators"] == 50
+        assert d["n_indicators"] >= 50
         for mk in ("short_h1", "long_d1"):
-            assert len(d["modes"][mk]["overall_leaderboard"]) == 50
-            assert d["modes"][mk]["by_asset"]
+            assert len(d["modes"][mk]["overall_leaderboard"]) == d["n_indicators"]
+            if not d.get("summary_only"):
+                assert d["modes"][mk]["by_asset"]

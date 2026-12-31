@@ -1,4 +1,4 @@
-const CACHE_NAME = "alina-pwa-v27";
+const CACHE_NAME = "alina-pwa-v28";
 const STATIC_ICON_ASSETS = [
   "./manifest.json",
   "./app-icon.svg",
@@ -7,8 +7,8 @@ const STATIC_ICON_ASSETS = [
   "./pwa-maskable-512x512.png",
   "./apple-touch-icon.png",
 ];
-const ALL_API_PAT = /^\/api\//i;
-const STATIC_ASSET_PAT = /^\/(?:manifest\.json|app-icon\.svg|pwa-192x192\.png|pwa-512x512\.png|pwa-maskable-512x512\.png|apple-touch-icon\.png)$/i;
+const ALL_API_PAT = /(?:^|\/)api\//i;
+const STATIC_ASSET_PAT = /(?:^|\/)(?:manifest\.json|app-icon\.svg|pwa-192x192\.png|pwa-512x512\.png|pwa-maskable-512x512\.png|apple-touch-icon\.png)$/i;
 
 function isValidResponseType(pathname, res) {
   if (!res || res.status !== 200) return false;
@@ -52,17 +52,17 @@ self.addEventListener("fetch", (event) => {
 
   // Never intercept Vite dev/HMR, TS source modules, service worker script, or ANY /api/* routes (including /api/v1/*)
   if (
-    url.pathname === "/sw.js" ||
-    url.pathname.startsWith("/@") ||
-    url.pathname.startsWith("/node_modules/") ||
-    url.pathname.startsWith("/src/") ||
+    url.pathname.endsWith("/sw.js") ||
+    url.pathname.includes("/@") ||
+    url.pathname.includes("/node_modules/") ||
+    url.pathname.includes("/src/") ||
     ALL_API_PAT.test(url.pathname)
   ) {
     return;
   }
 
   // Navigation & HTML shell: Network-First so new Vite builds never serve stale index.html chunk hashes
-  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+  if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
     event.respondWith(
       fetch(req)
         .then((res) => {
