@@ -274,12 +274,16 @@ def main() -> None:
         "measured": "VIX 12-15 bucket: median 12m SPY +11.9%, 86.7% positive (n_eff small)",
         "action": "this is a carry/momentum environment, not a mean-reversion one"})
 
-    # ---------------- write
+    # ---------------- write (strict RFC 8259 JSON: NaN/Infinity -> null)
+    import sys as _sys
+    if ROOT not in _sys.path:
+        _sys.path.insert(0, ROOT)
+    from scripts.atomic_io import atomic_write_json
+
+    brief_clean = json.loads(json.dumps(brief, default=str))
     jpath = os.path.join(OUT, f"{args.date}.json")
-    with open(jpath, "w") as f:
-        json.dump(brief, f, indent=1, default=str)
-    with open(os.path.join(OUT, "latest.json"), "w") as f:
-        json.dump(brief, f, indent=1, default=str)
+    atomic_write_json(jpath, brief_clean, indent=1, keep_backup=False)
+    atomic_write_json(os.path.join(OUT, "latest.json"), brief_clean, indent=1, keep_backup=False)
 
     md = [f"# Brief {args.date} (generated {brief['generated_utc']})", ""]
     md += ["## State", "| key | value |", "|---|---|"]
