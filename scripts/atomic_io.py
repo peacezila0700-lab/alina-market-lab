@@ -86,7 +86,12 @@ def atomic_write_json(
     return len(payload.encode("utf-8"))
 
 
-def safe_read_json(path: Path | str, *, fallback_bak: bool = True) -> dict[str, Any] | list[Any] | None:
+def safe_read_json(
+    path: Path | str,
+    *,
+    fallback_bak: bool = True,
+    default: Any = None,
+) -> Any:
     """Safely read JSON, optionally trying `<path>.bak` if primary file is corrupted."""
     target = Path(path)
     candidates = [target]
@@ -102,4 +107,4 @@ def safe_read_json(path: Path | str, *, fallback_bak: bool = True) -> dict[str, 
             return json.loads(raw)
         except Exception:  # noqa: BLE001
             continue
-    return None
+    return default

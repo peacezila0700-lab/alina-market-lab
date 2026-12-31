@@ -698,9 +698,9 @@ def export_all_api_v1() -> dict[str, Any]:
     _write_or_preserve_lkg(API_DIR / "system_health.json", system_health_export, required_keys=("overall_status",), now_iso=now_iso)
     _write_or_preserve_lkg(API_DIR / "quant_alpha.json", quant_alpha, required_keys=("generated_utc",), now_iso=now_iso)
     _write_or_preserve_lkg(API_DIR / "ai_context.json", ai_context, required_keys=("generated_utc",), now_iso=now_iso)
-    _write_or_preserve_lkg(API_DIR / "derivatives_macro.json", pro_derivs, required_keys=("updated_utc",), now_iso=now_iso)
-    _write_or_preserve_lkg(API_DIR / "pro_alpha.json", pro_alpha, required_keys=("updated_utc",), now_iso=now_iso)
-    _write_or_preserve_lkg(API_DIR / "screener_structure.json", pro_screener, required_keys=("updated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "derivatives_macro.json", pro_derivs, required_keys=("generated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "pro_alpha.json", pro_alpha, required_keys=("generated_utc",), now_iso=now_iso)
+    _write_or_preserve_lkg(API_DIR / "screener_structure.json", pro_screener, required_keys=("generated_utc",), now_iso=now_iso)
     if squads_hist:
         _write_or_preserve_lkg(API_DIR / "squads_history.json", squads_hist, now_iso=now_iso)
     if rebal_audit:
