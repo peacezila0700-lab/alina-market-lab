@@ -34,6 +34,7 @@ SINGLE_FILES: tuple[str, ...] = (
     "legacy_v1.html",
     "data/paper_autonomous_state.json",
     "data/experiment_memory.json",
+    "data/omega_ml_state.json",
     "data/risk_radar/latest.json",
     "data/collect/pipeline_health.json",
     "data/collect/system_health.json",

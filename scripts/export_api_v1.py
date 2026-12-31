@@ -327,6 +327,7 @@ def write_ai_studio_spec(out_path: Path = ROOT / "AI_STUDIO_API_SPEC.md") -> Non
 | **Pro Derivatives & Macro** | `{base}/derivatives_macro.json` | Hyperliquid/OKX Funding & OI, Depeg Monitor, Spot ETF Flows, FRED Net Liquidity, ทองไทย 96.5% |
 | **Pro Quant Alpha v5** | `{base}/pro_alpha.json` | DSR N=50, CSCV PBO, HMM, Hurst Router, Kalman 1D, HRP Weights |
 | **Pro Screener & Structure** | `{base}/screener_structure.json` | Sector Rotation, Vol Squeeze, VPVR, Anchored VWAPs, FVG & Sweeps |
+| **Core Strategy Engines (A & B)** | `{base}/core_engines.json` | Engine A (Causal Trend+Vol+Momentum Rotation, Stage 1 1x/2x/WF/Plateau, live signals) & Engine B (Funding Rate Carry Scanner) |
 
 ## 2. Live 1-Second Real-Time Price Feeds (Global CORS `*`)
 - **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/paxgusdt@miniTicker/solusdt@miniTicker/bnbusdt@miniTicker`
@@ -542,8 +543,45 @@ def export_all_api_v1() -> dict[str, Any]:
     pro_derivs = _load_json(ROOT / "data" / "pro" / "derivatives_macro.json")
     pro_alpha = _load_json(ROOT / "data" / "pro" / "quant_alpha_v5.json")
     pro_screener = _load_json(ROOT / "data" / "pro" / "screener_structure.json")
+    core_engines = _load_json(ROOT / "data" / "pro" / "core_engines.json")
+    omega_state = _load_json(ROOT / "data" / "omega_ml_state.json")
     squads_hist = _load_json(ROOT / "data" / "indicator_alerts" / "squads_history.json")
     rebal_audit = _load_json(ROOT / "data" / "indicator_alerts" / "rebalance_audit_log.json")
+
+    ce_a = core_engines.get("engine_a") or {}
+    ce_a_bt1 = ce_a.get("backtest_1x") or {}
+    ce_a_bt2 = ce_a.get("backtest_2x") or {}
+    ce_a_live = ce_a.get("live_signals") or {}
+    ce_a_gates = ce_a.get("stage1_gates") or {}
+    ce_b = core_engines.get("engine_b") or {}
+    core_engines_summary = {
+        "generated_utc": core_engines.get("generated_utc"),
+        "engine_a": {
+            "status": ce_a.get("status"),
+            "regime": ce_a_live.get("regime"),
+            "gross_target_weight_pct": ce_a_live.get("gross_target_weight_pct"),
+            "stage1_passed": ce_a_gates.get("stage1_passed"),
+            "passed_count": ce_a_gates.get("passed_count"),
+            "total_gates": ce_a_gates.get("total_gates"),
+            "verdict_th": ce_a_gates.get("verdict_th"),
+            "bt1_cagr_pct": ce_a_bt1.get("cagr_pct"),
+            "bt1_sharpe": ce_a_bt1.get("sharpe"),
+            "bt1_max_dd_pct": ce_a_bt1.get("max_dd_pct"),
+            "bt2_sharpe": ce_a_bt2.get("sharpe"),
+            "bt2_total_ret_pct": ce_a_bt2.get("total_ret_pct"),
+            "active_weights_pct": {
+                s: v.get("target_weight_pct")
+                for s, v in (ce_a_live.get("assets") or {}).items()
+                if isinstance(v, dict) and float(v.get("target_weight_pct") or 0) > 0
+            },
+        },
+        "engine_b": {
+            "scanner_status": ce_b.get("scanner_status"),
+            "n_actionable": ce_b.get("n_actionable"),
+            "best_opportunity": ce_b.get("best_opportunity"),
+            "summary_th": ce_b.get("summary_th"),
+        },
+    }
 
     derivs = fetch_derivatives_and_sentiment()
     port_risk = compute_portfolio_risk_engine()
@@ -606,6 +644,7 @@ def export_all_api_v1() -> dict[str, Any]:
         "hourly_symbols": hourly.get("symbols") or {},
         "pipeline_health": system_health_export["overall_status"],
         "pre_live_readiness": readiness,
+        "core_engines": core_engines_summary,
         "squads_summary": squads_summary,
         "attribution_summary_th": attribution.get("market_summary_th"),
         "upcoming_high_impact_48h": (attribution.get("upcoming_high_impact_48h") or [])[:5],
@@ -654,6 +693,7 @@ def export_all_api_v1() -> dict[str, Any]:
         },
         "fear_greed": derivs.get("fear_greed"),
         "pre_live_readiness": readiness,
+        "core_engines": core_engines_summary,
         "drift_monitor": drift_monitor,
         "dip_or_wait": catalysts.get("dip_or_wait") or {},
         "mtf_alignment": mtf,
@@ -701,6 +741,10 @@ def export_all_api_v1() -> dict[str, Any]:
     _write_or_preserve_lkg(API_DIR / "derivatives_macro.json", pro_derivs, required_keys=("generated_utc",), now_iso=now_iso)
     _write_or_preserve_lkg(API_DIR / "pro_alpha.json", pro_alpha, required_keys=("generated_utc",), now_iso=now_iso)
     _write_or_preserve_lkg(API_DIR / "screener_structure.json", pro_screener, required_keys=("generated_utc",), now_iso=now_iso)
+    if core_engines:
+        _write_or_preserve_lkg(API_DIR / "core_engines.json", core_engines, required_keys=("generated_utc",), now_iso=now_iso)
+    if omega_state:
+        _write_or_preserve_lkg(API_DIR / "omega_ml_state.json", omega_state, now_iso=now_iso)
     if squads_hist:
         _write_or_preserve_lkg(API_DIR / "squads_history.json", squads_hist, now_iso=now_iso)
     if rebal_audit:
@@ -737,6 +781,8 @@ def export_all_api_v1() -> dict[str, Any]:
             "derivatives_macro.json",
             "pro_alpha.json",
             "screener_structure.json",
+            "core_engines.json",
+            *(["omega_ml_state.json"] if omega_state else []),
             *split_files,
             *hist_files[:2],
         ],

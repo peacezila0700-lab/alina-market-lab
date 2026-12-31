@@ -40,7 +40,8 @@ on:
       - "scripts/pro_screener_and_alerts.py"
       - "scripts/atomic_io.py"
       - "scripts/daily_brief.py"
-      - "scripts/live_state_sync.py"
+      - "scripts/core_strategy_engine.py"
+      - "scripts/zero_key_paper_cron.py"
       - "index.html"
       - "src/**"
       - "public/**"
@@ -57,6 +58,7 @@ on:
       - "tests/test_platform_v4_hardening.py"
       - "tests/test_zero_bloat_and_time_machine.py"
       - "tests/test_pro_v5_platform.py"
+      - "tests/test_core_strategy_engine.py"
 
 permissions:
   contents: read
@@ -102,7 +104,7 @@ jobs:
           print(f"Zero-Secret CI Scan OK ({len(files)} files)")
           '
       - name: Run indicator harness, pipeline & v5 Pro tests
-        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py tests/test_pro_v5_platform.py
+        run: PYTHONPATH=. pytest -v tests/test_indicator_harness.py tests/test_indicator_alerts.py tests/test_pipeline_fixes.py tests/test_recap_and_famous_tv.py tests/test_hourly_and_telegram_menu.py tests/test_upgrade_25_items.py tests/test_quant_alpha_v2.py tests/test_platform_v3_and_catalysts.py tests/test_live_bot_league.py tests/test_platform_v4_hardening.py tests/test_zero_bloat_and_time_machine.py tests/test_pro_v5_platform.py tests/test_core_strategy_engine.py
       - name: Verify frontend JS syntax, Vite build & TS unit tests
         uses: actions/setup-node@v4
         with:

@@ -595,13 +595,33 @@ export interface PaperStatusResponse {
       | 'trend_breakout'
       | 'defensive_mean_revert'
       | 'dual_momentum_gem'
-      | 'cta_long_short';
+      | 'cta_long_short'
+      | 'core_engine_a_trend_vol'
+      | 'balanced_momentum_fallback';
     ticksCompleted: number;
     tradesExecuted: number;
     wins: number;
     losses: number;
     lastTickUtc: string | null;
     lastTickNote: string;
+    lastRegime?: string;
+  };
+  engineMode?: string;
+  closedTradesJournal?: Array<Record<string, unknown>>;
+  journalSummary?: {
+    totalClosed: number;
+    winRatePct: number;
+    profitFactor: number;
+    avgMaePct: number;
+    avgMfePct: number;
+    totalNetPnlUsd: number;
+    totalFeesUsd: number;
+    stage2Progress?: {
+      closedTrades: number;
+      targetTrades: number;
+      daysTracked: number;
+      targetDays: number;
+    };
   };
   positions: EnrichedPaperPosition[];
   ordersInLastMinute: number;
@@ -728,6 +748,150 @@ export async function fetchScreenerStructure(): Promise<ScreenerStructureData | 
   return fetchJsonSafe<ScreenerStructureData>('/api/v1/screener_structure.json');
 }
 
+export interface CoreEngineABacktest {
+  total_ret_pct: number;
+  cagr_pct: number;
+  sharpe: number;
+  sortino: number;
+  calmar: number;
+  max_dd_pct: number;
+  win_rate_pct: number;
+  profit_factor: number;
+  n_trades: number;
+  avg_hold_days: number;
+  total_fees_pct: number;
+  years_tested: number;
+  date_start: string;
+  date_end: string;
+  bh_total_ret_pct?: number;
+  bh_max_dd_pct?: number;
+  bh_sharpe?: number;
+  kill_switch_triggers?: number;
+  atr_stop_exits?: number;
+  equity_curve?: Array<{ date: string; equity: number; bh_equity: number }>;
+}
+
+export interface CoreEngineBOpportunity {
+  symbol: string;
+  funding_8h_pct: number;
+  daily_yield_pct: number;
+  gross_ann_yield_pct: number;
+  round_trip_fee_pct: number;
+  breakeven_days: number | null;
+  net_30d_yield_pct: number;
+  net_ann_yield_30d_rebal_pct: number;
+  net_ann_yield_90d_rebal_pct: number;
+  okx_funding_8h_pct?: number | null;
+  hyperliquid_funding_8h_pct?: number | null;
+  cross_venue_dispersion_8h_pct?: number;
+  hl_basis_bps?: number | null;
+  agg_oi_usd_m?: number | null;
+  funding_flip_risk?: string;
+  status: string;
+  verdict_th: string;
+}
+
+export interface CoreEnginesData {
+  schema_version?: string;
+  generated_utc?: string;
+  engine_a?: {
+    name?: string;
+    status?: string;
+    universe?: string[];
+    backtest_1x?: CoreEngineABacktest;
+    backtest_2x?: CoreEngineABacktest;
+    walk_forward?: {
+      n_folds: number;
+      positive_fold_pct: number;
+      mean_oos_sharpe: number;
+      folds: Array<{
+        fold: number;
+        date_start: string;
+        date_end: string;
+        total_ret_pct: number;
+        sharpe: number;
+        max_dd_pct: number;
+        n_trades: number;
+        positive: boolean;
+      }>;
+    };
+    parameter_plateau?: {
+      grid_size: number;
+      positive_ratio_pct: number;
+      min_neighbor_sharpe: number;
+      max_neighbor_sharpe: number;
+      grid: Array<{
+        fast_ema: number;
+        slow_ema: number;
+        total_ret_pct: number;
+        sharpe: number;
+        max_dd_pct: number;
+        n_trades: number;
+        stable_positive: boolean;
+      }>;
+    };
+    stage1_gates?: {
+      min_years_2: boolean;
+      min_trades_100: boolean;
+      cost_2x_positive: boolean;
+      wf_oos_positive: boolean;
+      plateau_stable: boolean;
+      stage1_passed: boolean;
+      passed_count: number;
+      total_gates: number;
+      verdict_th: string;
+    };
+    live_signals?: {
+      as_of_date: string | null;
+      regime: string;
+      regime_scale?: number;
+      kill_switch_scale?: number;
+      gross_target_weight?: number;
+      gross_target_weight_pct?: number;
+      assets: Record<
+        string,
+        {
+          close: number;
+          action: string;
+          target_weight: number;
+          target_weight_pct: number;
+          momentum_score: number | null;
+          ema_fast: number | null;
+          ema_slow: number | null;
+          atr_14: number;
+          stop_loss_px: number;
+          take_profit_px: number;
+          ann_vol_pct: number | null;
+          reason_th: string;
+        }
+      >;
+    };
+  };
+  engine_b?: {
+    name?: string;
+    mode?: string;
+    round_trip_fee_pct?: number;
+    source_updated_utc?: string | null;
+    scanner_status?: string;
+    n_assets?: number;
+    n_actionable?: number;
+    best_opportunity?: CoreEngineBOpportunity | null;
+    opportunities?: CoreEngineBOpportunity[];
+    summary_th?: string;
+  };
+  readiness_snapshot?: {
+    stage1_backtest_passed: boolean;
+    stage1_passed_count: number;
+    stage1_total_gates: number;
+    stage2_paper_engine: string;
+    engine_b_status: string;
+  };
+}
+
+export async function fetchCoreEngines(): Promise<CoreEnginesData | null> {
+  return fetchJsonSafe<CoreEnginesData>('/api/v1/core_engines.json');
+}
+
 export interface LiveQuotesResponse {
   ok: boolean;
   updatedUtc: string;
@@ -736,7 +900,29 @@ export interface LiveQuotesResponse {
 }
 
 export async function fetchLiveQuotes(refresh = false): Promise<LiveQuotesResponse | null> {
-  return fetchJsonSafe<LiveQuotesResponse>(refresh ? '/api/quotes/live?refresh=1' : '/api/quotes/live');
+  const live = await fetchJsonSafe<LiveQuotesResponse>(refresh ? '/api/quotes/live?refresh=1' : '/api/quotes/live');
+  if (live) return live;
+  const boot = await fetchHomeBootstrap();
+  if (!boot?.quotes) return null;
+  const quotes: LiveQuotesResponse['quotes'] = {};
+  for (const [sym, q] of Object.entries(boot.quotes)) {
+    if (q && typeof q.price === 'number') {
+      quotes[sym] = {
+        price: q.price,
+        prev: q.prev,
+        chg_pct: q.chg_pct,
+        bar_time: q.bar_time,
+        freshness: q.freshness || 'CACHE',
+        source: 'static_bootstrap',
+      };
+    }
+  }
+  return {
+    ok: true,
+    updatedUtc: boot.generated_utc || boot.bars_updated_utc || new Date().toISOString(),
+    source: 'static_bootstrap',
+    quotes,
+  };
 }
 
 export interface AdaptiveCohortLeader {
@@ -859,7 +1045,13 @@ export async function runEvolutionLab(payload: {
 
 export async function fetchOmegaState(): Promise<OmegaMlState | null> {
   const res = await fetchJsonSafe<{ ok: boolean; state?: OmegaMlState }>('/api/omega/state');
-  return res?.state || null;
+  if (res?.state) return res.state;
+  const raw = await fetchJsonSafe<OmegaMlState | { state?: OmegaMlState }>('/api/v1/omega_ml_state.json');
+  if (!raw) return null;
+  if ('state' in raw && raw.state && typeof raw.state === 'object') {
+    return raw.state;
+  }
+  return raw as OmegaMlState;
 }
 
 export async function updateCommanderDirective(
@@ -963,7 +1155,9 @@ export async function togglePaperAutoPilot(payload: {
     | 'trend_breakout'
     | 'defensive_mean_revert'
     | 'dual_momentum_gem'
-    | 'cta_long_short';
+    | 'cta_long_short'
+    | 'core_engine_a_trend_vol'
+    | 'balanced_momentum_fallback';
 }) {
   const res = await fetch('/api/paper/autopilot/toggle', {
     method: 'POST',
@@ -1028,6 +1222,18 @@ export async function resetPaperPortfolio() {
   return res.json();
 }
 
+const STATIC_BINANCE_PAIRS = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE']);
+let cachedHourlyBarsPromise: Promise<{ symbols?: Record<string, Array<{ t: string | number; o: number; h: number; l: number; c: number; v?: number }>> } | null> | null = null;
+
+function loadStaticHourlyBarsCache() {
+  if (!cachedHourlyBarsPromise) {
+    cachedHourlyBarsPromise = fetchJsonSafe<{
+      symbols?: Record<string, Array<{ t: string | number; o: number; h: number; l: number; c: number; v?: number }>>;
+    }>('/data/indicator_alerts/hourly_bars_cache.json');
+  }
+  return cachedHourlyBarsPromise;
+}
+
 export async function fetchSymbolBars(
   symbol: string,
   tf: '15m' | '1h' | '4h' | '1d' = '1h'
@@ -1039,6 +1245,7 @@ export async function fetchSymbolBars(
   intradayUnavailable?: boolean;
   bars: OhlcvBar[];
 }> {
+  const sym = String(symbol || 'BTC').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 12);
   const data = await fetchJsonSafe<{
     ok: boolean;
     symbol: string;
@@ -1046,8 +1253,73 @@ export async function fetchSymbolBars(
     source?: string;
     intradayUnavailable?: boolean;
     bars: OhlcvBar[];
-  }>(`/api/bars/${encodeURIComponent(symbol)}?tf=${encodeURIComponent(tf)}`);
-  return data || { ok: false, symbol, tf, bars: [] };
+  }>(`/api/bars/${encodeURIComponent(sym)}?tf=${encodeURIComponent(tf)}`);
+  if (data && data.ok && Array.isArray(data.bars) && data.bars.length > 0) {
+    return data;
+  }
+
+  // Static Pages fallback 1: live public Binance Vision klines (CORS enabled) for crypto & PAXG gold proxy
+  const pair = STATIC_BINANCE_PAIRS.has(sym) ? `${sym}USDT` : sym === 'GOLD' ? 'PAXGUSDT' : '';
+  if (pair) {
+    try {
+      const resp = await fetch(
+        `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${encodeURIComponent(tf)}&limit=180`
+      );
+      if (resp.ok) {
+        const rows = (await resp.json()) as Array<[number, string, string, string, string, string]>;
+        if (Array.isArray(rows) && rows.length >= 10) {
+          const bars: OhlcvBar[] = rows.map((k) => ({
+            t: Number(k[0]),
+            o: Number(k[1]),
+            h: Number(k[2]),
+            l: Number(k[3]),
+            c: Number(k[4]),
+            v: Number(k[5] || 0),
+          }));
+          return {
+            ok: true,
+            symbol: sym,
+            tf,
+            source: sym === 'GOLD' ? 'binance_vision_paxg_proxy' : 'binance_vision_live',
+            bars,
+          };
+        }
+      }
+    } catch {
+      // Fall through to cached H1 bars
+    }
+  }
+
+  // Static Pages fallback 2: module-cached hourly_bars_cache.json (for SPY, EURUSD, stocks, etc.)
+  const cache = await loadStaticHourlyBarsCache();
+  const rawBars = cache?.symbols?.[sym];
+  if (Array.isArray(rawBars) && rawBars.length > 0) {
+    const bars: OhlcvBar[] = rawBars
+      .map((b) => {
+        const tMs = typeof b.t === 'number' ? b.t : Date.parse(String(b.t));
+        return {
+          t: Number.isFinite(tMs) ? tMs : 0,
+          o: Number(b.o),
+          h: Number(b.h),
+          l: Number(b.l),
+          c: Number(b.c),
+          v: Number(b.v || 0),
+        };
+      })
+      .filter((b) => b.t > 0 && Number.isFinite(b.c) && b.c > 0);
+    if (bars.length > 0) {
+      return {
+        ok: true,
+        symbol: sym,
+        tf: '1h',
+        source: 'static_hourly_bars_cache',
+        intradayUnavailable: tf !== '1h',
+        bars: bars.slice(-180),
+      };
+    }
+  }
+
+  return data || { ok: false, symbol: sym, tf, bars: [] };
 }
 
 export interface GeminiStatusResponse {

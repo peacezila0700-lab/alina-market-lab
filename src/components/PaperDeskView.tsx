@@ -49,11 +49,13 @@ interface PaperDeskViewProps {
 type AutoStrategyType = NonNullable<PaperStatusResponse['autoPilot']>['strategy'];
 
 const STRATEGY_LABELS: Array<{ id: AutoStrategyType; label: string }> = [
+  { id: 'core_engine_a_trend_vol', label: 'Core Engine A (Trend + Vol Target + Rotation)' },
   { id: 'balanced_momentum', label: 'Balanced Momentum (สมดุลตามเทรนด์)' },
   { id: 'dual_momentum_gem', label: 'Dual Momentum GEM (หนีลงเงินสดเมื่อตลาดหมี)' },
   { id: 'cta_long_short', label: 'CTA Long/Short (ตามเทรนด์ทั้งขาขึ้นและชอร์ตขาลง)' },
   { id: 'trend_breakout', label: 'Trend Breakout (ไล่เบรกเอาต์)' },
   { id: 'defensive_mean_revert', label: 'Defensive Mean-Revert (ช้อนสวนตอนลงลึก)' },
+  { id: 'balanced_momentum_fallback', label: 'Balanced Momentum (Fallback ไม่มีข้อมูล D1)' },
 ];
 
 export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
