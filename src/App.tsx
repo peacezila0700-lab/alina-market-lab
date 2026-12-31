@@ -13,6 +13,7 @@ import type { ExperimentMemoryState } from './lib/experimentEngine';
 import type { OmegaMlState } from './lib/omegaEngine';
 import {
   fetchCatalysts,
+  fetchCoreEngines,
   fetchDerivativesMacro,
   fetchHomeBootstrap,
   fetchInstitutionalQuant,
@@ -28,6 +29,7 @@ import {
   normalizeBotRows,
   runLabExperiment,
   type CatalystsData,
+  type CoreEnginesData,
   type DerivativesMacroData,
   type DisplayCurrency,
   type HomeBootstrapData,
@@ -100,7 +102,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppRoomTab>('today');
   const [portfolioSubTab, setPortfolioSubTab] = useState<PortfolioSubTab>('crash_matrix');
   const [labSubTab, setLabSubTab] = useState<LabSubTab>('theories');
-  const [paperSubTab, setPaperSubTab] = useState<'desk' | 'journal'>('desk');
+  const [paperSubTab, setPaperSubTab] = useState<'desk' | 'readiness' | 'journal'>('desk');
   const [marketSubTab, setMarketSubTab] = useState<MarketSubTab>('chart_flow');
   const [selectedChartSymbol, setSelectedChartSymbol] = useState<string>('BTC');
   const [systemModalOpen, setSystemModalOpen] = useState(false);
@@ -133,6 +135,7 @@ export default function App() {
   const [catalysts, setCatalysts] = useState<CatalystsData | null>(null);
   const [derivativesMacro, setDerivativesMacro] = useState<DerivativesMacroData | null>(null);
   const [screener, setScreener] = useState<ScreenerStructureData | null>(null);
+  const [coreEngines, setCoreEngines] = useState<CoreEnginesData | null>(null);
   const [memory, setMemory] = useState<ExperimentMemoryState | null>(null);
   const [paper, setPaper] = useState<PaperStatusResponse | null>(null);
   const [omega, setOmega] = useState<OmegaMlState | null>(null);
@@ -311,7 +314,8 @@ export default function App() {
       fetchOmegaState(),
       fetchPaperStatus(),
       fetchSystemIntegrity(),
-    ]).then(([boot, lq, hub, attr, cat, omg, pap, integ]) => {
+      fetchCoreEngines(),
+    ]).then(([boot, lq, hub, attr, cat, omg, pap, integ, ce]) => {
       if (!mounted) return;
       if (boot) setBootstrap(boot);
       if (lq && lq.ok) setLiveQuotes(lq);
@@ -321,6 +325,7 @@ export default function App() {
       if (omg) setOmega(omg);
       if (pap) setPaper(pap);
       if (integ && integ.ok) setSystemIntegrity(integ);
+      if (ce) setCoreEngines(ce);
       loadedRoomsRef.current.add('today');
       loadedRoomsRef.current.add('portfolio');
       loadedRoomsRef.current.add('paper');
@@ -356,6 +361,9 @@ export default function App() {
     } else if (activeTab === 'paper') {
       void fetchPaperStatus().then((pap) => {
         if (active && pap) setPaper(pap);
+      });
+      void fetchCoreEngines().then((ce) => {
+        if (active && ce) setCoreEngines(ce);
       });
     }
     return () => {
@@ -615,6 +623,8 @@ export default function App() {
               <PaperDeskView
                 paper={paper}
                 bootstrap={effectiveBootstrap}
+                coreEngines={coreEngines}
+                omega={omega}
                 currency={currency}
                 usdThb={usdThb}
                 initialInnerTab={paperSubTab}

@@ -593,9 +593,9 @@ export async function synthesizeOmegaCoBrainWithGemini(
 ): Promise<AiBrainSummary> {
   const nowIso = new Date().toISOString();
   const systemInstruction =
-    'ตอบเป็น JSON ตาม Schema เท่านั้น ห้ามใส่ markdown ครอบ ใช้ภาษาไทยระดับผู้จัดการกองทุนที่เข้าใจง่ายและไม่อวยสินทรัพย์';
+    'ตอบเป็น JSON ตาม Schema เท่านั้น ห้ามใส่ markdown ครอบ ใช้ภาษาไทยระดับผู้จัดการกองทุนที่เข้าใจง่ายและไม่อวยสินทรัพย์ บทบาทของคุณคือคัดกรองข่าว/ความเสี่ยง (News & Risk Triage) และสรุปหลังเทรด (Post-Trade Attribution) เท่านั้น ห้ามออกคำสั่งซื้อขายอัตโนมัติแทน Engine A หรือ Risk Gate';
   const prompt = [
-    'คุณคือ ALINA Primary Co-Brain ที่ทำงานควบคู่กับเครื่องยนต์ Quant & Risk Officer',
+    'คุณคือ ALINA Primary Co-Brain (บทบาท: Advisory News/Risk Triage & Post-Trade Analyst เท่านั้น — ห้ามสั่งออกออเดอร์เอง)',
     'วิเคราะห์ภาพตลาดและคลังสถาบันล่าสุดต่อไปนี้ แล้วสรุปเป็นภาษาไทยที่คมชัด ตรงไปตรงมา:',
     `- คำสั่งผู้บัญชาการ: Risk=${ctx.cycle.directiveSnapshot.riskMode}, Focus=${ctx.cycle.directiveSnapshot.focus}, MaxDD=-${ctx.cycle.directiveSnapshot.maxDrawdownCapPct}%, KillSwitch=${ctx.cycle.directiveSnapshot.killSwitchActive}`,
     `- สถานะตลาด: BTC=$${ctx.btcPriceUsd ?? 'N/A'}, SPY=$${ctx.spyPriceUsd ?? 'N/A'}, GOLD=$${ctx.goldPriceUsd ?? 'N/A'}, VIX=${ctx.vix}, Fear&Greed=${ctx.fearGreed}/100`,
@@ -604,7 +604,7 @@ export async function synthesizeOmegaCoBrainWithGemini(
     `- Institutional AlphaVault: SmartMoney=${ctx.cycle.smartMoneyScore}/100, DIX=${ctx.dixPct ?? 'N/A'}%, GEX=$${ctx.gexUsdM ?? 'N/A'}M, OFR-FSI=${ctx.ofrFsi ?? 'N/A'}, GPR=${ctx.gprIndex ?? 'N/A'}`,
     `- News Overhang Score: ${ctx.cycle.overhangPressureScore}/100 (${ctx.topLingeringHeadlines.slice(0, 3).join(' | ') || 'ไม่มีข่าวค้างแรง'})`,
     `- Paper Portfolio: Equity=$${ctx.paperEquityUsd ?? 100000}, OpenPositions=${ctx.paperPositionsCount ?? 0}`,
-    'ห้ามแนะนำให้ฝ่าฝืน Kill-Switch หรือ MaxDD Cap เด็ดขาด',
+    'ห้ามแนะนำให้ฝ่าฝืน Kill-Switch หรือ MaxDD Cap เด็ดขาด และห้ามออกคำสั่งซื้อขายอัตโนมัติ (หน้าที่สั่งเทรดเป็นของ Engine A + Deterministic Risk Gate เท่านั้น)',
   ].join('\n');
 
   const hasGemini = Boolean(clientOverride || getGeminiApiKey());

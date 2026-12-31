@@ -137,6 +137,14 @@ def stage_site(root: Path = ROOT, out_dir: Path | None = None) -> dict[str, Any]
             if src.is_file():
                 _copy_file(src, src.relative_to(root).as_posix())
 
+    # Copy Phase 4 Freqtrade dry-run strategy exports
+    strat_dir = root / "strategies"
+    if strat_dir.is_dir():
+        for name in ("AlinaCoreEngineAStrategy.py", "freqtrade_config.dryrun.json"):
+            src = strat_dir / name
+            if src.is_file():
+                _copy_file(src, f"strategies/{name}")
+
     bad_json: list[str] = []
     for jf in target.rglob("*.json"):
         try:
