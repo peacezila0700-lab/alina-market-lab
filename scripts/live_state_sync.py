@@ -105,7 +105,7 @@ def _is_allowed_relpath(rel_posix: str) -> bool:
     norm = posixpath.normpath(rel_posix)
     if norm.startswith("../") or norm == ".." or norm.startswith("/"):
         return False
-    return any(norm.startswith(pref) for pref in ALLOWLIST_PREFIXES)
+    return norm in ALLOWLIST_FILES or any(norm.startswith(pref) for pref in ALLOWLIST_PREFIXES)
 
 
 def _has_bad_float(obj: Any) -> bool:
