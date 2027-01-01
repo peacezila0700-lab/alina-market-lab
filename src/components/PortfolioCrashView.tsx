@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowRight,
   Calculator,
   CheckCircle2,
   Coins,
   Layers,
+  RefreshCw,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -21,8 +24,10 @@ import {
   type DisplayCurrency,
   type HomeBootstrapData,
   type InvestmentHubData,
+  type PaperStatusResponse,
   type StrategyResearchBundleResponse,
 } from '../lib/apiClient';
+import { computePortfolioXRay } from '../lib/autoGuardEngine';
 import {
   EXPANDED_PORTFOLIO_MODELS,
   simulateCrashStartTodayReplay,
@@ -49,13 +54,21 @@ import {
 interface PortfolioCrashViewProps {
   hub: InvestmentHubData | null;
   bootstrap: HomeBootstrapData | null;
+  paper?: PaperStatusResponse | null;
   currency?: DisplayCurrency;
   usdThb?: number;
+  sectionMode?: 'all' | 'crash' | 'wealth';
+  lockedTab?: Exclude<PortfolioSubTab, 'portfolio_xray'>;
   initialSubTab?: PortfolioSubTab;
   onSubTabChange?: (sub: PortfolioSubTab) => void;
 }
 
-export type PortfolioSubTab = 'crash_matrix' | 'portfolios_rebalance' | 'money_mgmt' | 'tax_fire';
+export type PortfolioSubTab =
+  | 'crash_matrix'
+  | 'portfolios_rebalance'
+  | 'portfolio_xray'
+  | 'money_mgmt'
+  | 'tax_fire';
 
 const CURVE_COLORS = [
   'stroke-emerald-600 dark:stroke-emerald-400',
@@ -256,19 +269,93 @@ const FireTrajectorySvg: React.FC<{
 export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
   hub,
   bootstrap,
+  paper,
   currency = 'THB',
   usdThb = 33.86,
+  sectionMode = 'all',
+  lockedTab,
   initialSubTab,
   onSubTabChange,
 }) => {
-  const [subTab, setSubTab] = useState<PortfolioSubTab>(initialSubTab || 'crash_matrix');
+  const defaultTabForMode: PortfolioSubTab =
+    lockedTab || (sectionMode === 'wealth' ? 'money_mgmt' : 'crash_matrix');
+  const [subTab, setSubTab] = useState<PortfolioSubTab>(lockedTab || initialSubTab || defaultTabForMode);
   useEffect(() => {
-    if (initialSubTab) setSubTab(initialSubTab);
-  }, [initialSubTab]);
+    if (lockedTab) {
+      setSubTab(lockedTab);
+    } else if (initialSubTab) {
+      setSubTab(initialSubTab);
+    } else if (sectionMode === 'wealth' && subTab !== 'money_mgmt' && subTab !== 'tax_fire') {
+      setSubTab('money_mgmt');
+    } else if (sectionMode === 'crash' && subTab !== 'crash_matrix' && subTab !== 'portfolios_rebalance') {
+      setSubTab('crash_matrix');
+    }
+  }, [lockedTab, initialSubTab, sectionMode]);
   const selectSub = (next: PortfolioSubTab) => {
     setSubTab(next);
     onSubTabChange?.(next);
   };
+
+  // Auto Portfolio X-Ray state (auto-hydrates from live Paper Portfolio when positions exist)
+  const [xrayAmounts, setXrayAmounts] = useState({
+    usEquity: 175_000,
+    thaiEquity: 50_000,
+    gold: 125_000,
+    crypto: 100_000,
+    cashBond: 50_000,
+  });
+  const [xraySourceLabel, setXraySourceLabel] = useState<string>('พอร์ตตั้งต้นสมดุลอัตโนมัติ (฿500,000)');
+  const xrayUserEditedRef = useRef(false);
+
+  const buildPaperXRayBuckets = (p: PaperStatusResponse | null | undefined) => {
+    if (!p || !Array.isArray(p.positions) || p.positions.length === 0) return null;
+    const cryptoSet = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOGE', 'AVAX', 'LINK', 'SUI']);
+    const goldSet = new Set(['GOLD', 'GLD', 'XAU', 'PAXG', 'SLV']);
+    const thaiSet = new Set(['SET_TH', 'PTT', 'AOT', 'KBANK', 'ADVANC', 'CPALL', 'SCB', 'BBL', 'DELTA', 'BDMS']);
+    let usEquity = 0;
+    let thaiEquity = 0;
+    let gold = 0;
+    let crypto = 0;
+    for (const pos of p.positions) {
+      const sym = String(pos.symbol || '').toUpperCase();
+      const notionalThb = Math.max(0, Math.abs(Number(pos.qty || 0)) * Number(pos.markPrice || 0) * usdThb);
+      if (cryptoSet.has(sym)) crypto += notionalThb;
+      else if (goldSet.has(sym)) gold += notionalThb;
+      else if (thaiSet.has(sym)) thaiEquity += notionalThb;
+      else usEquity += notionalThb;
+    }
+    const cashBond = Math.max(0, Number(p.cashUsd || 0) * usdThb);
+    return {
+      usEquity: Math.round(usEquity),
+      thaiEquity: Math.round(thaiEquity),
+      gold: Math.round(gold),
+      crypto: Math.round(crypto),
+      cashBond: Math.round(cashBond),
+    };
+  };
+
+  useEffect(() => {
+    if (xrayUserEditedRef.current) return;
+    const fromPaper = buildPaperXRayBuckets(paper);
+    if (fromPaper) {
+      setXrayAmounts(fromPaper);
+      setXraySourceLabel(`ซิงก์อัตโนมัติจากพอร์ตจำลอง (${paper?.positions.length || 0} สถานะเปิด)`);
+    }
+  }, [paper, usdThb]);
+
+  const xrayReport = useMemo(
+    () =>
+      computePortfolioXRay({
+        usEquityAmount: xrayAmounts.usEquity,
+        thaiEquityAmount: xrayAmounts.thaiEquity,
+        goldAmount: xrayAmounts.gold,
+        cryptoAmount: xrayAmounts.crypto,
+        cashBondAmount: xrayAmounts.cashBond,
+        regimeCode: bootstrap?.regime?.code,
+        vix: bootstrap?.macro_state?.vix,
+      }),
+    [xrayAmounts, bootstrap?.regime?.code, bootstrap?.macro_state?.vix]
+  );
 
   // Batch auto-loaded Research Bundle (5 crash scenarios x 7 strategies + 9 portfolios simultaneously)
   const [simSymbol, setSimSymbol] = useState<'SPY' | 'QQQ' | 'BTC' | 'ETH' | 'GLD'>('SPY');
@@ -596,79 +683,99 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
       {/* Room Header + Unified Parameters + Sub-Tab Strip */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
-            พอร์ตลงทุน วันตลาดร่วง &amp; การจัดการเงิน
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+            {sectionMode === 'wealth'
+              ? 'จัดการเงิน ภาษีไทย & แผนเกษียณ FIRE'
+              : sectionMode === 'crash'
+              ? 'จำลองวันตลาดร่วง & เทียบ 9 พอร์ตดัง'
+              : 'พอร์ตลงทุน วันตลาดร่วง & การจัดการเงิน'}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            รันทุกทฤษฎีการจัดพอร์ตและกลยุทธ์รับมือวิกฤตพร้อมกันบนแท่งราคาจริง — เห็นทั้งผลตอบแทน ความเจ็บสูงสุด (Max DD) และขนาดไม้ปลอดภัย
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {sectionMode === 'wealth'
+              ? 'คำนวณขนาดไม้ปลอดภัยด้วย Kelly & Turtle ATR ราคาทอง 96.5% ภาษีเงินได้ต่างประเทศ ม.41 และแผนปลดหนี้/เกษียณ'
+              : 'รันกลยุทธ์รับมือวิกฤตและเทียบ 9 พอร์ตดัง (รวม HRP) บนแท่งราคาจริง — เห็นทั้งผลตอบแทนและความเจ็บสูงสุด'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-slate-500 dark:text-slate-400">สินทรัพย์ทดสอบ:</span>
-            <select
-              value={simSymbol}
-              onChange={(e) => setSimSymbol(e.target.value as 'SPY' | 'QQQ' | 'BTC' | 'ETH' | 'GLD')}
-              className="bg-transparent font-mono font-semibold text-slate-900 outline-none dark:text-slate-100"
-            >
-              <option value="SPY">SPY (S&amp;P 500)</option>
-              <option value="QQQ">QQQ (Nasdaq)</option>
-              <option value="BTC">BTC (Bitcoin)</option>
-              <option value="ETH">ETH (Ethereum)</option>
-              <option value="GLD">GLD (ทองคำ)</option>
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-slate-500 dark:text-slate-400">ทุนเริ่ม (฿):</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={capitalInputStr}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^0-9]/g, '');
-                setCapitalInputStr(raw);
-                if (raw && Number(raw) >= 10_000) setMmEquityStr(raw);
-              }}
-              onBlur={() => {
-                if (!capitalInputStr || Number(capitalInputStr) < 10_000) setCapitalInputStr('100000');
-              }}
-              className="w-24 bg-transparent font-mono font-semibold tabular-nums text-slate-900 outline-none dark:text-slate-100"
-            />
-          </label>
-        </div>
+        {sectionMode !== 'wealth' && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+              <span className="text-slate-500 dark:text-slate-400">สินทรัพย์ทดสอบ:</span>
+              <select
+                value={simSymbol}
+                onChange={(e) => setSimSymbol(e.target.value as 'SPY' | 'QQQ' | 'BTC' | 'ETH' | 'GLD')}
+                className="bg-transparent font-mono font-semibold text-slate-900 outline-none dark:text-slate-100"
+              >
+                <option value="SPY">SPY (S&amp;P 500)</option>
+                <option value="QQQ">QQQ (Nasdaq)</option>
+                <option value="BTC">BTC (Bitcoin)</option>
+                <option value="ETH">ETH (Ethereum)</option>
+                <option value="GLD">GLD (ทองคำ)</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+              <span className="text-slate-500 dark:text-slate-400">ทุนเริ่ม (฿):</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={capitalInputStr}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^0-9]/g, '');
+                  setCapitalInputStr(raw);
+                  if (raw && Number(raw) >= 10_000) setMmEquityStr(raw);
+                }}
+                onBlur={() => {
+                  if (!capitalInputStr || Number(capitalInputStr) < 10_000) setCapitalInputStr('100000');
+                }}
+                className="w-24 bg-transparent font-mono font-semibold tabular-nums text-slate-900 outline-none dark:text-slate-100"
+              />
+            </label>
+          </div>
+        )}
       </div>
 
-      {/* 4 Clean Sub-Tabs Inside Portfolio Room */}
-      <div
-        role="tablist"
-        aria-label="หมวดวิจัยพอร์ตและการจัดการเงิน"
-        className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
-      >
-        {(
-          [
-            { id: 'crash_matrix', label: 'เริ่มวันตลาดร่วง (5 วิกฤต × 7 กลยุทธ์)' },
-            { id: 'portfolios_rebalance', label: `เปรียบเทียบ 9 พอร์ตดัง (รวม HRP) & Rebalance` },
-            { id: 'money_mgmt', label: 'จัดการเงิน · Kelly · Turtle ATR · ทอง 96.5%' },
-            { id: 'tax_fire', label: 'ภาษีไทย & นอก (UCITS/ม.41) · FIRE · ปลดหนี้' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={subTab === tab.id}
-            onClick={() => selectSub(tab.id)}
-            className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              subTab === tab.id
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Focused Sub-Tabs Scoped Cleanly by sectionMode */}
+      {!lockedTab && (
+        <div
+          role="tablist"
+          aria-label="หมวดวิจัยพอร์ตและการจัดการเงิน"
+          className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900 md:w-fit"
+        >
+          {(
+            sectionMode === 'crash'
+              ? ([
+                  { id: 'crash_matrix', label: 'เริ่มวันตลาดร่วง (5 วิกฤต × 7 กลยุทธ์)' },
+                  { id: 'portfolios_rebalance', label: 'เทียบ 9 พอร์ตดัง (รวม HRP) & Rebalance' },
+                ] as const)
+              : sectionMode === 'wealth'
+              ? ([
+                  { id: 'money_mgmt', label: 'จัดการเงิน · Kelly · Turtle ATR · ทอง 96.5%' },
+                  { id: 'tax_fire', label: 'ภาษีไทย/นอก (UCITS/ม.41) · FIRE · ปลดหนี้' },
+                ] as const)
+              : ([
+                  { id: 'crash_matrix', label: 'เริ่มวันตลาดร่วง (5 วิกฤต)' },
+                  { id: 'portfolios_rebalance', label: 'เทียบ 9 พอร์ตดัง (HRP)' },
+                  { id: 'money_mgmt', label: 'จัดการเงิน · Kelly · ทอง 96.5%' },
+                  { id: 'tax_fire', label: 'ภาษีไทย/นอก · FIRE · ปลดหนี้' },
+                ] as const)
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={subTab === tab.id}
+              onClick={() => selectSub(tab.id)}
+              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                subTab === tab.id
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* ==================== TAB 1: CRASH START-TODAY BOXES + 5 HISTORICAL CRASH BOXES / DETAIL PAGE ==================== */}
       {subTab === 'crash_matrix' && activeScenarioReport && bundle?.crashScenarios && (
@@ -1832,6 +1939,320 @@ export const PortfolioCrashView: React.FC<PortfolioCrashViewProps> = ({
               </p>
             </section>
           </div>
+        </div>
+      )}
+
+      {/* ==================== SUB-TAB: AUTO PORTFOLIO X-RAY & STRESS CHECK ==================== */}
+      {subTab === 'portfolio_xray' && (
+        <div data-testid="portfolio-xray-panel" className="space-y-5">
+          {/* Top Health Score & Regime Guidance */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    X-Ray สุขภาพพอร์ตตัวเอง &amp; ทดสอบรับแรงกระแทกวิกฤตอัตโนมัติ
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {xrayReport.regimeAdviceTh}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  แหล่งข้อมูลปัจจุบัน: {xraySourceLabel} · สภาวะตลาดสด:{' '}
+                  <strong className="text-slate-700 dark:text-slate-200">
+                    {bootstrap?.regime?.label_th || 'ประเมินอัตโนมัติ'}
+                  </strong>
+                  {typeof bootstrap?.macro_state?.vix === 'number'
+                    ? ` (VIX ${bootstrap.macro_state.vix.toFixed(1)})`
+                    : ''}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+                <div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">คะแนนสุขภาพพอร์ต</div>
+                  <div
+                    className={`font-mono text-2xl font-bold tabular-nums ${
+                      xrayReport.gradeTone === 'emerald'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : xrayReport.gradeTone === 'amber'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    {xrayReport.healthScore}
+                    <span className="text-xs font-normal text-slate-400">/100</span>
+                  </div>
+                </div>
+                <div className="border-l border-slate-200 pl-4 dark:border-slate-800">
+                  <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    {xrayReport.gradeLabelTh}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                    มูลค่ารวม {fmtMoney(xrayReport.totalAmount)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Presets + Sync Paper Button */}
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  const fromPaper = buildPaperXRayBuckets(paper);
+                  if (fromPaper) {
+                    xrayUserEditedRef.current = false;
+                    setXrayAmounts(fromPaper);
+                    setXraySourceLabel(`ซิงก์สดจากพอร์ตจำลอง (${paper?.positions.length || 0} สถานะ)`);
+                  } else {
+                    const cashThb = Math.max(100_000, Math.round((paper?.equityUsd || 10_000) * usdThb));
+                    xrayUserEditedRef.current = false;
+                    setXrayAmounts({
+                      usEquity: Math.round(cashThb * 0.35),
+                      thaiEquity: Math.round(cashThb * 0.1),
+                      gold: Math.round(cashThb * 0.25),
+                      crypto: Math.round(cashThb * 0.2),
+                      cashBond: Math.round(cashThb * 0.1),
+                    });
+                    setXraySourceLabel('จัดสัดส่วนตั้งต้นจากทุนพอร์ตจำลอง (พอร์ตจำลองถือเงินสด 100%)');
+                  }
+                }}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-slate-900 px-3 font-medium text-white transition hover:bg-slate-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                ดึงจากพอร์ตจำลองอัตโนมัติ
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  xrayUserEditedRef.current = true;
+                  setXrayAmounts({ usEquity: 175_000, thaiEquity: 50_000, gold: 125_000, crypto: 100_000, cashBond: 50_000 });
+                  setXraySourceLabel('ชุดตัวอย่าง: พอร์ตสมดุล ฿500,000');
+                }}
+                className="min-h-[34px] rounded-md border border-slate-200 px-3 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                พอร์ตสมดุล 500k
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  xrayUserEditedRef.current = true;
+                  setXrayAmounts({ usEquity: 100_000, thaiEquity: 25_000, gold: 25_000, crypto: 325_000, cashBond: 25_000 });
+                  setXraySourceLabel('ชุดตัวอย่าง: สายซิ่งคริปโต 65%');
+                }}
+                className="min-h-[34px] rounded-md border border-slate-200 px-3 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                สายซิ่งคริปโต 65%
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  xrayUserEditedRef.current = true;
+                  setXrayAmounts({ usEquity: 100_000, thaiEquity: 50_000, gold: 150_000, crypto: 25_000, cashBond: 175_000 });
+                  setXraySourceLabel('ชุดตัวอย่าง: สายตั้งรับ (ทอง+เงินสด 65%)');
+                }}
+                className="min-h-[34px] rounded-md border border-slate-200 px-3 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                สายตั้งรับ (ทอง+เงินสด)
+              </button>
+            </div>
+
+            {/* 5 Editable Allocation Buckets */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {(
+                [
+                  { key: 'usEquity', weightKey: 'us_equity', label: 'หุ้นสหรัฐฯ / โลก', color: 'bg-sky-500' },
+                  { key: 'thaiEquity', weightKey: 'thai_equity', label: 'หุ้นไทย (SET)', color: 'bg-indigo-500' },
+                  { key: 'gold', weightKey: 'gold', label: 'ทองคำ (96.5%/Spot)', color: 'bg-amber-500' },
+                  { key: 'crypto', weightKey: 'crypto', label: 'คริปโต (BTC/ETH)', color: 'bg-rose-500' },
+                  { key: 'cashBond', weightKey: 'cash_bond', label: 'เงินสด / พันธบัตร', color: 'bg-emerald-500' },
+                ] as const
+              ).map((b) => (
+                <label
+                  key={b.key}
+                  className="block rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/50"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+                      <span className={`h-2 w-2 rounded-full ${b.color}`} />
+                      {b.label}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100">
+                      {xrayReport.weights[b.weightKey]}%
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    step={10000}
+                    value={xrayAmounts[b.key]}
+                    onChange={(e) => {
+                      xrayUserEditedRef.current = true;
+                      const v = Math.max(0, Number(e.target.value) || 0);
+                      setXrayAmounts((prev) => ({ ...prev, [b.key]: v }));
+                      setXraySourceLabel('กำหนดยอดพอร์ตเอง');
+                    }}
+                    className="mt-2 min-h-[36px] w-full rounded-md border border-slate-300 bg-white px-2.5 font-mono text-xs font-semibold tabular-nums text-slate-900 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                  <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                    {fmtMoney(xrayAmounts[b.key])}
+                  </div>
+                </label>
+              ))}
+            </div>
+
+            {/* Stacked Visual Weight Bar */}
+            <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="bg-sky-500" style={{ width: `${xrayReport.weights.us_equity}%` }} title="หุ้นสหรัฐฯ/โลก" />
+              <div className="bg-indigo-500" style={{ width: `${xrayReport.weights.thai_equity}%` }} title="หุ้นไทย" />
+              <div className="bg-amber-500" style={{ width: `${xrayReport.weights.gold}%` }} title="ทองคำ" />
+              <div className="bg-rose-500" style={{ width: `${xrayReport.weights.crypto}%` }} title="คริปโต" />
+              <div className="bg-emerald-500" style={{ width: `${xrayReport.weights.cash_bond}%` }} title="เงินสด/พันธบัตร" />
+            </div>
+
+            {/* Warnings & Strengths */}
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="rounded-lg border border-rose-200/80 bg-rose-50/40 p-3 text-xs dark:border-rose-900/60 dark:bg-rose-950/20">
+                <div className="flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-400">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  จุดเปราะบางที่ระบบตรวจพบ ({xrayReport.warningsTh.length})
+                </div>
+                {xrayReport.warningsTh.length > 0 ? (
+                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
+                    {xrayReport.warningsTh.map((w, i) => (
+                      <li key={i}>• {w}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1.5 text-slate-600 dark:text-slate-400">
+                    ไม่พบความเสี่ยงกระจุกตัวรุนแรงในสัดส่วนปัจจุบัน
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/40 p-3 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  จุดแข็งของพอร์ต ({xrayReport.strengthsTh.length})
+                </div>
+                {xrayReport.strengthsTh.length > 0 ? (
+                  <ul className="mt-1.5 space-y-1 text-slate-700 dark:text-slate-300">
+                    {xrayReport.strengthsTh.map((s, i) => (
+                      <li key={i}>• {s}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1.5 text-slate-600 dark:text-slate-400">
+                    แนะนำเพิ่มการกระจายสินทรัพย์หรือกันเงินสด/ทองคำตามแผนปรับสมดุลด้านล่าง
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 4 Historical Crisis Stress Loss Projections */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                จำลองความเสียหายเป็นเงินจริงหากเกิด 4 วิกฤตประวัติศาสตร์ซ้ำวันนี้
+              </h3>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {xrayReport.stressScenarios.map((sc) => (
+                <div
+                  key={sc.id}
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/50"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{sc.nameTh}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{sc.periodLabel}</span>
+                  </div>
+                  <div className="mt-2 font-mono text-lg font-bold text-rose-600 tabular-nums dark:text-rose-400">
+                    {sc.portfolioDrawdownPct.toFixed(1)}%
+                  </div>
+                  <div className="mt-1 space-y-0.5 font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+                    <div>
+                      ประมาณการติดลบ:{' '}
+                      <strong className="text-rose-700 dark:text-rose-400">
+                        {fmtMoney(sc.estimatedLossAmount)}
+                      </strong>
+                    </div>
+                    <div>
+                      เงินคงเหลือ:{' '}
+                      <strong className="text-slate-900 dark:text-slate-100">
+                        {fmtMoney(sc.remainingAmount)}
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="mt-2 border-t border-slate-200 pt-1.5 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    {sc.survivabilityTh}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Regime-Adaptive Auto Rebalance Plan */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Scale className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  แผนปรับสมดุลอัตโนมัติ (Auto Rebalance Plan) ตามสภาวะตลาดวันนี้
+                </h3>
+              </div>
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                ปรับเป้าตาม Regime &amp; VIX สด
+              </span>
+            </div>
+
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <th className="py-2 pr-3 font-medium">หมวดสินทรัพย์</th>
+                    <th className="px-3 py-2 text-right font-medium">สัดส่วนปัจจุบัน</th>
+                    <th className="px-3 py-2 text-right font-medium">เป้าตลาดวันนี้</th>
+                    <th className="px-3 py-2 text-right font-medium">ส่วนต่างเงิน</th>
+                    <th className="py-2 pl-3 font-medium">คำแนะนำอัตโนมัติ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono tabular-nums dark:divide-slate-800">
+                  {xrayReport.rebalancePlan.map((row) => (
+                    <tr key={row.bucket}>
+                      <td className="py-2.5 pr-3 font-sans font-medium text-slate-900 dark:text-slate-100">
+                        {row.labelTh}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-slate-700 dark:text-slate-300">
+                        {row.currentPct.toFixed(1)}%
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-semibold text-slate-900 dark:text-slate-100">
+                        {row.targetPct.toFixed(1)}%
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-semibold ${
+                          Math.abs(row.deltaPct) < 3
+                            ? 'text-slate-500'
+                            : row.deltaAmount > 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {row.deltaAmount > 0 ? '+' : ''}
+                        {fmtMoney(row.deltaAmount)}
+                      </td>
+                      <td className="py-2.5 pl-3 font-sans text-slate-700 dark:text-slate-300">
+                        {row.actionTh}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       )}
     </div>

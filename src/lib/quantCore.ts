@@ -212,6 +212,10 @@ const TRUSTED_FINANCIAL_DOMAINS = [
   'binance.th',
   'bitkub.com',
   'okx.com',
+  'coinbase.com',
+  'bybit.com',
+  'kraken.com',
+  'metamask.io',
   'set.or.th',
   'sec.or.th',
   'settrade.com',
@@ -226,6 +230,7 @@ const SCAM_PATTERNS: Array<{ re: RegExp; weight: number; label: string }> = [
   { re: /(แอดไลน์|ไลน์\s*@|line\s*@|เข้ากลุ่ม\s*vip|กลุ่ม\s*vip|อาจารย์พาเทรด|ครูสอนเทรด|โค้ชสอนเทรด|signal\s+vip|กดรับออเดอร์|ทำภารกิจรับเงิน)/i, weight: 25, label: 'ชักชวนแอดไลน์ @ / เข้ากลุ่มลับ VIP / อาจารย์พาเทรด / กดรับออเดอร์ทำภารกิจ' },
   { re: /(ค่าปลดล็อกถอนเงิน|ค่าปลดล็อกบัญชี|ถอนไม่ได้|จ่ายภาษีก่อนถอน|เติมเงินเพื่อปลดอายัด|ต้องเติมเพิ่ม|โอนค่าภาษี|unlock\s+withdrawal\s+fee)/i, weight: 40, label: 'เรียกเก็บค่าธรรมเนียม/ภาษีก่อนถอนเงิน หรืออ้างบัญชีถูกอายัด (กลโกง Pig Butchering)' },
   { re: /(seed\s+phrase|12\s*คำ|24\s*คำ|private\s+key|เชื่อมกระเป๋าเพื่อรับแอร์ดรอป|connect\s+wallet\s+to\s+claim)/i, weight: 40, label: 'ขอ Seed Phrase / Private Key หรือให้เชื่อมกระเป๋าปลอม' },
+  { re: /(ส่ง\s*[\d.,]+\s*(?:btc|eth|usdt|sol|bnb|xrp).{0,32}รับคืน|send\s+[\d.,]+\s*(?:btc|eth|usdt|sol|bnb|xrp).{0,32}(?:get|receive)\s+[\d.,]+|airdrop[- ]?claim|claim[- ]?airdrop|รับแอร์ดรอปฟรี)/i, weight: 40, label: 'กลโกงหลอกโอนเหรียญเพื่อรับคืนทวีคูณ หรือเว็บเคลม Airdrop ปลอม' },
 ];
 
 export interface ScamAuditResult {
@@ -260,13 +265,36 @@ export function analyzeScamPayload(input: string): ScamAuditResult {
   }
 
   // Extract URLs / real domains (strictly require TLD letters >= 2 chars so decimals like 3.5% never match)
+  const normalizeLeet = (s: string) =>
+    s
+      .replace(/0/g, 'o')
+      .replace(/1/g, 'l')
+      .replace(/3/g, 'e')
+      .replace(/4/g, 'a')
+      .replace(/5/g, 's')
+      .replace(/7/g, 't');
+
   const domainMatches = text.match(/(?:https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,12})/gi) || [];
   for (const raw of domainMatches) {
     const host = raw.replace(/^https?:\/\//i, '').toLowerCase().replace(/^www\./, '');
     if (TRUSTED_FINANCIAL_DOMAINS.includes(host)) continue;
+    const normHost = normalizeLeet(host);
+    const hostTokens = normHost.split(/[.-]+/).filter((t) => t.length >= 3);
+
     for (const trusted of TRUSTED_FINANCIAL_DOMAINS) {
-      const dist = levenshtein(host, trusted);
-      if ((dist > 0 && dist <= 2) || (host.includes(trusted.split('.')[0]) && !host.endsWith('.' + trusted))) {
+      if (host.endsWith('.' + trusted)) break;
+      const brandStem = trusted.split('.')[0];
+      const dist = levenshtein(normHost, trusted);
+      const tokenImpersonation =
+        brandStem.length >= 4 &&
+        hostTokens.some(
+          (tok) => tok === brandStem || (tok.length >= 4 && levenshtein(tok, brandStem) <= 1)
+        );
+      if (
+        (dist > 0 && dist <= 2) ||
+        normHost.includes(brandStem) && brandStem.length >= 4 ||
+        tokenImpersonation
+      ) {
         lookalikeDomains.push(`${host} (คล้ายเว็บจริง ${trusted})`);
         score += 35;
         flags.push(`ตรวจพบโดเมนเลียนแบบ (Lookalike/Phishing): ${host} คล้าย ${trusted}`);

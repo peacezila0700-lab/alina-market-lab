@@ -47,6 +47,8 @@ interface MarketResearchViewProps {
   screener: ScreenerStructureData | null;
   currency?: DisplayCurrency;
   usdThb?: number;
+  sectionMode?: 'all' | 'charts' | 'research';
+  lockedTab?: MarketSubTab;
   initialSymbol?: string;
   initialSubTab?: MarketSubTab;
   onSubTabChange?: (sub: MarketSubTab) => void;
@@ -61,19 +63,30 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
   screener,
   currency = 'THB',
   usdThb = 33.86,
+  sectionMode = 'all',
+  lockedTab,
   initialSymbol = 'BTC',
-  initialSubTab = 'chart_flow',
+  initialSubTab,
   onSubTabChange,
   onSelectSymbol,
 }) => {
-  const [subTab, setSubTab] = useState<MarketSubTab>(initialSubTab);
+  const defaultTab: MarketSubTab = lockedTab || (sectionMode === 'research' ? 'stocks_forensics' : 'chart_flow');
+  const [subTab, setSubTab] = useState<MarketSubTab>(lockedTab || initialSubTab || defaultTab);
   const [chartSymbol, setChartSymbol] = useState<string>(initialSymbol || 'BTC');
   const [dataHealth, setDataHealth] = useState<DataHealthResponse | null>(null);
   const [loadingHealth, setLoadingHealth] = useState(false);
 
   useEffect(() => {
-    setSubTab(initialSubTab);
-  }, [initialSubTab]);
+    if (lockedTab) {
+      setSubTab(lockedTab);
+    } else if (initialSubTab) {
+      setSubTab(initialSubTab);
+    } else if (sectionMode === 'research' && subTab !== 'stocks_forensics' && subTab !== 'safety_news') {
+      setSubTab('stocks_forensics');
+    } else if (sectionMode === 'charts' && subTab !== 'chart_flow' && subTab !== 'derivatives_vault') {
+      setSubTab('chart_flow');
+    }
+  }, [lockedTab, initialSubTab, sectionMode]);
 
   useEffect(() => {
     if (initialSymbol) setChartSymbol(initialSymbol);
@@ -233,43 +246,63 @@ export const MarketResearchView: React.FC<MarketResearchViewProps> = ({
     <div className="space-y-5">
       <div className="space-y-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
-            หุ้น งบการเงิน กันโกง &amp; กราฟราคา (Market Room)
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+            {sectionMode === 'charts'
+              ? 'กราฟราคา กระแสเงิน & อนุพันธ์โลก'
+              : sectionMode === 'research'
+              ? 'คัดหุ้น เลนส์ 6 เซียน งบการเงิน & เช็กโกง'
+              : 'หุ้น งบการเงิน กันโกง & กราฟราคา'}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            กราฟแท่งเทียนจริง · คัดหุ้นเลนส์ 6 เซียน &amp; Forensics · ตรวจมิจฉาชีพ &amp; Honeypot · อนุพันธ์โลก &amp; Alpha Vault
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {sectionMode === 'charts'
+              ? 'กราฟแท่งเทียนพร้อมสัญญาณเทคนิค กระแสเงินหมุนเวียน อนุพันธ์โลก และคลังข้อมูล Alpha Vault'
+              : sectionMode === 'research'
+              ? 'คัดหุ้นไทย-สหรัฐฯ ผ่านเลนส์ 6 เซียน ตรวจงบการเงิน และสแกนลิงก์หรือโทเคนหลอกลวง'
+              : 'กราฟแท่งเทียนจริง · คัดหุ้นเลนส์ 6 เซียน & Forensics · ตรวจมิจฉาชีพ · อนุพันธ์โลก'}
           </p>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="มุมมองห้องหุ้นและกราฟ"
-          className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
-        >
-          {(
-            [
-              { id: 'chart_flow', label: 'กราฟราคา & กระแสเงินตลาด' },
-              { id: 'stocks_forensics', label: `คัดหุ้น เลนส์ 6 เซียน & งบ (${hub?.stock_fundamentals?.length ?? 0})` },
-              { id: 'safety_news', label: 'เช็กโกง Anti-Scam & ข่าว 4 ระดับ' },
-              { id: 'derivatives_vault', label: 'อนุพันธ์โลก & Alpha Vault' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={subTab === t.id}
-              onClick={() => selectSubTab(t.id)}
-              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                subTab === t.id
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {!lockedTab && (
+          <div
+            role="tablist"
+            aria-label="มุมมองห้องหุ้นและกราฟ"
+            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900 md:w-fit"
+          >
+            {(
+              sectionMode === 'charts'
+                ? ([
+                    { id: 'chart_flow', label: 'กราฟราคา & กระแสเงินตลาด' },
+                    { id: 'derivatives_vault', label: 'อนุพันธ์โลก & Alpha Vault' },
+                  ] as const)
+                : sectionMode === 'research'
+                ? ([
+                    { id: 'stocks_forensics', label: `คัดหุ้น เลนส์ 6 เซียน & งบ (${hub?.stock_fundamentals?.length ?? 0})` },
+                    { id: 'safety_news', label: 'เช็กโกง Anti-Scam & โทเคน' },
+                  ] as const)
+                : ([
+                    { id: 'chart_flow', label: 'กราฟราคา & กระแสเงินตลาด' },
+                    { id: 'stocks_forensics', label: `คัดหุ้น เลนส์ 6 เซียน & งบ (${hub?.stock_fundamentals?.length ?? 0})` },
+                    { id: 'safety_news', label: 'เช็กโกง Anti-Scam & ข่าว 4 ระดับ' },
+                    { id: 'derivatives_vault', label: 'อนุพันธ์โลก & Alpha Vault' },
+                  ] as const)
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={subTab === t.id}
+                onClick={() => selectSubTab(t.id)}
+                className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  subTab === t.id
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* TAB 1: Real Chart + Sector Rotation + Squeeze Radar (ChartToolsView mounted ONCE) */}

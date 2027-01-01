@@ -256,7 +256,7 @@ async function fetchUsTreasuryYields() {
     const r = await fetchWithTimeout(
       url,
       { headers: { Accept: 'text/csv', 'User-Agent': 'ALINAMarketLab/1.0' } },
-      3200
+      6000
     );
     if (!r.ok) return null;
     const text = await r.text();
@@ -283,9 +283,46 @@ async function fetchUsTreasuryYields() {
     };
   };
 
+  // Keyless public FRED CSV fallback (resilient across holidays & year-end)
+  const tryFredPublicCsv = async () => {
+    const fetchLastVal = async (seriesId: string): Promise<{ date: string; val: number } | null> => {
+      const r = await fetchWithTimeout(
+        `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}`,
+        { headers: { Accept: 'text/csv', 'User-Agent': 'ALINAMarketLab/1.0' } },
+        5500
+      );
+      if (!r.ok) return null;
+      const lines = (await r.text()).trim().split(/\r?\n/);
+      for (let i = lines.length - 1; i >= 1; i--) {
+        const [dt, raw] = lines[i].split(',');
+        const val = Number(raw);
+        if (dt && Number.isFinite(val)) return { date: dt.trim(), val };
+      }
+      return null;
+    };
+    const [r3m, r2y, r10y] = await Promise.all([
+      fetchLastVal('DGS3MO'),
+      fetchLastVal('DGS2'),
+      fetchLastVal('DGS10'),
+    ]);
+    if (!r2y || !r10y) return null;
+    const y3m = r3m?.val ?? r2y.val;
+    return {
+      date: r10y.date,
+      y3mPct: Number(y3m.toFixed(2)),
+      y2yPct: Number(r2y.val.toFixed(2)),
+      y10yPct: Number(r10y.val.toFixed(2)),
+      spread10y2y: Number((r10y.val - r2y.val).toFixed(2)),
+      spread10y3m: Number((r10y.val - y3m).toFixed(2)),
+    };
+  };
+
   try {
     const curYear = new Date().getUTCFullYear();
-    const data = (await tryYear(curYear)) || (await tryYear(curYear - 1));
+    const data =
+      (await tryYear(curYear)) ||
+      (await tryYear(curYear - 1)) ||
+      (await tryFredPublicCsv());
     if (!data) throw new Error('Treasury CSV empty');
     return { ok: true, latencyMs: Date.now() - started, data };
   } catch (err) {
@@ -316,7 +353,7 @@ async function fetchSecEdgarFilings() {
               'User-Agent': 'ALINAMarketLab/1.0 (research@alina-lab.local)',
             },
           },
-          3000
+          4000
         );
         if (!r.ok) return;
         const j = (await r.json()) as {
@@ -369,31 +406,73 @@ async function fetchSecEdgarFilings() {
 
 async function fetchGdeltGlobalSentiment() {
   const started = Date.now();
-  try {
-    const url =
-      'https://api.gdeltproject.org/api/v2/doc/doc?query=(bitcoin%20OR%20%22federal%20reserve%22%20OR%20tariffs%20OR%20recession)%20sourcelang:eng&mode=artlist&maxrecords=8&format=json';
-    const r = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 3000);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = (await r.json()) as {
-      articles?: Array<{ title?: string; domain?: string; url?: string }>;
-    };
-    const articles = (j.articles || [])
-      .filter((a) => a.title && a.url)
-      .slice(0, 6)
-      .map((a) => ({
-        title: String(a.title || '').slice(0, 180),
-        domain: String(a.domain || ''),
-        url: String(a.url || ''),
-      }));
-    const riskRegex = /crash|recession|tariff|war|crisis|selloff|panic|default|downgrade/i;
+  const riskRegex = /crash|recession|tariff|war|crisis|selloff|panic|default|downgrade/i;
+  const classifyArticles = (articles: Array<{ title: string; domain: string; url: string }>) => {
     const riskHits = articles.filter((a) => riskRegex.test(a.title)).length;
     const toneLabel: 'RISK_OFF' | 'MIXED' | 'CONSTRUCTIVE' =
       riskHits >= 3 ? 'RISK_OFF' : riskHits === 0 && articles.length >= 3 ? 'CONSTRUCTIVE' : 'MIXED';
-    return {
-      ok: articles.length > 0,
-      latencyMs: Date.now() - started,
-      data: { toneLabel, articleCount: articles.length, headlines: articles },
-    };
+    return { toneLabel, articleCount: articles.length, headlines: articles };
+  };
+
+  try {
+    const url =
+      'https://api.gdeltproject.org/api/v2/doc/doc?query=(bitcoin%20OR%20%22federal%20reserve%22%20OR%20tariffs%20OR%20recession)%20sourcelang:eng&mode=artlist&maxrecords=8&format=json';
+    const r = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 6000);
+    if (r.ok) {
+      const j = (await r.json()) as {
+        articles?: Array<{ title?: string; domain?: string; url?: string }>;
+      };
+      const articles = (j.articles || [])
+        .filter((a) => a.title && a.url)
+        .slice(0, 6)
+        .map((a) => ({
+          title: String(a.title || '').slice(0, 180),
+          domain: String(a.domain || ''),
+          url: String(a.url || ''),
+        }));
+      if (articles.length > 0) {
+        return {
+          ok: true,
+          latencyMs: Date.now() - started,
+          data: classifyArticles(articles),
+        };
+      }
+    }
+  } catch {
+    // Fallback to Google News Macro RSS below
+  }
+
+  try {
+    const rssUrl =
+      'https://news.google.com/rss/search?q=Federal+Reserve+OR+Bitcoin+OR+inflation+OR+markets&hl=en-US&gl=US&ceid=US:en';
+    const r = await fetchWithTimeout(
+      rssUrl,
+      { headers: { Accept: 'application/rss+xml, text/xml', 'User-Agent': 'ALINAMarketLab/1.0' } },
+      5000
+    );
+    if (!r.ok) throw new Error(`RSS HTTP ${r.status}`);
+    const xml = await r.text();
+    const items: Array<{ title: string; domain: string; url: string }> = [];
+    const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = itemRegex.exec(xml)) !== null && items.length < 6) {
+      const block = m[1];
+      const titleMatch = /<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>|<title>([\s\S]*?)<\/title>/i.exec(block);
+      const linkMatch = /<link>([\s\S]*?)<\/link>/i.exec(block);
+      const title = (titleMatch?.[1] || titleMatch?.[2] || '').replace(/<[^>]+>/g, '').trim();
+      const link = (linkMatch?.[1] || '').trim();
+      if (title && /^https?:\/\//i.test(link)) {
+        items.push({ title: title.slice(0, 180), domain: 'news.google.com', url: link });
+      }
+    }
+    if (items.length > 0) {
+      return {
+        ok: true,
+        latencyMs: Date.now() - started,
+        data: classifyArticles(items),
+      };
+    }
+    throw new Error('GDELT & Macro RSS returned 0 items');
   } catch (err) {
     return {
       ok: false,

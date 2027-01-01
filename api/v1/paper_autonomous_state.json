@@ -1,12 +1,12 @@
 {
-  "updatedUtc": "2026-12-14T12:58:32.963Z",
+  "updatedUtc": "2027-01-01T16:15:32.034Z",
   "zeroKeyMode": true,
   "equityUsd": 100000,
   "peakEquityUsd": 100000,
   "cashUsd": 100000,
   "lockedShortCollateralUsd": 0,
   "accruedBorrowFeesUsd": 0,
-  "lastBorrowFeeDate": "2026-12-14",
+  "lastBorrowFeeDate": "2027-01-01",
   "unrealizedPnlUsd": 0,
   "dailyRealizedPnlUsd": 0,
   "limits": {
@@ -21,11 +21,11 @@
     "enabled": true,
     "intervalSec": 60,
     "strategy": "balanced_momentum",
-    "ticksCompleted": 258,
+    "ticksCompleted": 374,
     "tradesExecuted": 0,
     "wins": 0,
     "losses": 0,
-    "lastTickUtc": "2026-12-14T12:58:32.958Z",
+    "lastTickUtc": "2027-01-01T16:15:32.034Z",
     "lastTickNote": "สแกน 16 สินทรัพย์ · Omega ML ระงับทุนเข้าใหม่ชั่วคราว (0% Satellite) · ตรวจ SL/TP ไม้เดิมแล้ว",
     "lastMarkPrices": {
       "BTC": 46857.6,
@@ -69,6 +69,86 @@
     },
     {
       "ts": "2026-12-14T12:57:51.133Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T04:48:29.254Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T04:54:25.966Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T09:04:40.639Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T09:10:37.301Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T09:25:26.220Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T09:31:22.480Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T15:29:05.580Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-26T15:35:02.009Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-28T07:56:50.292Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-28T08:02:46.186Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-28T08:07:46.439Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-28T08:12:50.006Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-29T07:45:52.400Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2026-12-29T07:51:46.442Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T05:58:15.860Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T07:48:57.356Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T15:45:57.955Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T15:51:07.765Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:05:35.361Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:11:31.670Z",
       "equityUsd": 100000
     }
   ],

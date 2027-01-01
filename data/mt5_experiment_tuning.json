@@ -1,0 +1,109 @@
+{
+  "autoTuneEnabled": true,
+  "minClosedForAutoTune": 5,
+  "paramsByExp": {
+    "EXP_CONTROL_BASELINE": {
+      "slAtrMult": 1,
+      "targetRr": 2,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_STRUCTURE_PULLBACK": {
+      "slAtrMult": 1.1,
+      "targetRr": 2.2,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_LIQUIDITY_SWEEP": {
+      "slAtrMult": 0.85,
+      "targetRr": 2.15,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_MACRO_CONFLUENCE": {
+      "slAtrMult": 1.1,
+      "targetRr": 2.2,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_ORDERFLOW_BREAKOUT": {
+      "slAtrMult": 1.05,
+      "targetRr": 2.3,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_RR_ASYMMETRY_3R": {
+      "slAtrMult": 0.9,
+      "targetRr": 3,
+      "riskPctScale": 0.85,
+      "beTriggerR": 1.2,
+      "trailTriggerR": 2,
+      "trailLockR": 1,
+      "timeStopHours": 60,
+      "version": 1
+    },
+    "EXP_VOL_SCALED_RISK": {
+      "slAtrMult": 1.15,
+      "targetRr": 2.2,
+      "riskPctScale": 0.5,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_MGMT_BREAKEVEN_TRAIL": {
+      "slAtrMult": 1.05,
+      "targetRr": 2.6,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_MGMT_TIME_STOP": {
+      "slAtrMult": 1,
+      "targetRr": 2.3,
+      "riskPctScale": 1,
+      "beTriggerR": 1,
+      "trailTriggerR": 1.8,
+      "trailLockR": 0.8,
+      "timeStopHours": 48,
+      "version": 1
+    },
+    "EXP_POST_NEWS_DRIFT": {
+      "slAtrMult": 1.15,
+      "targetRr": 2.5,
+      "riskPctScale": 0.85,
+      "beTriggerR": 1.1,
+      "trailTriggerR": 1.9,
+      "trailLockR": 0.85,
+      "timeStopHours": 48,
+      "version": 1
+    }
+  },
+  "pendingProposals": [],
+  "history": [],
+  "lastDiagnosticUtc": "2027-01-01T16:16:11.102Z"
+}

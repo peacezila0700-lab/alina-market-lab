@@ -60,13 +60,32 @@ import {
 } from './src/lib/alphaVaultLoader.ts';
 import {
   classifyGeminiError,
-  generateWithFlexibleGemini,
+  curateNewsBatchWithGemini,
+  factCheckRumorWithGemini,
   getGeminiApiKey,
   getGeminiBrainState,
+  runCopilotInteractionsChat,
   setPreferredUserModel,
   synthesizeOmegaCoBrainWithGemini,
+  type CopilotChatTurn,
+  type CopilotTradePlan,
   type GeminiToolSpec,
 } from './src/lib/geminiBrain.ts';
+import {
+  computePriceStructure,
+  type AssetPriceStructureSummary,
+} from './src/lib/geminiDriveBrief.ts';
+import {
+  createDefaultAutoGuardState,
+  createEmptyRumorReplayLedger,
+  evaluateAutoGuardRules,
+  updateRumorReplayLedger,
+  type AutoAlertRule,
+  type AutoAlertRuleType,
+  type AutoAlertSeverity,
+  type AutoGuardState,
+  type RumorReplayLedger,
+} from './src/lib/autoGuardEngine.ts';
 import {
   computeDeflatedSharpeRatio,
   computeIndicatorSignals,
@@ -90,6 +109,70 @@ import {
   type DailyBarInput,
 } from './src/lib/strategyPlaybookEngine.ts';
 import { getDataHealthReport, pollAllLiveFeeds } from './src/lib/liveDataHub.ts';
+import {
+  classifyMt5MarketSession,
+  closeMt5TicketManually,
+  computeMt5LotSizing,
+  createInitialMt5Ledger,
+  evaluateMt5Tickets,
+  generateMt5PlaybookCandidates,
+  MT5_INSTRUMENTS,
+  MT5_SYMBOL_LIST,
+  summarizeMt5Performance,
+  type Mt5LivePricePoint,
+  type Mt5PracticeLedgerState,
+  type Mt5Side,
+  type Mt5StructureInput,
+  type Mt5Symbol,
+  type Mt5Ticket,
+  type Mt5TicketSource,
+} from './src/lib/mt5DeskEngine.ts';
+import {
+  applyParamTuningProposal,
+  classifyCorrelationCluster,
+  computeCorrelationExposureAudit,
+  createInitialMt5TuningStore,
+  generateAllAssetExperimentSetups,
+  ingestGeminiTuningProposals,
+  MT5_CORE_EXPERIMENTS,
+  rollbackParamTuningHistory,
+  runDiagnosticScanForTuningStore,
+  summarizeExperimentsLeaderboard,
+  summarizeRegimeBreakdown,
+  summarizeSessionBreakdown,
+  type Mt5TuningStore,
+} from './src/lib/mt5Experiments.ts';
+import {
+  buildMt5ModelPoolStatus,
+  buildOrderedFreeTierCandidates,
+  buildRollupScheduleStatus,
+  createInitialMt5ResearchStore,
+  MT5_FREE_TIER_MODELS,
+  normalizeQuotaForToday,
+  probeFreeTierGeminiKey,
+  runMt5GeminiResearchReport,
+  type Mt5AiResearchStore,
+  type Mt5ReportHorizon,
+} from './src/lib/mt5GeminiAnalyst.ts';
+import {
+  computeFrankfurterFxRates,
+  computePaxgGoldIntradayTelemetry,
+  evaluateEconomicBlackout,
+  evaluateFredMacroGate,
+  extractSecRecentFilings,
+  parseBinanceAggTrades,
+  parseBinanceKlines,
+  parseFredCsv,
+  parseKrakenXautLastClose,
+  parseYahooRssXml,
+  type EconomicBlackoutResult,
+  type FrankfurterFxRates,
+  type FredMacroGate,
+  type PaxgGoldIntradayTelemetry,
+  type RssHeadlineItem,
+  type SecFilingPulse,
+  type ZeroKeyIntelPack,
+} from './src/lib/zeroKeyFeeds.ts';
 import { Type } from '@google/genai';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -109,6 +192,9 @@ const EVOLUTION_LAB_FILE = path.resolve(ROOT, 'data', 'evolution_lab.json');
 const OMEGA_ML_STATE_FILE = path.resolve(ROOT, 'data', 'omega_ml_state.json');
 const FINMEM_EPISODES_FILE = path.resolve(ROOT, 'data', 'finmem_episodes.json');
 const CRON_12H_LOG_FILE = path.resolve(ROOT, 'data', 'cron_12h_log.json');
+const MT5_LEDGER_FILE = path.resolve(ROOT, 'data', 'mt5_practice_ledger.json');
+const MT5_AI_REPORTS_FILE = path.resolve(ROOT, 'data', 'mt5_ai_reports.json');
+const MT5_TUNING_FILE = path.resolve(ROOT, 'data', 'mt5_experiment_tuning.json');
 const API_V1_DIR = path.resolve(ROOT, 'api', 'v1');
 
 /** Atomic JSON writer (.tmp + renameSync) so concurrent reads/crashes never corrupt disk state */
@@ -215,6 +301,12 @@ function createDefaultPaperState(): PaperBrokerState {
   };
 }
 
+function safeFiniteClamp(raw: unknown, fallback: number, min: number, max: number): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 function loadPersistedPaperState(): PaperBrokerState {
   const base = createDefaultPaperState();
   try {
@@ -239,7 +331,13 @@ function loadPersistedPaperState(): PaperBrokerState {
     if (typeof raw.unrealizedPnlUsd === 'number' && Number.isFinite(raw.unrealizedPnlUsd)) base.unrealizedPnlUsd = raw.unrealizedPnlUsd;
     if (typeof raw.dailyRealizedPnlUsd === 'number' && Number.isFinite(raw.dailyRealizedPnlUsd)) base.dailyRealizedPnlUsd = raw.dailyRealizedPnlUsd;
     if (raw.limits && typeof raw.limits === 'object') {
-      base.limits = { ...base.limits, ...raw.limits };
+      base.limits = {
+        maxOrderUsd: safeFiniteClamp(raw.limits.maxOrderUsd, base.limits.maxOrderUsd, 50, 1_000_000),
+        maxDailyLossPct: safeFiniteClamp(raw.limits.maxDailyLossPct, base.limits.maxDailyLossPct, 0.5, 25),
+        maxAssetWeightPct: safeFiniteClamp(raw.limits.maxAssetWeightPct, base.limits.maxAssetWeightPct, 2, 100),
+        maxOrdersPerMin: safeFiniteClamp(raw.limits.maxOrdersPerMin, base.limits.maxOrdersPerMin, 1, 60),
+        killSwitchActive: typeof raw.limits.killSwitchActive === 'boolean' ? raw.limits.killSwitchActive : base.limits.killSwitchActive,
+      };
     }
     if (raw.positions && typeof raw.positions === 'object') {
       base.positions = raw.positions;
@@ -254,7 +352,9 @@ function loadPersistedPaperState(): PaperBrokerState {
       base.equityHistory = raw.equityHistory.slice(-240);
     }
     if (Array.isArray(raw.auditTrail)) {
-      base.auditTrail = raw.auditTrail.slice(0, 200);
+      base.auditTrail = raw.auditTrail
+        .filter((entry) => entry && typeof entry.summary === 'string' && !/\bNaN\b/.test(entry.summary))
+        .slice(0, 200);
     }
     if (raw.processedClientOrderIds && typeof raw.processedClientOrderIds === 'object') {
       const entries = Object.entries(raw.processedClientOrderIds).slice(-200);
@@ -398,15 +498,28 @@ let getActiveFocusHook: () => 'ALL' | 'CRYPTO' | 'US_EQUITY' | 'GOLD_MACRO' | 'T
 let getActiveChampionHook: () => { family?: string; slPct?: number; tpPct?: number; oosNetReturnPct?: number } | undefined = () => undefined;
 let getOmegaBotAllocHook: () => number | undefined = () => undefined;
 
+interface LiveQuoteEntry {
+  price: number;
+  prev: number;
+  chg_pct: number;
+  bar_time?: string;
+  source?: string;
+  freshness?: 'LIVE' | 'DELAYED' | 'CACHE';
+  dayHigh?: number;
+  dayLow?: number;
+  high20d?: number;
+  low20d?: number;
+  ret5dPct?: number;
+  ret20dPct?: number;
+  avgDailyRangePct?: number;
+}
+
 const LIVE_QUOTES_TTL_MS = 30_000;
 let liveQuotesCache: {
   ts: number;
   updatedUtc: string;
   source: string;
-  quotes: Record<
-    string,
-    { price: number; prev: number; chg_pct: number; bar_time?: string; source?: string; freshness?: 'LIVE' | 'DELAYED' | 'CACHE' }
-  >;
+  quotes: Record<string, LiveQuoteEntry>;
 } | null = null;
 
 async function fetchLiveMarketQuotes(forceRefresh = false) {
@@ -414,7 +527,7 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
     return liveQuotesCache;
   }
 
-  const quotes: Record<string, { price: number; prev: number; chg_pct: number; bar_time?: string; source?: string }> = {};
+  const quotes: Record<string, LiveQuoteEntry> = {};
   try {
     const bootPath = path.resolve(API_V1_DIR, 'home_bootstrap.json');
     if (fs.existsSync(bootPath)) {
@@ -452,12 +565,21 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
       });
       clearTimeout(timer);
       if (!resp.ok) continue;
-      const arr = (await resp.json()) as Array<{ symbol?: string; lastPrice?: string; priceChangePercent?: string; closeTime?: number }>;
+      const arr = (await resp.json()) as Array<{
+        symbol?: string;
+        lastPrice?: string;
+        highPrice?: string;
+        lowPrice?: string;
+        priceChangePercent?: string;
+        closeTime?: number;
+      }>;
       if (Array.isArray(arr) && arr.length > 0) {
         for (const item of arr) {
           const sym = String(item.symbol || '').replace(/USDT$/, '').toUpperCase();
           const px = Number(item.lastPrice || 0);
           const chg = Number(item.priceChangePercent || 0);
+          const highPx = Number(item.highPrice || 0);
+          const lowPx = Number(item.lowPrice || 0);
           if (sym && px > 0) {
             const prev = chg !== -100 ? px / (1 + chg / 100) : px;
             quotes[sym] = {
@@ -466,6 +588,8 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
               chg_pct: Number(chg.toFixed(2)),
               bar_time: new Date(Number(item.closeTime || Date.now())).toISOString(),
               source: 'binance_24h_live',
+              dayHigh: highPx > 0 ? highPx : undefined,
+              dayLow: lowPx > 0 ? lowPx : undefined,
             };
           }
         }
@@ -477,10 +601,17 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
     }
   }
 
-  // Fetch ALL 25 traditional/equity/macro/Thai symbols from Yahoo Finance in parallel batches so all 31 quotes stay LIVE
+  // Fetch traditional/equity/MT5 Forex/Index/Macro symbols from Yahoo Finance in parallel batches
   const yahooPairs: Array<[string, string]> = [
     ['GOLD', 'GC=F'],
     ['SILVER', 'SI=F'],
+    ['EURUSD', 'EURUSD=X'],
+    ['GBPUSD', 'GBPUSD=X'],
+    ['USDJPY', 'USDJPY=X'],
+    ['NAS100', '^NDX'],
+    ['US500', '^GSPC'],
+    ['US30', '^DJI'],
+    ['DXY', 'DX-Y.NYB'],
     ['SPY', 'SPY'],
     ['QQQ', 'QQQ'],
     ['NVDA', 'NVDA'],
@@ -501,21 +632,20 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
     ['JPM', 'JPM'],
     ['LLY', 'LLY'],
     ['WMT', 'WMT'],
-    ['EURUSD', 'EURUSD=X'],
     ['USDTHB', 'THB=X'],
     ['SET_TH', '^SET.BK'],
   ];
 
-  // Fetch in 3 tidy batches to avoid upstream throttling while keeping total latency ~2.5s
+  // Fetch in tidy batches to avoid upstream throttling while collecting 1mo structure bars (~22 daily candles)
   for (let start = 0; start < yahooPairs.length; start += 9) {
     const chunk = yahooPairs.slice(start, start + 9);
     await Promise.all(
       chunk.map(async ([sym, ticker]) => {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 2400);
+          const timer = setTimeout(() => controller.abort(), 2800);
           const r = await fetch(
-            `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=5d`,
+            `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1mo`,
             { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } }
           );
           clearTimeout(timer);
@@ -523,26 +653,74 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
           const j = (await r.json()) as {
             chart?: {
               result?: Array<{
-                meta?: { regularMarketPrice?: number; chartPreviousClose?: number; regularMarketTime?: number };
-                indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+                meta?: {
+                  regularMarketPrice?: number;
+                  chartPreviousClose?: number;
+                  regularMarketDayHigh?: number;
+                  regularMarketDayLow?: number;
+                  regularMarketTime?: number;
+                };
+                indicators?: {
+                  quote?: Array<{
+                    close?: Array<number | null>;
+                    high?: Array<number | null>;
+                    low?: Array<number | null>;
+                  }>;
+                };
               }>;
             };
           };
           const res0 = j.chart?.result?.[0];
-          const closes = (res0?.indicators?.quote?.[0]?.close || []).filter((x): x is number => typeof x === 'number' && x > 0);
+          const q0 = res0?.indicators?.quote?.[0];
+          const closes = (q0?.close || []).filter((x): x is number => typeof x === 'number' && x > 0);
+          const highs = (q0?.high || []).filter((x): x is number => typeof x === 'number' && x > 0);
+          const lows = (q0?.low || []).filter((x): x is number => typeof x === 'number' && x > 0);
           const px = Number(res0?.meta?.regularMarketPrice || closes[closes.length - 1] || 0);
           const prev = Number(
             closes.length >= 2 ? closes[closes.length - 2] : res0?.meta?.chartPreviousClose || px
           );
           if (px > 0 && prev > 0) {
             const chg = ((px - prev) / prev) * 100;
+            const digits = px >= 100 ? 2 : px >= 10 ? 3 : 5;
+            const dayHigh = Number(res0?.meta?.regularMarketDayHigh || highs[highs.length - 1] || px);
+            const dayLow = Number(res0?.meta?.regularMarketDayLow || lows[lows.length - 1] || px);
+            const high20d = highs.length > 0 ? Math.max(...highs.slice(-20), px) : undefined;
+            const low20d = lows.length > 0 ? Math.min(...lows.slice(-20), px) : undefined;
+            const close5Ago = closes.length >= 6 ? closes[closes.length - 6] : closes[0];
+            const close20Ago = closes.length >= 2 ? closes[0] : prev;
+            const ret5dPct = close5Ago > 0 ? Number((((px - close5Ago) / close5Ago) * 100).toFixed(2)) : undefined;
+            const ret20dPct = close20Ago > 0 ? Number((((px - close20Ago) / close20Ago) * 100).toFixed(2)) : undefined;
+            const barRanges: number[] = [];
+            const rawH = q0?.high || [];
+            const rawL = q0?.low || [];
+            const rawC = q0?.close || [];
+            for (let i = Math.max(0, rawC.length - 14); i < rawC.length; i += 1) {
+              const h = rawH[i];
+              const l = rawL[i];
+              const c = rawC[i];
+              if (typeof h === 'number' && typeof l === 'number' && typeof c === 'number' && c > 0 && h >= l) {
+                barRanges.push(((h - l) / c) * 100);
+              }
+            }
+            const avgDailyRangePct =
+              barRanges.length > 0
+                ? Number((barRanges.reduce((a, b) => a + b, 0) / barRanges.length).toFixed(2))
+                : undefined;
+
             quotes[sym] = {
-              price: Number(px.toFixed(px >= 100 ? 2 : 4)),
-              prev: Number(prev.toFixed(px >= 100 ? 2 : 4)),
+              price: Number(px.toFixed(digits)),
+              prev: Number(prev.toFixed(digits)),
               chg_pct: Number(chg.toFixed(2)),
               bar_time: res0?.meta?.regularMarketTime ? new Date(res0.meta.regularMarketTime * 1000).toISOString() : new Date().toISOString(),
               source: 'yahoo_live',
               freshness: 'LIVE',
+              dayHigh: Number(dayHigh.toFixed(digits)),
+              dayLow: Number(dayLow.toFixed(digits)),
+              high20d: high20d ? Number(high20d.toFixed(digits)) : undefined,
+              low20d: low20d ? Number(low20d.toFixed(digits)) : undefined,
+              ret5dPct,
+              ret20dPct,
+              avgDailyRangePct,
             };
             if (liveSource === 'bootstrap_cache') liveSource = 'yahoo_live';
           }
@@ -556,7 +734,7 @@ async function fetchLiveMarketQuotes(forceRefresh = false) {
   // Normalize freshness badge on every quote
   for (const [sym, q] of Object.entries(quotes)) {
     const src = q.source || 'bootstrap_cache';
-    if (src === 'binance_live' || src === 'yahoo_live') {
+    if (src === 'binance_live' || src === 'binance_24h_live' || src === 'yahoo_live') {
       q.freshness = 'LIVE';
     } else {
       const bt = q.bar_time ? Date.parse(q.bar_time) : 0;
@@ -1624,6 +1802,15 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '512kb' }));
 
+  // Guard against malformed JSON request bodies so clients always get clean JSON instead of HTML stack traces
+  app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (err && typeof err === 'object' && 'status' in err && Number((err as { status?: number }).status) === 400) {
+      res.status(400).json({ ok: false, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' });
+      return;
+    }
+    next(err);
+  });
+
   // Same-Origin / CSRF guard + sliding-window rate limit + strict no-cache on all /api routes
   app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -1789,9 +1976,87 @@ async function startServer() {
         properties: {},
       },
     },
+    {
+      name: 'get_news_and_rumors',
+      description: 'Retrieve latest active news, rumor fact-check replay ledger, and upcoming 48h high-impact macro calendar.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {},
+      },
+    },
+    {
+      name: 'propose_paper_trade_plan',
+      description: 'Calculate a disciplined Paper Trade plan (Entry, Stop-Loss, Take-Profit, Half-Kelly/ATR sizing) and validate it against the Pre-Trade Risk Gate for Human-in-the-Loop approval.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          symbol: { type: Type.STRING, description: 'Asset ticker such as BTC, ETH, SOL, GOLD, SPY, QQQ, NVDA, AAPL' },
+          side: { type: Type.STRING, description: 'BUY or SELL' },
+          stopLossPct: { type: Type.NUMBER, description: 'Stop loss distance percentage (e.g. 2.5 for 2.5%)' },
+          takeProfitPct: { type: Type.NUMBER, description: 'Take profit target percentage (e.g. 5.0 for 5%)' },
+          rationaleTh: { type: Type.STRING, description: 'Concise Thai reasoning for this trade plan' },
+        },
+        required: ['symbol', 'side'],
+      },
+    },
   ];
 
-  async function runGeminiTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+  async function buildValidatedTradePlan(args: {
+    symbol?: unknown;
+    side?: unknown;
+    stopLossPct?: unknown;
+    takeProfitPct?: unknown;
+    rationaleTh?: unknown;
+  }): Promise<CopilotTradePlan> {
+    const sym = String(args.symbol || 'BTC').toUpperCase().trim();
+    const side: 'BUY' | 'SELL' = String(args.side || 'BUY').toUpperCase().trim() === 'SELL' ? 'SELL' : 'BUY';
+    const pack = await fetchLiveMarketQuotes();
+    const q = pack.quotes[sym] || pack.quotes.BTC;
+    const entry = Number(q?.price || 0) > 0 ? Number(q.price) : 100;
+    const slPct = Math.max(0.8, Math.min(12, Number(args.stopLossPct) || (['BTC', 'ETH', 'SOL'].includes(sym) ? 3.5 : 2.0)));
+    const tpPct = Math.max(slPct * 1.5, Math.min(30, Number(args.takeProfitPct) || slPct * 2.2));
+    const stopLossUsd = Number((side === 'BUY' ? entry * (1 - slPct / 100) : entry * (1 + slPct / 100)).toFixed(entry > 50 ? 2 : 4));
+    const takeProfitUsd = Number((side === 'BUY' ? entry * (1 + tpPct / 100) : entry * (1 - tpPct / 100)).toFixed(entry > 50 ? 2 : 4));
+
+    const equity = Math.max(1000, Number(paperState.equityUsd || 100_000));
+    const riskBudgetUsd = equity * 0.01; // 1% max risk per trade (Half-Kelly guardrail)
+    const rawNotional = riskBudgetUsd / (slPct / 100);
+    const maxOrderUsd = Number(paperState.limits.maxOrderUsd || 25_000);
+    const maxWeightUsd = equity * (Number(paperState.limits.maxAssetWeightPct || 25) / 100);
+    const suggestedNotionalUsd = Number(Math.max(100, Math.min(rawNotional, maxOrderUsd, maxWeightUsd, paperState.cashUsd * 0.9)).toFixed(2));
+    const suggestedQty = Number((suggestedNotionalUsd / entry).toFixed(entry > 1000 ? 4 : 2));
+    const riskPctOfEquity = Number((((suggestedNotionalUsd * (slPct / 100)) / equity) * 100).toFixed(2));
+
+    const killActive = Boolean(paperState.limits.killSwitchActive);
+    const riskGatePassed = !killActive && suggestedNotionalUsd >= 100 && suggestedNotionalUsd <= maxOrderUsd;
+    const riskGateNoteTh = killActive
+      ? 'Kill-Switch กำลังทำงาน — ระบบบล็อกการส่งคำสั่งอัตโนมัติจนกว่าคุณจะปลดล็อก'
+      : `ผ่าน Pre-Trade Risk Gate (เสี่ยงสุทธิ ${riskPctOfEquity}% ของพอร์ต ≤ เกณฑ์ 1% · ไม่เกินวงเงินสูงสุด $${maxOrderUsd.toLocaleString()})`;
+
+    return {
+      symbol: sym,
+      side,
+      entryPriceUsd: Number(entry.toFixed(entry > 50 ? 2 : 4)),
+      stopLossUsd,
+      takeProfitUsd,
+      suggestedNotionalUsd,
+      suggestedQty,
+      riskRewardRatio: Number((tpPct / slPct).toFixed(2)),
+      riskPctOfEquity,
+      rationaleTh:
+        String(args.rationaleTh || '').trim().slice(0, 320) ||
+        `แผน ${side} ${sym} อ้างอิงราคาสด $${entry.toLocaleString()} กำหนดตัดขาดทุน -${slPct}% และเป้าทำกำไร +${tpPct.toFixed(1)}% (R:R 1:${(tpPct / slPct).toFixed(1)})`,
+      riskGatePassed,
+      riskGateNoteTh,
+      generatedUtc: new Date().toISOString(),
+    };
+  }
+
+  async function runGeminiTool(
+    name: string,
+    args: Record<string, unknown>,
+    tradePlansCollector?: CopilotTradePlan[]
+  ): Promise<unknown> {
     if (name === 'get_live_quotes') {
       const pack = await fetchLiveMarketQuotes();
       const filterStr = String(args.symbols || '').trim().toUpperCase();
@@ -1859,13 +2124,236 @@ async function startServer() {
         positions: Object.values(paperState.positions),
       };
     }
+    if (name === 'get_news_and_rumors') {
+      const nr = omegaState?.newsReport;
+      return {
+        activeHeadlines: (nr?.lingeringItems || []).slice(0, 5).map((x) => ({
+          title: x.title,
+          source: x.source,
+          verification: x.verificationLabelTh,
+        })),
+        rumorReplayCount: rumorReplayLedger.entries.length,
+        recentRumors: rumorReplayLedger.entries.slice(0, 4).map((r) => ({
+          headline: r.headline,
+          verdict: r.verdictLabelTh,
+          asset: r.primaryAsset,
+          moveNowPct: r.moveNowPct,
+          outcome: r.outcomeLabelTh,
+        })),
+        upcomingEvents: (nr?.upcoming48h || []).slice(0, 4).map((e) => ({
+          title: e.title,
+          timeUtc: e.timeUtc,
+          impact: e.impact,
+        })),
+      };
+    }
+    if (name === 'propose_paper_trade_plan') {
+      const plan = await buildValidatedTradePlan(args);
+      if (tradePlansCollector) tradePlansCollector.push(plan);
+      return plan;
+    }
     return { error: `Unknown tool: ${name}` };
   }
+
+  app.get('/api/gemini/dossier-snapshot', async (req, res) => {
+    const forceRefresh = req.query.refresh === '1';
+    const cacheKey = 'gemini_dossier_snapshot';
+    const cached = heavyEndpointCache.get(cacheKey);
+    if (!forceRefresh && cached && Date.now() - cached.ts < 60_000) {
+      res.json(cached.data);
+      return;
+    }
+
+    const readApiJson = (filename: string): Record<string, unknown> | null => {
+      try {
+        const p = path.resolve(API_V1_DIR, filename);
+        if (!p.startsWith(API_V1_DIR + path.sep) || !fs.existsSync(p)) return null;
+        return JSON.parse(fs.readFileSync(p, 'utf-8')) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    };
+
+    try {
+      const [livePack, liveFeeds] = await Promise.all([
+        fetchLiveMarketQuotes(forceRefresh),
+        pollAllLiveFeeds(false),
+      ]);
+
+      const trackedAssets: Array<{ asset: string; label: string; broadProxy: string }> = [
+        { asset: 'BTC', label: 'BTC', broadProxy: 'IBIT' },
+        { asset: 'ETH', label: 'ETH', broadProxy: 'ETHE' },
+        { asset: 'GOLD', label: 'GOLD', broadProxy: 'GLD' },
+        { asset: 'SPY', label: 'SPY', broadProxy: 'SPY' },
+        { asset: 'QQQ', label: 'QQQ', broadProxy: 'QQQ' },
+        { asset: 'SET_TH', label: 'SET_TH', broadProxy: 'THD' },
+      ];
+
+      const structuresRaw = await Promise.all(
+        trackedAssets.map(async ({ asset, label, broadProxy }) => {
+          const livePx = Number(livePack.quotes[asset]?.price ?? 0) || undefined;
+          let bars: DatedBar[] = [];
+          try {
+            bars = await fetchExtendedBarsForAsset(asset, 'd1', livePx);
+          } catch {
+            bars = [];
+          }
+          if (bars.length < 25) {
+            bars = loadBroadDailyBars(broadProxy);
+          }
+          return computePriceStructure(label, bars.slice(-260), livePx, '1d');
+        })
+      );
+      const priceStructures = structuresRaw.filter((x): x is AssetPriceStructureSummary => Boolean(x));
+
+      // Derivatives & Macro Liquidity (with live OKX/Deribit/Treasury/DeFiLlama overlay)
+      const cachedDeriv = heavyEndpointCache.get('derivatives_macro');
+      let derivativesMacro =
+        cachedDeriv && Date.now() - cachedDeriv.ts < 300_000
+          ? (cachedDeriv.data as Record<string, unknown>)
+          : readApiJson('derivatives_macro.json');
+      if (derivativesMacro && (!cachedDeriv || forceRefresh)) {
+        const macroLiq = { ...((derivativesMacro.macro_liquidity as Record<string, unknown>) || {}) };
+        if (liveFeeds.treasury) {
+          macroLiq.yield_curve_10y2y = liveFeeds.treasury.spread10y2y;
+          macroLiq.yield_curve_10y3m = liveFeeds.treasury.spread10y3m;
+        }
+        const stables = liveFeeds.stablecoins
+          ? {
+              ...((derivativesMacro.stablecoins as Record<string, unknown>) || {}),
+              total_mcap_usd_b: liveFeeds.stablecoins.totalMcapUsdB,
+              usdt_dominance_pct: liveFeeds.stablecoins.usdtDominancePct,
+              pegs: liveFeeds.stablecoins.pegs,
+            }
+          : derivativesMacro.stablecoins;
+        derivativesMacro = {
+          ...derivativesMacro,
+          generated_utc: liveFeeds.updatedUtc,
+          macro_liquidity: macroLiq,
+          stablecoins: stables,
+        };
+      }
+
+      // Institutional Quant & Live Deribit Options IV Surface
+      const cachedInst = heavyEndpointCache.get('institutional_quant');
+      let institutional =
+        cachedInst && Date.now() - cachedInst.ts < 300_000
+          ? (cachedInst.data as Record<string, unknown>)
+          : readApiJson('institutional_quant.json');
+      if (institutional && (!cachedInst || forceRefresh)) {
+        const curSurface = (institutional.options_iv_surface as Record<string, unknown>) || {};
+        const currencies = { ...((curSurface.currencies as Record<string, Record<string, unknown>>) || {}) };
+        if (liveFeeds.deribit.BTC) {
+          currencies.BTC = {
+            ...(currencies.BTC || {}),
+            atm_iv_pct: liveFeeds.deribit.BTC.atmIvPct,
+            put_25d_iv_pct: liveFeeds.deribit.BTC.put25dIvPct,
+            call_25d_iv_pct: liveFeeds.deribit.BTC.call25dIvPct,
+            skew_25d_rr: liveFeeds.deribit.BTC.skew25dRr,
+            total_oi_contracts: liveFeeds.deribit.BTC.totalOi,
+          };
+        }
+        if (liveFeeds.deribit.ETH) {
+          currencies.ETH = {
+            ...(currencies.ETH || {}),
+            atm_iv_pct: liveFeeds.deribit.ETH.atmIvPct,
+            put_25d_iv_pct: liveFeeds.deribit.ETH.put25dIvPct,
+            call_25d_iv_pct: liveFeeds.deribit.ETH.call25dIvPct,
+            skew_25d_rr: liveFeeds.deribit.ETH.skew25dRr,
+            total_oi_contracts: liveFeeds.deribit.ETH.totalOi,
+          };
+        }
+        institutional = {
+          ...institutional,
+          generated_utc: liveFeeds.updatedUtc,
+          options_iv_surface: {
+            ...curSurface,
+            updated_utc: liveFeeds.updatedUtc,
+            currencies,
+          },
+        };
+      }
+
+      const screener = readApiJson('screener_structure.json');
+      const catalysts = readApiJson('catalysts.json');
+      const attribution = readApiJson('attribution.json');
+
+      let alphaVault: {
+        dixPct: number | null;
+        gexUsdM: number | null;
+        ofrFsi: number | null;
+        gprIndex: number | null;
+        summaryTh: string;
+      } | null = null;
+      try {
+        const vault = loadInstitutionalAlphaVault(ROOT);
+        alphaVault = {
+          dixPct: vault.dixGex.dixPct,
+          gexUsdM: vault.dixGex.gexUsdM,
+          ofrFsi: vault.macroStress.ofrFsi,
+          gprIndex: vault.macroStress.gprGlobal,
+          summaryTh: vault.summaryTh,
+        };
+      } catch {
+        alphaVault = null;
+      }
+
+      const mt5Summary = summarizeMt5Performance(mt5LedgerState);
+      const zeroKeyIntel = await fetchZeroKeyIntelPack(false, Number(livePack.quotes.GOLD?.price || 0) || null).catch(
+        () => null
+      );
+      const payload = {
+        ok: true,
+        generatedUtc: new Date().toISOString(),
+        priceStructures,
+        derivativesMacro,
+        screener,
+        institutional,
+        catalysts,
+        attribution,
+        alphaVault,
+        zeroKeyIntel,
+        mt5Desk: {
+          accountName: mt5LedgerState.accountName,
+          evalCyclesCount: mt5LedgerState.evalCyclesCount,
+          lastEvalUtc: mt5LedgerState.lastEvalUtc,
+          autoScoutEnabled: mt5LedgerState.autoScoutEnabled,
+          allAssetsMode: mt5LedgerState.allAssetsMode,
+          summary: mt5Summary,
+          openTickets: mt5LedgerState.openTickets.slice(0, 10),
+          recentClosed: mt5LedgerState.closedTickets.slice(0, 8),
+          topPlaybookSignals: mt5LedgerState.playbookSignals.slice(0, 10),
+          experimentsLeaderboard: summarizeExperimentsLeaderboard(
+            mt5LedgerState.openTickets,
+            mt5LedgerState.closedTickets,
+          ),
+          latestAiReport: mt5ResearchStore.reports[0] || null,
+        },
+      };
+      heavyEndpointCache.set(cacheKey, { ts: Date.now(), data: payload });
+      res.json(payload);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to build dossier snapshot',
+      });
+    }
+  });
 
   app.post('/api/gemini/chat', async (req, res) => {
     const prompt = String(req.body?.prompt || '').trim();
     const clientContext = String(req.body?.context || '').slice(0, 8000);
     const requestedModel = typeof req.body?.model === 'string' ? req.body.model : undefined;
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+    const history: CopilotChatTurn[] = rawHistory
+      .slice(-8)
+      .filter((h: unknown): h is { role?: string; text?: string } => Boolean(h && typeof h === 'object'))
+      .map((h) => ({
+        role: h.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+        text: String(h.text || '').slice(0, 2000),
+      }))
+      .filter((h) => h.text.trim().length > 0);
+
     if (!prompt || prompt.length > 4000) {
       res.status(400).json({ error: 'Prompt must be between 1 and 4000 characters.' });
       return;
@@ -1873,12 +2361,29 @@ async function startServer() {
 
     const serverSnapshot = buildServerLiveQuantContext();
     const fullContext = [serverSnapshot, clientContext].filter(Boolean).join('\n\n');
+    const brainState = getGeminiBrainState();
+
+    // Detect if the user asks for a trade plan so even Local Quant fallback produces a validated plan card
+    const wantsTradePlan = /(แผนเทรด|ออกไม้|จุดเข้า|stop\s*loss|sl\/tp|ซื้อ|ขาย|short|long|trade\s*plan|entry)/i.test(prompt);
+    const detectSymbolFromPrompt = (): string => {
+      const m = prompt.toUpperCase().match(/\b(BTC|ETH|SOL|GOLD|XAU|SPY|QQQ|NVDA|AAPL|TSLA|MSFT|SET)\b/);
+      if (!m) return 'BTC';
+      return m[1] === 'XAU' ? 'GOLD' : m[1] === 'SET' ? 'SET_TH' : m[1];
+    };
 
     if (!getGeminiApiKey()) {
+      const localPlans: CopilotTradePlan[] = [];
+      if (wantsTradePlan) {
+        const side = /(short|ขาย|ลง)/i.test(prompt) ? 'SELL' : 'BUY';
+        localPlans.push(await buildValidatedTradePlan({ symbol: detectSymbolFromPrompt(), side }));
+      }
       res.json({
         ok: true,
         model: 'alina-local-quant-engine',
         mode: 'local_zero_key_quant',
+        toolsUsed: wantsTradePlan ? ['get_live_quotes', 'propose_paper_trade_plan'] : ['get_live_quotes'],
+        tradePlans: localPlans,
+        configWarningTh: brainState.configWarningTh,
         text: buildLocalQuantAnswer(prompt, fullContext),
         generatedAt: new Date().toISOString(),
       });
@@ -1895,6 +2400,8 @@ async function startServer() {
         ok: true,
         model: 'alina-local-quant-engine',
         mode: 'local_quota_guard',
+        toolsUsed: [],
+        tradePlans: [],
         text: `${buildLocalQuantAnswer(prompt, fullContext)}\n\n(ระบบสลับใช้ Local Quant ชั่วคราวเพื่อรักษาโควต้าฟรี 60 ครั้ง/ชั่วโมง)`,
         generatedAt: new Date().toISOString(),
       });
@@ -1903,21 +2410,25 @@ async function startServer() {
     geminiChatWindowMs.push(nowChat);
 
     try {
+      const tradePlans: CopilotTradePlan[] = [];
       const systemInstruction =
-        'You are ALINA Market Lab Primary Quantitative AI Co-Brain. Answer concisely in Thai with institutional risk discipline, use the provided tools whenever the user asks about live prices, adaptive vs non-adaptive benchmarks, bot squads, alpha vault, or portfolio status, cite only verified numbers, never guarantee profits, and warn clearly when metrics indicate overfitting or stale feeds.';
-      const result = await generateWithFlexibleGemini({
-        prompt: fullContext ? `Context:\n${fullContext}\n\nQuestion:\n${prompt}` : prompt,
+        'You are ALINA Market Lab Primary Quantitative AI Trading Copilot. Answer concisely in clear Thai with institutional risk discipline. Always call the provided live tools whenever the user asks about prices, news/rumors, indicators, bot squads, alpha vault, portfolio status, or a trade plan. When the user asks for a trade setup or entry/SL/TP, ALWAYS call propose_paper_trade_plan so the user receives a validated Human-in-the-Loop confirmation card. Cite only verified numbers, never guarantee profits, and never suggest bypassing Kill-Switch.';
+      const result = await runCopilotInteractionsChat({
+        prompt: fullContext ? `Live Workspace Context:\n${fullContext}\n\nUser Question:\n${prompt}` : prompt,
+        history,
         systemInstruction,
         preferredModel: requestedModel,
         tools: geminiTools,
-        onToolCall: runGeminiTool,
-        timeoutMs: 18_000,
+        onToolCall: (name, args) => runGeminiTool(name, args, tradePlans),
+        timeoutMs: 22_000,
       });
       res.json({
         ok: true,
         model: result.model,
         mode: 'gemini',
         toolsUsed: result.toolsUsed || [],
+        tradePlans,
+        citations: result.citations || [],
         text: result.text,
         generatedAt: new Date().toISOString(),
       });
@@ -1931,6 +2442,7 @@ async function startServer() {
         code: classified.code,
         error: classified.message,
         upstreamError: rawMsg,
+        configWarningTh: brainState.configWarningTh,
         generatedAt: new Date().toISOString(),
       });
     }
@@ -2090,10 +2602,10 @@ async function startServer() {
   app.post('/api/paper/limits', (req, res) => {
     const body = req.body || {};
     const nextLimits: RiskLimits = {
-      maxOrderUsd: Math.min(1_000_000, Math.max(50, Number(body.maxOrderUsd ?? paperState.limits.maxOrderUsd))),
-      maxDailyLossPct: Math.min(25, Math.max(0.5, Number(body.maxDailyLossPct ?? paperState.limits.maxDailyLossPct))),
-      maxAssetWeightPct: Math.min(100, Math.max(2, Number(body.maxAssetWeightPct ?? paperState.limits.maxAssetWeightPct))),
-      maxOrdersPerMin: Math.min(60, Math.max(1, Number(body.maxOrdersPerMin ?? paperState.limits.maxOrdersPerMin))),
+      maxOrderUsd: safeFiniteClamp(body.maxOrderUsd, paperState.limits.maxOrderUsd, 50, 1_000_000),
+      maxDailyLossPct: safeFiniteClamp(body.maxDailyLossPct, paperState.limits.maxDailyLossPct, 0.5, 25),
+      maxAssetWeightPct: safeFiniteClamp(body.maxAssetWeightPct, paperState.limits.maxAssetWeightPct, 2, 100),
+      maxOrdersPerMin: Math.round(safeFiniteClamp(body.maxOrdersPerMin, paperState.limits.maxOrdersPerMin, 1, 60)),
       killSwitchActive: typeof body.killSwitchActive === 'boolean' ? body.killSwitchActive : paperState.limits.killSwitchActive,
     };
     paperState.limits = nextLimits;
@@ -2112,6 +2624,14 @@ async function startServer() {
           : 'local_paper';
       const qty = Number(b.qty);
       const price = Number(b.price);
+      if (!symbol || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0) {
+        res.status(400).json({
+          ok: false,
+          rejected: true,
+          reasons: ['จำนวน (qty) และราคาต้องเป็นตัวเลขบวกที่ถูกต้อง (ห้ามว่างหรือติดลบ)'],
+        });
+        return;
+      }
       const clientOrderId = String(b.clientOrderId || `alina_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`).slice(0, 64);
 
       // Idempotency check
@@ -3671,7 +4191,11 @@ async function startServer() {
 
   // ==================== 3. ANTI-SCAM & GOPLUS TOKEN SECURITY PROXY ====================
   app.post('/api/verify/scam', (req, res) => {
-    const text = String(req.body?.text || '').slice(0, 4000);
+    const text = String(req.body?.text || '').trim().slice(0, 4000);
+    if (!text) {
+      res.status(400).json({ ok: false, error: 'กรุณาวางข้อความ ลิงก์ หรือที่อยู่กระเป๋าที่ต้องการตรวจสอบ' });
+      return;
+    }
     const report = analyzeScamPayload(text);
     res.json({ ok: true, ...report });
   });
@@ -3688,9 +4212,15 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Invalid EVM contract address format' });
       return;
     }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
     try {
       const url = `https://api.gopluslabs.io/api/v1/token_security/${chainId}?contract_addresses=${address.toLowerCase()}`;
-      const r = await fetch(url, { headers: { Accept: 'application/json' } });
+      const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      if (!r.ok) {
+        res.status(502).json({ ok: false, error: `GoPlus API HTTP ${r.status}` });
+        return;
+      }
       const json = (await r.json()) as { result?: Record<string, Record<string, unknown>> };
       const info = json?.result?.[address.toLowerCase()] || null;
       if (!info) {
@@ -3715,6 +4245,8 @@ async function startServer() {
       });
     } catch (err) {
       res.status(502).json({ ok: false, error: err instanceof Error ? err.message : 'GoPlus query failed' });
+    } finally {
+      clearTimeout(timer);
     }
   });
 
@@ -3730,8 +4262,16 @@ async function startServer() {
       res.json(hit.data);
       return;
     }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
     try {
-      const r = await fetch(`https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=${cur}&kind=option`);
+      const r = await fetch(`https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=${cur}&kind=option`, {
+        signal: ctrl.signal,
+      });
+      if (!r.ok) {
+        res.status(502).json({ ok: false, error: `Deribit API HTTP ${r.status}` });
+        return;
+      }
       const json = (await r.json()) as { result?: Array<Record<string, unknown>> };
       const items = json?.result || [];
       const atm: number[] = [];
@@ -3776,6 +4316,8 @@ async function startServer() {
       res.json(payload);
     } catch (err) {
       res.status(502).json({ ok: false, error: err instanceof Error ? err.message : 'Deribit proxy error' });
+    } finally {
+      clearTimeout(timer);
     }
   });
 
@@ -3850,6 +4392,32 @@ async function startServer() {
         stablecoinPegs: local.stablecoinPegs.length > 0 ? local.stablecoinPegs : undefined,
         liveFeedsCount,
       });
+
+      // 2b. Optional Gemini Interactions API batch news curation & rumor alert
+      if (newsReport.items.length > 0) {
+        const curated = await curateNewsBatchWithGemini(newsReport.items);
+        newsReport.aiNewsDigest = curated.digest;
+        const hasUpdates = Object.keys(curated.updatesById).length > 0;
+        if (hasUpdates) {
+          for (const item of newsReport.items) {
+            const patch = curated.updatesById[item.id];
+            if (!patch) continue;
+            item.verificationStatus = patch.verificationStatus;
+            item.verificationLabelTh = patch.verificationLabelTh;
+            if (patch.factCheckNoteTh) item.factCheckNoteTh = patch.factCheckNoteTh;
+            if (patch.aiSummaryTh) item.aiSummaryTh = patch.aiSummaryTh;
+          }
+          newsReport.rumorAndDebunkItems = newsReport.items.filter(
+            (x) =>
+              x.verificationStatus === 'UNVERIFIED_RUMOR' ||
+              x.verificationStatus === 'DEBUNKED_DENIED'
+          );
+          newsReport.rumorAndDebunkCount = newsReport.rumorAndDebunkItems.length;
+          newsReport.officialVerifiedCount = newsReport.items.filter(
+            (x) => x.verificationStatus === 'OFFICIAL_VERIFIED'
+          ).length;
+        }
+      }
 
       // 3. Read current Regime, PBO & Evolution AI performance from verified JSON keys
       let regimeLabelTh = 'ขาลงมีเทรนด์ชัด (Trending Bear)';
@@ -3973,11 +4541,259 @@ async function startServer() {
 
       omegaState = nextState;
       persistOmegaState(nextState);
+      void runAutoGuardAndReplayScan().catch(() => {});
       return nextState;
     } finally {
       omegaCycleRunning = false;
     }
   }
+
+  // ==================== 5b. AUTO ALERT WATCHDOG & AUTO RUMOR IMPACT REPLAY LEDGER ====================
+  const AUTO_GUARD_FILE = path.resolve(ROOT, 'data', 'auto_guard_state.json');
+  const RUMOR_REPLAY_FILE = path.resolve(ROOT, 'data', 'rumor_replay_ledger.json');
+
+  function loadPersistedAutoGuardState(): AutoGuardState {
+    const base = createDefaultAutoGuardState();
+    try {
+      if (!fs.existsSync(AUTO_GUARD_FILE)) return base;
+      const raw = JSON.parse(fs.readFileSync(AUTO_GUARD_FILE, 'utf8')) as Partial<AutoGuardState>;
+      return {
+        ...base,
+        ...raw,
+        rules: Array.isArray(raw.rules) && raw.rules.length > 0 ? raw.rules.slice(0, 30) : base.rules,
+        alerts: Array.isArray(raw.alerts) ? raw.alerts.slice(0, 40) : [],
+      };
+    } catch {
+      return base;
+    }
+  }
+
+  function loadPersistedRumorReplayLedger(): RumorReplayLedger {
+    const base = createEmptyRumorReplayLedger();
+    try {
+      if (!fs.existsSync(RUMOR_REPLAY_FILE)) return base;
+      const raw = JSON.parse(fs.readFileSync(RUMOR_REPLAY_FILE, 'utf8')) as Partial<RumorReplayLedger>;
+      if (Array.isArray(raw.entries)) {
+        return {
+          updatedUtc: typeof raw.updatedUtc === 'string' ? raw.updatedUtc : base.updatedUtc,
+          entries: raw.entries.slice(0, 50),
+          stats: raw.stats || base.stats,
+        };
+      }
+      return base;
+    } catch {
+      return base;
+    }
+  }
+
+  let autoGuardState: AutoGuardState = loadPersistedAutoGuardState();
+  let rumorReplayLedger: RumorReplayLedger = loadPersistedRumorReplayLedger();
+
+  function persistAutoGuardAndReplay(): void {
+    try {
+      fs.mkdirSync(path.dirname(AUTO_GUARD_FILE), { recursive: true });
+      fs.writeFileSync(AUTO_GUARD_FILE, JSON.stringify(autoGuardState, null, 2), 'utf8');
+      fs.writeFileSync(RUMOR_REPLAY_FILE, JSON.stringify(rumorReplayLedger, null, 2), 'utf8');
+    } catch {
+      // ignore disk errors so runtime stays uninterrupted
+    }
+  }
+
+  async function runAutoGuardAndReplayScan(manualFactCheck?: {
+    headline: string;
+    source: string;
+    verdict: 'OFFICIAL_VERIFIED' | 'DEBUNKED_DENIED' | 'UNVERIFIED_RUMOR' | 'DEVELOPING_REPORT';
+    verdictLabelTh: string;
+    link?: string;
+  }) {
+    const livePack = await fetchLiveMarketQuotes();
+    let vix: number | null = null;
+    let fearGreed: number | null = null;
+    try {
+      const bootPath = path.resolve(API_V1_DIR, 'home_bootstrap.json');
+      if (fs.existsSync(bootPath)) {
+        const boot = JSON.parse(fs.readFileSync(bootPath, 'utf8'));
+        if (Number.isFinite(Number(boot?.macro_state?.vix))) vix = Number(boot.macro_state.vix);
+        if (Number.isFinite(Number(boot?.fear_greed?.value))) fearGreed = Number(boot.fear_greed.value);
+      }
+    } catch {
+      // ignore
+    }
+    const newsItems = (omegaState || loadPersistedOmegaState())?.newsReport?.items || [];
+
+    const evalRes = evaluateAutoGuardRules(autoGuardState, {
+      quotes: livePack.quotes,
+      vix,
+      fearGreed,
+      newsItems,
+    });
+    autoGuardState = evalRes.nextState;
+
+    if (evalRes.shouldAutoPauseBot && paperState.autoPilot.enabled) {
+      paperState.autoPilot.enabled = false;
+      appendAudit({
+        eventType: 'KILL_SWITCH',
+        venue: 'local_paper',
+        symbol: 'PORTFOLIO',
+        qty: 0,
+        priceSnapshot: 0,
+        riskPassed: true,
+        summary: 'AUTO GUARD พักบอทจำลองอัตโนมัติชั่วคราวเนื่องจากตรวจพบสัญญาณเตือนระดับวิกฤต (CRITICAL)',
+      });
+      persistPaperState();
+    }
+
+    rumorReplayLedger = updateRumorReplayLedger({
+      ledger: rumorReplayLedger,
+      quotes: livePack.quotes,
+      newsItems,
+      manualRecord: manualFactCheck,
+    });
+
+    persistAutoGuardAndReplay();
+    return {
+      guard: autoGuardState,
+      replay: rumorReplayLedger,
+      newlyTriggered: evalRes.newlyTriggered,
+    };
+  }
+
+  app.get('/api/auto-guard/state', async (_req, res) => {
+    try {
+      if (autoGuardState.totalScans === 0 || rumorReplayLedger.entries.length === 0) {
+        const scanned = await runAutoGuardAndReplayScan();
+        res.json({ ok: true, guard: scanned.guard, replay: scanned.replay });
+        return;
+      }
+      res.json({ ok: true, guard: autoGuardState, replay: rumorReplayLedger });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Auto guard state error' });
+    }
+  });
+
+  app.post('/api/auto-guard/scan', async (_req, res) => {
+    try {
+      const scanned = await runAutoGuardAndReplayScan();
+      res.json({ ok: true, ...scanned });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Auto guard scan error' });
+    }
+  });
+
+  app.post('/api/auto-guard/ack', (_req, res) => {
+    autoGuardState = {
+      ...autoGuardState,
+      updatedUtc: new Date().toISOString(),
+      alerts: autoGuardState.alerts.map((a) => ({ ...a, acknowledged: true })),
+    };
+    persistAutoGuardAndReplay();
+    res.json({ ok: true, guard: autoGuardState });
+  });
+
+  app.post('/api/auto-guard/rules', async (req, res) => {
+    try {
+      const b = req.body || {};
+      const action = String(b.action || '').toLowerCase();
+      if (action === 'settings') {
+        if (typeof b.autoEnabled === 'boolean') autoGuardState.autoEnabled = b.autoEnabled;
+        if (typeof b.autoPauseBotOnCritical === 'boolean') {
+          autoGuardState.autoPauseBotOnCritical = b.autoPauseBotOnCritical;
+        }
+        autoGuardState.updatedUtc = new Date().toISOString();
+        persistAutoGuardAndReplay();
+        res.json({ ok: true, guard: autoGuardState });
+        return;
+      }
+      if (action === 'toggle' && typeof b.ruleId === 'string') {
+        autoGuardState.rules = autoGuardState.rules.map((r) =>
+          r.id === b.ruleId ? { ...r, enabled: typeof b.enabled === 'boolean' ? b.enabled : !r.enabled } : r
+        );
+        autoGuardState.updatedUtc = new Date().toISOString();
+        persistAutoGuardAndReplay();
+        res.json({ ok: true, guard: autoGuardState });
+        return;
+      }
+      if (action === 'delete' && typeof b.ruleId === 'string') {
+        const target = autoGuardState.rules.find((r) => r.id === b.ruleId);
+        if (target && !target.isBuiltInAuto) {
+          autoGuardState.rules = autoGuardState.rules.filter((r) => r.id !== b.ruleId);
+          autoGuardState.alerts = autoGuardState.alerts.filter((a) => a.ruleId !== b.ruleId);
+        }
+        autoGuardState.updatedUtc = new Date().toISOString();
+        persistAutoGuardAndReplay();
+        res.json({ ok: true, guard: autoGuardState });
+        return;
+      }
+      if (action === 'add') {
+        const allowedTypes: AutoAlertRuleType[] = [
+          'PRICE_BELOW',
+          'PRICE_ABOVE',
+          'CHANGE_24H_DROP',
+          'VIX_ABOVE',
+          'FNG_BELOW',
+          'FNG_ABOVE',
+          'RUMOR_KEYWORD',
+        ];
+        const type = allowedTypes.includes(b.type) ? (b.type as AutoAlertRuleType) : null;
+        if (!type) {
+          res.status(400).json({ ok: false, error: 'ประเภทกฎแจ้งเตือนไม่ถูกต้อง' });
+          return;
+        }
+        const severity: AutoAlertSeverity =
+          b.severity === 'CRITICAL' || b.severity === 'INFO' ? b.severity : 'WARNING';
+        const symbol = b.symbol ? String(b.symbol).toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 12) : undefined;
+        const threshold = b.threshold !== undefined && b.threshold !== '' ? Number(b.threshold) : undefined;
+        const keyword = b.keyword ? String(b.keyword).trim().slice(0, 80) : undefined;
+
+        if (type !== 'RUMOR_KEYWORD' && (!Number.isFinite(threshold) || threshold === undefined)) {
+          res.status(400).json({ ok: false, error: 'กรุณาระบุค่าตัวเลขเงื่อนไขให้ถูกต้อง' });
+          return;
+        }
+        if (type === 'RUMOR_KEYWORD' && (!keyword || keyword.length < 2)) {
+          res.status(400).json({ ok: false, error: 'กรุณาระบุคำค้นหาข่าวลืออย่างน้อย 2 ตัวอักษร' });
+          return;
+        }
+        const labelTh =
+          String(b.labelTh || '').trim().slice(0, 90) ||
+          (type === 'PRICE_BELOW'
+            ? `${symbol || 'BTC'} ต่ำกว่า $${threshold}`
+            : type === 'PRICE_ABOVE'
+            ? `${symbol || 'BTC'} สูงกว่า $${threshold}`
+            : type === 'RUMOR_KEYWORD'
+            ? `ข่าวลือคำว่า "${keyword}"`
+            : `เงื่อนไข ${type} (${threshold})`);
+
+        const newRule: AutoAlertRule = {
+          id: `custom_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+          labelTh,
+          type,
+          symbol,
+          threshold,
+          keyword,
+          severity,
+          enabled: true,
+          isBuiltInAuto: false,
+          createdUtc: new Date().toISOString(),
+        };
+        autoGuardState.rules = [newRule, ...autoGuardState.rules].slice(0, 30);
+        const scanned = await runAutoGuardAndReplayScan();
+        res.json({ ok: true, guard: scanned.guard, replay: scanned.replay });
+        return;
+      }
+      res.status(400).json({ ok: false, error: 'action ต้องเป็น add, toggle, delete หรือ settings' });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Rule update error' });
+    }
+  });
+
+  app.get('/api/news/rumor-replay', async (_req, res) => {
+    try {
+      const scanned = await runAutoGuardAndReplayScan();
+      res.json({ ok: true, replay: scanned.replay });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Rumor replay error' });
+    }
+  });
 
   app.get('/api/omega/alpha-vault', (req, res) => {
     try {
@@ -3997,6 +4813,54 @@ async function startServer() {
       res.json({ ok: true, state: st });
     } catch (err) {
       res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Omega state error' });
+    }
+  });
+
+  // Live news refresh (re-polls allowlisted Crypto/Rumor/Macro RSS feeds + runs verification/AI curation)
+  app.post('/api/news/refresh', async (_req, res) => {
+    try {
+      const st = await executeAutonomousOmegaCycle('COMMANDER_MANUAL');
+      res.json({ ok: true, state: st });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'News refresh failed' });
+    }
+  });
+
+  // On-demand Rumor vs Official Fact-Checker (Gemini Google Search grounding when configured, deterministic fallback otherwise)
+  app.post('/api/news/fact-check', async (req, res) => {
+    try {
+      const claim = typeof req.body?.claim === 'string' ? req.body.claim.trim() : '';
+      if (claim.length < 4 || claim.length > 420) {
+        return res.status(400).json({
+          ok: false,
+          error: 'กรุณาพิมพ์ข้อความข่าวหรือข่าวลือที่ต้องการตรวจสอบความยาว 4–420 ตัวอักษร',
+        });
+      }
+      const st = omegaState || loadPersistedOmegaState();
+      const trackedHeadlines = (st?.newsReport?.items || []).slice(0, 60).map((n) => ({
+        id: n.id,
+        title: n.title,
+        source: n.source,
+        link: n.link,
+        tier: n.tier,
+        verificationStatus: n.verificationStatus,
+        publishedUtc: n.publishedIso,
+      }));
+      const result = await factCheckRumorWithGemini({ claim, trackedHeadlines });
+      // Automatically record into the Rumor Impact Replay Ledger with live asset price!
+      const scanned = await runAutoGuardAndReplayScan({
+        headline: claim,
+        source: result.engine === 'gemini_grounded' ? `Gemini (${result.model})` : 'ตรวจข่าวลือโดยผู้ใช้',
+        verdict: result.verdict,
+        verdictLabelTh: result.verdictLabelTh,
+        link: result.webCitations[0]?.url || result.matchedHeadlines[0]?.url,
+      });
+      return res.json({ ok: true, result, replay: scanned.replay, guard: scanned.guard });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Fact-check error',
+      });
     }
   });
 
@@ -4592,6 +5456,1222 @@ async function startServer() {
     res.json({ ok: rec.telegramSent || rec.discordSent, configured: true, dispatch: rec });
   });
 
+  // ==================== MT5 PRACTICE DESK & BACKGROUND AUTO-EVALUATOR DAEMON ====================
+  function loadMt5LedgerFromDisk(): Mt5PracticeLedgerState {
+    try {
+      if (fs.existsSync(MT5_LEDGER_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(MT5_LEDGER_FILE, 'utf-8')) as Partial<Mt5PracticeLedgerState>;
+        if (parsed && typeof parsed.balanceUsd === 'number' && Array.isArray(parsed.openTickets)) {
+          const backfillExp = (t: Mt5Ticket): Mt5Ticket => {
+            const isRange = /กรอบ|Sweep|Range/i.test(t.setupTypeTh || '');
+            const expId = t.experimentId || (isRange ? 'EXP_LIQUIDITY_SWEEP' : 'EXP_STRUCTURE_PULLBACK');
+            const expName =
+              t.experimentNameTh || (isRange ? 'กวาดสภาพคล่องขอบกรอบ 20D' : 'ย่อรับตามโครงสร้าง (HH/HL)');
+            const clusterInfo = classifyCorrelationCluster(t.symbol, t.side);
+            return {
+              ...t,
+              experimentId: expId,
+              experimentNameTh: expName,
+              initialStopLoss: t.initialStopLoss ?? t.stopLoss,
+              managementPolicy: t.managementPolicy ?? 'SET_AND_FORGET',
+              entrySession: t.entrySession ?? classifyMt5MarketSession(t.openedAt),
+              entryRegime: t.entryRegime ?? 'SIDEWAYS_CHOP',
+              correlationClusterTh: t.correlationClusterTh ?? clusterInfo.labelTh,
+              paramVersion: t.paramVersion ?? 1,
+            };
+          };
+          return {
+            ...createInitialMt5Ledger(),
+            ...parsed,
+            allAssetsMode: parsed.allAssetsMode ?? true,
+            maxConcurrentOpen: Math.max(parsed.maxConcurrentOpen ?? 10, 10),
+            openTickets: parsed.openTickets.map(backfillExp),
+            closedTickets: Array.isArray(parsed.closedTickets) ? parsed.closedTickets.map(backfillExp) : [],
+            playbookSignals: Array.isArray(parsed.playbookSignals) ? parsed.playbookSignals : [],
+          };
+        }
+      }
+    } catch {
+      // fall through to default
+    }
+    return createInitialMt5Ledger();
+  }
+
+  function loadMt5ResearchStoreFromDisk(): Mt5AiResearchStore {
+    try {
+      if (fs.existsSync(MT5_AI_REPORTS_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(MT5_AI_REPORTS_FILE, 'utf-8')) as Partial<Mt5AiResearchStore>;
+        const init = createInitialMt5ResearchStore();
+        if (parsed && typeof parsed === 'object') {
+          return {
+            autoReportEnabled: parsed.autoReportEnabled ?? true,
+            quota: normalizeQuotaForToday({
+              ...init.quota,
+              ...(parsed.quota || {}),
+            }),
+            reports: Array.isArray(parsed.reports) ? parsed.reports.slice(0, 40) : [],
+            rollups: Array.isArray(parsed.rollups) ? parsed.rollups.slice(0, 60) : [],
+          };
+        }
+      }
+    } catch {
+      // fall through to default
+    }
+    return createInitialMt5ResearchStore();
+  }
+
+  function loadMt5TuningStoreFromDisk(): Mt5TuningStore {
+    const init = createInitialMt5TuningStore();
+    try {
+      if (fs.existsSync(MT5_TUNING_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(MT5_TUNING_FILE, 'utf-8')) as Partial<Mt5TuningStore>;
+        if (parsed && typeof parsed === 'object') {
+          return {
+            autoTuneEnabled: parsed.autoTuneEnabled ?? init.autoTuneEnabled,
+            minClosedForAutoTune:
+              typeof parsed.minClosedForAutoTune === 'number' && parsed.minClosedForAutoTune >= 2
+                ? Math.floor(parsed.minClosedForAutoTune)
+                : init.minClosedForAutoTune,
+            paramsByExp: {
+              ...init.paramsByExp,
+              ...(parsed.paramsByExp || {}),
+            },
+            pendingProposals: Array.isArray(parsed.pendingProposals)
+              ? parsed.pendingProposals.filter((p) => p && p.status === 'PENDING').slice(0, 20)
+              : [],
+            history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
+            lastDiagnosticUtc: parsed.lastDiagnosticUtc,
+          };
+        }
+      }
+    } catch {
+      // fall through to default
+    }
+    return init;
+  }
+
+  let mt5LedgerState: Mt5PracticeLedgerState = loadMt5LedgerFromDisk();
+  let mt5ResearchStore: Mt5AiResearchStore = loadMt5ResearchStoreFromDisk();
+  let mt5TuningStore: Mt5TuningStore = loadMt5TuningStoreFromDisk();
+
+  function persistMt5Ledger(): void {
+    writeJsonAtomic(MT5_LEDGER_FILE, mt5LedgerState);
+  }
+
+  function persistMt5ResearchStore(): void {
+    writeJsonAtomic(MT5_AI_REPORTS_FILE, mt5ResearchStore);
+  }
+
+  function persistMt5TuningStore(): void {
+    writeJsonAtomic(MT5_TUNING_FILE, mt5TuningStore);
+  }
+
+  function buildMt5ResearchStatusSummary() {
+    const nowMs = Date.now();
+    const quota = normalizeQuotaForToday(mt5ResearchStore.quota, nowMs);
+    const keyConfigured = Boolean(getGeminiApiKey());
+    const nextAutoMs =
+      quota.lastCallAtMs > 0
+        ? Math.max(quota.lastCallAtMs, quota.lastAutoCallAtMs) + Math.max(15, quota.autoIntervalMinutes) * 60_000
+        : 0;
+    const modelPoolStatus = buildMt5ModelPoolStatus(quota, nowMs);
+    const activeCandidates = buildOrderedFreeTierCandidates(quota, nowMs);
+    const rollupSchedules = buildRollupScheduleStatus(mt5ResearchStore, mt5LedgerState, nowMs);
+    return {
+      keyConfigured,
+      recommendedModels: [...MT5_FREE_TIER_MODELS],
+      activeCandidates,
+      primaryNextModel: activeCandidates[0] || null,
+      modelPoolStatus,
+      rollupSchedules,
+      discoveredFreeModels: quota.discoveredFreeModels || [],
+      autoReportEnabled: mt5ResearchStore.autoReportEnabled,
+      quota,
+      totalReports: mt5ResearchStore.reports.length,
+      totalRollups: mt5ResearchStore.rollups.length,
+      latestReport: mt5ResearchStore.reports[0] || null,
+      latestRollup: mt5ResearchStore.rollups[0] || null,
+      nextAutoRunUtc: nextAutoMs > nowMs ? new Date(nextAutoMs).toISOString() : null,
+    };
+  }
+
+  async function buildMt5LiveFeedAndStructures(forceRefresh = false) {
+    const livePack = await fetchLiveMarketQuotes(forceRefresh);
+    const livePrices: Partial<Record<Mt5Symbol, Mt5LivePricePoint>> = {};
+    const watchlist: Array<{
+      symbol: Mt5Symbol;
+      nameTh: string;
+      category: string;
+      price: number;
+      change24hPct: number;
+      dayHigh?: number;
+      dayLow?: number;
+      high20d?: number;
+      low20d?: number;
+      spread: number;
+      decimals: number;
+      freshness: string;
+      source: string;
+    }> = [];
+    const structures: Mt5StructureInput[] = [];
+
+    for (const sym of MT5_SYMBOL_LIST) {
+      const spec = MT5_INSTRUMENTS[sym];
+      const q = livePack.quotes[spec.quoteKey];
+      const price = Number(q?.price || 0);
+      const change24hPct = Number(q?.chg_pct || 0);
+      if (price > 0) {
+        livePrices[sym] = {
+          price,
+          change24hPct,
+          dayHigh: q?.dayHigh,
+          dayLow: q?.dayLow,
+          source: q?.source,
+        };
+      }
+
+      let high20d = q?.high20d;
+      let low20d = q?.low20d;
+      let ret5dPct = q?.ret5dPct;
+      let ret20dPct = q?.ret20dPct;
+      let avgDailyRangePct = q?.avgDailyRangePct;
+
+      if ((sym === 'BTCUSD' || sym === 'ETHUSD') && (!high20d || !low20d) && price > 0) {
+        try {
+          const bars = await fetchExtendedBarsForAsset(spec.quoteKey, 'd1', price);
+          const tail = bars.slice(-21);
+          if (tail.length >= 6) {
+            high20d = Math.max(...tail.map((b) => b.high), price);
+            low20d = Math.min(...tail.map((b) => b.low), price);
+            const c5 = tail[Math.max(0, tail.length - 6)]?.close || price;
+            const c20 = tail[0]?.close || price;
+            ret5dPct = Number((((price - c5) / c5) * 100).toFixed(2));
+            ret20dPct = Number((((price - c20) / c20) * 100).toFixed(2));
+            const rngs = tail.slice(-14).map((b) => (b.close > 0 ? ((b.high - b.low) / b.close) * 100 : 0));
+            avgDailyRangePct = Number((rngs.reduce((a, b) => a + b, 0) / Math.max(1, rngs.length)).toFixed(2));
+          }
+        } catch {
+          // fallback to daily high/low
+        }
+      }
+
+      if (price > 0) {
+        structures.push({
+          symbol: sym,
+          livePrice: price,
+          change24hPct,
+          dayHigh: q?.dayHigh,
+          dayLow: q?.dayLow,
+          high20d,
+          low20d,
+          ret5dPct,
+          ret20dPct,
+          avgDailyRangePct,
+        });
+      }
+
+      watchlist.push({
+        symbol: sym,
+        nameTh: spec.nameTh,
+        category: spec.category,
+        price,
+        change24hPct,
+        dayHigh: q?.dayHigh,
+        dayLow: q?.dayLow,
+        high20d,
+        low20d,
+        spread: spec.defaultSpread,
+        decimals: spec.decimals,
+        freshness: q?.freshness || 'CACHE',
+        source: q?.source || 'bootstrap_cache',
+      });
+    }
+
+    let vix: number | null = null;
+    let fearGreedValue: number | null = null;
+    let blackoutActive = false;
+    let blackoutReasonTh = '';
+    try {
+      const bootPath = path.resolve(API_V1_DIR, 'home_bootstrap.json');
+      if (fs.existsSync(bootPath)) {
+        const boot = JSON.parse(fs.readFileSync(bootPath, 'utf-8'));
+        if (Number.isFinite(Number(boot?.macro_state?.vix))) vix = Number(boot.macro_state.vix);
+        if (Number.isFinite(Number(boot?.fear_greed?.value))) fearGreedValue = Number(boot.fear_greed.value);
+      }
+    } catch {
+      // ignore
+    }
+    const dxyChangePct =
+      livePack.quotes.DXY && Number.isFinite(livePack.quotes.DXY.chg_pct) ? livePack.quotes.DXY.chg_pct : null;
+
+    if (paperState.limits.killSwitchActive) {
+      blackoutActive = true;
+      blackoutReasonTh = 'Kill-Switch คุ้มครองพอร์ตเปิดอยู่';
+    }
+
+    return {
+      updatedUtc: livePack.updatedUtc,
+      livePrices,
+      watchlist,
+      structures,
+      macro: { vix, fearGreedValue, dxyChangePct, blackoutActive, blackoutReasonTh },
+    };
+  }
+
+  // ==================== VERIFIED ZERO-KEY FREE INTEL ORCHESTRATOR ====================
+  // Respects rate limits & etiquette: FRED 60m, Frankfurter 15m, PAXG/Kraken 90s, Calendar 30m, RSS/GDELT 15m, SEC EDGAR 6h
+  let cachedFred: { ts: number; data: FredMacroGate } | null = null;
+  let cachedFxRef: { ts: number; data: FrankfurterFxRates | null } | null = null;
+  let cachedPaxg: { ts: number; data: PaxgGoldIntradayTelemetry | null } | null = null;
+  let cachedCalendar: { ts: number; raw: unknown[] } | null = null;
+  let cachedHeadlines: { ts: number; data: RssHeadlineItem[] } | null = null;
+  let cachedSec: { ts: number; data: SecFilingPulse[] } | null = null;
+
+  async function fetchTextSafe(url: string, timeoutMs = 4000, headers: Record<string, string> = {}): Promise<string | null> {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const r = await fetch(url, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'ALINAMarketLab/1.0 (research@alinamarketlab.local)', ...headers },
+      });
+      clearTimeout(timer);
+      if (!r.ok) return null;
+      return await r.text();
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchJsonSafe(url: string, timeoutMs = 4000, headers: Record<string, string> = {}): Promise<unknown | null> {
+    const txt = await fetchTextSafe(url, timeoutMs, { Accept: 'application/json', ...headers });
+    if (!txt) return null;
+    try {
+      return JSON.parse(txt);
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchZeroKeyIntelPack(
+    forceRefresh = false,
+    gcFuturesPrice: number | null = null
+  ): Promise<ZeroKeyIntelPack> {
+    const now = Date.now();
+    const sourcesOk: string[] = [];
+
+    // 1) FRED Zero-Key CSV (DFII10, DGS10, DTWEXBGS, CPIAUCNS) — cached 60 min
+    if (forceRefresh || !cachedFred || now - cachedFred.ts > 60 * 60_000) {
+      const [dfiiCsv, dgsCsv, dtwexCsv, cpiCsv] = await Promise.all([
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10', 4500),
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10', 4500),
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS', 4500),
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS', 4500),
+      ]);
+      const dfii10 = dfiiCsv ? parseFredCsv('DFII10', dfiiCsv) : null;
+      const dgs10 = dgsCsv ? parseFredCsv('DGS10', dgsCsv) : null;
+      const dtwexbgs = dtwexCsv ? parseFredCsv('DTWEXBGS', dtwexCsv) : null;
+      const cpiaucns = cpiCsv ? parseFredCsv('CPIAUCNS', cpiCsv) : null;
+      if (dfii10 || dgs10 || dtwexbgs || cpiaucns) {
+        cachedFred = { ts: now, data: evaluateFredMacroGate({ dfii10, dgs10, dtwexbgs, cpiaucns }) };
+      }
+    }
+    const fred: FredMacroGate =
+      cachedFred?.data ||
+      evaluateFredMacroGate({ dfii10: null, dgs10: null, dtwexbgs: null, cpiaucns: null });
+    if (fred.dfii10 || fred.dgs10) sourcesOk.push('FRED_CSV');
+
+    // 2) Frankfurter / ECB Official FX Reference — cached 15 min
+    if (forceRefresh || !cachedFxRef || now - cachedFxRef.ts > 15 * 60_000) {
+      const fxRaw = await fetchJsonSafe('https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,JPY,THB', 3500);
+      const parsed = computeFrankfurterFxRates(fxRaw);
+      if (parsed) cachedFxRef = { ts: now, data: parsed };
+    }
+    const fxReference = cachedFxRef?.data || null;
+    if (fxReference) sourcesOk.push('FRANKFURTER_ECB');
+
+    // 3) Binance PAXGUSDT 1H Klines + aggTrades + Kraken XAUTUSD Cross-Check — cached 90 sec
+    if (forceRefresh || !cachedPaxg || now - cachedPaxg.ts > 90_000) {
+      const [klinesRaw, aggRaw, krakenRaw] = await Promise.all([
+        fetchJsonSafe('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=72', 3500),
+        fetchJsonSafe('https://data-api.binance.vision/api/v3/aggTrades?symbol=PAXGUSDT&limit=200', 3500),
+        fetchJsonSafe('https://api.kraken.com/0/public/OHLC?pair=XAUTUSD&interval=1440', 3500),
+      ]);
+      const klines = parseBinanceKlines(klinesRaw);
+      const agg = parseBinanceAggTrades(aggRaw);
+      const xautClose = parseKrakenXautLastClose(krakenRaw);
+      const tel = computePaxgGoldIntradayTelemetry(klines, agg, gcFuturesPrice, xautClose);
+      if (tel) cachedPaxg = { ts: now, data: tel };
+    }
+    let paxgGold = cachedPaxg?.data || null;
+    if (paxgGold && gcFuturesPrice && gcFuturesPrice > 0 && paxgGold.gcFuturesPrice !== gcFuturesPrice) {
+      // Refresh live basis calculation against latest GC=F quote
+      const basisUsd = Number((paxgGold.paxgPrice - gcFuturesPrice).toFixed(2));
+      const basisPct = Number(((basisUsd / gcFuturesPrice) * 100).toFixed(2));
+      paxgGold = {
+        ...paxgGold,
+        gcFuturesPrice,
+        basisUsd,
+        basisPct,
+        basisWarningTh:
+          Math.abs(basisPct) >= 0.65
+            ? `ระวัง Basis PAXG vs GC=F ห่าง ${basisUsd >= 0 ? '+' : ''}$${basisUsd.toFixed(2)} (${basisPct >= 0 ? '+' : ''}${basisPct}%) — ใช้ PAXG ดูโครงสร้าง/โมเมนตัม แต่อ้างอิงราคาเข้า-SL จาก MT5 จริง`
+            : null,
+      };
+    }
+    if (paxgGold) {
+      sourcesOk.push('BINANCE_PAXG_1H');
+      if (paxgGold.xautKrakenPrice) sourcesOk.push('KRAKEN_XAUT');
+    }
+
+    // 4) Economic Calendar High-Impact Red-Folder Events — cached 30 min
+    if (forceRefresh || !cachedCalendar || now - cachedCalendar.ts > 30 * 60_000) {
+      const calRaw = await fetchJsonSafe('https://nfs.faireconomy.media/ff_calendar_thisweek.json', 3800);
+      if (Array.isArray(calRaw)) {
+        cachedCalendar = { ts: now, raw: calRaw };
+      }
+    }
+    const calendar: EconomicBlackoutResult = evaluateEconomicBlackout(cachedCalendar?.raw || [], now, 45, 15);
+    if (cachedCalendar && cachedCalendar.raw.length > 0) sourcesOk.push('ECON_CALENDAR');
+
+    // 5) Yahoo Per-Symbol MT5 RSS + GDELT DOC 2.0 (strict 15-min cache)
+    if (forceRefresh || !cachedHeadlines || now - cachedHeadlines.ts > 15 * 60_000) {
+      const [rssXml, gdeltRaw] = await Promise.all([
+        fetchTextSafe(
+          'https://feeds.finance.yahoo.com/rss/2.0/headline?s=GC=F,BTC-USD,EURUSD=X,%5EGSPC,%5ENDX&region=US&lang=en-US',
+          3800
+        ),
+        fetchJsonSafe(
+          'https://api.gdeltproject.org/api/v2/doc/doc?query=(gold%20OR%20%22federal%20reserve%22%20OR%20inflation%20OR%20bitcoin)%20sourcelang:eng&mode=artlist&maxrecords=4&format=json',
+          4000
+        ),
+      ]);
+      const items: RssHeadlineItem[] = rssXml ? parseYahooRssXml(rssXml, 'Yahoo RSS', 6) : [];
+      const gdeltArts =
+        gdeltRaw && typeof gdeltRaw === 'object' && Array.isArray((gdeltRaw as { articles?: unknown[] }).articles)
+          ? ((gdeltRaw as { articles: Array<{ title?: string; url?: string; seendate?: string }> }).articles)
+          : [];
+      for (const a of gdeltArts.slice(0, 3)) {
+        if (a?.title) {
+          items.push({
+            title: String(a.title).slice(0, 180),
+            link: String(a.url || ''),
+            pubDate: String(a.seendate || ''),
+            source: 'GDELT 2.0',
+          });
+        }
+      }
+      if (items.length > 0) cachedHeadlines = { ts: now, data: items };
+    }
+    const headlines = cachedHeadlines?.data || [];
+    if (headlines.some((h) => h.source === 'Yahoo RSS')) sourcesOk.push('YAHOO_RSS');
+    if (headlines.some((h) => h.source === 'GDELT 2.0')) sourcesOk.push('GDELT_DOC');
+
+    // 6) SEC EDGAR Recent 8-K/10-Q/10-K for US Index Mega-Caps (AAPL, NVDA, MSFT) — 6h cache, sequential ≤10 req/s
+    if (!cachedSec || now - cachedSec.ts > 6 * 60 * 60_000) {
+      const secTargets: Array<[string, string]> = [
+        ['AAPL', 'CIK0000320193'],
+        ['NVDA', 'CIK0001045810'],
+        ['MSFT', 'CIK0000789019'],
+      ];
+      const filings: SecFilingPulse[] = [];
+      for (const [sym, cik] of secTargets) {
+        const sub = await fetchJsonSafe(`https://data.sec.gov/submissions/${cik}.json`, 4000, {
+          'User-Agent': 'ALINAMarketLab/1.0 (research@alinamarketlab.local)',
+        });
+        filings.push(...extractSecRecentFilings(sym, sub, 2));
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      if (filings.length > 0) cachedSec = { ts: now, data: filings };
+    }
+    const secFilings = cachedSec?.data || [];
+    if (secFilings.length > 0) sourcesOk.push('SEC_EDGAR');
+
+    return {
+      updatedUtc: new Date().toISOString(),
+      sourcesOk,
+      fred,
+      paxgGold,
+      fxReference,
+      calendar,
+      headlines: headlines.slice(0, 8),
+      secFilings: secFilings.slice(0, 6),
+    };
+  }
+
+  let mt5EvalRunning = false;
+  let mt5ResearchRunning = false;
+  let lastMt5MacroSnapshot = {
+    vix: null as number | null,
+    fearGreedValue: null as number | null,
+    dxyChangePct: null as number | null,
+    blackoutActive: false,
+    blackoutReasonTh: '',
+  };
+  let lastMt5ZeroKeyIntel: ZeroKeyIntelPack | null = null;
+
+  async function runServerMt5EvaluationCycle(
+    allowAutoScout = false,
+    forceRefresh = false,
+    forceOpenAll = false,
+  ) {
+    if (mt5EvalRunning && forceOpenAll) {
+      for (let i = 0; i < 16 && mt5EvalRunning; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+    if (mt5EvalRunning) {
+      return {
+        state: mt5LedgerState,
+        summary: summarizeMt5Performance(mt5LedgerState),
+        settledCount: 0,
+        openedTicket: null as Mt5Ticket | null,
+        openedTickets: [] as Mt5Ticket[],
+        watchlist: [] as Awaited<ReturnType<typeof buildMt5LiveFeedAndStructures>>['watchlist'],
+        macro: lastMt5MacroSnapshot,
+        zeroKeyIntel: lastMt5ZeroKeyIntel,
+        experimentsLeaderboard: summarizeExperimentsLeaderboard(
+          mt5LedgerState.openTickets,
+          mt5LedgerState.closedTickets,
+          mt5TuningStore,
+        ),
+        experimentCatalog: MT5_CORE_EXPERIMENTS,
+        correlationExposure: computeCorrelationExposureAudit(mt5LedgerState.openTickets),
+        sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        tuningStore: mt5TuningStore,
+        researchSummary: buildMt5ResearchStatusSummary(),
+      };
+    }
+    mt5EvalRunning = true;
+    try {
+      const feed = await buildMt5LiveFeedAndStructures(forceRefresh);
+      const gcPrice = feed.livePrices.XAUUSD?.price ?? null;
+      const zeroKeyIntel = await fetchZeroKeyIntelPack(forceRefresh, gcPrice).catch(() => null);
+
+      // Apply Frankfurter official FX backup if any Yahoo FX pair is missing
+      if (zeroKeyIntel?.fxReference) {
+        const fxBackup: Partial<Record<Mt5Symbol, number | null>> = {
+          EURUSD: zeroKeyIntel.fxReference.EURUSD,
+          GBPUSD: zeroKeyIntel.fxReference.GBPUSD,
+          USDJPY: zeroKeyIntel.fxReference.USDJPY,
+        };
+        for (const sym of ['EURUSD', 'GBPUSD', 'USDJPY'] as const) {
+          const fallbackPx = fxBackup[sym];
+          if ((!feed.livePrices[sym] || feed.livePrices[sym]!.price <= 0) && fallbackPx && fallbackPx > 0) {
+            feed.livePrices[sym] = { price: fallbackPx, change24hPct: 0, source: 'frankfurter_ecb' };
+            const wItem = feed.watchlist.find((w) => w.symbol === sym);
+            if (wItem) {
+              wItem.price = fallbackPx;
+              wItem.source = 'frankfurter_ecb';
+              wItem.freshness = 'LIVE';
+            }
+          }
+        }
+      }
+
+      // Merge Economic Calendar High-Impact Blackout into Macro Risk Gate
+      const blackoutActive = feed.macro.blackoutActive || Boolean(zeroKeyIntel?.calendar.blackoutActive);
+      const blackoutReasonTh =
+        feed.macro.blackoutReasonTh || zeroKeyIntel?.calendar.blackoutReasonTh || '';
+      const mergedMacro = { ...feed.macro, blackoutActive, blackoutReasonTh };
+      lastMt5MacroSnapshot = mergedMacro;
+      lastMt5ZeroKeyIntel = zeroKeyIntel;
+
+      const nowIso = new Date().toISOString();
+
+      // 1) Mark-to-market, BE/Trail SL management, 48h Time-Stop, & 24h Post-Close Runner tracking
+      const evalRes = evaluateMt5Tickets(mt5LedgerState, feed.livePrices, nowIso);
+      mt5LedgerState = evalRes.nextState;
+
+      // Run Execution Leak Diagnostic whenever tickets settle (auto-proposes or safely applies micro-step)
+      if (evalRes.settledTickets.length > 0) {
+        const diagScan = runDiagnosticScanForTuningStore(mt5TuningStore, mt5LedgerState.closedTickets, nowIso);
+        if (diagScan.newProposals.length > 0 || diagScan.autoApplied.length > 0) {
+          mt5TuningStore = diagScan.nextStore;
+          persistMt5TuningStore();
+        }
+      }
+
+      // 2) Refresh Indicator-Free MT5 Playbook Candidates with FRED DFII10 + PAXG 1H Orderflow + Red-Folder Blackout
+      const playbookCtx = {
+        structures: feed.structures,
+        vix: mergedMacro.vix,
+        fearGreedValue: mergedMacro.fearGreedValue,
+        dxyChangePct: mergedMacro.dxyChangePct,
+        blackoutActive: mergedMacro.blackoutActive,
+        blackoutReasonTh: mergedMacro.blackoutReasonTh,
+        openSymbols: mt5LedgerState.openTickets.map((t) => t.symbol),
+        fredGoldBias: zeroKeyIntel?.fred.goldMacroBias,
+        realYield10y: zeroKeyIntel?.fred.dfii10?.latestValue ?? null,
+        paxgTakerBuyPct: zeroKeyIntel?.paxgGold?.takerBuyPct ?? null,
+        paxgIntradayTrend: zeroKeyIntel?.paxgGold?.intradayTrend ?? null,
+      };
+      const candidates = generateMt5PlaybookCandidates(playbookCtx);
+      mt5LedgerState.playbookSignals = candidates;
+
+      // 3) All-10-Assets 10-Core-Experiments Auto-Scout Forward Testing (with Correlation Cap + Active Tuned Params)
+      const openedTickets: Mt5Ticket[] = [];
+      const openSymbols = new Set(mt5LedgerState.openTickets.map((t) => t.symbol));
+      const nowMs = Date.now();
+      const cooldownMs = mt5LedgerState.allAssetsMode ? 15 * 60_000 : 2 * 3_600_000;
+      const recentClosedSymbols = new Set(
+        mt5LedgerState.closedTickets
+          .filter((t) => t.closedAt && nowMs - Date.parse(t.closedAt) < cooldownMs)
+          .map((t) => t.symbol),
+      );
+
+      const canAutoOpen =
+        (forceOpenAll || (allowAutoScout && mt5LedgerState.autoScoutEnabled)) &&
+        !mergedMacro.blackoutActive &&
+        mt5LedgerState.openTickets.length < mt5LedgerState.maxConcurrentOpen;
+
+      if (canAutoOpen) {
+        if (forceOpenAll || mt5LedgerState.allAssetsMode) {
+          const expSetups = generateAllAssetExperimentSetups(
+            playbookCtx,
+            candidates,
+            mt5LedgerState.balanceUsd,
+            mt5LedgerState.defaultRiskPct,
+            mt5LedgerState.openTickets,
+            mt5TuningStore,
+            nowIso,
+            3.0,
+          );
+          for (const setup of expSetups) {
+            if (mt5LedgerState.openTickets.length >= mt5LedgerState.maxConcurrentOpen) break;
+            if (openSymbols.has(setup.symbol)) continue;
+            if (!forceOpenAll && recentClosedSymbols.has(setup.symbol)) continue;
+
+            const ticket: Mt5Ticket = {
+              id: `mt5_${Date.now()}_${Math.random().toString(36).slice(2, 5)}_${setup.symbol}`,
+              symbol: setup.symbol,
+              side: setup.side,
+              status: 'OPEN',
+              source: setup.isProbe ? 'EXPERIMENT_LAB' : 'PLAYBOOK_SCOUT',
+              setupTypeTh: setup.setupTypeTh,
+              thesisTh: setup.thesisTh,
+              invalidationTh: setup.invalidationTh,
+              entryPrice: setup.entryPrice,
+              stopLoss: setup.stopLoss,
+              initialStopLoss: setup.stopLoss,
+              takeProfit: setup.takeProfit,
+              lots: setup.lots,
+              riskPct: setup.riskPct,
+              riskUsd: setup.riskUsd,
+              plannedRr: setup.rrRatio,
+              openedAt: nowIso,
+              currentPrice: setup.livePrice,
+              unrealizedPnlUsd: 0,
+              macroContextTh: setup.macroFilterTh,
+              experimentId: setup.experimentId,
+              experimentNameTh: setup.experimentNameTh,
+              managementPolicy: setup.managementPolicy,
+              beTriggerR: setup.beTriggerR,
+              trailTriggerR: setup.trailTriggerR,
+              trailLockR: setup.trailLockR,
+              timeStopHours: setup.timeStopHours,
+              paramVersion: setup.paramVersion,
+              entrySession: setup.entrySession,
+              entryRegime: setup.entryRegime,
+              correlationClusterTh: setup.correlationClusterTh,
+              entrySnapshot: {
+                vix: mergedMacro.vix,
+                dfii10: zeroKeyIntel?.fred.dfii10?.latestValue ?? null,
+                dxyChangePct: mergedMacro.dxyChangePct,
+                paxgBasisPct: zeroKeyIntel?.paxgGold?.basisPct ?? null,
+                paxgTakerBuyPct: zeroKeyIntel?.paxgGold?.takerBuyPct ?? null,
+                structureLabelTh: setup.structureLabelTh,
+                isProbe: setup.isProbe,
+              },
+            };
+            mt5LedgerState.openTickets.unshift(ticket);
+            openSymbols.add(setup.symbol);
+            openedTickets.push(ticket);
+          }
+
+          if (openedTickets.length > 0) {
+            mt5LedgerState.lastScoutNoteTh = `ห้องทดลองเปิดไม้ครบทุกสินทรัพย์เพิ่ม ${openedTickets.length} คู่ (ถือทดสอบรวม ${mt5LedgerState.openTickets.length}/${mt5LedgerState.maxConcurrentOpen} คู่ ครอบคลุม 10 แกนหลักของการเทรด)`;
+          } else if (evalRes.settledTickets.length > 0) {
+            mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 10 แกนเรียบร้อย`;
+          } else {
+            mt5LedgerState.lastScoutNoteTh = `เฝ้าราคาสดครบ ${feed.structures.length} คู่ MT5 — เปิดทดสอบอยู่ ${mt5LedgerState.openTickets.length}/${mt5LedgerState.maxConcurrentOpen} คู่ (คุมเพดานสหสัมพันธ์ 3%)`;
+          }
+        } else {
+          const bestCandidate = candidates.find(
+            (c) =>
+              (c.action === 'BUY' || c.action === 'SELL') &&
+              c.rrRatio >= 2.0 &&
+              !openSymbols.has(c.symbol) &&
+              !recentClosedSymbols.has(c.symbol),
+          );
+          if (bestCandidate && (bestCandidate.action === 'BUY' || bestCandidate.action === 'SELL')) {
+            const sizing = computeMt5LotSizing({
+              symbol: bestCandidate.symbol,
+              side: bestCandidate.action,
+              entryPrice: bestCandidate.entryPrice,
+              stopLoss: bestCandidate.stopLoss,
+              takeProfit: bestCandidate.takeProfit,
+              balanceUsd: mt5LedgerState.balanceUsd,
+              riskPct: mt5LedgerState.defaultRiskPct,
+            });
+            if (sizing.valid) {
+              const clusterInfo = classifyCorrelationCluster(bestCandidate.symbol, bestCandidate.action);
+              const ticket: Mt5Ticket = {
+                id: `mt5_${Date.now()}_${bestCandidate.symbol}`,
+                symbol: bestCandidate.symbol,
+                side: bestCandidate.action,
+                status: 'OPEN',
+                source: 'PLAYBOOK_SCOUT',
+                setupTypeTh: bestCandidate.setupTypeTh,
+                thesisTh: bestCandidate.thesisTh,
+                invalidationTh: bestCandidate.invalidationTh,
+                entryPrice: bestCandidate.entryPrice,
+                stopLoss: bestCandidate.stopLoss,
+                initialStopLoss: bestCandidate.stopLoss,
+                takeProfit: bestCandidate.takeProfit,
+                lots: sizing.lots,
+                riskPct: mt5LedgerState.defaultRiskPct,
+                riskUsd: sizing.actualRiskUsd,
+                plannedRr: sizing.rrRatio,
+                openedAt: nowIso,
+                currentPrice: bestCandidate.livePrice,
+                unrealizedPnlUsd: 0,
+                macroContextTh: bestCandidate.macroFilterTh,
+                experimentId: 'EXP_STRUCTURE_PULLBACK',
+                experimentNameTh: 'ย่อรับตามโครงสร้าง (HH/HL)',
+                managementPolicy: 'SET_AND_FORGET',
+                entrySession: classifyMt5MarketSession(nowIso),
+                entryRegime: 'SIDEWAYS_CHOP',
+                correlationClusterTh: clusterInfo.labelTh,
+                paramVersion: 1,
+              };
+              mt5LedgerState.openTickets.unshift(ticket);
+              openedTickets.push(ticket);
+              mt5LedgerState.lastScoutNoteTh = `หลังบ้านเปิดไม้ซ้อม ${ticket.side} ${ticket.symbol} ${ticket.lots} Lot (R:R 1:${ticket.plannedRr.toFixed(2)}) เพื่อทดสอบโครงสร้างราคาจริง`;
+            }
+          }
+        }
+      } else if (evalRes.settledTickets.length > 0) {
+        mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 10 แกนเรียบร้อย`;
+      } else if (mergedMacro.blackoutActive) {
+        mt5LedgerState.lastScoutNoteTh = `ติดช่วงข่าวแดง Blackout (${mergedMacro.blackoutReasonTh}) — งดเปิดไม้ใหม่ชั่วคราว แต่ยังเฝ้า SL/TP ไม้เปิดอยู่ ${mt5LedgerState.openTickets.length} คู่`;
+      }
+
+      persistMt5Ledger();
+      const experimentsLeaderboard = summarizeExperimentsLeaderboard(
+        mt5LedgerState.openTickets,
+        mt5LedgerState.closedTickets,
+        mt5TuningStore,
+      );
+      return {
+        state: mt5LedgerState,
+        summary: summarizeMt5Performance(mt5LedgerState),
+        settledCount: evalRes.settledTickets.length,
+        openedTicket: openedTickets[0] || null,
+        openedTickets,
+        watchlist: feed.watchlist,
+        macro: mergedMacro,
+        zeroKeyIntel,
+        experimentsLeaderboard,
+        experimentCatalog: MT5_CORE_EXPERIMENTS,
+        correlationExposure: computeCorrelationExposureAudit(mt5LedgerState.openTickets),
+        sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        tuningStore: mt5TuningStore,
+        researchSummary: buildMt5ResearchStatusSummary(),
+      };
+    } finally {
+      mt5EvalRunning = false;
+    }
+  }
+
+  async function runServerMt5GeminiResearch(
+    trigger: 'AUTO_DAEMON' | 'MANUAL_UI',
+    horizon?: Mt5ReportHorizon,
+  ) {
+    if (mt5ResearchRunning) {
+      return {
+        ok: false,
+        skipped: true,
+        reasonCode: 'ALREADY_RUNNING',
+        errorTh: 'กำลังสร้างรายงานวิจัย Gemini รอบก่อนหน้าอยู่ กรุณารอสักครู่',
+        status: buildMt5ResearchStatusSummary(),
+        reports: mt5ResearchStore.reports,
+        rollups: mt5ResearchStore.rollups,
+      };
+    }
+    mt5ResearchRunning = true;
+    try {
+      const summary = summarizeMt5Performance(mt5LedgerState);
+      const experimentsLeaderboard = summarizeExperimentsLeaderboard(
+        mt5LedgerState.openTickets,
+        mt5LedgerState.closedTickets,
+        mt5TuningStore,
+      );
+      const res = await runMt5GeminiResearchReport({
+        store: mt5ResearchStore,
+        trigger,
+        horizon,
+        state: mt5LedgerState,
+        summary,
+        experimentsLeaderboard,
+        zeroKeyIntel: lastMt5ZeroKeyIntel,
+        macro: lastMt5MacroSnapshot,
+      });
+      mt5ResearchStore = res.nextStore;
+      persistMt5ResearchStore();
+
+      // Ingest structured AI tuning proposals through strict quantitative guardrails
+      let ingestedTuningCount = 0;
+      let autoAppliedTuningCount = 0;
+      if (res.ok && res.report?.tuningProposals && res.report.tuningProposals.length > 0) {
+        const ingested = ingestGeminiTuningProposals(
+          mt5TuningStore,
+          res.report.tuningProposals,
+          mt5LedgerState.closedTickets,
+          new Date().toISOString(),
+        );
+        mt5TuningStore = ingested.nextStore;
+        ingestedTuningCount = ingested.addedProposals.length;
+        autoAppliedTuningCount = ingested.autoApplied.length;
+        if (ingestedTuningCount > 0 || autoAppliedTuningCount > 0) {
+          persistMt5TuningStore();
+        }
+      }
+
+      if (res.ok) {
+        heavyEndpointCache.delete('gemini_dossier_snapshot');
+      }
+      return {
+        ok: res.ok,
+        skipped: res.skipped,
+        reasonCode: res.reasonCode,
+        errorTh: res.errorTh,
+        horizon: res.horizon,
+        report: res.report || null,
+        status: buildMt5ResearchStatusSummary(),
+        reports: mt5ResearchStore.reports,
+        rollups: mt5ResearchStore.rollups,
+        experimentsLeaderboard: summarizeExperimentsLeaderboard(
+          mt5LedgerState.openTickets,
+          mt5LedgerState.closedTickets,
+          mt5TuningStore,
+        ),
+        tuningStore: mt5TuningStore,
+        ingestedTuningCount,
+        autoAppliedTuningCount,
+      };
+    } finally {
+      mt5ResearchRunning = false;
+    }
+  }
+
+  app.get('/api/mt5/zero-key-intel', async (req, res) => {
+    try {
+      const force = req.query.refresh === '1';
+      const livePack = await fetchLiveMarketQuotes(false);
+      const gcPrice = Number(livePack.quotes.GOLD?.price || 0) || null;
+      const intel = await fetchZeroKeyIntelPack(force, gcPrice);
+      res.json({ ok: true, intel });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Zero-key intel failed' });
+    }
+  });
+
+  app.get('/api/mt5/state', async (req, res) => {
+    try {
+      const force = req.query.refresh === '1';
+      const out = await runServerMt5EvaluationCycle(false, force, false);
+      res.json({
+        ok: true,
+        ...out,
+        instruments: MT5_INSTRUMENTS,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'MT5 state failed' });
+    }
+  });
+
+  app.post('/api/mt5/evaluate', async (req, res) => {
+    try {
+      const allowAutoScout = req.body?.scout !== false;
+      const out = await runServerMt5EvaluationCycle(allowAutoScout, true, false);
+      res.json({
+        ok: true,
+        ...out,
+        instruments: MT5_INSTRUMENTS,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'MT5 evaluate failed' });
+    }
+  });
+
+  app.post('/api/mt5/open-all', async (_req, res) => {
+    try {
+      mt5LedgerState.allAssetsMode = true;
+      mt5LedgerState.maxConcurrentOpen = Math.max(mt5LedgerState.maxConcurrentOpen, 10);
+      const out = await runServerMt5EvaluationCycle(true, true, true);
+      heavyEndpointCache.delete('gemini_dossier_snapshot');
+      res.json({
+        ok: true,
+        ...out,
+        instruments: MT5_INSTRUMENTS,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Open all MT5 assets failed' });
+    }
+  });
+
+  app.get('/api/mt5/research', (_req, res) => {
+    try {
+      const experimentsLeaderboard = summarizeExperimentsLeaderboard(
+        mt5LedgerState.openTickets,
+        mt5LedgerState.closedTickets,
+        mt5TuningStore,
+      );
+      res.json({
+        ok: true,
+        status: buildMt5ResearchStatusSummary(),
+        reports: mt5ResearchStore.reports,
+        rollups: mt5ResearchStore.rollups,
+        experimentsLeaderboard,
+        experimentCatalog: MT5_CORE_EXPERIMENTS,
+        correlationExposure: computeCorrelationExposureAudit(mt5LedgerState.openTickets),
+        sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
+        tuningStore: mt5TuningStore,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'MT5 research hub failed' });
+    }
+  });
+
+  app.post('/api/mt5/research/run', async (req, res) => {
+    try {
+      const rawH = String(req.body?.horizon || '').toUpperCase();
+      const allowedHorizons: Mt5ReportHorizon[] = ['CYCLE_30M', 'WEEKLY_7D', 'MONTHLY_30D', 'BIMONTHLY_60D'];
+      const horizon = allowedHorizons.includes(rawH as Mt5ReportHorizon)
+        ? (rawH as Mt5ReportHorizon)
+        : undefined;
+      const result = await runServerMt5GeminiResearch('MANUAL_UI', horizon);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ ok: false, errorTh: err instanceof Error ? err.message : 'MT5 AI research failed' });
+    }
+  });
+
+  app.post('/api/mt5/research/probe', async (_req, res) => {
+    try {
+      const probe = await probeFreeTierGeminiKey({
+        store: mt5ResearchStore,
+      });
+      mt5ResearchStore = probe.nextStore;
+      persistMt5ResearchStore();
+      res.json({
+        ok: probe.ok,
+        reasonCode: probe.reasonCode,
+        messageTh: probe.messageTh,
+        discoveredFreeModels: probe.discoveredFreeModels,
+        readyModels: probe.readyModels,
+        status: buildMt5ResearchStatusSummary(),
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        messageTh: err instanceof Error ? err.message : 'สแกนคีย์ Gemini ไม่สำเร็จ',
+      });
+    }
+  });
+
+  app.post('/api/mt5/research/settings', (req, res) => {
+    try {
+      if (typeof req.body?.autoReportEnabled === 'boolean') {
+        mt5ResearchStore.autoReportEnabled = req.body.autoReportEnabled;
+      }
+      if (typeof req.body?.autoIntervalMinutes === 'number' && req.body.autoIntervalMinutes >= 15 && req.body.autoIntervalMinutes <= 180) {
+        mt5ResearchStore.quota.autoIntervalMinutes = Math.floor(req.body.autoIntervalMinutes);
+      }
+      persistMt5ResearchStore();
+      res.json({
+        ok: true,
+        status: buildMt5ResearchStatusSummary(),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Update research settings failed' });
+    }
+  });
+
+  // ==================== MT5 ADAPTIVE PARAMETER TUNING ENDPOINTS ====================
+  app.post('/api/mt5/tuning/scan', (_req, res) => {
+    try {
+      const scan = runDiagnosticScanForTuningStore(
+        mt5TuningStore,
+        mt5LedgerState.closedTickets,
+        new Date().toISOString(),
+      );
+      mt5TuningStore = scan.nextStore;
+      persistMt5TuningStore();
+      const experimentsLeaderboard = summarizeExperimentsLeaderboard(
+        mt5LedgerState.openTickets,
+        mt5LedgerState.closedTickets,
+        mt5TuningStore,
+      );
+      res.json({
+        ok: true,
+        newProposalsCount: scan.newProposals.length,
+        autoAppliedCount: scan.autoApplied.length,
+        tuningStore: mt5TuningStore,
+        experimentsLeaderboard,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Tuning scan failed' });
+    }
+  });
+
+  app.post('/api/mt5/tuning/apply', (req, res) => {
+    try {
+      const proposalId = String(req.body?.proposalId || '');
+      const result = applyParamTuningProposal(mt5TuningStore, proposalId, new Date().toISOString());
+      if (!result.ok) {
+        res.status(400).json({ ok: false, error: result.errorTh || 'ไม่สามารถอนุมัติการปรับพารามิเตอร์ได้' });
+        return;
+      }
+      mt5TuningStore = result.nextStore;
+      persistMt5TuningStore();
+      res.json({
+        ok: true,
+        appliedEntry: result.appliedEntry,
+        tuningStore: mt5TuningStore,
+        experimentsLeaderboard: summarizeExperimentsLeaderboard(
+          mt5LedgerState.openTickets,
+          mt5LedgerState.closedTickets,
+          mt5TuningStore,
+        ),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Apply tuning failed' });
+    }
+  });
+
+  app.post('/api/mt5/tuning/reject', (req, res) => {
+    try {
+      const proposalId = String(req.body?.proposalId || '');
+      mt5TuningStore = {
+        ...mt5TuningStore,
+        pendingProposals: mt5TuningStore.pendingProposals.filter((p) => p.id !== proposalId),
+      };
+      persistMt5TuningStore();
+      res.json({ ok: true, tuningStore: mt5TuningStore });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Reject tuning failed' });
+    }
+  });
+
+  app.post('/api/mt5/tuning/rollback', (req, res) => {
+    try {
+      const historyId = String(req.body?.historyId || '');
+      const result = rollbackParamTuningHistory(mt5TuningStore, historyId, new Date().toISOString());
+      if (!result.ok) {
+        res.status(400).json({ ok: false, error: result.errorTh || 'ไม่สามารถย้อนกลับพารามิเตอร์ได้' });
+        return;
+      }
+      mt5TuningStore = result.nextStore;
+      persistMt5TuningStore();
+      res.json({
+        ok: true,
+        tuningStore: mt5TuningStore,
+        experimentsLeaderboard: summarizeExperimentsLeaderboard(
+          mt5LedgerState.openTickets,
+          mt5LedgerState.closedTickets,
+          mt5TuningStore,
+        ),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Rollback tuning failed' });
+    }
+  });
+
+  app.post('/api/mt5/tuning/settings', (req, res) => {
+    try {
+      if (typeof req.body?.autoTuneEnabled === 'boolean') {
+        mt5TuningStore.autoTuneEnabled = req.body.autoTuneEnabled;
+      }
+      if (
+        typeof req.body?.minClosedForAutoTune === 'number' &&
+        req.body.minClosedForAutoTune >= 2 &&
+        req.body.minClosedForAutoTune <= 30
+      ) {
+        mt5TuningStore.minClosedForAutoTune = Math.floor(req.body.minClosedForAutoTune);
+      }
+      persistMt5TuningStore();
+      res.json({ ok: true, tuningStore: mt5TuningStore });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Update tuning settings failed' });
+    }
+  });
+
+  app.post('/api/mt5/tickets', async (req, res) => {
+    try {
+      const rawSymbol = String(req.body?.symbol || '').toUpperCase() as Mt5Symbol;
+      const rawSide = String(req.body?.side || '').toUpperCase() as Mt5Side;
+      if (!MT5_INSTRUMENTS[rawSymbol]) {
+        res.status(400).json({ ok: false, error: `ไม่รองรับคู่เทรด ${rawSymbol}` });
+        return;
+      }
+      if (rawSide !== 'BUY' && rawSide !== 'SELL') {
+        res.status(400).json({ ok: false, error: 'ทิศทางต้องเป็น BUY หรือ SELL' });
+        return;
+      }
+
+      const entryPrice = Number(req.body?.entryPrice);
+      const stopLoss = Number(req.body?.stopLoss);
+      const takeProfit = Number(req.body?.takeProfit);
+      const riskPct = Number(req.body?.riskPct || mt5LedgerState.defaultRiskPct || 1);
+      const sourceRaw = String(req.body?.source || 'MANUAL').toUpperCase();
+      const source: Mt5TicketSource =
+        sourceRaw === 'GEMINI_PASTE' || sourceRaw === 'PLAYBOOK_SCOUT' || sourceRaw === 'EXPERIMENT_LAB'
+          ? sourceRaw
+          : 'MANUAL';
+
+      const sizing = computeMt5LotSizing({
+        symbol: rawSymbol,
+        side: rawSide,
+        entryPrice,
+        stopLoss,
+        takeProfit,
+        balanceUsd: mt5LedgerState.balanceUsd,
+        riskPct,
+      });
+      if (!sizing.valid) {
+        res.status(400).json({ ok: false, error: sizing.errorTh || 'ราคา SL/TP ไม่ถูกต้อง' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const livePack = await fetchLiveMarketQuotes(false);
+      const spec = MT5_INSTRUMENTS[rawSymbol];
+      const livePx = Number(livePack.quotes[spec.quoteKey]?.price || entryPrice);
+
+      const ticket: Mt5Ticket = {
+        id: `mt5_${Date.now()}_${rawSymbol}`,
+        symbol: rawSymbol,
+        side: rawSide,
+        status: 'OPEN',
+        source,
+        setupTypeTh: String(req.body?.setupTypeTh || (source === 'GEMINI_PASTE' ? 'แผนจาก Gemini App' : 'วางแผนเอง (Discretionary)')).slice(0, 100),
+        thesisTh: String(req.body?.thesisTh || 'เข้าตามโครงสร้างราคาและควบคุมความเสี่ยงคงที่').slice(0, 260),
+        invalidationTh: String(req.body?.invalidationTh || `ตัดขาดทุนอัตโนมัติที่ ${stopLoss}`).slice(0, 180),
+        entryPrice,
+        stopLoss,
+        takeProfit,
+        lots: sizing.lots,
+        riskPct,
+        riskUsd: sizing.actualRiskUsd,
+        plannedRr: sizing.rrRatio,
+        openedAt: nowIso,
+        currentPrice: livePx > 0 ? livePx : entryPrice,
+        unrealizedPnlUsd: 0,
+      };
+
+      mt5LedgerState.openTickets.unshift(ticket);
+      mt5LedgerState.lastScoutNoteTh = `บันทึกใบสั่ง ${ticket.side} ${ticket.symbol} ${ticket.lots} Lot เข้าบัญชีซ้อมแล้ว — หลังบ้านจะตรวจชน SL/TP ให้อัตโนมัติ`;
+      persistMt5Ledger();
+      heavyEndpointCache.delete('gemini_dossier_snapshot');
+
+      res.json({
+        ok: true,
+        ticket,
+        sizing,
+        state: mt5LedgerState,
+        summary: summarizeMt5Performance(mt5LedgerState),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Create MT5 ticket failed' });
+    }
+  });
+
+  app.post('/api/mt5/tickets/:id/close', async (req, res) => {
+    try {
+      const ticketId = String(req.params.id || '');
+      const existing = mt5LedgerState.openTickets.find((t) => t.id === ticketId);
+      if (!existing) {
+        res.status(404).json({ ok: false, error: 'ไม่พบใบสั่งที่เปิดอยู่' });
+        return;
+      }
+      const livePack = await fetchLiveMarketQuotes(false);
+      const spec = MT5_INSTRUMENTS[existing.symbol];
+      const livePx = Number(req.body?.exitPrice || livePack.quotes[spec.quoteKey]?.price || existing.currentPrice);
+      const noteTh = typeof req.body?.noteTh === 'string' ? req.body.noteTh : undefined;
+
+      const { nextState, closedTicket } = closeMt5TicketManually(
+        mt5LedgerState,
+        ticketId,
+        livePx,
+        noteTh,
+        new Date().toISOString(),
+      );
+      mt5LedgerState = nextState;
+      persistMt5Ledger();
+      heavyEndpointCache.delete('gemini_dossier_snapshot');
+
+      res.json({
+        ok: true,
+        closedTicket,
+        state: mt5LedgerState,
+        summary: summarizeMt5Performance(mt5LedgerState),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Close MT5 ticket failed' });
+    }
+  });
+
+  app.post('/api/mt5/settings', (req, res) => {
+    try {
+      if (typeof req.body?.autoScoutEnabled === 'boolean') {
+        mt5LedgerState.autoScoutEnabled = req.body.autoScoutEnabled;
+      }
+      if (typeof req.body?.allAssetsMode === 'boolean') {
+        mt5LedgerState.allAssetsMode = req.body.allAssetsMode;
+        if (req.body.allAssetsMode) {
+          mt5LedgerState.maxConcurrentOpen = Math.max(mt5LedgerState.maxConcurrentOpen, 10);
+        }
+      }
+      if (typeof req.body?.defaultRiskPct === 'number' && req.body.defaultRiskPct >= 0.25 && req.body.defaultRiskPct <= 5) {
+        mt5LedgerState.defaultRiskPct = Number(req.body.defaultRiskPct.toFixed(2));
+      }
+      if (typeof req.body?.maxConcurrentOpen === 'number' && req.body.maxConcurrentOpen >= 1 && req.body.maxConcurrentOpen <= 10) {
+        mt5LedgerState.maxConcurrentOpen = Math.floor(req.body.maxConcurrentOpen);
+      }
+      if (req.body?.resetAccount === true) {
+        const nextBal =
+          typeof req.body?.initialBalanceUsd === 'number' && req.body.initialBalanceUsd >= 100
+            ? Number(req.body.initialBalanceUsd)
+            : 10000;
+        mt5LedgerState = {
+          ...createInitialMt5Ledger(),
+          initialBalanceUsd: nextBal,
+          balanceUsd: nextBal,
+          peakBalanceUsd: nextBal,
+          accountName: `MT5 Practice Desk (Demo $${nextBal.toLocaleString('en-US')})`,
+          defaultRiskPct: mt5LedgerState.defaultRiskPct,
+          autoScoutEnabled: mt5LedgerState.autoScoutEnabled,
+          allAssetsMode: mt5LedgerState.allAssetsMode,
+          maxConcurrentOpen: mt5LedgerState.maxConcurrentOpen,
+        };
+      }
+      persistMt5Ledger();
+      heavyEndpointCache.delete('gemini_dossier_snapshot');
+      res.json({
+        ok: true,
+        state: mt5LedgerState,
+        summary: summarizeMt5Performance(mt5LedgerState),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Update MT5 settings failed' });
+    }
+  });
+
   async function run12HourAutonomousCycle(trigger: 'SCHEDULE_12H' | 'MANUAL_UI' | 'EXTERNAL_CRON') {
     const liveData = await getDataHealthReport(true);
     await fetchLiveMarketQuotes(true);
@@ -4601,6 +6681,8 @@ async function startServer() {
 
     const expCycle = runServerExperimentCycle();
     const paperTick = await runAutonomousPaperTick('scheduled');
+    await runServerMt5EvaluationCycle(true, false, false).catch((err) => console.error('[ALINA 12h MT5 Eval Error]', err));
+    await runServerMt5GeminiResearch('AUTO_DAEMON').catch((err) => console.error('[ALINA 12h MT5 AI Research Error]', err));
     const nextOmega = await executeAutonomousOmegaCycle('AUTO_DAEMON');
     const telemetry = buildPaperTelemetry();
 
@@ -4703,8 +6785,8 @@ async function startServer() {
     res.sendFile(path.resolve(ROOT, 'public', 'sw.js'));
   });
 
-  // Static API/brief directories (raw /data/ intentionally excluded from public static serving)
-  for (const dir of ['api', 'briefs']) {
+  // Static API/brief/strategy directories (raw /data/ intentionally excluded from public static serving)
+  for (const dir of ['api', 'briefs', 'strategies']) {
     const abs = path.resolve(ROOT, dir);
     if (fs.existsSync(abs)) {
       app.use(`/${dir}`, express.static(abs));
@@ -4781,14 +6863,25 @@ async function startServer() {
             console.error('[ALINA Boot 12h Cron Catch-up Error]', err);
           }
         }
-        // Pre-warm live bots summary cache cleanly in background
+        // Pre-warm live bots summary cache & run initial MT5 Practice Desk evaluation + auto-scout
         void buildDynamicBotsSummaryPayload().catch(() => {});
+        try {
+          await runServerMt5EvaluationCycle(true, false, false);
+          if (getGeminiApiKey()) {
+            await runServerMt5GeminiResearch('AUTO_DAEMON').catch(() => {});
+          }
+        } catch (err) {
+          console.error('[ALINA Boot MT5 Eval Error]', err);
+        }
       })();
     }, 1500);
 
     let lastPaperMs = Date.now();
+    let lastMt5Ms = Date.now();
+    let lastMt5AiMs = Date.now();
     let lastExpMs = Date.now();
     let lastOmegaMs = Date.now();
+    let lastGuardMs = Date.now();
     let lastSnapshotMs = Date.now();
     let lastCron12hMs = cron12hLogs[0]?.ts ? Date.parse(cron12hLogs[0].ts) || Date.now() : Date.now();
     setInterval(() => {
@@ -4800,6 +6893,20 @@ async function startServer() {
           accrueOvernightBorrowFees();
         } catch (err) {
           console.error('[ALINA Hourly Snapshot Error]', err);
+        }
+      }
+      if ((now - lastGuardMs) / 1000 >= 120) {
+        lastGuardMs = now;
+        void runAutoGuardAndReplayScan().catch((err) => console.error('[ALINA Auto Guard Scan Error]', err));
+      }
+      if ((now - lastMt5Ms) / 1000 >= 120) {
+        lastMt5Ms = now;
+        void runServerMt5EvaluationCycle(true, false, false).catch((err) => console.error('[ALINA MT5 Auto-Eval Error]', err));
+      }
+      if ((now - lastMt5AiMs) / 1000 >= 300) {
+        lastMt5AiMs = now;
+        if (mt5ResearchStore.autoReportEnabled && getGeminiApiKey()) {
+          void runServerMt5GeminiResearch('AUTO_DAEMON').catch((err) => console.error('[ALINA MT5 AI Research Error]', err));
         }
       }
       if (paperState.autoPilot.enabled && !paperState.limits.killSwitchActive) {
@@ -4827,5 +6934,9 @@ async function startServer() {
     }, 5000);
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[ALINA UnhandledRejection Guard]', reason);
+});
 
 startServer();

@@ -1,9 +1,63 @@
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
-import type { AiBrainSummary, AutonomousMlCycleRecord } from './omegaEngine.ts';
+import type {
+  AiBrainSummary,
+  AiNewsDigestSummary,
+  AutonomousMlCycleRecord,
+  ClassifiedNewsItem,
+} from './omegaEngine.ts';
+import {
+  buildDeterministicRumorCheck,
+  decodeHtmlEntities,
+  type FactCheckCitation,
+  type NewsVerificationStatus,
+  type RumorFactCheckResult,
+  type TrackedHeadlineLike,
+} from './newsFactCheck.ts';
 
 export interface GeminiFunctionCall {
   name?: string;
   args?: Record<string, unknown>;
+}
+
+export interface CopilotChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface CopilotTradePlan {
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  entryPriceUsd: number;
+  stopLossUsd: number;
+  takeProfitUsd: number;
+  suggestedQty: number;
+  suggestedNotionalUsd: number;
+  riskPctOfEquity: number;
+  riskRewardRatio: number;
+  rationaleTh: string;
+  riskGatePassed: boolean;
+  riskGateNoteTh: string;
+}
+
+export interface GeminiInteractionStepLike {
+  type?: string;
+  id?: string;
+  name?: string;
+  arguments?: Record<string, unknown>;
+  content?: Array<{
+    type?: string;
+    text?: string;
+    annotations?: Array<{
+      type?: string;
+      url?: string;
+      title?: string;
+    }>;
+  }>;
+}
+
+export interface GeminiInteractionResponseLike {
+  output_text?: string;
+  steps?: GeminiInteractionStepLike[];
 }
 
 export interface GeminiClientLike {
@@ -20,6 +74,9 @@ export interface GeminiClientLike {
         supportedGenerationMethods?: string[];
       }>
     >;
+  };
+  interactions?: {
+    create: (params: Record<string, unknown>) => Promise<GeminiInteractionResponseLike>;
   };
 }
 
@@ -50,6 +107,13 @@ export interface OmegaCoBrainContext {
 
 // Active non-deprecated free-tier-first text models (per @google/genai active catalog)
 export const DEFAULT_ACTIVE_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+] as const;
+
+// Free-tier-safe default models for Interactions API (ai.interactions.create)
+export const INTERACTIONS_ACTIVE_MODELS = [
+  'gemini-helium',
   'gemini-4-hydrogen',
   'gemini-3.5-flash-lite',
 ] as const;
@@ -713,4 +777,567 @@ export function getGeminiBrainState() {
     mode: hasKey ? ('gemini_primary' as const) : hasGroqKey ? ('groq_failover' as const) : hasOpenRouterKey ? ('openrouter_failover' as const) : ('local_quant' as const),
   };
 }
+
+// ==================== INTERACTIONS API: NEWS CURATION & RUMOR FACT-CHECKING ====================
+
+function extractInteractionTextAndCitations(interaction: GeminiInteractionResponseLike): {
+  text: string;
+  citations: FactCheckCitation[];
+} {
+  let text = typeof interaction.output_text === 'string' ? interaction.output_text.trim() : '';
+  const citations: FactCheckCitation[] = [];
+  const seenUrls = new Set<string>();
+
+  for (const step of interaction.steps ?? []) {
+    if (step?.type !== 'model_output' || !Array.isArray(step.content)) continue;
+    for (const block of step.content) {
+      if (block?.type === 'text') {
+        if (!text && typeof block.text === 'string') {
+          text += block.text;
+        }
+        for (const ann of block.annotations ?? []) {
+          if (ann?.type === 'url_citation' && typeof ann.url === 'string' && /^https?:\/\//i.test(ann.url)) {
+            if (seenUrls.has(ann.url)) continue;
+            seenUrls.add(ann.url);
+            let sourceHost = 'Web Source';
+            try {
+              sourceHost = new URL(ann.url).hostname.replace(/^www\./, '');
+            } catch {
+              // ignore malformed hostname
+            }
+            citations.push({
+              title: decodeHtmlEntities(ann.title || sourceHost).slice(0, 140),
+              source: sourceHost,
+              url: ann.url,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return { text: text.trim(), citations: citations.slice(0, 6) };
+}
+
+function parseJsonObjectSafe<T>(raw: string): T | null {
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function normalizeVerificationStatus(raw: unknown): NewsVerificationStatus {
+  const s = String(raw || '').toUpperCase().trim();
+  if (s === 'OFFICIAL_VERIFIED') return 'OFFICIAL_VERIFIED';
+  if (s === 'DEBUNKED_DENIED') return 'DEBUNKED_DENIED';
+  if (s === 'UNVERIFIED_RUMOR') return 'UNVERIFIED_RUMOR';
+  return 'DEVELOPING_REPORT';
+}
+
+function verificationLabelFor(status: NewsVerificationStatus): string {
+  switch (status) {
+    case 'OFFICIAL_VERIFIED':
+      return 'ยืนยันทางการ';
+    case 'DEBUNKED_DENIED':
+      return 'ข่าวลือ / ถูกปฏิเสธแล้ว';
+    case 'UNVERIFIED_RUMOR':
+      return 'ข่าวลือ / ยังไม่ยืนยัน';
+    default:
+      return 'รายงานตลาด';
+  }
+}
+
+/**
+ * Fact-checks a market rumor or headline claim using Gemini Interactions API
+ * with live Google Search grounding when GEMINI_API_KEY is configured, and
+ * falls back cleanly to our deterministic rule/headline engine otherwise.
+ */
+export async function factCheckRumorWithGemini(
+  params: {
+    claim: string;
+    trackedHeadlines?: TrackedHeadlineLike[];
+    timeoutMs?: number;
+  },
+  clientOverride?: GeminiClientLike
+): Promise<RumorFactCheckResult> {
+  const claim = decodeHtmlEntities(params.claim).trim().slice(0, 420);
+  const tracked = params.trackedHeadlines ?? [];
+  const fallbackBase = buildDeterministicRumorCheck(claim, tracked);
+
+  let ai = clientOverride;
+  if (!ai) {
+    const key = getGeminiApiKey();
+    if (!key) {
+      return {
+        ...fallbackBase,
+        noteTh:
+          getGeminiConfigWarningTh() ||
+          'กำลังตรวจด้วยฐานข้อมูลข่าวสดและกฎแยกข่าวลือภายในเครื่อง (ตั้งค่า GEMINI_API_KEY ใน Settings > Secrets เพื่อเปิด Google Search Grounding อัตโนมัติ)',
+      };
+    }
+    if (!geminiQuotaBudgeter.canConsume()) {
+      return {
+        ...fallbackBase,
+        noteTh: 'โควตา AI รอบนี้ถึงเพดาน — ใช้ระบบตรวจข่าวลือภายในเครื่องแทนชั่วคราว',
+      };
+    }
+    ai = createGeminiClient(key);
+  }
+
+  if (!ai.interactions || typeof ai.interactions.create !== 'function') {
+    return fallbackBase;
+  }
+
+  const systemInstruction = [
+    'คุณคือหัวหน้านักสืบข่าวการเงินและคริปโต (Market Rumor Fact-Checker) ของ ALINA Market Lab',
+    'ภารกิจ: ตรวจสอบข้อเท็จจริงจากเว็บจริงผ่าน Google Search เพื่อแยก "ข่าวทางการที่ยืนยันแล้ว" ออกจาก "ข่าวลือ/FUD/ข่าวที่ถูกปฏิเสธแล้ว"',
+    'ตอบกลับเป็น JSON object เท่านั้น (ห้ามมีข้อความอื่นนอก JSON) ด้วยโครงสร้าง:',
+    '{"verdict":"OFFICIAL_VERIFIED|DEBUNKED_DENIED|UNVERIFIED_RUMOR|DEVELOPING_REPORT","confidencePct":0-100,"summaryTh":"สรุปฟันธงภาษาไทย 1-2 ประโยค","truthVsRumorTh":"แยกข้อเท็จจริง vs สิ่งที่คนลือกัน 1-2 ประโยค","marketImpactTh":"อธิบายว่าข่าวนี้ทำให้ราคาเหวี่ยงยังไงและควรระวังอะไร","verifyNextStepsTh":["จุดเช็กที่ 1","จุดเช็กที่ 2"]}',
+    'ยึดความจริงเท่านั้น หากต้นทางหรือผู้เชี่ยวชาญปฏิเสธแล้วให้ใช้ DEBUNKED_DENIED และห้ามกุข่าว',
+  ].join('\n');
+
+  const relatedContext =
+    fallbackBase.matchedHeadlines.length > 0
+      ? `\nพาดหัวล่าสุดในฟีดระบบที่เกี่ยวข้อง:\n${fallbackBase.matchedHeadlines
+          .map((h, i) => `${i + 1}. [${h.source}] ${h.title}`)
+          .join('\n')}`
+      : '';
+
+  const input = `ช่วยตรวจสอบข้อเท็จจริงของข่าว/ข่าวลือตลาดนี้:\n"${claim}"${relatedContext}`;
+
+  const modelCandidates = Array.from(
+    new Set([
+      ...(preferredUserModel ? [preferredUserModel] : []),
+      ...(getPreferredEnvModel() ? [getPreferredEnvModel()!] : []),
+      ...INTERACTIONS_ACTIVE_MODELS,
+    ])
+  );
+
+  const timeoutMs = params.timeoutMs ?? 12_000;
+  if (!clientOverride) geminiQuotaBudgeter.consume();
+
+  for (const model of modelCandidates) {
+    try {
+      const interaction = await Promise.race([
+        ai.interactions.create({
+          model,
+          input,
+          system_instruction: systemInstruction,
+          tools: [{ type: 'google_search' }],
+          store: false,
+        }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Gemini fact-check timeout')), timeoutMs)),
+      ]);
+
+      const { text, citations } = extractInteractionTextAndCitations(interaction);
+      const parsed = parseJsonObjectSafe<{
+        verdict?: string;
+        confidencePct?: number;
+        summaryTh?: string;
+        truthVsRumorTh?: string;
+        marketImpactTh?: string;
+        verifyNextStepsTh?: string[];
+      }>(text);
+
+      if (!parsed || !parsed.summaryTh) {
+        continue;
+      }
+
+      const verdict = normalizeVerificationStatus(parsed.verdict);
+      const confidencePct = Number.isFinite(Number(parsed.confidencePct))
+        ? Math.max(30, Math.min(99, Math.round(Number(parsed.confidencePct))))
+        : fallbackBase.confidencePct;
+
+      lastWorkingModel = model;
+      return {
+        claim,
+        verdict,
+        verdictLabelTh: verificationLabelFor(verdict),
+        confidencePct,
+        summaryTh: String(parsed.summaryTh).slice(0, 460),
+        truthVsRumorTh: String(parsed.truthVsRumorTh || fallbackBase.truthVsRumorTh).slice(0, 460),
+        marketImpactTh: String(parsed.marketImpactTh || fallbackBase.marketImpactTh).slice(0, 380),
+        verifyNextStepsTh:
+          Array.isArray(parsed.verifyNextStepsTh) && parsed.verifyNextStepsTh.length > 0
+            ? parsed.verifyNextStepsTh.slice(0, 4).map((s) => String(s).slice(0, 180))
+            : fallbackBase.verifyNextStepsTh,
+        matchedHeadlines: fallbackBase.matchedHeadlines,
+        webCitations: citations,
+        engine: 'gemini_grounded',
+        model,
+        checkedUtc: new Date().toISOString(),
+      };
+    } catch (err) {
+      const classified = classifyGeminiError(err);
+      if (!classified.retryNextModel) break;
+    }
+  }
+
+  return {
+    ...fallbackBase,
+    noteTh: 'เรียก Gemini Search Grounding ไม่สำเร็จชั่วคราว — แสดงผลจากระบบตรวจข่าวลือภายในเครื่องแทน',
+  };
+}
+
+/**
+ * Curates a live news batch via Gemini Interactions API structured JSON output,
+ * returning refined verification statuses, concise Thai impact summaries, and a top digest.
+ */
+export async function curateNewsBatchWithGemini(
+  items: ClassifiedNewsItem[],
+  clientOverride?: GeminiClientLike
+): Promise<{
+  digest: AiNewsDigestSummary;
+  updatesById: Record<
+    string,
+    {
+      verificationStatus: NewsVerificationStatus;
+      verificationLabelTh: string;
+      factCheckNoteTh: string;
+      aiSummaryTh: string;
+    }
+  >;
+}> {
+  const nowIso = new Date().toISOString();
+  const rumorItems = items.filter(
+    (x) => x.verificationStatus === 'UNVERIFIED_RUMOR' || x.verificationStatus === 'DEBUNKED_DENIED'
+  );
+
+  const localFallbackDigest: AiNewsDigestSummary = {
+    provider: 'local_rules',
+    model: 'local-news-verifier-v1',
+    status: getGeminiApiKey() || clientOverride ? 'FALLBACK_ERROR' : 'STANDBY_NO_KEY',
+    headlineTh:
+      rumorItems.length > 0
+        ? `ระบบตรวจพบข่าวลือ/คำปฏิเสธ ${rumorItems.length} เรื่องจากทั้งหมด ${items.length} ข่าวที่คัดกรองแล้ว — กดแท็บ "ข่าวลือ & ถูกปฏิเสธ" เพื่อเช็กก่อนเทรด`
+        : `คัดกรองข่าวการเงินและคริปโตสด ${items.length} เรื่อง (ตัดข่าวไลฟ์สไตล์ออกอัตโนมัติ)`,
+    rumorAlertTh: rumorItems[0] ? `จับตา: ${rumorItems[0].title}` : undefined,
+    curatedCount: items.length,
+    updatedUtc: nowIso,
+  };
+
+  if (items.length === 0) {
+    return { digest: localFallbackDigest, updatesById: {} };
+  }
+
+  let ai = clientOverride;
+  if (!ai) {
+    const key = getGeminiApiKey();
+    if (!key || !geminiQuotaBudgeter.canConsume()) {
+      return { digest: localFallbackDigest, updatesById: {} };
+    }
+    ai = createGeminiClient(key);
+  }
+
+  if (!ai.interactions || typeof ai.interactions.create !== 'function') {
+    return { digest: localFallbackDigest, updatesById: {} };
+  }
+
+  // Prioritize rumors/debunks + freshest breaking items (up to 8 headlines to stay compact & fast)
+  const sample = [
+    ...rumorItems.slice(0, 3),
+    ...items.filter((x) => !rumorItems.some((r) => r.id === x.id)).slice(0, 5),
+  ].slice(0, 8);
+
+  const schema = {
+    type: 'object',
+    properties: {
+      headlineTh: { type: 'string' },
+      rumorAlertTh: { type: 'string' },
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            verificationStatus: { type: 'string' },
+            factCheckNoteTh: { type: 'string' },
+            aiSummaryTh: { type: 'string' },
+          },
+          required: ['id', 'verificationStatus', 'factCheckNoteTh', 'aiSummaryTh'],
+        },
+      },
+    },
+    required: ['headlineTh', 'items'],
+  };
+
+  const systemInstruction =
+    'คุณคือบรรณาธิการข่าวการเงินและคริปโต แยกข่าวทางการ (OFFICIAL_VERIFIED), ข่าวลือที่ถูกปฏิเสธแล้ว (DEBUNKED_DENIED), ข่าวลือยังไม่ยืนยัน (UNVERIFIED_RUMOR), และรายงานตลาดทั่วไป (DEVELOPING_REPORT) สรุปผลกระทบต่อราคาเป็นภาษาไทยสั้นคมชัด ตอบตาม JSON schema เท่านั้น';
+
+  const input = [
+    'คัดกรองและสรุปพาดหัวข่าวตลาดล่าสุดต่อไปนี้:',
+    ...sample.map(
+      (n, idx) =>
+        `${idx + 1}. id="${n.id}" | source="${n.source}" (tier ${n.tier}) | title="${n.title}"`
+    ),
+  ].join('\n');
+
+  const modelCandidates = Array.from(
+    new Set([
+      ...(preferredUserModel ? [preferredUserModel] : []),
+      ...(getPreferredEnvModel() ? [getPreferredEnvModel()!] : []),
+      ...INTERACTIONS_ACTIVE_MODELS,
+    ])
+  );
+
+  if (!clientOverride) geminiQuotaBudgeter.consume();
+
+  for (const model of modelCandidates) {
+    try {
+      const interaction = await Promise.race([
+        ai.interactions.create({
+          model,
+          input,
+          system_instruction: systemInstruction,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema,
+          },
+          store: false,
+        }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Gemini news curation timeout')), 10_000)),
+      ]);
+
+      const { text } = extractInteractionTextAndCitations(interaction);
+      const parsed = parseJsonObjectSafe<{
+        headlineTh?: string;
+        rumorAlertTh?: string;
+        items?: Array<{
+          id?: string;
+          verificationStatus?: string;
+          factCheckNoteTh?: string;
+          aiSummaryTh?: string;
+        }>;
+      }>(text);
+
+      if (!parsed || !parsed.headlineTh) continue;
+
+      const updatesById: Record<
+        string,
+        {
+          verificationStatus: NewsVerificationStatus;
+          verificationLabelTh: string;
+          factCheckNoteTh: string;
+          aiSummaryTh: string;
+        }
+      > = {};
+
+      for (const row of parsed.items ?? []) {
+        if (!row?.id) continue;
+        const st = normalizeVerificationStatus(row.verificationStatus);
+        updatesById[String(row.id)] = {
+          verificationStatus: st,
+          verificationLabelTh: verificationLabelFor(st),
+          factCheckNoteTh: String(row.factCheckNoteTh || '').slice(0, 260),
+          aiSummaryTh: String(row.aiSummaryTh || '').slice(0, 260),
+        };
+      }
+
+      lastWorkingModel = model;
+      return {
+        digest: {
+          provider: 'gemini',
+          model,
+          status: 'ACTIVE',
+          headlineTh: String(parsed.headlineTh).slice(0, 320),
+          rumorAlertTh: parsed.rumorAlertTh ? String(parsed.rumorAlertTh).slice(0, 240) : undefined,
+          curatedCount: Object.keys(updatesById).length || sample.length,
+          updatedUtc: nowIso,
+        },
+        updatesById,
+      };
+    } catch (err) {
+      const classified = classifyGeminiError(err);
+      if (!classified.retryNextModel) break;
+    }
+  }
+
+  return { digest: localFallbackDigest, updatesById: {} };
+}
+
+/**
+ * Multi-turn Trading Copilot powered by Gemini Interactions API (ai.interactions.create)
+ * using stateless step replay (store: false) + custom function calling tools.
+ */
+function toLowercaseJsonSchema(schema: unknown): Record<string, unknown> {
+  if (!schema || typeof schema !== 'object') return { type: 'object', properties: {} };
+  const rec = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    if (k === 'type' && typeof v === 'string') {
+      out[k] = v.toLowerCase();
+    } else if (k === 'properties' && v && typeof v === 'object') {
+      const props: Record<string, unknown> = {};
+      for (const [pk, pv] of Object.entries(v as Record<string, unknown>)) {
+        props[pk] = toLowercaseJsonSchema(pv);
+      }
+      out[k] = props;
+    } else if (k === 'items' && v && typeof v === 'object') {
+      out[k] = toLowercaseJsonSchema(v);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+export async function runCopilotInteractionsChat(
+  params: {
+    prompt: string;
+    history?: CopilotChatTurn[];
+    systemInstruction: string;
+    preferredModel?: string | null;
+    tools?: GeminiToolSpec[];
+    onToolCall?: (name: string, args: Record<string, unknown>) => Promise<unknown> | unknown;
+    timeoutMs?: number;
+  },
+  clientOverride?: GeminiClientLike
+): Promise<{ text: string; model: string; toolsUsed: string[]; citations: FactCheckCitation[] }> {
+  let ai = clientOverride;
+  if (!ai) {
+    const key = getGeminiApiKey();
+    if (!key) {
+      throw Object.assign(new Error('GEMINI_API_KEY is not configured'), { status: 400, code: 'NO_API_KEY' });
+    }
+    ai = createGeminiClient(key);
+  }
+
+  // Fallback gracefully if mock client only supports models.generateContent
+  if (!ai.interactions || typeof ai.interactions.create !== 'function') {
+    const res = await generateWithFlexibleGemini(
+      {
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        preferredModel: params.preferredModel,
+        tools: params.tools,
+        onToolCall: params.onToolCall,
+        timeoutMs: params.timeoutMs,
+      },
+      ai
+    );
+    return { text: res.text, model: res.model, toolsUsed: res.toolsUsed || [], citations: [] };
+  }
+
+  const cleanOverride = normalizeModelName(params.preferredModel || '');
+  const modelCandidates = Array.from(
+    new Set([
+      ...(cleanOverride && cleanOverride.startsWith('gemini-') && !DEPRECATED_OR_NON_TEXT_PAT.test(cleanOverride)
+        ? [cleanOverride]
+        : []),
+      ...(preferredUserModel ? [preferredUserModel] : []),
+      ...(getPreferredEnvModel() ? [getPreferredEnvModel()!] : []),
+      ...INTERACTIONS_ACTIVE_MODELS,
+    ])
+  );
+
+  const interactionTools = (params.tools || []).map((t) => ({
+    type: 'function' as const,
+    name: t.name,
+    description: t.description,
+    parameters: toLowercaseJsonSchema(t.parameters),
+  }));
+
+  const priorTurns = (params.history || [])
+    .slice(-8)
+    .filter((t) => t && typeof t.text === 'string' && t.text.trim().length > 0)
+    .map((t) =>
+      t.role === 'user'
+        ? { type: 'user_input', content: [{ type: 'text', text: t.text.trim().slice(0, 2000) }] }
+        : { type: 'model_output', content: [{ type: 'text', text: t.text.trim().slice(0, 2400) }] }
+    );
+
+  const timeoutMs = params.timeoutMs ?? 20_000;
+  let lastClassified: ReturnType<typeof classifyGeminiError> | null = null;
+
+  for (const model of modelCandidates) {
+    try {
+      const toolsUsed: string[] = [];
+      let conversationSteps: Array<Record<string, unknown>> = [
+        ...priorTurns,
+        { type: 'user_input', content: [{ type: 'text', text: params.prompt }] },
+      ];
+
+      for (let hop = 0; hop < 4; hop++) {
+        const reqBody: Record<string, unknown> = {
+          model,
+          input: conversationSteps,
+          system_instruction: params.systemInstruction,
+          store: false,
+        };
+        if (interactionTools.length > 0 && params.onToolCall) {
+          reqBody.tools = interactionTools;
+        }
+        if (/^gemini-(helium|4-)/i.test(model)) {
+          reqBody.generation_config = { thinking_level: 'low' };
+        }
+
+        const interaction = await Promise.race([
+          ai.interactions.create(reqBody),
+          new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Gemini copilot timeout')), timeoutMs)),
+        ]);
+
+        const steps = Array.isArray(interaction.steps) ? interaction.steps : [];
+        const functionCalls = steps.filter((s) => s?.type === 'function_call' && s?.name);
+
+        if (functionCalls.length > 0 && params.onToolCall) {
+          const resultSteps: Array<Record<string, unknown>> = [];
+          for (const fc of functionCalls) {
+            const fname = String(fc.name || '').trim();
+            if (!fname) continue;
+            toolsUsed.push(fname);
+            const fargs = fc.arguments && typeof fc.arguments === 'object' ? fc.arguments : {};
+            const output = await params.onToolCall(fname, fargs);
+            resultSteps.push({
+              type: 'function_result',
+              call_id: fc.id || `${fname}_${hop}`,
+              name: fname,
+              result: JSON.stringify(output),
+            });
+          }
+          conversationSteps = [
+            ...conversationSteps,
+            ...(steps as Array<Record<string, unknown>>),
+            ...resultSteps,
+          ];
+          continue;
+        }
+
+        const { text, citations } = extractInteractionTextAndCitations(interaction);
+        if (!text) throw new Error(`Model ${model} returned empty copilot output`);
+        lastWorkingModel = model;
+        return { text, model, toolsUsed, citations };
+      }
+      throw new Error(`Model ${model} exceeded tool-calling hops`);
+    } catch (err) {
+      const classified = classifyGeminiError(err);
+      lastClassified = classified;
+      if (!classified.retryNextModel) {
+        throw Object.assign(new Error(classified.message), classified);
+      }
+    }
+  }
+
+  const finalErr = lastClassified || {
+    status: 502,
+    code: 'NO_WORKING_MODEL',
+    message: 'ไม่พบโมเดล Gemini ที่ตอบกลับได้ในขณะนี้',
+  };
+  throw Object.assign(new Error(finalErr.message), finalErr);
+}
+
 

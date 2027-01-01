@@ -1,0 +1,23 @@
+{
+  "autoReportEnabled": true,
+  "quota": {
+    "dayKeyUtc": "2027-01-01",
+    "callsToday": 0,
+    "dailyCap": 36,
+    "autoIntervalMinutes": 30,
+    "manualCooldownSec": 45,
+    "lastCallAtMs": 0,
+    "lastAutoCallAtMs": 0,
+    "cooldownUntilMs": 0,
+    "lastModelUsed": null,
+    "discoveredFreeModels": [],
+    "lastDiscoveryAtMs": 0,
+    "modelCooldowns": {},
+    "lastRollupAtMs": {},
+    "lastErrorCode": null,
+    "lastErrorTh": null,
+    "stickyModel": null
+  },
+  "reports": [],
+  "rollups": []
+}

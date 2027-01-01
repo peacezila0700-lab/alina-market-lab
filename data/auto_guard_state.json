@@ -1,0 +1,148 @@
+{
+  "updatedUtc": "2027-01-01T16:15:32.195Z",
+  "autoEnabled": true,
+  "autoPauseBotOnCritical": true,
+  "lastScanUtc": "2027-01-01T16:15:32.195Z",
+  "totalScans": 30,
+  "rules": [
+    {
+      "id": "auto_btc_drop",
+      "labelTh": "BTC ร่วงแรงเกิน -5% ใน 24 ชม.",
+      "type": "CHANGE_24H_DROP",
+      "symbol": "BTC",
+      "threshold": -5,
+      "severity": "CRITICAL",
+      "enabled": true,
+      "isBuiltInAuto": true,
+      "createdUtc": "2026-12-26T09:34:10.114Z"
+    },
+    {
+      "id": "auto_vix_spike",
+      "labelTh": "ดัชนีความกลัว VIX พุ่งเกิน 25",
+      "type": "VIX_ABOVE",
+      "threshold": 25,
+      "severity": "WARNING",
+      "enabled": true,
+      "isBuiltInAuto": true,
+      "createdUtc": "2026-12-26T09:34:10.114Z"
+    },
+    {
+      "id": "auto_fng_extreme_fear",
+      "labelTh": "อารมณ์ตลาดกลัวสุดขีด (Fear & Greed ≤ 15)",
+      "type": "FNG_BELOW",
+      "threshold": 15,
+      "severity": "INFO",
+      "enabled": true,
+      "isBuiltInAuto": true,
+      "createdUtc": "2026-12-26T09:34:10.114Z"
+    },
+    {
+      "id": "auto_rumor_crypto_security",
+      "labelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "type": "RUMOR_KEYWORD",
+      "keyword": "quantum|hack|breach|rumor|denies|depeg|insolvent|fud|sec",
+      "severity": "WARNING",
+      "enabled": true,
+      "isBuiltInAuto": true,
+      "createdUtc": "2026-12-26T09:34:10.114Z"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alrt_auto_fng_extreme_fear_2027_01_01",
+      "ruleId": "auto_fng_extreme_fear",
+      "ruleLabelTh": "อารมณ์ตลาดกลัวสุดขีด (Fear & Greed ≤ 15)",
+      "severity": "INFO",
+      "symbol": "F&G",
+      "titleTh": "โซนกลัวสุดขีด (Fear & Greed 5/100)",
+      "detailTh": "ตลาดเข้าสู่ภาวะแพนิกหนัก (≤ 15) — ห้ามใช้ Leverage สูง แต่เริ่มเข้าใกล้โซนทยอยแบ่งไม้สะสมของดี",
+      "metricValue": "5/100",
+      "triggeredUtc": "2027-01-01T05:58:15.813Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_rumor_crypto_security_news_43cf3db2817fa0",
+      "ruleId": "auto_rumor_crypto_security",
+      "ruleLabelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "severity": "WARNING",
+      "symbol": "BTC",
+      "titleTh": "[ข่าวลือ / ยังไม่ยืนยัน] Crypto’s 2027 outlook: Bitcoin’s recovery, quantum security and a $600 billion stablecoin market",
+      "detailTh": "ตรวจพบจาก The Block (BTC) — เป็นกระแสข่าวลือหรือรายงานจากแหล่งไม่เป็นทางการ — ห้ามไล่ราคาจนกว่าจะมีแถลงการณ์ต้นทางหรือข้อมูล On-chain/ทางการยืนยัน",
+      "metricValue": "BTC",
+      "triggeredUtc": "2027-01-01T05:58:15.813Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_rumor_crypto_security_news_3e4bce6267baca",
+      "ruleId": "auto_rumor_crypto_security",
+      "ruleLabelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "severity": "WARNING",
+      "symbol": "BTC",
+      "titleTh": "[ข่าวลือ / ยังไม่ยืนยัน] Crypto's 2027 outlook: Bitcoin's recovery, quantum security and a $600 billion stablecoin market",
+      "detailTh": "ตรวจพบจาก The Block (BTC) — เป็นกระแสข่าวลือหรือรายงานจากแหล่งไม่เป็นทางการ — ห้ามไล่ราคาจนกว่าจะมีแถลงการณ์ต้นทางหรือข้อมูล On-chain/ทางการยืนยัน",
+      "metricValue": "BTC",
+      "triggeredUtc": "2027-01-01T05:58:15.813Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_fng_extreme_fear_2026_12_29",
+      "ruleId": "auto_fng_extreme_fear",
+      "ruleLabelTh": "อารมณ์ตลาดกลัวสุดขีด (Fear & Greed ≤ 15)",
+      "severity": "INFO",
+      "symbol": "F&G",
+      "titleTh": "โซนกลัวสุดขีด (Fear & Greed 5/100)",
+      "detailTh": "ตลาดเข้าสู่ภาวะแพนิกหนัก (≤ 15) — ห้ามใช้ Leverage สูง แต่เริ่มเข้าใกล้โซนทยอยแบ่งไม้สะสมของดี",
+      "metricValue": "5/100",
+      "triggeredUtc": "2026-12-29T07:45:52.355Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_rumor_crypto_security_news_7bbabb1bb472b4",
+      "ruleId": "auto_rumor_crypto_security",
+      "ruleLabelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "severity": "WARNING",
+      "symbol": "NVDA",
+      "titleTh": "[ข่าวลือ / ถูกปฏิเสธแล้ว] Bitget Wallet denies breach after discovery of fake AI agent tools",
+      "detailTh": "ตรวจพบจาก Cointelegraph (NVDA, QQQ) — มีคำชี้แจงปฏิเสธหรือหักล้างกระแสข่าวลือ — ระวังแรงเหวี่ยงหลอก (Panic Dump / Short Squeeze) จากข่าวปั่นก่อนหน้า",
+      "metricValue": "NVDA",
+      "triggeredUtc": "2026-12-29T07:45:52.355Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_fng_extreme_fear_2026_12_26",
+      "ruleId": "auto_fng_extreme_fear",
+      "ruleLabelTh": "อารมณ์ตลาดกลัวสุดขีด (Fear & Greed ≤ 15)",
+      "severity": "INFO",
+      "symbol": "F&G",
+      "titleTh": "โซนกลัวสุดขีด (Fear & Greed 5/100)",
+      "detailTh": "ตลาดเข้าสู่ภาวะแพนิกหนัก (≤ 15) — ห้ามใช้ Leverage สูง แต่เริ่มเข้าใกล้โซนทยอยแบ่งไม้สะสมของดี",
+      "metricValue": "5/100",
+      "triggeredUtc": "2026-12-26T09:34:15.371Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_rumor_crypto_security_news_481094e56ef7bd",
+      "ruleId": "auto_rumor_crypto_security",
+      "ruleLabelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "severity": "WARNING",
+      "symbol": "ETH",
+      "titleTh": "[ข่าวลือ / ยังไม่ยืนยัน] Lido operator Launchnodes to exit Ethereum validators following security breach",
+      "detailTh": "ตรวจพบจาก Cointelegraph (ETH) — เป็นกระแสข่าวลือหรือรายงานจากแหล่งไม่เป็นทางการ — ห้ามไล่ราคาจนกว่าจะมีแถลงการณ์ต้นทางหรือข้อมูล On-chain/ทางการยืนยัน",
+      "metricValue": "ETH",
+      "triggeredUtc": "2026-12-26T09:34:15.371Z",
+      "acknowledged": false
+    },
+    {
+      "id": "alrt_auto_rumor_crypto_security_news_39ed5d6260b3a7",
+      "ruleId": "auto_rumor_crypto_security",
+      "ruleLabelTh": "จับข่าวลือ/คำปฏิเสธด้านควอนตัม แฮก หรือข่าวปั่นคริปโต",
+      "severity": "WARNING",
+      "symbol": "NVDA",
+      "titleTh": "[ข่าวลือ / ยังไม่ยืนยัน] AI advances put banks’ quantum security plans on a 2027 fast track: Danny Ryan",
+      "detailTh": "ตรวจพบจาก Cointelegraph (NVDA, QQQ) — เป็นกระแสข่าวลือหรือรายงานจากแหล่งไม่เป็นทางการ — ห้ามไล่ราคาจนกว่าจะมีแถลงการณ์ต้นทางหรือข้อมูล On-chain/ทางการยืนยัน",
+      "metricValue": "NVDA",
+      "triggeredUtc": "2026-12-26T09:34:15.371Z",
+      "acknowledged": false
+    }
+  ]
+}

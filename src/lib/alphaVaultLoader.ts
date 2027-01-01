@@ -22,6 +22,11 @@ import type {
   StablecoinPegStatus,
   UpcomingEventItem,
 } from './omegaEngine.ts';
+import {
+  decodeHtmlEntities,
+  extractGoogleNewsPublisher,
+  isMarketRelevantNews,
+} from './newsFactCheck.ts';
 
 export interface CongressTradeRow {
   date: string;
@@ -775,13 +780,43 @@ export function toAlphaVaultSummary(vault: AlphaVaultPayload): AlphaVaultSummary
   };
 }
 
-// Strict hardcoded allowlist of public RSS feeds (Zero SSRF risk)
+// Strict hardcoded allowlist of verified public financial, crypto & rumor-watch RSS feeds (Zero SSRF risk)
 const ALLOWLISTED_RSS_FEEDS: Array<{ url: string; source: string; tier: number; credibility: number }> = [
   {
-    url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories',
-    source: 'MarketWatch',
+    url: 'https://www.theblock.co/rss.xml',
+    source: 'The Block',
     tier: 2,
-    credibility: 86,
+    credibility: 88,
+  },
+  {
+    url: 'https://decrypt.co/feed',
+    source: 'Decrypt',
+    tier: 2,
+    credibility: 84,
+  },
+  {
+    url: 'https://cointelegraph.com/rss',
+    source: 'Cointelegraph',
+    tier: 2,
+    credibility: 82,
+  },
+  {
+    url: 'https://news.google.com/rss/search?q=bitcoin+OR+crypto+OR+quantum+OR+hack+OR+rumor+when:7d&hl=en-US&gl=US&ceid=US:en',
+    source: 'Google News Crypto',
+    tier: 2,
+    credibility: 83,
+  },
+  {
+    url: 'https://news.google.com/rss/search?q=(bitcoin+OR+crypto+OR+fed)+AND+(rumor+OR+denies+OR+debunk+OR+hoax+OR+fud+OR+quantum+OR+hack)+when:14d&hl=en-US&gl=US&ceid=US:en',
+    source: 'Google News Rumor Watch',
+    tier: 2,
+    credibility: 82,
+  },
+  {
+    url: 'https://news.google.com/rss/search?q=Federal+Reserve+OR+CPI+OR+gold+OR+tariff+stock+market+when:7d&hl=en-US&gl=US&ceid=US:en',
+    source: 'Google News Macro',
+    tier: 2,
+    credibility: 85,
   },
   {
     url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html',
@@ -790,24 +825,18 @@ const ALLOWLISTED_RSS_FEEDS: Array<{ url: string; source: string; tier: number; 
     credibility: 85,
   },
   {
-    url: 'https://www.coindesk.com/arc/outboundfeeds/rss/',
-    source: 'CoinDesk',
+    url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories',
+    source: 'MarketWatch',
     tier: 2,
-    credibility: 83,
+    credibility: 86,
   },
 ];
 
 function stripXmlTags(s: string): string {
-  return s
+  const withoutTags = s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/<[^>]+>/g, '');
+  return decodeHtmlEntities(withoutTags);
 }
 
 export async function pollAllowlistedLiveNews(): Promise<{ items: RawNewsInput[]; liveFeedsCount: number }> {
@@ -817,35 +846,37 @@ export async function pollAllowlistedLiveNews(): Promise<{ items: RawNewsInput[]
   await Promise.all(
     ALLOWLISTED_RSS_FEEDS.map(async (feed) => {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const timer = setTimeout(() => ctrl.abort(), 4000);
       try {
         const resp = await fetch(feed.url, {
           signal: ctrl.signal,
-          headers: { 'User-Agent': 'ALINA-Market-Lab/2.0 (Research Reader)' },
+          headers: { 'User-Agent': 'ALINA-Market-Lab/2.1 (Research Reader)' },
         });
         if (!resp.ok) return;
-        const xml = (await resp.text()).slice(0, 220_000);
+        const xml = (await resp.text()).slice(0, 260_000);
         const itemMatches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
         let added = 0;
-        for (const block of itemMatches.slice(0, 8)) {
+        for (const block of itemMatches) {
+          if (added >= 10) break;
           const titleM = block.match(/<title>([\s\S]*?)<\/title>/i);
           const linkM = block.match(/<link>([\s\S]*?)<\/link>/i);
           const pubM = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-          const title = titleM ? stripXmlTags(titleM[1]) : '';
+          const rawTitle = titleM ? stripXmlTags(titleM[1]) : '';
+          const { cleanTitle, publisher } = extractGoogleNewsPublisher(rawTitle, feed.source);
+          if (!isMarketRelevantNews(cleanTitle)) continue;
+
           const link = linkM ? stripXmlTags(linkM[1]) : undefined;
           const pubRaw = pubM ? stripXmlTags(pubM[1]) : '';
           const parsedMs = pubRaw ? Date.parse(pubRaw) : NaN;
-          if (title.length >= 12) {
-            results.push({
-              title,
-              source: feed.source,
-              tier: feed.tier,
-              credibilityScore: feed.credibility,
-              publishedIso: Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : new Date().toISOString(),
-              link: link && /^https:\/\//i.test(link) ? link : undefined,
-            });
-            added += 1;
-          }
+          results.push({
+            title: cleanTitle,
+            source: publisher,
+            tier: feed.tier,
+            credibilityScore: feed.credibility,
+            publishedIso: Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : new Date().toISOString(),
+            link: link && /^https:\/\//i.test(link) ? link : undefined,
+          });
+          added += 1;
         }
         if (added > 0) liveFeedsCount += 1;
       } catch {
@@ -903,9 +934,11 @@ export function gatherLocalNewsAndEvents(rootDir: string): {
   if (Array.isArray(hub?.news_4tier)) {
     for (const n of hub.news_4tier.slice(0, 35)) {
       if (!n?.title) continue;
+      const cleanTitle = decodeHtmlEntities(String(n.title));
+      if (!isMarketRelevantNews(cleanTitle)) continue;
       rawItems.push({
-        title: String(n.title),
-        source: String(n.source || 'News Feed'),
+        title: cleanTitle,
+        source: decodeHtmlEntities(String(n.source || 'News Feed')),
         tier: Number(n.tier) || 2,
         credibilityScore: Number(n.credibility_score) || 80,
         publishedIso: n.published ? String(n.published) : undefined,
@@ -996,6 +1029,91 @@ export function gatherLocalNewsAndEvents(rootDir: string): {
       });
     }
   }
+
+  // Drop expired events older than 18 hours so calendar never shows stale Dec-10 events,
+  // and synthesize rolling upcoming high-impact US macro schedule windows when static cache is stale.
+  const freshUpcoming = upcoming48h.filter((ev) => {
+    if (!ev.timeUtc) return false;
+    const ms = Date.parse(ev.timeUtc);
+    return Number.isFinite(ms) && ms >= nowMs - 18 * 3600_000;
+  });
+
+  if (freshUpcoming.length < 3) {
+    const nowDate = new Date(nowMs);
+    const nextWeekday = (targetDow: number, hourUtc: number, minuteUtc: number): string => {
+      const d = new Date(Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate(), hourUtc, minuteUtc, 0));
+      let delta = (targetDow - d.getUTCDay() + 7) % 7;
+      if (delta === 0 && d.getTime() <= nowMs) delta = 7;
+      d.setUTCDate(d.getUTCDate() + delta);
+      return d.toISOString();
+    };
+    const nextMonthDay = (dayOfMonth: number, hourUtc: number, minuteUtc: number): string => {
+      let y = nowDate.getUTCFullYear();
+      let m = nowDate.getUTCMonth();
+      let d = new Date(Date.UTC(y, m, dayOfMonth, hourUtc, minuteUtc, 0));
+      if (d.getTime() <= nowMs) {
+        m += 1;
+        if (m > 11) {
+          m = 0;
+          y += 1;
+        }
+        d = new Date(Date.UTC(y, m, dayOfMonth, hourUtc, minuteUtc, 0));
+      }
+      // Shift Sat/Sun to Monday
+      if (d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 2);
+      if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+      return d.toISOString();
+    };
+
+    const rollingDefaults: UpcomingEventItem[] = [
+      {
+        title: 'US Initial Jobless Claims (รายสัปดาห์)',
+        timeUtc: nextWeekday(4, 13, 30),
+        impact: 'MEDIUM',
+        assets: ['SPY', 'QQQ', 'GOLD', 'BTC'],
+        country: 'US',
+        blackoutMin: 30,
+        preEventGuidanceTh: 'ตัวเลขว่างงานรายสัปดาห์มักเขย่า Yield พันธบัตรและทองคำใน 15–30 นาทีแรก ควรลดขนาดไม้ก่อนประกาศ',
+      },
+      {
+        title: 'US ISM Manufacturing PMI (ต้นเดือน)',
+        timeUtc: nextMonthDay(2, 15, 0),
+        impact: 'HIGH',
+        assets: ['SPY', 'QQQ', 'GOLD', 'USDTHB'],
+        country: 'US',
+        blackoutMin: 45,
+        preEventGuidanceTh: 'ตัวเลขภาคผลิตชี้วัดความเสี่ยงเศรษฐกิจชะลอตัว ระวังแรงเหวี่ยงหุ้นสหรัฐฯ และค่าเงินดอลลาร์',
+      },
+      {
+        title: 'US Non-Farm Payrolls & Unemployment Rate (NFP)',
+        timeUtc: nextMonthDay(5, 13, 30),
+        impact: 'HIGH',
+        assets: ['SPY', 'QQQ', 'BTC', 'GOLD', 'USDTHB'],
+        country: 'US',
+        blackoutMin: 60,
+        preEventGuidanceTh: 'ข่าวแรงที่สุดของเดือน งดเปิดไม้ Leverage และขยายระยะ Stop ก่อนประกาศอย่างน้อย 60 นาที',
+      },
+      {
+        title: 'US Consumer Price Index (CPI เงินเฟ้อ)',
+        timeUtc: nextMonthDay(13, 13, 30),
+        impact: 'HIGH',
+        assets: ['BTC', 'SPY', 'QQQ', 'GOLD'],
+        country: 'US',
+        blackoutMin: 60,
+        preEventGuidanceTh: 'ตัวเลขเงินเฟ้อกำหนดทิศทางดอกเบี้ย Fed โดยตรง หลีกเลี่ยงการไล่ราคาในแท่งแรกหลังประกาศ',
+      },
+    ];
+    const seenFresh = new Set(freshUpcoming.map((x) => x.title.toLowerCase()));
+    for (const item of rollingDefaults) {
+      if (!seenFresh.has(item.title.toLowerCase())) {
+        freshUpcoming.push(item);
+      }
+    }
+    freshUpcoming.sort((a, b) => Date.parse(a.timeUtc || '') - Date.parse(b.timeUtc || ''));
+  }
+
+  upcoming48h.length = 0;
+  upcoming48h.push(...freshUpcoming.slice(0, 8));
 
   // Enrich Stablecoin status from real derivatives_macro.json supply/flow metrics when no depeg alert is active
   if (stablecoinPegs.length === 0) {

@@ -23,6 +23,30 @@ import type { EvolutionLabState, EvolutionRunResult } from './evolutionEngine';
 import type { AiBrainSummary, CommanderDirective, FinMemEpisode, OmegaMlState } from './omegaEngine';
 import type { AlphaVaultPayload } from './alphaVaultLoader';
 import type {
+  Mt5InstrumentSpec,
+  Mt5PerformanceSummary,
+  Mt5PracticeLedgerState,
+  Mt5Side,
+  Mt5Symbol,
+  Mt5Ticket,
+  Mt5TicketSource,
+} from './mt5DeskEngine';
+import type {
+  Mt5CoreExperimentSpec,
+  Mt5CorrelationExposureAudit,
+  Mt5ExperimentLeaderboardRow,
+  Mt5SliceBreakdownRow,
+  Mt5TuningStore,
+} from './mt5Experiments';
+import type {
+  Mt5AiQuotaState,
+  Mt5AiResearchReport,
+  Mt5ModelPoolItemStatus,
+  Mt5ReportHorizon,
+  Mt5RollupScheduleStatus,
+} from './mt5GeminiAnalyst';
+import type { ZeroKeyIntelPack } from './zeroKeyFeeds';
+import type {
   AllTheoriesMatrixReport,
   CrashPlaybookReport,
   GridVsMartingaleResult,
@@ -32,9 +56,39 @@ import type {
   PortfolioModelSpec,
 } from './strategyPlaybookEngine';
 import type { LiveFeedHealthItem } from './liveDataHub';
-import { decodeHtmlEntities } from './readinessEngine.ts';
+import type {
+  FactCheckCitation,
+  NewsVerificationStatus,
+  RumorFactCheckResult,
+} from './newsFactCheck';
+import type {
+  AutoAlertRule,
+  AutoAlertRuleType,
+  AutoAlertSeverity,
+  AutoGuardState,
+  RumorReplayEntry,
+  RumorReplayLedger,
+  TriggeredAutoAlert,
+} from './autoGuardEngine';
+import type { GeminiDossierServerSnapshot } from './geminiDriveBrief';
+import { decodeHtmlEntities } from './readinessEngine';
 
-export type { AiBrainSummary, AlphaVaultPayload, FinMemEpisode, LiveFeedHealthItem };
+export type {
+  AiBrainSummary,
+  AlphaVaultPayload,
+  AutoAlertRule,
+  AutoAlertRuleType,
+  AutoAlertSeverity,
+  AutoGuardState,
+  FactCheckCitation,
+  FinMemEpisode,
+  LiveFeedHealthItem,
+  NewsVerificationStatus,
+  RumorFactCheckResult,
+  RumorReplayEntry,
+  RumorReplayLedger,
+  TriggeredAutoAlert,
+};
 
 export interface QuoteItem {
   price: number;
@@ -816,10 +870,6 @@ export interface CoreEngineBOpportunity {
   net_30d_yield_pct: number;
   net_ann_yield_30d_rebal_pct: number;
   net_ann_yield_90d_rebal_pct: number;
-  okx_funding_8h_pct?: number | null;
-  hyperliquid_funding_8h_pct?: number | null;
-  cross_venue_dispersion_8h_pct?: number;
-  hl_basis_bps?: number | null;
   agg_oi_usd_m?: number | null;
   funding_flip_risk?: string;
   status: string;
@@ -1169,6 +1219,85 @@ export async function triggerOmegaCycle(): Promise<{ ok: boolean; state?: OmegaM
   return (await res.json()) as { ok: boolean; state?: OmegaMlState; error?: string };
 }
 
+export async function refreshLiveNewsNow(): Promise<{ ok: boolean; state?: OmegaMlState; error?: string }> {
+  const res = await fetch('/api/news/refresh', { method: 'POST' });
+  return (await res.json()) as { ok: boolean; state?: OmegaMlState; error?: string };
+}
+
+export async function factCheckNewsClaim(
+  claim: string
+): Promise<{
+  ok: boolean;
+  result?: RumorFactCheckResult;
+  replay?: RumorReplayLedger;
+  guard?: AutoGuardState;
+  error?: string;
+}> {
+  const res = await fetch('/api/news/fact-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ claim }),
+  });
+  return (await res.json()) as {
+    ok: boolean;
+    result?: RumorFactCheckResult;
+    replay?: RumorReplayLedger;
+    guard?: AutoGuardState;
+    error?: string;
+  };
+}
+
+export async function fetchAutoGuardState(): Promise<{
+  ok: boolean;
+  guard?: AutoGuardState;
+  replay?: RumorReplayLedger;
+} | null> {
+  return fetchJsonSafe<{ ok: boolean; guard?: AutoGuardState; replay?: RumorReplayLedger }>(
+    '/api/auto-guard/state'
+  );
+}
+
+export async function scanAutoGuardNow(): Promise<{
+  ok: boolean;
+  guard?: AutoGuardState;
+  replay?: RumorReplayLedger;
+  newlyTriggered?: TriggeredAutoAlert[];
+  error?: string;
+}> {
+  const res = await fetch('/api/auto-guard/scan', { method: 'POST' });
+  return (await res.json()) as {
+    ok: boolean;
+    guard?: AutoGuardState;
+    replay?: RumorReplayLedger;
+    newlyTriggered?: TriggeredAutoAlert[];
+    error?: string;
+  };
+}
+
+export async function acknowledgeAutoAlerts(): Promise<{ ok: boolean; guard?: AutoGuardState }> {
+  const res = await fetch('/api/auto-guard/ack', { method: 'POST' });
+  return (await res.json()) as { ok: boolean; guard?: AutoGuardState };
+}
+
+export async function updateAutoGuardRules(payload: Record<string, unknown>): Promise<{
+  ok: boolean;
+  guard?: AutoGuardState;
+  replay?: RumorReplayLedger;
+  error?: string;
+}> {
+  const res = await fetch('/api/auto-guard/rules', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await res.json()) as {
+    ok: boolean;
+    guard?: AutoGuardState;
+    replay?: RumorReplayLedger;
+    error?: string;
+  };
+}
+
 export async function fetchAlphaVault(query = ''): Promise<AlphaVaultPayload | null> {
   const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
   const res = await fetchJsonSafe<{ ok: boolean; vault?: AlphaVaultPayload }>(`/api/omega/alpha-vault${qs}`);
@@ -1238,6 +1367,9 @@ export async function fetchPaperStatus(): Promise<PaperStatusResponse | null> {
     equityHistory: Array.isArray(raw.equityHistory) ? raw.equityHistory : [],
     limits: raw.limits as RiskLimits,
     autoPilot: raw.autoPilot as PaperStatusResponse['autoPilot'],
+    engineMode: raw.engineMode,
+    closedTradesJournal: raw.closedTradesJournal,
+    journalSummary: raw.journalSummary,
     positions: posList,
     ordersInLastMinute: raw.ordersInLastMinute ?? 0,
     protections: raw.protections,
@@ -1371,7 +1503,6 @@ export async function fetchSymbolBars(
     }
   }
 
-  // Static Pages fallback 1: live public Binance Vision klines (CORS enabled) for crypto & PAXG gold proxy
   const pair = STATIC_BINANCE_PAIRS.has(sym) ? `${sym}USDT` : sym === 'GOLD' ? 'PAXGUSDT' : '';
   if (pair) {
     try {
@@ -1403,7 +1534,6 @@ export async function fetchSymbolBars(
     }
   }
 
-  // Static Pages fallback 2: module-cached hourly_bars_cache.json (for SPY, EURUSD, stocks, etc.)
   const cache = await loadStaticHourlyBarsCache();
   const rawBars = cache?.symbols?.[sym];
   if (Array.isArray(rawBars) && rawBars.length > 0) {
@@ -1468,6 +1598,12 @@ export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> 
   return fetchJsonSafe<GeminiStatusResponse>('/api/gemini/status');
 }
 
+export async function fetchGeminiDossierSnapshot(refresh = false): Promise<GeminiDossierServerSnapshot | null> {
+  return fetchJsonSafe<GeminiDossierServerSnapshot>(
+    refresh ? '/api/gemini/dossier-snapshot?refresh=1' : '/api/gemini/dossier-snapshot'
+  );
+}
+
 export async function setGeminiModel(model: string): Promise<(GeminiStatusResponse & { ok: boolean; error?: string }) | null> {
   return fetchJsonWithError<GeminiStatusResponse & { ok: boolean; error?: string }>('/api/gemini/model', {
     method: 'POST',
@@ -1490,28 +1626,56 @@ export async function verifyEvmToken(chainId: string, address: string): Promise<
   );
 }
 
+export interface CopilotTradePlanDto {
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  entryPriceUsd: number;
+  stopLossUsd: number;
+  takeProfitUsd: number;
+  suggestedNotionalUsd: number;
+  suggestedQty: number;
+  riskRewardRatio: number;
+  riskPctOfEquity: number;
+  rationaleTh: string;
+  riskGatePassed: boolean;
+  riskGateNoteTh: string;
+  generatedUtc: string;
+}
+
 export async function askQuantAssistant(
   prompt: string,
   context: string,
-  model?: string
+  model?: string,
+  history?: Array<{ role: 'user' | 'assistant'; text: string }>
 ): Promise<{
   text: string;
   mode: string;
   model: string;
   toolsUsed?: string[];
+  tradePlans?: CopilotTradePlanDto[];
+  citations?: Array<{ title: string; source: string; url: string }>;
+  configWarningTh?: string | null;
   upstreamError?: string;
 } | null> {
   try {
     const res = await fetch('/api/gemini/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, context, ...(model ? { model } : {}) }),
+      body: JSON.stringify({
+        prompt,
+        context,
+        ...(model ? { model } : {}),
+        ...(history && history.length > 0 ? { history } : {}),
+      }),
     });
     const payload = (await res.json()) as {
       text?: string;
       mode?: string;
       model?: string;
       toolsUsed?: string[];
+      tradePlans?: CopilotTradePlanDto[];
+      citations?: Array<{ title: string; source: string; url: string }>;
+      configWarningTh?: string | null;
       error?: string;
       upstreamError?: string;
     };
@@ -1521,6 +1685,8 @@ export async function askQuantAssistant(
         mode: payload.mode || 'gemini_error',
         model: payload.model || 'gemini-auto',
         toolsUsed: Array.isArray(payload.toolsUsed) ? payload.toolsUsed : [],
+        tradePlans: [],
+        configWarningTh: payload.configWarningTh || null,
         upstreamError: msg,
         text: `เชื่อมต่อ AI ไม่สำเร็จ: ${msg}`,
       };
@@ -1530,6 +1696,9 @@ export async function askQuantAssistant(
       mode: payload.mode || 'local_zero_key_quant',
       model: payload.model || 'alina-local-quant-zero-key',
       toolsUsed: Array.isArray(payload.toolsUsed) ? payload.toolsUsed : [],
+      tradePlans: Array.isArray(payload.tradePlans) ? payload.tradePlans : [],
+      citations: Array.isArray(payload.citations) ? payload.citations : [],
+      configWarningTh: payload.configWarningTh || null,
       upstreamError: payload.upstreamError,
     };
   } catch {
@@ -2165,3 +2334,372 @@ export function formatThaiDateTime(iso?: string | null): string {
     minute: '2-digit',
   });
 }
+
+// ==================== MT5 TRADE DESK & PRACTICE ACCOUNT API ====================
+export interface Mt5WatchlistItem {
+  symbol: Mt5Symbol;
+  nameTh: string;
+  category: string;
+  price: number;
+  change24hPct: number;
+  dayHigh?: number;
+  dayLow?: number;
+  high20d?: number;
+  low20d?: number;
+  spread: number;
+  decimals: number;
+  freshness: string;
+  source: string;
+}
+
+export interface Mt5ResearchStatusSummary {
+  keyConfigured: boolean;
+  recommendedModels: string[];
+  activeCandidates?: string[];
+  primaryNextModel?: string | null;
+  modelPoolStatus?: Mt5ModelPoolItemStatus[];
+  rollupSchedules?: Mt5RollupScheduleStatus[];
+  discoveredFreeModels?: string[];
+  autoReportEnabled: boolean;
+  quota: Mt5AiQuotaState;
+  totalReports: number;
+  totalRollups?: number;
+  latestReport: Mt5AiResearchReport | null;
+  latestRollup?: Mt5AiResearchReport | null;
+  nextAutoRunUtc: string | null;
+}
+
+export interface Mt5ResearchHubResponse {
+  ok: boolean;
+  status: Mt5ResearchStatusSummary;
+  reports: Mt5AiResearchReport[];
+  rollups?: Mt5AiResearchReport[];
+  experimentsLeaderboard: Mt5ExperimentLeaderboardRow[];
+  experimentCatalog: Mt5CoreExperimentSpec[];
+  correlationExposure?: Mt5CorrelationExposureAudit;
+  sessionBreakdown?: Mt5SliceBreakdownRow[];
+  regimeBreakdown?: Mt5SliceBreakdownRow[];
+  tuningStore?: Mt5TuningStore;
+}
+
+export interface Mt5DeskStateResponse {
+  ok: boolean;
+  state: Mt5PracticeLedgerState;
+  summary: Mt5PerformanceSummary;
+  settledCount: number;
+  openedTicket: Mt5Ticket | null;
+  openedTickets?: Mt5Ticket[];
+  watchlist: Mt5WatchlistItem[];
+  macro: {
+    vix: number | null;
+    fearGreedValue: number | null;
+    dxyChangePct: number | null;
+    blackoutActive: boolean;
+    blackoutReasonTh: string;
+  };
+  zeroKeyIntel?: ZeroKeyIntelPack | null;
+  experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+  experimentCatalog?: Mt5CoreExperimentSpec[];
+  correlationExposure?: Mt5CorrelationExposureAudit;
+  sessionBreakdown?: Mt5SliceBreakdownRow[];
+  regimeBreakdown?: Mt5SliceBreakdownRow[];
+  tuningStore?: Mt5TuningStore;
+  researchSummary?: Mt5ResearchStatusSummary;
+  instruments: Record<Mt5Symbol, Mt5InstrumentSpec>;
+}
+
+export async function fetchMt5DeskState(forceRefresh = false): Promise<Mt5DeskStateResponse | null> {
+  try {
+    const res = await fetch(`/api/mt5/state${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.json()) as Mt5DeskStateResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function evaluateMt5DeskNow(scout = true): Promise<Mt5DeskStateResponse | null> {
+  try {
+    const res = await fetch('/api/mt5/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scout }),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Mt5DeskStateResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function openAllMt5AssetsNow(): Promise<Mt5DeskStateResponse | null> {
+  try {
+    const res = await fetch('/api/mt5/open-all', { method: 'POST' });
+    if (!res.ok) return null;
+    return (await res.json()) as Mt5DeskStateResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchMt5ResearchHub(): Promise<Mt5ResearchHubResponse | null> {
+  try {
+    const res = await fetch('/api/mt5/research', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.json()) as Mt5ResearchHubResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function runMt5GeminiReportNow(horizon?: Mt5ReportHorizon): Promise<{
+  ok: boolean;
+  skipped?: boolean;
+  reasonCode?: string;
+  errorTh?: string;
+  horizon?: Mt5ReportHorizon;
+  report?: Mt5AiResearchReport | null;
+  status?: Mt5ResearchStatusSummary;
+  reports?: Mt5AiResearchReport[];
+  rollups?: Mt5AiResearchReport[];
+}> {
+  try {
+    const res = await fetch('/api/mt5/research/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(horizon ? { horizon } : {}),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      skipped?: boolean;
+      reasonCode?: string;
+      errorTh?: string;
+      horizon?: Mt5ReportHorizon;
+      report?: Mt5AiResearchReport | null;
+      status?: Mt5ResearchStatusSummary;
+      reports?: Mt5AiResearchReport[];
+      rollups?: Mt5AiResearchReport[];
+    };
+  } catch (err) {
+    return { ok: false, errorTh: err instanceof Error ? err.message : 'เชื่อมต่อ Gemini Research API ไม่ได้' };
+  }
+}
+
+export async function probeMt5GeminiKeyNow(): Promise<{
+  ok: boolean;
+  reasonCode?: string;
+  messageTh?: string;
+  discoveredFreeModels?: string[];
+  readyModels?: string[];
+  status?: Mt5ResearchStatusSummary;
+}> {
+  try {
+    const res = await fetch('/api/mt5/research/probe', { method: 'POST' });
+    return (await res.json()) as {
+      ok: boolean;
+      reasonCode?: string;
+      messageTh?: string;
+      discoveredFreeModels?: string[];
+      readyModels?: string[];
+      status?: Mt5ResearchStatusSummary;
+    };
+  } catch (err) {
+    return { ok: false, messageTh: err instanceof Error ? err.message : 'สแกนคีย์ Gemini ไม่ได้' };
+  }
+}
+
+export async function updateMt5ResearchSettings(payload: {
+  autoReportEnabled?: boolean;
+  autoIntervalMinutes?: number;
+}): Promise<{ ok: boolean; status?: Mt5ResearchStatusSummary; error?: string }> {
+  try {
+    const res = await fetch('/api/mt5/research/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as { ok: boolean; status?: Mt5ResearchStatusSummary; error?: string };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'อัปเดตตั้งค่ารายงาน AI ไม่สำเร็จ' };
+  }
+}
+
+export async function createMt5PracticeTicket(payload: {
+  symbol: Mt5Symbol;
+  side: Mt5Side;
+  entryPrice: number;
+  stopLoss: number;
+  takeProfit: number;
+  riskPct?: number;
+  source?: Mt5TicketSource;
+  setupTypeTh?: string;
+  thesisTh?: string;
+  invalidationTh?: string;
+}): Promise<{ ok: boolean; ticket?: Mt5Ticket; state?: Mt5PracticeLedgerState; summary?: Mt5PerformanceSummary; error?: string }> {
+  try {
+    const res = await fetch('/api/mt5/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      ticket?: Mt5Ticket;
+      state?: Mt5PracticeLedgerState;
+      summary?: Mt5PerformanceSummary;
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' };
+  }
+}
+
+export async function closeMt5PracticeTicket(
+  ticketId: string,
+  noteTh?: string,
+): Promise<{ ok: boolean; closedTicket?: Mt5Ticket; state?: Mt5PracticeLedgerState; summary?: Mt5PerformanceSummary; error?: string }> {
+  try {
+    const res = await fetch(`/api/mt5/tickets/${encodeURIComponent(ticketId)}/close`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ noteTh }),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      closedTicket?: Mt5Ticket;
+      state?: Mt5PracticeLedgerState;
+      summary?: Mt5PerformanceSummary;
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'ปิดไม้ไม่สำเร็จ' };
+  }
+}
+
+export async function scanMt5TuningDiagnosticsNow(): Promise<{
+  ok: boolean;
+  newProposalsCount?: number;
+  autoAppliedCount?: number;
+  tuningStore?: Mt5TuningStore;
+  experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/mt5/tuning/scan', { method: 'POST' });
+    return (await res.json()) as {
+      ok: boolean;
+      newProposalsCount?: number;
+      autoAppliedCount?: number;
+      tuningStore?: Mt5TuningStore;
+      experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'สแกนหาจุดปรับพารามิเตอร์ไม่สำเร็จ' };
+  }
+}
+
+export async function applyMt5TuningProposalNow(proposalId: string): Promise<{
+  ok: boolean;
+  tuningStore?: Mt5TuningStore;
+  experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/mt5/tuning/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proposalId }),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      tuningStore?: Mt5TuningStore;
+      experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'อนุมัติการปรับพารามิเตอร์ไม่สำเร็จ' };
+  }
+}
+
+export async function rejectMt5TuningProposalNow(proposalId: string): Promise<{
+  ok: boolean;
+  tuningStore?: Mt5TuningStore;
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/mt5/tuning/reject', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proposalId }),
+    });
+    return (await res.json()) as { ok: boolean; tuningStore?: Mt5TuningStore; error?: string };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'ข้ามข้อเสนอไม่สำเร็จ' };
+  }
+}
+
+export async function rollbackMt5TuningHistoryNow(historyId: string): Promise<{
+  ok: boolean;
+  tuningStore?: Mt5TuningStore;
+  experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/mt5/tuning/rollback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ historyId }),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      tuningStore?: Mt5TuningStore;
+      experimentsLeaderboard?: Mt5ExperimentLeaderboardRow[];
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'ย้อนกลับพารามิเตอร์ไม่สำเร็จ' };
+  }
+}
+
+export async function updateMt5TuningSettingsNow(payload: {
+  autoTuneEnabled?: boolean;
+  minClosedForAutoTune?: number;
+}): Promise<{ ok: boolean; tuningStore?: Mt5TuningStore; error?: string }> {
+  try {
+    const res = await fetch('/api/mt5/tuning/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as { ok: boolean; tuningStore?: Mt5TuningStore; error?: string };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'อัปเดตตั้งค่า Auto-Tune ไม่สำเร็จ' };
+  }
+}
+
+export async function updateMt5DeskSettings(payload: {
+  autoScoutEnabled?: boolean;
+  allAssetsMode?: boolean;
+  defaultRiskPct?: number;
+  maxConcurrentOpen?: number;
+  resetAccount?: boolean;
+  initialBalanceUsd?: number;
+}): Promise<{ ok: boolean; state?: Mt5PracticeLedgerState; summary?: Mt5PerformanceSummary; error?: string }> {
+  try {
+    const res = await fetch('/api/mt5/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return (await res.json()) as {
+      ok: boolean;
+      state?: Mt5PracticeLedgerState;
+      summary?: Mt5PerformanceSummary;
+      error?: string;
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'อัปเดตตั้งค่าไม่สำเร็จ' };
+  }
+}
+

@@ -36,7 +36,6 @@ import {
   type PaperStatusResponse,
 } from '../lib/apiClient';
 import type { OmegaMlState } from '../lib/omegaEngine';
-import { evaluateFourStageReadiness } from '../lib/readinessEngine';
 import { DecisionBiasJournalPanel } from './DecisionBiasJournalPanel';
 import { ReadinessBoardPanel } from './ReadinessBoardPanel';
 
@@ -48,6 +47,7 @@ interface PaperDeskViewProps {
   currency?: DisplayCurrency;
   usdThb?: number;
   initialInnerTab?: 'desk' | 'readiness' | 'journal';
+  lockedTab?: 'desk' | 'readiness' | 'journal';
   onRefreshAll: () => Promise<void>;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'error') => void;
 }
@@ -72,22 +72,19 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
   currency = 'THB',
   usdThb = 33.86,
   initialInnerTab = 'desk',
+  lockedTab,
   onRefreshAll,
   onNotify,
 }) => {
-  const [innerTab, setInnerTab] = useState<'desk' | 'readiness' | 'journal'>(initialInnerTab);
-  useEffect(() => {
-    setInnerTab(initialInnerTab);
-  }, [initialInnerTab]);
+  const [innerTab, setInnerTab] = useState<'desk' | 'readiness' | 'journal'>(lockedTab || initialInnerTab);
+  React.useEffect(() => {
+    if (lockedTab) setInnerTab(lockedTab);
+  }, [lockedTab]);
   const [orderSym, setOrderSym] = useState('BTC');
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
   const [orderQty, setOrderQty] = useState('0.05');
-  const [orderVenue, setOrderVenue] = useState<'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper'>('local_paper');
+  const [orderVenue, setOrderVenue] = useState<'local_paper' | 'binance_testnet'>('local_paper');
   const [orderStopPct, setOrderStopPct] = useState<number>(2.2);
-  const readiness = React.useMemo(
-    () => evaluateFourStageReadiness(coreEngines, paper, omega),
-    [coreEngines, paper, omega]
-  );
   const [busyPaper, setBusyPaper] = useState(false);
   const [busy12h, setBusy12h] = useState(false);
   const [busyAlert, setBusyAlert] = useState(false);
@@ -264,46 +261,46 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => setInnerTab('desk')}
-            className={`min-h-[34px] rounded-md px-3 font-medium transition ${
-              innerTab === 'desk'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            พอร์ตจำลอง 24/7 (Auto-Pilot)
-          </button>
-          <button
-            type="button"
-            onClick={() => setInnerTab('readiness')}
-            className={`min-h-[34px] rounded-md px-3 font-medium transition ${
-              innerTab === 'readiness'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            4-Stage Readiness &amp; Core Engines
-          </button>
-          <button
-            type="button"
-            onClick={() => setInnerTab('journal')}
-            className={`min-h-[34px] rounded-md px-3 font-medium transition ${
-              innerTab === 'journal'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            สมุด Pre-Mortem &amp; จับอคติ
-          </button>
-        </div>
+        {!lockedTab && (
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setInnerTab('desk')}
+              className={`min-h-[34px] rounded-md px-3 font-medium transition ${
+                innerTab === 'desk'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              พอร์ตจำลอง 24/7 (Auto-Pilot)
+            </button>
+            <button
+              type="button"
+              onClick={() => setInnerTab('readiness')}
+              className={`min-h-[34px] rounded-md px-3 font-medium transition ${
+                innerTab === 'readiness'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              ความพร้อม 4 ขั้นตอน (Core A/B)
+            </button>
+            <button
+              type="button"
+              onClick={() => setInnerTab('journal')}
+              className={`min-h-[34px] rounded-md px-3 font-medium transition ${
+                innerTab === 'journal'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              สมุด Pre-Mortem &amp; จับอคติ
+            </button>
+          </div>
+        )}
       </div>
 
-      {innerTab === 'journal' ? (
-        <DecisionBiasJournalPanel paperAuditTrail={paper?.auditTrail || []} onNotify={onNotify} />
-      ) : innerTab === 'readiness' ? (
+      {innerTab === 'readiness' ? (
         <ReadinessBoardPanel
           coreEngines={coreEngines}
           paper={paper}
@@ -312,22 +309,10 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
           usdThb={usdThb}
           onNotify={onNotify}
         />
+      ) : innerTab === 'journal' ? (
+        <DecisionBiasJournalPanel paperAuditTrail={paper?.auditTrail || []} onNotify={onNotify} />
       ) : (
         <div className="space-y-5">
-          {/* Compact 4-Stage Readiness Summary Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 text-xs dark:border-sky-900/70 dark:bg-sky-950/30">
-            <div className="text-sky-900 dark:text-sky-200">
-              <strong>Stage {readiness.currentStage}/4:</strong> {readiness.overallVerdictTh}
-            </div>
-            <button
-              type="button"
-              onClick={() => setInnerTab('readiness')}
-              className="inline-flex min-h-[32px] items-center rounded-lg bg-sky-600 px-3 text-[11px] font-semibold text-white hover:bg-sky-700"
-            >
-              เปิดบอร์ด 4-Stage &amp; Engine A/B
-            </button>
-          </div>
-
           {/* 1. Paper Portfolio KPIs */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -649,20 +634,10 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
               </div>
               <label className="mt-2.5 block text-xs">
                 <span className="text-slate-500 dark:text-slate-400">กระดานจำลอง</span>
-                <select
-                  value={orderVenue}
-                  onChange={(e) => setOrderVenue(e.target.value as 'local_paper' | 'binance_testnet' | 'okx_demo' | 'alpaca_paper')}
-                  className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-950"
-                >
+                <select value={orderVenue} onChange={(e) => setOrderVenue(e.target.value as 'local_paper' | 'binance_testnet')} className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-950">
                   <option value="local_paper">Local Paper OMS (Zero-Key · คิดค่าฟี + เงินค้ำ Short จริง)</option>
                   <option value="binance_testnet">
                     Binance Spot Testnet ({paper?.venues?.binance_testnet?.configured ? 'พร้อมเชื่อมต่อจริง' : 'ต้องตั้งคีย์บนเซิร์ฟเวอร์'})
-                  </option>
-                  <option value="okx_demo">
-                    OKX Demo Trading ({paper?.venues?.okx_demo?.configured ? 'พร้อมเชื่อมต่อจริง' : 'ต้องตั้งคีย์บนเซิร์ฟเวอร์'})
-                  </option>
-                  <option value="alpaca_paper">
-                    Alpaca Paper US ({paper?.venues?.alpaca_paper?.configured ? 'พร้อมเชื่อมต่อจริง' : 'ต้องตั้งคีย์บนเซิร์ฟเวอร์'})
                   </option>
                 </select>
               </label>

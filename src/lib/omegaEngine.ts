@@ -2,6 +2,11 @@
  * ALINA OMEGA — Autonomous Machine Learning Commander, News Lifecycle & Half-Life Decay Engine
  * Pure deterministic TypeScript module (zero browser/Node I/O) for full unit testability.
  */
+import {
+  classifyNewsVerification,
+  decodeHtmlEntities,
+  type NewsVerificationStatus,
+} from './newsFactCheck.ts';
 
 export type CommanderRiskMode = 'DEFENSIVE' | 'BALANCED' | 'GROWTH';
 export type CommanderFocus = 'ALL' | 'CRYPTO' | 'US_EQUITY' | 'GOLD_MACRO' | 'THAILAND';
@@ -64,6 +69,10 @@ export interface ClassifiedNewsItem {
   affectedAssets: string[];
   causeEffectTh: string;
   invalidationTriggerTh: string;
+  verificationStatus: NewsVerificationStatus;
+  verificationLabelTh: string;
+  factCheckNoteTh: string;
+  aiSummaryTh?: string;
   link?: string;
 }
 
@@ -97,6 +106,16 @@ export interface StablecoinPegStatus {
   sourceNote?: string;
 }
 
+export interface AiNewsDigestSummary {
+  provider: 'gemini' | 'local_rules';
+  model: string;
+  status: 'ACTIVE' | 'STANDBY_NO_KEY' | 'FALLBACK_ERROR';
+  headlineTh: string;
+  rumorAlertTh?: string;
+  curatedCount: number;
+  updatedUtc: string;
+}
+
 export interface NewsLifecycleReport {
   updatedUtc: string;
   totalTracked: number;
@@ -105,16 +124,20 @@ export interface NewsLifecycleReport {
   lingeringOverhangCount: number;
   pricedInCount: number;
   expiredCount: number;
+  rumorAndDebunkCount: number;
+  officialVerifiedCount: number;
   dailyDiffSummaryTh: string;
   overhangPressureScore: number; // 0..100 (higher = heavier lingering macro drag)
   items: ClassifiedNewsItem[];
   lingeringItems: ClassifiedNewsItem[];
   breakingAndActiveItems: ClassifiedNewsItem[];
   expiredOrPricedInItems: ClassifiedNewsItem[];
+  rumorAndDebunkItems: ClassifiedNewsItem[];
   dominoChains: DominoChain[];
   upcoming48h: UpcomingEventItem[];
   stablecoinPegs: StablecoinPegStatus[];
   liveFeedsCount: number;
+  aiNewsDigest?: AiNewsDigestSummary;
 }
 
 export interface AlphaVaultSummaryInput {
@@ -378,14 +401,22 @@ export function classifyNewsItem(raw: RawNewsInput, nowMs: number): ClassifiedNe
     stageLabelTh = 'หมดฤทธิ์แล้ว (Expired)';
   }
 
+  const cleanTitle = decodeHtmlEntities(raw.title).trim();
+  const cleanSource = decodeHtmlEntities(raw.source || 'Market Feed').trim();
+  const tier = raw.tier ?? 2;
   const { causeEffectTh, invalidationTriggerTh } = buildCauseEffectPair(cat, sentiment, affectedAssets);
-  const id = raw.id || `news_${simpleDeterministicHash(`${raw.title}|${raw.source}`)}`;
+  const verification = classifyNewsVerification({
+    title: cleanTitle,
+    source: cleanSource,
+    tier,
+  });
+  const id = raw.id || `news_${simpleDeterministicHash(`${cleanTitle}|${cleanSource}`)}`;
 
   return {
     id,
-    title: raw.title.trim(),
-    source: raw.source || 'Market Feed',
-    tier: raw.tier ?? 2,
+    title: cleanTitle,
+    source: cleanSource,
+    tier,
     credibilityScore: raw.credibilityScore ?? 82,
     publishedIso: hasValidDate ? new Date(pubMs).toISOString() : '',
     ageHours,
@@ -400,6 +431,9 @@ export function classifyNewsItem(raw: RawNewsInput, nowMs: number): ClassifiedNe
     affectedAssets,
     causeEffectTh,
     invalidationTriggerTh,
+    verificationStatus: verification.status,
+    verificationLabelTh: verification.labelTh,
+    factCheckNoteTh: verification.noteTh,
     link: raw.link,
   };
 }
@@ -429,6 +463,10 @@ export function buildNewsLifecycleReport(params: {
   const lingeringItems = classified.filter((x) => x.stage === 'LINGERING');
   const pricedInItems = classified.filter((x) => x.stage === 'PRICED_IN');
   const expiredItems = classified.filter((x) => x.stage === 'EXPIRED');
+  const rumorAndDebunkItems = classified.filter(
+    (x) => x.verificationStatus === 'UNVERIFIED_RUMOR' || x.verificationStatus === 'DEBUNKED_DENIED'
+  );
+  const officialVerifiedCount = classified.filter((x) => x.verificationStatus === 'OFFICIAL_VERIFIED').length;
 
   // Overhang pressure score reflects weight of bearish/mixed structural lingering narratives
   const overhangRaw = lingeringItems.reduce((acc, item) => {
@@ -438,9 +476,9 @@ export function buildNewsLifecycleReport(params: {
   const overhangPressureScore = Math.round(Math.max(5, Math.min(98, overhangRaw)));
 
   const dailyDiffSummaryTh =
-    `วันนี้มีข่าวสด/กำลังมีผล ${breakingItems.length + activeItems.length} เรื่อง · ` +
-    `ข่าวเก่าที่ยังมีฤทธิ์กดทับตลาด (Overhang) ${lingeringItems.length} เรื่อง (แรงกดทับ ${overhangPressureScore}/100) · ` +
-    `ข่าวที่ตลาดซึมซับหรือหมดอายุแล้ว ${pricedInItems.length + expiredItems.length} เรื่อง`;
+    `ข่าวสด/กำลังมีผล ${breakingItems.length + activeItems.length} เรื่อง · ` +
+    `ข่าวลือ/ถูกปฏิเสธ ${rumorAndDebunkItems.length} เรื่อง · ` +
+    `ข่าวเก่าที่ยังมีฤทธิ์ (Overhang) ${lingeringItems.length} เรื่อง (แรงกดทับ ${overhangPressureScore}/100)`;
 
   // Synthesize cause-effect domino chains from real classified themes
   const dominoChains: DominoChain[] = [];
@@ -510,12 +548,15 @@ export function buildNewsLifecycleReport(params: {
     lingeringOverhangCount: lingeringItems.length,
     pricedInCount: pricedInItems.length,
     expiredCount: expiredItems.length,
+    rumorAndDebunkCount: rumorAndDebunkItems.length,
+    officialVerifiedCount,
     dailyDiffSummaryTh,
     overhangPressureScore,
     items: classified,
     lingeringItems,
     breakingAndActiveItems: [...breakingItems, ...activeItems],
     expiredOrPricedInItems: [...pricedInItems, ...expiredItems],
+    rumorAndDebunkItems,
     dominoChains,
     upcoming48h: params.upcoming48h || [],
     stablecoinPegs: params.stablecoinPegs || [

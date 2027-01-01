@@ -51,6 +51,7 @@ interface AutoLabViewProps {
   currency?: DisplayCurrency;
   usdThb?: number;
   initialSubTab?: LabSubTab;
+  lockedTab?: 'theories' | 'scoreboard' | 'pro_stress' | 'squads_evolution';
   initialBotId?: string;
   initialBotTf?: 'short_h1' | 'long_d1';
   initialBotAsset?: string;
@@ -202,6 +203,7 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
   currency = 'THB',
   usdThb = 33.86,
   initialSubTab,
+  lockedTab,
   initialBotId,
   initialBotTf,
   initialBotAsset,
@@ -220,19 +222,21 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
     }
     return 'theories';
   };
-  const [subTab, setSubTab] = useState<CoreLabTab>(mapToCoreTab(initialSubTab));
+  const [subTab, setSubTab] = useState<CoreLabTab>(lockedTab || mapToCoreTab(initialSubTab));
   const [squadInnerTab, setSquadInnerTab] = useState<'squads' | 'evolution' | 'memory'>(
     initialSubTab === 'evolution' || initialSubTab === 'memory' ? initialSubTab : 'squads'
   );
 
   React.useEffect(() => {
-    if (initialSubTab) {
+    if (lockedTab) {
+      setSubTab(lockedTab);
+    } else if (initialSubTab) {
       setSubTab(mapToCoreTab(initialSubTab));
       if (initialSubTab === 'squads' || initialSubTab === 'evolution' || initialSubTab === 'memory') {
         setSquadInnerTab(initialSubTab);
       }
     }
-  }, [initialSubTab]);
+  }, [lockedTab, initialSubTab]);
 
   function selectSubTab(next: CoreLabTab, keepDetail = false) {
     if (!keepDetail) {
@@ -470,47 +474,48 @@ export const AutoLabView: React.FC<AutoLabViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Header + 4 Focused Single-Line Scrollable Tabs */}
-      <div className="space-y-3">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
-            ห้องทดลองบอท · 14 ทฤษฎีเทรด &amp; 80 อินดิเคเตอร์
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            รันครบ 14 ทฤษฎีพร้อมกันอัตโนมัติ · 80 อินดิเคเตอร์ (Adaptive vs คงที่) · วิกฤต 26 ปี Monte Carlo · ทีมบอท 10 กลุ่ม &amp; OOS
-          </p>
-        </div>
+      {!lockedTab && (
+        <div className="space-y-3">
+          <div>
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
+              ห้องทดลองบอท · 14 ทฤษฎีเทรด &amp; 80 อินดิเคเตอร์
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              รันครบ 14 ทฤษฎีพร้อมกันอัตโนมัติ · 80 อินดิเคเตอร์ (Adaptive vs คงที่) · วิกฤต 26 ปี Monte Carlo · ทีมบอท 10 กลุ่ม &amp; OOS
+            </p>
+          </div>
 
-        <div
-          role="tablist"
-          aria-label="มุมมองห้องทดลองบอท"
-          className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
-        >
-          {(
-            [
-              { id: 'theories', label: '14 ทฤษฎีเทรด (Auto Matrix)' },
-              { id: 'scoreboard', label: `80 อินดิเคเตอร์ (Adaptive vs คงที่)` },
-              { id: 'pro_stress', label: 'วิกฤต 26 ปี · Monte Carlo · Arena' },
-              { id: 'squads_evolution', label: 'กลุ่มบอท 10 ทีม & วิวัฒนาการ OOS' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={subTab === item.id}
-              onClick={() => selectSubTab(item.id)}
-              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                subTab === item.id
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          <div
+            role="tablist"
+            aria-label="มุมมองห้องทดลองบอท"
+            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+          >
+            {(
+              [
+                { id: 'theories', label: '14 ทฤษฎีเทรด (Auto Matrix)' },
+                { id: 'scoreboard', label: `80 อินดิเคเตอร์ (Adaptive vs คงที่)` },
+                { id: 'pro_stress', label: 'วิกฤต 26 ปี · Monte Carlo · Arena' },
+                { id: 'squads_evolution', label: 'กลุ่มบอท 10 ทีม & วิวัฒนาการ OOS' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={subTab === item.id}
+                onClick={() => selectSubTab(item.id)}
+                className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  subTab === item.id
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ==================== TAB 1: FULL-SPECTRUM 14 THEORIES & BOTS ==================== */}
       {subTab === 'theories' && (
