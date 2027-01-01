@@ -1,5 +1,5 @@
 {
-  "updatedUtc": "2027-01-01T16:15:32.034Z",
+  "updatedUtc": "2027-01-01T16:36:15.871Z",
   "zeroKeyMode": true,
   "equityUsd": 100000,
   "peakEquityUsd": 100000,
@@ -21,11 +21,11 @@
     "enabled": true,
     "intervalSec": 60,
     "strategy": "balanced_momentum",
-    "ticksCompleted": 374,
+    "ticksCompleted": 393,
     "tradesExecuted": 0,
     "wins": 0,
     "losses": 0,
-    "lastTickUtc": "2027-01-01T16:15:32.034Z",
+    "lastTickUtc": "2027-01-01T16:36:15.871Z",
     "lastTickNote": "สแกน 16 สินทรัพย์ · Omega ML ระงับทุนเข้าใหม่ชั่วคราว (0% Satellite) · ตรวจ SL/TP ไม้เดิมแล้ว",
     "lastMarkPrices": {
       "BTC": 46857.6,
@@ -149,6 +149,22 @@
     },
     {
       "ts": "2027-01-01T16:11:31.670Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:19:14.834Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:24:15.794Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:30:15.699Z",
+      "equityUsd": 100000
+    },
+    {
+      "ts": "2027-01-01T16:35:15.768Z",
       "equityUsd": 100000
     }
   ],

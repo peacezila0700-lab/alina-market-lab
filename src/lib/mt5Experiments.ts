@@ -20,6 +20,12 @@ import {
   type Mt5Ticket,
 } from './mt5DeskEngine.ts';
 import type { ZeroKeyIntelPack } from './zeroKeyFeeds.ts';
+import {
+  evaluateShadowCanaries,
+  type Mt5CusumDriftAlert,
+  type Mt5QuantMetricsSummary,
+  type Mt5ShadowCanaryRecord,
+} from './mt5QuantAnalytics.ts';
 
 export type Mt5ExperimentId =
   | 'EXP_CONTROL_BASELINE'
@@ -31,7 +37,8 @@ export type Mt5ExperimentId =
   | 'EXP_VOL_SCALED_RISK'
   | 'EXP_MGMT_BREAKEVEN_TRAIL'
   | 'EXP_MGMT_TIME_STOP'
-  | 'EXP_POST_NEWS_DRIFT';
+  | 'EXP_POST_NEWS_DRIFT'
+  | 'EXP_MGMT_PARTIAL_CHANDELIER';
 
 export interface Mt5ExperimentParams {
   slAtrMult: number;
@@ -41,6 +48,8 @@ export interface Mt5ExperimentParams {
   trailTriggerR: number;
   trailLockR: number;
   timeStopHours: number;
+  partialTpTriggerR?: number;
+  chandelierAtrMult?: number;
   version: number;
   lastTunedUtc?: string;
   lastReasonTh?: string;
@@ -251,6 +260,27 @@ export const MT5_CORE_EXPERIMENTS: Mt5CoreExperimentSpec[] = [
       timeStopHours: 48,
     },
   },
+  {
+    id: 'EXP_MGMT_PARTIAL_CHANDELIER',
+    shortNameTh: 'บริหารไม้: แบ่งปิด 50% + Chandelier ATR',
+    pillarTh: 'การล็อกกำไร & รันเทรนด์ (Scale-Out + ATR)',
+    hypothesisTh: 'แบ่งปิด 50% เมื่อวิ่งถึง +1.25R เพื่อเก็บกำไรเข้ากระเป๋าก่อน แล้วปล่อยอีก 50% วิ่งยาวตาม Chandelier Stop (2.0× ATR) ช่วยลดอาการวิ่งเกือบถึงเป้าแล้ววกกลับกิน SL',
+    entryRuleTh: 'เข้าตามโครงสร้างราคาหลัก + แบ่งปิด 50% ที่ +1.25R + ลาก Chandelier Stop ตามความผันผวนจริง',
+    riskRuleTh: 'เสี่ยง 1.0% · แบ่งปิด 50% (+1.25R) · Chandelier 2.0× ATR · เป้าหลัก 1:3.2',
+    targetRr: 3.2,
+    managementPolicy: 'PARTIAL_TP_CHANDELIER',
+    defaultParams: {
+      slAtrMult: 1.05,
+      targetRr: 3.2,
+      riskPctScale: 1.0,
+      beTriggerR: 1.25,
+      trailTriggerR: 1.8,
+      trailLockR: 0.8,
+      timeStopHours: 60,
+      partialTpTriggerR: 1.25,
+      chandelierAtrMult: 2.0,
+    },
+  },
 ];
 
 export const MT5_EXPERIMENT_MAP: Record<Mt5ExperimentId, Mt5CoreExperimentSpec> =
@@ -347,6 +377,9 @@ export interface Mt5TuningStore {
   paramsByExp: Record<Mt5ExperimentId, Mt5ExperimentParams>;
   pendingProposals: Mt5ParamTuningProposal[];
   history: Mt5ParamTuningHistoryEntry[];
+  activeCanaries?: Mt5ShadowCanaryRecord[];
+  completedCanaries?: Mt5ShadowCanaryRecord[];
+  totalTrialsCount?: number;
   lastDiagnosticUtc?: string;
 }
 
@@ -378,6 +411,9 @@ export interface Mt5ExperimentSetup {
   trailTriggerR: number;
   trailLockR: number;
   timeStopHours: number;
+  partialTpTriggerR?: number;
+  chandelierAtrMult?: number;
+  atrAtEntry?: number;
   paramVersion: number;
   correlationCapped?: boolean;
 }
@@ -494,6 +530,9 @@ export function createInitialMt5TuningStore(): Mt5TuningStore {
     paramsByExp,
     pendingProposals: [],
     history: [],
+    activeCanaries: [],
+    completedCanaries: [],
+    totalTrialsCount: 0,
   };
 }
 
@@ -514,6 +553,14 @@ export function getActiveExperimentParams(
     trailTriggerR: Number.isFinite(saved.trailTriggerR) ? saved.trailTriggerR : spec.defaultParams.trailTriggerR,
     trailLockR: Number.isFinite(saved.trailLockR) ? saved.trailLockR : spec.defaultParams.trailLockR,
     timeStopHours: Number.isFinite(saved.timeStopHours) ? saved.timeStopHours : spec.defaultParams.timeStopHours,
+    partialTpTriggerR:
+      Number.isFinite(saved.partialTpTriggerR)
+        ? saved.partialTpTriggerR
+        : spec.defaultParams.partialTpTriggerR ?? 1.25,
+    chandelierAtrMult:
+      Number.isFinite(saved.chandelierAtrMult)
+        ? saved.chandelierAtrMult
+        : spec.defaultParams.chandelierAtrMult ?? 2.0,
     version: Math.max(1, Math.floor(saved.version || 1)),
     lastTunedUtc: saved.lastTunedUtc,
     lastReasonTh: saved.lastReasonTh,
@@ -842,6 +889,41 @@ export function applyParamTuningProposal(
         : p,
   );
 
+  // Spawn an automatic Shadow A/B Canary comparing previous version (shadow) vs new version (live) over 6 trades
+  const newCanary: Mt5ShadowCanaryRecord = {
+    id: `canary_${prop.experimentId}_v${nextParams.version}_${Date.parse(nowIso) || Date.now()}`,
+    historyId: entry.id,
+    experimentId: prop.experimentId,
+    experimentNameTh: prop.experimentNameTh,
+    baselineVersion: prevParams.version,
+    candidateVersion: nextParams.version,
+    baselineParams: {
+      slAtrMult: prevParams.slAtrMult,
+      targetRr: prevParams.targetRr,
+      beTriggerR: prevParams.beTriggerR,
+      trailTriggerR: prevParams.trailTriggerR,
+      trailLockR: prevParams.trailLockR,
+      timeStopHours: prevParams.timeStopHours,
+    },
+    candidateParams: {
+      slAtrMult: nextParams.slAtrMult,
+      targetRr: nextParams.targetRr,
+      beTriggerR: nextParams.beTriggerR,
+      trailTriggerR: nextParams.trailTriggerR,
+      trailLockR: nextParams.trailLockR,
+      timeStopHours: nextParams.timeStopHours,
+    },
+    startedUtc: nowIso,
+    targetPairedTrades: 6,
+    pairs: [],
+    status: 'ACTIVE',
+    verdictTh: `เริ่มเทียบ A/B คู่ขนาน (0/6 ไม้): v${nextParams.version} จริง vs v${prevParams.version} เงา (Auto-Rollback หากแพ้)`,
+  };
+  const nextActiveCanaries = [
+    newCanary,
+    ...(store.activeCanaries || []).filter((c) => c.experimentId !== prop.experimentId),
+  ].slice(0, 12);
+
   return {
     ok: true,
     appliedEntry: entry,
@@ -853,6 +935,8 @@ export function applyParamTuningProposal(
       },
       pendingProposals: nextPending.filter((p) => p.status === 'PENDING').slice(0, 20),
       history: [entry, ...store.history].slice(0, 60),
+      activeCanaries: nextActiveCanaries,
+      totalTrialsCount: (store.totalTrialsCount ?? store.history.length) + 1,
     },
   };
 }
@@ -887,8 +971,43 @@ export function rollbackParamTuningHistory(
         [entry.experimentId]: restored,
       },
       history: store.history.map((h) => (h.id === historyId ? { ...h, rolledBackUtc: nowIso } : h)),
+      activeCanaries: (store.activeCanaries || []).filter((c) => c.historyId !== historyId),
     },
   };
+}
+
+/**
+ * Evaluates active Shadow A/B Canaries on settled trades and automatically rolls back
+ * any tuned parameter version that underperforms its shadow baseline across the paired sample.
+ */
+export function processSettledTicketsForCanaries(
+  store: Mt5TuningStore,
+  settledTickets: Mt5Ticket[],
+  nowIso = new Date().toISOString(),
+): {
+  nextStore: Mt5TuningStore;
+  autoRolledBackIds: string[];
+} {
+  const active = store.activeCanaries || [];
+  const completed = store.completedCanaries || [];
+  if (active.length === 0 || settledTickets.length === 0) {
+    return { nextStore: store, autoRolledBackIds: [] };
+  }
+  const evalRes = evaluateShadowCanaries(active, completed, settledTickets, nowIso);
+  let working: Mt5TuningStore = {
+    ...store,
+    activeCanaries: evalRes.nextActive,
+    completedCanaries: evalRes.nextCompleted,
+  };
+  const rolledIds: string[] = [];
+  for (const histId of evalRes.autoRollbackHistoryIds) {
+    const rb = rollbackParamTuningHistory(working, histId, nowIso);
+    if (rb.ok) {
+      working = rb.nextStore;
+      rolledIds.push(histId);
+    }
+  }
+  return { nextStore: working, autoRolledBackIds: rolledIds };
 }
 
 export function runDiagnosticScanForTuningStore(
@@ -1104,7 +1223,7 @@ export function generateAllAssetExperimentSetups(
     playbookSignals.map((c) => [c.symbol, c]),
   );
 
-  // Track experiment load so all 10 core experiments get 1:1 coverage across the 10 pairs
+  // Track experiment load so all 11 core experiments rotate evenly across the 10 live pairs
   const expCounts: Record<Mt5ExperimentId, number> = {
     EXP_CONTROL_BASELINE: 0,
     EXP_STRUCTURE_PULLBACK: 0,
@@ -1116,6 +1235,7 @@ export function generateAllAssetExperimentSetups(
     EXP_MGMT_BREAKEVEN_TRAIL: 0,
     EXP_MGMT_TIME_STOP: 0,
     EXP_POST_NEWS_DRIFT: 0,
+    EXP_MGMT_PARTIAL_CHANDELIER: 0,
   };
   for (const t of existingOpenTickets) {
     if (t.experimentId && t.experimentId in expCounts) {
@@ -1258,6 +1378,13 @@ export function generateAllAssetExperimentSetups(
           (Math.abs(s.change24hPct) >= 0.75 || Math.abs(ret5) >= 1.2 ? 9 : 2) -
           expCounts.EXP_POST_NEWS_DRIFT * 35,
       },
+      {
+        id: 'EXP_MGMT_PARTIAL_CHANDELIER',
+        score:
+          20 +
+          (entryRegime === 'TREND_UP' || entryRegime === 'TREND_DOWN' || spec.category === 'METALS' || spec.category === 'CRYPTO' ? 8 : 2) -
+          expCounts.EXP_MGMT_PARTIAL_CHANDELIER * 35,
+      },
     ];
     expScores.sort((a, b) => b.score - a.score);
     const chosenId = expScores[0].id;
@@ -1394,6 +1521,9 @@ export function generateAllAssetExperimentSetups(
       trailTriggerR: activeParams.trailTriggerR,
       trailLockR: activeParams.trailLockR,
       timeStopHours: activeParams.timeStopHours,
+      partialTpTriggerR: activeParams.partialTpTriggerR ?? 1.25,
+      chandelierAtrMult: activeParams.chandelierAtrMult ?? 2.0,
+      atrAtEntry: roundToDecimals(atr, spec.decimals),
       paramVersion: activeParams.version,
       correlationCapped,
     });
@@ -1604,8 +1734,10 @@ export function buildGeminiResearchPrompt(params: {
   experimentsLeaderboard: Mt5ExperimentLeaderboardRow[];
   zeroKeyIntel: ZeroKeyIntelPack | null;
   macro: { vix: number | null; dxyChangePct: number | null; blackoutActive: boolean; blackoutReasonTh: string };
+  quantMetrics?: Mt5QuantMetricsSummary | null;
+  cusumDriftAlerts?: Mt5CusumDriftAlert[] | null;
 }): string {
-  const { state, summary, experimentsLeaderboard, zeroKeyIntel, macro } = params;
+  const { state, summary, experimentsLeaderboard, zeroKeyIntel, macro, quantMetrics, cusumDriftAlerts } = params;
 
   const corr = computeCorrelationExposureAudit(state.openTickets);
   const sessions = summarizeSessionBreakdown(state.openTickets, state.closedTickets);
@@ -1615,7 +1747,7 @@ export function buildGeminiResearchPrompt(params: {
     .slice(0, 12)
     .map(
       (t) =>
-        `- ${t.side} ${t.symbol} | ${t.experimentNameTh || t.setupTypeTh} v${t.paramVersion ?? 1} [${t.entrySession ?? 'ASIA'}/${t.entryRegime ?? 'SIDEWAYS_CHOP'}] | Now ${t.currentPrice} SL ${t.stopLoss} TP ${t.takeProfit} | MFE +${(t.maxFavorableR ?? 0).toFixed(2)}R | Unreal $${t.unrealizedPnlUsd.toFixed(2)}`,
+        `- ${t.side} ${t.symbol} | ${t.experimentNameTh || t.setupTypeTh} v${t.paramVersion ?? 1} [${t.entrySession ?? 'ASIA'}/${t.entryRegime ?? 'SIDEWAYS_CHOP'}] | Now ${t.currentPrice} SL ${t.stopLoss} TP ${t.takeProfit} | MFE +${(t.maxFavorableR ?? 0).toFixed(2)}R | Swap $${(t.accruedSwapUsd ?? 0).toFixed(2)} | Unreal $${t.unrealizedPnlUsd.toFixed(2)}`,
     )
     .join('\n');
 
@@ -1623,7 +1755,7 @@ export function buildGeminiResearchPrompt(params: {
     .slice(0, 12)
     .map(
       (t) =>
-        `- ${t.status} ${t.side} ${t.symbol} | ${t.experimentId || 'MANUAL'} | PnL $${(t.realizedPnlUsd ?? 0).toFixed(2)} (${t.rMultiple ?? 0}R) | PostClosePeak +${(t.postCloseMaxR ?? 0).toFixed(2)}R | LeftOnTable +${(t.leftOnTableR ?? 0).toFixed(2)}R${t.slSweptThenRan ? ' [SL_SWEPT_THEN_RAN]' : ''} | Hold ${t.holdHours ?? 0}h`,
+        `- ${t.status} ${t.side} ${t.symbol} | ${t.experimentId || 'MANUAL'} | Net $${(t.realizedPnlUsd ?? 0).toFixed(2)} (Swap $${(t.accruedSwapUsd ?? 0).toFixed(2)}, Slip $${(t.estimatedSlippageUsd ?? 0).toFixed(2)}) (${t.rMultiple ?? 0}R) | PostClosePeak +${(t.postCloseMaxR ?? 0).toFixed(2)}R | LeftOnTable +${(t.leftOnTableR ?? 0).toFixed(2)}R${t.slSweptThenRan ? ' [SL_SWEPT_THEN_RAN]' : ''} | Hold ${t.holdHours ?? 0}h`,
     )
     .join('\n');
 
@@ -1654,31 +1786,50 @@ export function buildGeminiResearchPrompt(params: {
     macro.vix != null ? `VIX=${macro.vix.toFixed(1)}` : null,
     macro.dxyChangePct != null ? `DXY=${macro.dxyChangePct >= 0 ? '+' : ''}${macro.dxyChangePct.toFixed(2)}%` : null,
     zeroKeyIntel?.fred.dfii10 ? `FRED_DFII10=${zeroKeyIntel.fred.dfii10.latestValue.toFixed(2)}% (${zeroKeyIntel.fred.goldMacroBias})` : null,
+    zeroKeyIntel?.fred.yieldCurve2s10s != null ? `2s10s=${zeroKeyIntel.fred.yieldCurve2s10s >= 0 ? '+' : ''}${zeroKeyIntel.fred.yieldCurve2s10s.toFixed(2)}%` : null,
+    zeroKeyIntel?.fred.hySpread ? `HY_OAS=${zeroKeyIntel.fred.hySpread.latestValue.toFixed(2)}%` : null,
     zeroKeyIntel?.paxgGold
       ? `PAXG_1H=${zeroKeyIntel.paxgGold.intradayTrend} TakerBuy=${zeroKeyIntel.paxgGold.takerBuyPct.toFixed(1)}%`
       : null,
+    zeroKeyIntel?.cryptoDerivatives ? `CryptoDeriv: ${zeroKeyIntel.cryptoDerivatives.summaryTh}` : null,
+    zeroKeyIntel?.cftcCot ? `CFTC_COT(${zeroKeyIntel.cftcCot.reportDate}): ${zeroKeyIntel.cftcCot.summaryTh}` : null,
     macro.blackoutActive ? `BLACKOUT=${macro.blackoutReasonTh}` : 'NoBlackout',
   ]
     .filter(Boolean)
     .join(' | ');
 
+  const quantLine = quantMetrics
+    ? `สถิติ Quant: SQN=${quantMetrics.sqn ?? 'N/A'} | DSR=${quantMetrics.deflatedSharpeProbPct ?? 'N/A'}% (Trials=${quantMetrics.trialsCount}, Overfit=${quantMetrics.overfitRisk}) | Sortino=${quantMetrics.sortinoRatio ?? 'N/A'} | Ulcer=${quantMetrics.ulcerIndex} | PeakEdge=${quantMetrics.peakEdgeHorizon ?? 'รอข้อมูล'}${quantMetrics.monteCarlo ? ` | MC_RoR50=${quantMetrics.monteCarlo.riskOf50PctRuinPct}% P95DD=${quantMetrics.monteCarlo.p95WorstDrawdownPct}%` : ''}`
+    : '';
+  const driftLine =
+    cusumDriftAlerts && cusumDriftAlerts.some((a) => a.status !== 'STABLE')
+      ? `แจ้งเตือน CUSUM Drift: ${cusumDriftAlerts
+          .filter((a) => a.status !== 'STABLE')
+          .map((a) => `${a.experimentId}=${a.status}(CUSUM ${a.cusumScore})`)
+          .join(' | ')}`
+      : '';
+
   return [
     `ข้อมูลสดห้องทดลอง MT5 Practice Desk (รอบตรวจที่ ${state.evalCyclesCount}, อัปเดต ${state.lastEvalUtc}):`,
-    `พอร์ตซ้อม: Equity $${summary.equityUsd.toFixed(2)} (ผลตอบแทน ${summary.netReturnPct}% · MaxDD ${summary.maxDrawdownPct}% · ปิดแล้ว ${summary.totalClosed} ไม้ · WR ${summary.winRatePct}% · Avg ${summary.avgRMultiple}R · Expectancy $${summary.expectancyUsd.toFixed(2)})`,
-    `มหภาค & Orderflow สด: ${macroLine || 'ปกติ'}`,
+    `พอร์ตซ้อม: Equity $${summary.equityUsd.toFixed(2)} (ผลตอบแทน ${summary.netReturnPct}% · MaxDD ${summary.maxDrawdownPct}% · DailyDD ${summary.dailyDrawdownPct}% · KillSwitch=${summary.killSwitchStatus} · Swapสะสม $${summary.totalAccruedSwapUsd.toFixed(2)} · Slippage $${summary.totalEstimatedSlippageUsd.toFixed(2)} · ปิดแล้ว ${summary.totalClosed} ไม้ · WR ${summary.winRatePct}% · Avg ${summary.avgRMultiple}R)`,
+    quantLine,
+    driftLine,
+    `มหภาค & Orderflow & Derivatives & COT สด: ${macroLine || 'ปกติ'}`,
     `ความเสี่ยงสหสัมพันธ์ (Correlation Cap ${corr.maxClusterRiskPct}%): ${clusterLine || 'ว่าง'}`,
     `แยกตามช่วงเวลาตลาด (Session): ${sessionLine}`,
     `แยกตามสภาวะตลาด (Regime): ${regimeLine}`,
     '',
-    `ผลตารางการทดลอง 10 แกนหลักของการเทรด (รวม Baseline, BE+Trail, Time-Stop, Post-News Drift):`,
+    `ผลตารางการทดลอง 11 แกนหลักของการเทรด (รวม Baseline, BE+Trail, Time-Stop, Post-News Drift, Partial TP + Chandelier ATR):`,
     expLines,
     '',
     `ไม้เปิดอยู่ (${state.openTickets.length} คู่):`,
     openLines || '(ยังไม่มีไม้เปิดอยู่)',
     '',
-    `ไม้ปิดจบล่าสุดพร้อมตัววัดกำไรทิ้งบนโต๊ะ (Post-Close 24h Shadow Runner):`,
+    `ไม้ปิดจบล่าสุดพร้อมต้นทุน Swap/Slippage และตัววัดกำไรทิ้งบนโต๊ะ (Post-Close 24h Shadow Runner):`,
     closedLines || '(ยังไม่มีไม้ปิดจบ — ประเมินความเสี่ยงไม้เปิดค้างและสมมติฐานอย่างซื่อสัตย์)',
     '',
-    `คำสั่ง: วิเคราะห์ข้อมูลจริงอย่างซื่อสัตย์ แยกแยะให้ชัดว่าแกนไหน "แนวคิดถูกแต่ปิดกำไรเร็วเกิน/SL แคบ/BE ไวไป" กับแกนไหนที่แนวคิดแพ้กลุ่มควบคุม (EXP_CONTROL_BASELINE) แล้วส่งข้อเสนอปรับพารามิเตอร์ทีละนิดใน tuningProposals (ห้ามปรับ EXP_CONTROL_BASELINE)`,
-  ].join('\n');
+    `คำสั่ง: วิเคราะห์ข้อมูลจริงอย่างซื่อสัตย์ แยกแยะให้ชัดว่าแกนไหน "แนวคิดถูกแต่ปิดกำไรเร็วเกิน/SL แคบ/BE ไวไป" กับแกนไหนที่แนวคิดแพ้กลุ่มควบคุม (EXP_CONTROL_BASELINE) หรือกำลังเกิด CUSUM Drift แล้วส่งข้อเสนอปรับพารามิเตอร์ทีละนิดใน tuningProposals (ห้ามปรับ EXP_CONTROL_BASELINE และระวัง Multiple Testing Overfitting)`,
+  ]
+    .filter((line) => line !== undefined)
+    .join('\n');
 }

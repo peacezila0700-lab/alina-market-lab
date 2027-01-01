@@ -15,6 +15,7 @@ import {
   MT5_CORE_EXPERIMENTS,
   type Mt5ExperimentLeaderboardRow,
 } from './mt5Experiments.ts';
+import type { Mt5CusumDriftAlert, Mt5QuantMetricsSummary } from './mt5QuantAnalytics.ts';
 import type { ZeroKeyIntelPack } from './zeroKeyFeeds.ts';
 
 /**
@@ -328,12 +329,12 @@ export const MT5_RESEARCH_REPORT_SCHEMA = {
 };
 
 const RESEARCH_SYSTEM_INSTRUCTION = `คุณคือหัวหน้าทีมวิจัยการเทรดเชิงระบบ (Quantitative & Discretionary Trading Research Analyst) ประจำโต๊ะ MT5 Practice Desk
-หน้าที่ของคุณคือวิเคราะห์และตรวจสอบข้อมูลจริงจากการทดลอง 10 แกนหลัก (กลุ่มควบคุม Baseline, โครงสร้างราคา, สภาพคล่องขอบกรอบ, มหภาค FRED/DXY, โมเมนตัม/Orderflow, วินัย R:R 1:3, ลดไซซ์ตาม Vol, กันทุน BE+Trail, ตัดไม้ค้าง Time-Stop 48h, และตามแรงส่งหลังข่าว Post-News Drift) โดยไม่ใช้อินดิเคเตอร์ล้าหลัง
+หน้าที่ของคุณคือวิเคราะห์และตรวจสอบข้อมูลจริงจากการทดลอง 11 แกนหลัก (กลุ่มควบคุม Baseline, โครงสร้างราคา, สภาพคล่องขอบกรอบ, มหภาค FRED 2s10s/HY OAS/DXY, โมเมนตัม/Orderflow+Crypto Deriv, วินัย R:R 1:3, ลดไซซ์ตาม Vol, กันทุน BE+Trail, ตัดไม้ค้าง Time-Stop 48h, ตามแรงส่งหลังข่าว Post-News Drift, และแบ่งปิดทำกำไร 50% + Chandelier ATR Trailing) โดยไม่ใช้อินดิเคเตอร์ล้าหลัง
 กฎเหล็กป้องกันค่าคลาดเคลื่อนและการปรับจูนแบบค่อยเป็นค่อยไป (Anti-Drift & Iterative Tuning Rules):
-1. ยึดเฉพาะตัวเลข Ground-Truth ที่เซิร์ฟเวอร์คำนวณส่งมาให้เท่านั้น ห้ามแต่งตัวเลข ห้ามประมาณค่าใหม่เอง และห้ามเปลี่ยนตัวเลข Win Rate / Avg R / Net PnL / LeftOnTableR ที่ให้มา
-2. แยกแยะให้ชัดเจนระหว่าง "แนวคิดถูกแต่ปิดกำไรเร็วเกิน / SL แคบโดนสะบัดแล้ววิ่งต่อ / BE ไวไป" กับ "แนวคิดแพ้กลุ่มควบคุม EXP_CONTROL_BASELINE" แล้วส่งข้อเสนอปรับพารามิเตอร์ทีละนิดใน tuningProposals (เช่น targetRrDelta +0.25, slAtrMultDelta +0.15, beTriggerRDelta +0.20) ห้ามปรับ EXP_CONTROL_BASELINE เด็ดขาด
-3. อธิบายให้ละเอียด ชัดเจน เป็นเหตุเป็นผลในฟิลด์ detailedAuditTh โดยอ้างอิงตัวเลขจริงรายแกน รายสินทรัพย์ ราย Session และราย Regime เพื่อให้กลับมาตรวจย้อนหลังรายสัปดาห์ ราย 1 เดือน และราย 2 เดือนได้โดยไม่คลาดเคลื่อน
-4. ถ้ายังไม่มีไม้ปิดจบ หรือจำนวนตัวอย่างยังน้อย (< 5 ไม้ในกรอบเวลานั้น) ให้ระบุตรงๆ อย่างซื่อสัตย์ และให้ tuningProposals เป็น [] จนกว่าจะมีหลักฐานพอ
+1. ยึดเฉพาะตัวเลข Ground-Truth ที่เซิร์ฟเวอร์คำนวณส่งมาให้เท่านั้น ห้ามแต่งตัวเลข ห้ามประมาณค่าใหม่เอง และห้ามเปลี่ยนตัวเลข Win Rate / Avg R / Net PnL / SQN / DSR / Swap / Slippage / LeftOnTableR ที่ให้มา
+2. แยกแยะให้ชัดเจนระหว่าง "แนวคิดถูกแต่ปิดกำไรเร็วเกิน / SL แคบโดนสะบัดแล้ววิ่งต่อ / BE ไวไป" กับ "แนวคิดแพ้กลุ่มควบคุม EXP_CONTROL_BASELINE หรือติดสัญญาณ CUSUM Drift/Overfitting" แล้วส่งข้อเสนอปรับพารามิเตอร์ทีละนิดใน tuningProposals (เช่น targetRrDelta +0.25, slAtrMultDelta +0.15, beTriggerRDelta +0.20) ห้ามปรับ EXP_CONTROL_BASELINE เด็ดขาด
+3. อธิบายให้ละเอียด ชัดเจน เป็นเหตุเป็นผลในฟิลด์ detailedAuditTh โดยอ้างอิงตัวเลขจริงรายแกน รายสินทรัพย์ ราย Session ราย Regime และต้นทุน Swap/Slippage เพื่อกลับมาตรวจย้อนหลังรายสัปดาห์ ราย 1 เดือน และราย 2 เดือนได้โดยไม่คลาดเคลื่อน
+4. ถ้ายังไม่มีไม้ปิดจบ หรือจำนวนตัวอย่างยังน้อย (< 30 ไม้ตามมาตรฐาน SQN/DSR หรือ < 5 ไม้ในกรอบเวลานั้น) ให้ระบุตรงๆ อย่างซื่อสัตย์ และให้ tuningProposals เป็น [] จนกว่าจะมีหลักฐานพอ
 5. ตอบเป็นภาษาไทยและส่งคืนเป็น JSON ที่ตรงตาม Schema เท่านั้น`;
 
 const JSON_CONTRACT_REMINDER = `ส่งคืนเฉพาะ JSON object เดียวเท่านั้น (ห้ามมีคำอธิบายนอก JSON) โดยมีคีย์ครบดังนี้:
@@ -849,8 +850,21 @@ export function buildDetailedRollupPrompt(params: {
   zeroKeyIntel: ZeroKeyIntelPack | null;
   macro: { vix: number | null; dxyChangePct: number | null; blackoutActive: boolean; blackoutReasonTh: string };
   priorReport: Mt5AiResearchReport | null;
+  quantMetrics?: Mt5QuantMetricsSummary | null;
+  cusumDriftAlerts?: Mt5CusumDriftAlert[];
 }): string {
-  const { horizon, audit, state, summary, experimentsLeaderboard, zeroKeyIntel, macro, priorReport } = params;
+  const {
+    horizon,
+    audit,
+    state,
+    summary,
+    experimentsLeaderboard,
+    zeroKeyIntel,
+    macro,
+    priorReport,
+    quantMetrics,
+    cusumDriftAlerts,
+  } = params;
 
   if (horizon === 'CYCLE_30M') {
     const basePrompt = buildGeminiResearchPrompt({
@@ -859,6 +873,8 @@ export function buildDetailedRollupPrompt(params: {
       experimentsLeaderboard,
       zeroKeyIntel,
       macro,
+      quantMetrics,
+      cusumDriftAlerts,
     });
     const priorAnchor = priorReport
       ? `\nบริบทสรุปรอบก่อนหน้า (ใช้อ้างอิงความต่อเนื่องเท่านั้น ห้ามใช้แทนตัวเลขสด): [${priorReport.generatedUtc.slice(0, 16)}] ${priorReport.headlineTh} | ปรับจูนก่อนหน้า: ${priorReport.parameterTweaksTh.slice(0, 2).join('; ') || 'ไม่มี'}`
@@ -923,9 +939,23 @@ export function buildDetailedRollupPrompt(params: {
     `- แพ้ติดกันสูงสุด (Max Consecutive Losses): ${audit.maxConsecutiveLosses} ไม้ | ถือเฉลี่ย: ${audit.avgHoldHours} ชม. | โดน SL ไว (<2 ชม.): ${audit.fastSlCount} ไม้`,
     `- ตัวชี้วัดการรั่วไหลของจุดออก: กำไรทิ้งบนโต๊ะเฉลี่ย +${audit.avgLeftOnTableR ?? 0}R | โดนกวาด SL แล้ววิ่งถูกทาง ${audit.slSweptCount ?? 0} ไม้`,
     `- เทียบกลุ่มควบคุม: ${audit.alphaVsBaselineNote || 'รอข้อมูล'}`,
+    `- ต้นทุนแฝงรวม (Swap/Slippage): Swap $${(summary.totalAccruedSwapUsd ?? 0).toFixed(2)} | Slippage -$${(summary.totalEstimatedSlippageUsd ?? 0).toFixed(2)}`,
+    ...(quantMetrics
+      ? [
+          `- สถิติเชิงปริมาณ (Quant Validation): SQN=${quantMetrics.sqn ?? 'N/A'} (${quantMetrics.sqnGradeTh}) | DSR=${quantMetrics.deflatedSharpeProbPct != null ? `${quantMetrics.deflatedSharpeProbPct}%` : 'N/A'} (${quantMetrics.overfitNoteTh}) | Ulcer=${quantMetrics.ulcerIndex}% | MC Risk-of-20%DD=${quantMetrics.monteCarlo ? `${quantMetrics.monteCarlo.riskOf20PctDdPct}%` : 'N/A'}`,
+        ]
+      : []),
+    ...(cusumDriftAlerts && cusumDriftAlerts.some((a) => a.status !== 'STABLE')
+      ? [
+          `- เตือน CUSUM Regime Drift: ${cusumDriftAlerts
+            .filter((a) => a.status !== 'STABLE')
+            .map((a) => `${a.experimentId}(${a.status}, score=${a.cusumScore})`)
+            .join(' | ')}`,
+        ]
+      : []),
     `- บริบทมหภาคปัจจุบัน: ${macroSummary || 'ปกติ'}`,
     '',
-    `[ตาราง Ground-Truth แยกรายการทดลอง 10 แกนในช่วง ${audit.windowDays} วัน]`,
+    `[ตาราง Ground-Truth แยกรายการทดลอง 11 แกนในช่วง ${audit.windowDays} วัน]`,
     expAuditLines || '(ยังไม่มีไม้ปิดจบในกรอบเวลานี้)',
     '',
     `[ตาราง Ground-Truth แยกราย Session และ Regime]`,
@@ -1366,6 +1396,8 @@ export async function runMt5GeminiResearchReport(params: {
   experimentsLeaderboard: Mt5ExperimentLeaderboardRow[];
   zeroKeyIntel: ZeroKeyIntelPack | null;
   macro: { vix: number | null; dxyChangePct: number | null; blackoutActive: boolean; blackoutReasonTh: string };
+  quantMetrics?: Mt5QuantMetricsSummary | null;
+  cusumDriftAlerts?: Mt5CusumDriftAlert[];
   nowMs?: number;
   apiKeyOverride?: string | null;
   clientOverride?: InteractionsClientLike;
@@ -1477,6 +1509,8 @@ export async function runMt5GeminiResearchReport(params: {
     zeroKeyIntel: params.zeroKeyIntel,
     macro: params.macro,
     priorReport,
+    quantMetrics: params.quantMetrics,
+    cusumDriftAlerts: params.cusumDriftAlerts,
   });
 
   const modelCooldowns: Record<string, Mt5ModelCooldownEntry> = {

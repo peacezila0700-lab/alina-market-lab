@@ -363,3 +363,76 @@ test('evaluateMt5Tickets executes BE_AND_TRAIL, TIME_STOP_48H, MFE tracking, and
   assert.ok((trackedGold.leftOnTableR ?? 0) >= 1.2, `Expected leftOnTableR >= 1.2, got ${trackedGold.leftOnTableR}`);
   assert.ok((trackedTs.postCloseMaxR ?? 0) >= 1.5, `Expected EURUSD post-close breakout >= 1.5R, got ${trackedTs.postCloseMaxR}`);
 });
+
+test('Phase 1 Execution Realism: Wednesday 3x swap, dynamic slippage, Partial TP 50% + Chandelier ATR, Kill-Switch & Weekend Flatten', () => {
+  const initial = createInitialMt5Ledger('2026-07-08T10:00:00.000Z'); // Wednesday
+
+  // 1) Wednesday 22:00 UTC Rollover accrues 3x triple swap on XAUUSD BUY
+  const swapTicket: Mt5Ticket = {
+    id: 'swap-wed',
+    symbol: 'XAUUSD',
+    side: 'BUY',
+    status: 'OPEN',
+    source: 'EXPERIMENT_LAB',
+    setupTypeTh: 'Partial Chandelier',
+    thesisTh: 'test',
+    invalidationTh: 'test',
+    entryPrice: 3000,
+    stopLoss: 2980,
+    initialStopLoss: 2980,
+    takeProfit: 3060,
+    lots: 0.1,
+    riskPct: 1,
+    riskUsd: 200,
+    plannedRr: 3.0,
+    openedAt: '2026-07-08T10:00:00.000Z', // Wed
+    currentPrice: 3000,
+    unrealizedPnlUsd: 0,
+    managementPolicy: 'PARTIAL_TP_CHANDELIER',
+    partialTpTriggerR: 1.25,
+    chandelierAtrMult: 2.0,
+    atrAtEntry: 12,
+  };
+
+  // Price jumps to +1.35R (3027) on Thursday 01:00 UTC => crosses Wed 22:00 UTC (3x swap!) AND triggers 50% Partial TP + Chandelier ATR Trail
+  const step1 = evaluateMt5Tickets(
+    { ...initial, openTickets: [swapTicket] },
+    { XAUUSD: { price: 3027 } },
+    '2026-07-09T01:00:00.000Z',
+  );
+  const openAfter = step1.nextState.openTickets[0];
+  assert.ok((openAfter.rolloverNights ?? 0) >= 1, 'Wednesday rollover should record swap rollover nights');
+  assert.ok((openAfter.accruedSwapUsd ?? 0) < 0, 'XAUUSD BUY overnight swap should be negative carry');
+  assert.equal(openAfter.partialTpDone, true, 'Partial TP 50% should trigger at >= +1.25R');
+  assert.equal(openAfter.lots, 0.05, 'Remaining lots should halve to 0.05 after 50% scale-out');
+  assert.ok((openAfter.partialRealizedPnlUsd ?? 0) > 100, 'Partial realized profit should be booked into balance');
+  assert.ok(openAfter.stopLoss >= 3000, 'Stop loss should move at least to breakeven after partial TP');
+  assert.ok((step1.nextState.equityHistory?.length ?? 0) >= 2, 'Equity history should append snapshot');
+
+  // 2) Weekend Flatten closes non-crypto open ticket on Friday >= 20:45 UTC
+  const friState = {
+    ...step1.nextState,
+    weekendFlattenEnabled: true,
+  };
+  const stepFri = evaluateMt5Tickets(
+    friState,
+    { XAUUSD: { price: 3032 } },
+    '2026-07-10T21:00:00.000Z', // Friday 21:00 UTC
+  );
+  assert.equal(stepFri.settledTickets.length, 1);
+  assert.equal(stepFri.settledTickets[0].status, 'WEEKEND_FLATTEN');
+  assert.ok((stepFri.settledTickets[0].realizedPnlUsd ?? 0) > 0);
+
+  // 3) Daily Loss Kill-Switch locks trading when daily DD >= 4.0%
+  const bruisedLedger = {
+    ...createInitialMt5Ledger('2026-07-10T00:00:00.000Z'),
+    balanceUsd: 9550, // -4.5% daily drawdown from $10,000
+    dailyStartEquityUsd: 10000,
+    dailyStartDateUtc: '2026-07-10',
+  };
+  const ksEval = evaluateMt5Tickets(bruisedLedger, {}, '2026-07-10T12:00:00.000Z');
+  assert.equal(ksEval.nextState.killSwitchLocked, true);
+  const perf = summarizeMt5Performance(ksEval.nextState);
+  assert.equal(perf.killSwitchStatus, 'HARD_LOCKED');
+});
+

@@ -12,11 +12,21 @@ export type Mt5Symbol =
 
 export type Mt5Category = 'METALS' | 'CRYPTO' | 'FOREX' | 'INDEX';
 export type Mt5Side = 'BUY' | 'SELL';
-export type Mt5TicketStatus = 'OPEN' | 'HIT_TP' | 'HIT_SL' | 'MANUAL_CLOSE' | 'TIME_STOP';
+export type Mt5TicketStatus =
+  | 'OPEN'
+  | 'HIT_TP'
+  | 'HIT_SL'
+  | 'MANUAL_CLOSE'
+  | 'TIME_STOP'
+  | 'WEEKEND_FLATTEN';
 export type Mt5TicketSource = 'MANUAL' | 'PLAYBOOK_SCOUT' | 'GEMINI_PASTE' | 'EXPERIMENT_LAB';
 export type Mt5MarketSession = 'ASIA' | 'LONDON' | 'NY_OVERLAP' | 'NY_LATE';
 export type Mt5MarketRegime = 'TREND_UP' | 'TREND_DOWN' | 'SIDEWAYS_CHOP' | 'HIGH_VOL_STRESS';
-export type Mt5ManagementPolicy = 'SET_AND_FORGET' | 'BE_AND_TRAIL' | 'TIME_STOP_48H';
+export type Mt5ManagementPolicy =
+  | 'SET_AND_FORGET'
+  | 'BE_AND_TRAIL'
+  | 'TIME_STOP_48H'
+  | 'PARTIAL_TP_CHANDELIER';
 
 export const MT5_SESSION_LABEL_TH: Record<Mt5MarketSession, string> = {
   ASIA: 'ช่วงเอเชีย (07:00–14:00 น.)',
@@ -36,6 +46,7 @@ export const MT5_MGMT_LABEL_TH: Record<Mt5ManagementPolicy, string> = {
   SET_AND_FORGET: 'ตั้ง SL/TP จบทีเดียว',
   BE_AND_TRAIL: 'กันทุน +1R & Trailing SL',
   TIME_STOP_48H: 'ตัดไม้ค้าง 48 ชม.',
+  PARTIAL_TP_CHANDELIER: 'แบ่งปิด 50% + Chandelier ATR',
 };
 
 export function classifyMt5MarketSession(isoOrMs: string | number = Date.now()): Mt5MarketSession {
@@ -78,6 +89,11 @@ export interface Mt5InstrumentSpec {
   decimals: number;
   /** Typical realistic MT5 spread in price units */
   defaultSpread: number;
+  /** Realistic overnight swap USD per 1.00 standard lot per night (negative = cost, positive = credit) */
+  swapLongUsdPerLot: number;
+  swapShortUsdPerLot: number;
+  /** Whether Wednesday 22:00 UTC rollover charges 3x triple swap (true for FX/Metals/Indices, false for 24/7 Crypto) */
+  tripleSwapWednesday: boolean;
   minLot: number;
   maxLot: number;
   lotStep: number;
@@ -94,6 +110,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 2,
     defaultSpread: 0.3,
+    swapLongUsdPerLot: -24.5,
+    swapShortUsdPerLot: -6.5,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 20,
     lotStep: 0.01,
@@ -107,6 +126,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 2,
     defaultSpread: 25,
+    swapLongUsdPerLot: -32.0,
+    swapShortUsdPerLot: -18.0,
+    tripleSwapWednesday: false,
     minLot: 0.01,
     maxLot: 10,
     lotStep: 0.01,
@@ -120,6 +142,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 2,
     defaultSpread: 1.8,
+    swapLongUsdPerLot: -1.4,
+    swapShortUsdPerLot: -0.9,
+    tripleSwapWednesday: false,
     minLot: 0.01,
     maxLot: 50,
     lotStep: 0.01,
@@ -134,6 +159,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 5,
     defaultSpread: 0.00012,
+    swapLongUsdPerLot: -7.5,
+    swapShortUsdPerLot: 1.2,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 20,
     lotStep: 0.01,
@@ -148,6 +176,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 5,
     defaultSpread: 0.00015,
+    swapLongUsdPerLot: -5.2,
+    swapShortUsdPerLot: -3.4,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 20,
     lotStep: 0.01,
@@ -162,6 +193,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'JPY',
     decimals: 3,
     defaultSpread: 0.015,
+    swapLongUsdPerLot: 8.5,
+    swapShortUsdPerLot: -16.8,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 20,
     lotStep: 0.01,
@@ -176,6 +210,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 1,
     defaultSpread: 1.5,
+    swapLongUsdPerLot: -4.2,
+    swapShortUsdPerLot: -1.8,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 50,
     lotStep: 0.01,
@@ -190,6 +227,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 1,
     defaultSpread: 0.6,
+    swapLongUsdPerLot: -1.3,
+    swapShortUsdPerLot: -0.6,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 50,
     lotStep: 0.01,
@@ -204,6 +244,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 1,
     defaultSpread: 2.5,
+    swapLongUsdPerLot: -8.6,
+    swapShortUsdPerLot: -3.5,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 50,
     lotStep: 0.01,
@@ -218,6 +261,9 @@ export const MT5_INSTRUMENTS: Record<Mt5Symbol, Mt5InstrumentSpec> = {
     quoteCurrency: 'USD',
     decimals: 3,
     defaultSpread: 0.03,
+    swapLongUsdPerLot: -16.5,
+    swapShortUsdPerLot: -4.8,
+    tripleSwapWednesday: true,
     minLot: 0.01,
     maxLot: 10,
     lotStep: 0.01,
@@ -310,6 +356,32 @@ export interface Mt5Ticket {
   postCloseTrackedUntil?: string;
   leftOnTableR?: number;
   slSweptThenRan?: boolean;
+  /** Execution realism & swap tracking */
+  accruedSwapUsd?: number;
+  lastSwapRolloverDate?: string;
+  rolloverNights?: number;
+  grossRealizedPnlUsd?: number;
+  estimatedSlippageUsd?: number;
+  weekendGapExposed?: boolean;
+  /** Partial TP + Chandelier ATR trailing state */
+  partialTpDone?: boolean;
+  partialClosedLots?: number;
+  partialRealizedPnlUsd?: number;
+  partialTpTriggerR?: number;
+  chandelierAtrMult?: number;
+  atrAtEntry?: number;
+  peakPriceSeen?: number;
+  /** Timed MFE/MAE milestones for E-Ratio time-decay curve (1h / 4h / 12h / 24h / 48h) */
+  mfeAt1hR?: number;
+  maeAt1hR?: number;
+  mfeAt4hR?: number;
+  maeAt4hR?: number;
+  mfeAt12hR?: number;
+  maeAt12hR?: number;
+  mfeAt24hR?: number;
+  maeAt24hR?: number;
+  mfeAt48hR?: number;
+  maeAt48hR?: number;
   entrySnapshot?: {
     vix?: number | null;
     dfii10?: number | null;
@@ -319,6 +391,22 @@ export interface Mt5Ticket {
     structureLabelTh?: string;
     isProbe?: boolean;
   };
+}
+
+export interface Mt5EquitySnapshot {
+  ts: string;
+  equityUsd: number;
+  balanceUsd: number;
+  drawdownPct: number;
+}
+
+export interface Mt5KillSwitchAudit {
+  status: 'NORMAL' | 'SOFT_THROTTLE' | 'HARD_LOCKED';
+  dailyDrawdownPct: number;
+  totalDrawdownPct: number;
+  riskScaleMultiplier: number;
+  canOpenNewTrades: boolean;
+  reasonTh: string;
 }
 
 export interface Mt5PlaybookCandidate {
@@ -353,6 +441,16 @@ export interface Mt5PracticeLedgerState {
   closedTickets: Mt5Ticket[];
   playbookSignals: Mt5PlaybookCandidate[];
   lastScoutNoteTh: string;
+  /** Prop-Firm Daily & Max Drawdown Circuit Breaker + Weekend Gap Guard + Equity Time-Series */
+  dailyStartDateUtc?: string;
+  dailyStartEquityUsd?: number;
+  dailyLossSoftLimitPct?: number;
+  dailyLossHardLimitPct?: number;
+  maxDrawdownHardLimitPct?: number;
+  killSwitchLocked?: boolean;
+  killSwitchReasonTh?: string | null;
+  weekendFlattenEnabled?: boolean;
+  equityHistory?: Mt5EquitySnapshot[];
 }
 
 export interface Mt5SymbolPerformance {
@@ -371,8 +469,14 @@ export interface Mt5PerformanceSummary {
   equityUsd: number;
   unrealizedPnlUsd: number;
   realizedPnlUsd: number;
+  grossRealizedPnlUsd: number;
+  totalAccruedSwapUsd: number;
+  totalEstimatedSlippageUsd: number;
   netReturnPct: number;
   maxDrawdownPct: number;
+  dailyDrawdownPct: number;
+  killSwitchStatus: 'NORMAL' | 'SOFT_THROTTLE' | 'HARD_LOCKED';
+  killSwitchNoteTh: string;
   openCount: number;
   totalClosed: number;
   wins: number;
@@ -796,7 +900,208 @@ export function createInitialMt5Ledger(nowIso = new Date().toISOString()): Mt5Pr
     openTickets: [],
     closedTickets: [],
     playbookSignals: [],
-    lastScoutNoteTh: 'ระบบหลังบ้านพร้อมเปิดไม้ทดลอง 10 แกนหลักครบ 10 สินทรัพย์ MT5 พร้อมตรวจ SL/TP และติดตามกำไรหลังปิดไม้อัตโนมัติ',
+    lastScoutNoteTh: 'ระบบหลังบ้านพร้อมเปิดไม้ทดลอง 11 แกนหลักครบ 10 สินทรัพย์ MT5 พร้อมคำนวณ Swap/Slippage จริง, Kill-Switch และระบบปรับจูน A/B อัตโนมัติ',
+    dailyStartDateUtc: nowIso.slice(0, 10),
+    dailyStartEquityUsd: 10000,
+    dailyLossSoftLimitPct: 2.5,
+    dailyLossHardLimitPct: 4.0,
+    maxDrawdownHardLimitPct: 8.0,
+    killSwitchLocked: false,
+    killSwitchReasonTh: null,
+    weekendFlattenEnabled: false,
+    equityHistory: [{ ts: nowIso, equityUsd: 10000, balanceUsd: 10000, drawdownPct: 0 }],
+  };
+}
+
+/**
+ * Computes realistic MT5 overnight swap (including 3× Triple Swap on Wednesday 22:00 UTC rollover
+ * for FX/Metals/Indices, and 1× daily carry for 24/7 Crypto).
+ */
+export function computeMt5OvernightSwapDelta(
+  ticket: Mt5Ticket,
+  nowIso: string,
+): {
+  swapDeltaUsd: number;
+  nightsCharged: number;
+  newRolloverDate: string;
+  crossedWeekend: boolean;
+} {
+  const spec = MT5_INSTRUMENTS[ticket.symbol];
+  const nowDate = new Date(Date.parse(nowIso) || Date.now());
+  // MT5 rollover occurs at 22:00 UTC (05:00 Bangkok / 17:00 EST)
+  const rolloverCursorMs = nowDate.getTime() - 22 * 3_600_000;
+  const rolloverDayStr = new Date(rolloverCursorMs).toISOString().slice(0, 10);
+
+  const openedMs = Date.parse(ticket.openedAt) || nowDate.getTime();
+  const openedRolloverStr = new Date(openedMs - 22 * 3_600_000).toISOString().slice(0, 10);
+  const lastChargedStr = ticket.lastSwapRolloverDate || openedRolloverStr;
+
+  if (rolloverDayStr <= lastChargedStr) {
+    return { swapDeltaUsd: 0, nightsCharged: 0, newRolloverDate: lastChargedStr, crossedWeekend: false };
+  }
+
+  const startMs = Date.parse(`${lastChargedStr}T00:00:00.000Z`);
+  const endMs = Date.parse(`${rolloverDayStr}T00:00:00.000Z`);
+  const daysDiff = Math.min(14, Math.max(0, Math.round((endMs - startMs) / 86_400_000)));
+  if (daysDiff <= 0) {
+    return { swapDeltaUsd: 0, nightsCharged: 0, newRolloverDate: rolloverDayStr, crossedWeekend: false };
+  }
+
+  const perLotRate = ticket.side === 'BUY' ? spec.swapLongUsdPerLot : spec.swapShortUsdPerLot;
+  let totalMult = 0;
+  let crossedWeekend = false;
+  for (let d = 1; d <= daysDiff; d += 1) {
+    const dayDate = new Date(startMs + d * 86_400_000);
+    const dow = dayDate.getUTCDay(); // 0 = Sun, 3 = Wed, 6 = Sat
+    if (dow === 0 || dow === 6) {
+      if (spec.category !== 'CRYPTO') {
+        crossedWeekend = true;
+        continue; // Non-crypto markets closed on weekend; Wednesday triple-swap already accounted for it
+      }
+      totalMult += 1;
+    } else if (dow === 3 && spec.tripleSwapWednesday) {
+      totalMult += 3;
+    } else {
+      totalMult += 1;
+    }
+  }
+
+  const swapDeltaUsd = roundToDecimals(perLotRate * ticket.lots * totalMult, 2);
+  return {
+    swapDeltaUsd,
+    nightsCharged: totalMult,
+    newRolloverDate: rolloverDayStr,
+    crossedWeekend,
+  };
+}
+
+/**
+ * Dynamic execution friction model:
+ * - Rollover window (21:00–22:30 UTC): spreads widen 2.5×
+ * - Macro news blackout: spreads widen 3.5×
+ * - SL / market fills incur realistic ATR-scaled slippage
+ */
+export function computeDynamicExecutionFriction(params: {
+  symbol: Mt5Symbol;
+  lots: number;
+  entryPrice: number;
+  nowIso: string;
+  blackoutActive?: boolean;
+  isStopOrder?: boolean;
+  atrAtEntry?: number;
+}): {
+  spreadMult: number;
+  slippageUsd: number;
+  isRolloverWindow: boolean;
+} {
+  const spec = MT5_INSTRUMENTS[params.symbol];
+  const dt = new Date(Date.parse(params.nowIso) || Date.now());
+  const utcMins = dt.getUTCHours() * 60 + dt.getUTCMinutes();
+  const isRolloverWindow = spec.category !== 'CRYPTO' && utcMins >= 21 * 60 && utcMins <= 22 * 60 + 30;
+  const spreadMult = params.blackoutActive ? 3.5 : isRolloverWindow ? 2.5 : 1.0;
+
+  // Slippage applies mainly to Stop-Loss & fast market exits (not resting Limit TP fills)
+  if (!params.isStopOrder) {
+    return { spreadMult, slippageUsd: 0, isRolloverWindow };
+  }
+  const baseSlipPrice = spec.defaultSpread * 0.35 * spreadMult;
+  const atrSlipPrice = params.atrAtEntry && params.atrAtEntry > 0 ? params.atrAtEntry * 0.015 * spreadMult : 0;
+  const slipPrice = Math.max(baseSlipPrice, atrSlipPrice);
+  const rawUsd =
+    spec.quoteCurrency === 'JPY'
+      ? (slipPrice * spec.contractSize * params.lots) / Math.max(params.entryPrice, 1)
+      : slipPrice * spec.contractSize * params.lots;
+
+  return {
+    spreadMult,
+    slippageUsd: roundToDecimals(Math.max(0, rawUsd), 2),
+    isRolloverWindow,
+  };
+}
+
+export function isFridayPreCloseWindow(nowIso: string): boolean {
+  const dt = new Date(Date.parse(nowIso) || Date.now());
+  return dt.getUTCDay() === 5 && (dt.getUTCHours() > 20 || (dt.getUTCHours() === 20 && dt.getUTCMinutes() >= 30));
+}
+
+export function evaluateMt5KillSwitch(
+  state: Mt5PracticeLedgerState,
+  nowIso = new Date().toISOString(),
+): Mt5KillSwitchAudit {
+  const unrealized = state.openTickets.reduce(
+    (acc, t) => acc + (Number.isFinite(t.unrealizedPnlUsd) ? t.unrealizedPnlUsd : 0),
+    0,
+  );
+  const equityUsd = roundToDecimals(state.balanceUsd + unrealized, 2);
+  const todayUtc = nowIso.slice(0, 10);
+  const dailyStart =
+    state.dailyStartDateUtc === todayUtc &&
+    Number.isFinite(state.dailyStartEquityUsd) &&
+    (state.dailyStartEquityUsd ?? 0) > 0
+      ? state.dailyStartEquityUsd!
+      : equityUsd;
+
+  const dailyDrawdownPct =
+    dailyStart > 0 ? roundToDecimals(Math.max(0, ((dailyStart - equityUsd) / dailyStart) * 100), 2) : 0;
+  const peak = Math.max(state.peakBalanceUsd, state.initialBalanceUsd, equityUsd);
+  const totalDrawdownPct =
+    peak > 0 ? roundToDecimals(Math.max(0, ((peak - equityUsd) / peak) * 100), 2) : 0;
+
+  const softLimit = state.dailyLossSoftLimitPct ?? 2.5;
+  const hardDailyLimit = state.dailyLossHardLimitPct ?? 4.0;
+  const hardMaxDdLimit = state.maxDrawdownHardLimitPct ?? 8.0;
+
+  if (state.killSwitchLocked) {
+    return {
+      status: 'HARD_LOCKED',
+      dailyDrawdownPct,
+      totalDrawdownPct,
+      riskScaleMultiplier: 0,
+      canOpenNewTrades: false,
+      reasonTh: state.killSwitchReasonTh || 'Kill-Switch ล็อกการเปิดไม้ใหม่ชั่วคราวจนกว่าจะปลดล็อก',
+    };
+  }
+
+  if (dailyDrawdownPct >= hardDailyLimit) {
+    return {
+      status: 'HARD_LOCKED',
+      dailyDrawdownPct,
+      totalDrawdownPct,
+      riskScaleMultiplier: 0,
+      canOpenNewTrades: false,
+      reasonTh: `ขาดทุนรายวันแตะ -${dailyDrawdownPct.toFixed(2)}% (เกินเพดาน -${hardDailyLimit.toFixed(1)}%) — ล็อกห้ามเปิดไม้ใหม่จนกว่าจะขึ้นวัน UTC ถัดไป`,
+    };
+  }
+
+  if (totalDrawdownPct >= hardMaxDdLimit) {
+    return {
+      status: 'HARD_LOCKED',
+      dailyDrawdownPct,
+      totalDrawdownPct,
+      riskScaleMultiplier: 0,
+      canOpenNewTrades: false,
+      reasonTh: `Max Drawdown แตะ -${totalDrawdownPct.toFixed(2)}% (เกินเพดาน -${hardMaxDdLimit.toFixed(1)}%) — ล็อกพอร์ตเพื่อทบทวนระบบก่อนเปิดไม้ต่อ`,
+    };
+  }
+
+  if (dailyDrawdownPct >= softLimit) {
+    return {
+      status: 'SOFT_THROTTLE',
+      dailyDrawdownPct,
+      totalDrawdownPct,
+      riskScaleMultiplier: 0.5,
+      canOpenNewTrades: true,
+      reasonTh: `ขาดทุนรายวัน -${dailyDrawdownPct.toFixed(2)}% (เกินจุดเตือน -${softLimit.toFixed(1)}%) — ลดขนาด Lot อัตโนมัติลงครึ่งหนึ่ง (0.5×)`,
+    };
+  }
+
+  return {
+    status: 'NORMAL',
+    dailyDrawdownPct,
+    totalDrawdownPct,
+    riskScaleMultiplier: 1.0,
+    canOpenNewTrades: true,
+    reasonTh: `ปกติ (รายวัน -${dailyDrawdownPct.toFixed(2)}% / เพดาน -${hardDailyLimit.toFixed(1)}% · MaxDD -${totalDrawdownPct.toFixed(2)}% / -${hardMaxDdLimit.toFixed(1)}%)`,
   };
 }
 
@@ -805,37 +1110,47 @@ function generateTicketLessonTh(ticket: Mt5Ticket, outcome: Mt5TicketStatus, hol
     ticket.rMultiple != null
       ? `${ticket.rMultiple >= 0 ? '+' : ''}${ticket.rMultiple.toFixed(2)}R`
       : '0R';
+  const swapNote =
+    (ticket.accruedSwapUsd ?? 0) !== 0
+      ? ` (รวม Swap ${ticket.accruedSwapUsd! >= 0 ? '+' : ''}$${ticket.accruedSwapUsd!.toFixed(2)})`
+      : '';
   if (outcome === 'HIT_TP') {
-    return `ชนเป้าหมาย TP (${rText}) ใน ${holdHours.toFixed(1)} ชม. — แผน ${ticket.setupTypeTh} สอดคล้องโครงสร้างราคาจริง ควรรักษาวินัย R:R 1:${ticket.plannedRr.toFixed(1)} แบบนี้ต่อ`;
+    return `ชนเป้าหมาย TP (${rText}${swapNote}) ใน ${holdHours.toFixed(1)} ชม. — แผน ${ticket.setupTypeTh} สอดคล้องโครงสร้างราคาจริง ควรรักษาวินัย R:R 1:${ticket.plannedRr.toFixed(1)} แบบนี้ต่อ`;
+  }
+  if (outcome === 'WEEKEND_FLATTEN') {
+    return `ปิดไม้ก่อนตลาดปิดวันศุกร์เพื่อกันความเสี่ยง Weekend Gap (${rText}${swapNote}) หลังถือ ${holdHours.toFixed(1)} ชม.`;
   }
   if (outcome === 'TIME_STOP') {
-    return `ตัดไม้ค้างนานตามกฎ Time-Stop (${rText}) หลังถือครบ ${holdHours.toFixed(1)} ชม. แต่ราคายังไม่วิ่งถึง +0.5R — ดึงทุนกลับมาใช้กับโอกาสที่โมเมนตัมชัดกว่า`;
+    return `ตัดไม้ค้างนานตามกฎ Time-Stop (${rText}${swapNote}) หลังถือครบ ${holdHours.toFixed(1)} ชม. แต่ราคายังไม่วิ่งถึง +0.5R — ดึงทุนกลับมาใช้กับโอกาสที่โมเมนตัมชัดกว่า`;
   }
   if (outcome === 'HIT_SL') {
-    if (ticket.beMovedAt && (ticket.rMultiple ?? -1) >= -0.05) {
-      return `ชน Trailing/Breakeven SL (${rText}) หลังถือ ${holdHours.toFixed(1)} ชม. — การเลื่อน SL กันทุนช่วยรักษาเงินต้น/ล็อกกำไรได้สำเร็จเมื่อราคาวกกลับ`;
+    if ((ticket.beMovedAt || ticket.partialTpDone) && (ticket.rMultiple ?? -1) >= -0.05) {
+      return `ชน Trailing/Chandelier SL (${rText}${swapNote}) หลังถือ ${holdHours.toFixed(1)} ชม. — การเลื่อน SL กันทุน/แบ่งปิดช่วยรักษาเงินต้นและล็อกกำไรได้สำเร็จ`;
     }
     if (holdHours < 2) {
-      return `โดน SL เร็วมากภายใน ${holdHours.toFixed(1)} ชม. (${rText}) — บ่งชี้ว่าเข้าสวนโมเมนตัมระยะสั้นหรือวาง SL แคบเกินระยะสวิงจริงของ ${ticket.symbol} รอบหน้าควรรอแท่งยืนยันหรือขยับ SL พ้นสวิงให้ชัด`;
+      return `โดน SL เร็วมากภายใน ${holdHours.toFixed(1)} ชม. (${rText}${swapNote}) — บ่งชี้ว่าเข้าสวนโมเมนตัมระยะสั้นหรือวาง SL แคบเกินระยะสวิงจริงของ ${ticket.symbol} รอบหน้าควรรอแท่งยืนยันหรือขยับ SL พ้นสวิงให้ชัด`;
     }
-    return `โดนตัดขาดทุนตามแผน SL (${rText}) หลังถือ ${holdHours.toFixed(1)} ชม. — จำกัดขาดทุนได้ตามงบ ${ticket.riskPct}% แต่ควรทบทวนโครงสร้างแนวโน้มใหญ่ของ ${ticket.symbol} ก่อนเข้าซ้ำฝั่งเดิม`;
+    return `โดนตัดขาดทุนตามแผน SL (${rText}${swapNote}) หลังถือ ${holdHours.toFixed(1)} ชม. — จำกัดขาดทุนได้ตามงบ ${ticket.riskPct}% แต่ควรทบทวนโครงสร้างแนวโน้มใหญ่ของ ${ticket.symbol} ก่อนเข้าซ้ำฝั่งเดิม`;
   }
-  return `ปิดทำรายการด้วยมือ (${rText}) หลังถือ ${holdHours.toFixed(1)} ชม. — ควรบันทึกเหตุผลว่าปิดตามโครงสร้างเปลี่ยนหรือเพราะความกังวล`;
+  return `ปิดทำรายการด้วยมือ (${rText}${swapNote}) หลังถือ ${holdHours.toFixed(1)} ชม. — ควรบันทึกเหตุผลว่าปิดตามโครงสร้างเปลี่ยนหรือเพราะความกังวล`;
 }
 
 export function evaluateMt5Tickets(
   state: Mt5PracticeLedgerState,
   livePrices: Partial<Record<Mt5Symbol, Mt5LivePricePoint>>,
   nowIso = new Date().toISOString(),
+  options?: { blackoutActive?: boolean },
 ): {
   nextState: Mt5PracticeLedgerState;
   settledTickets: Mt5Ticket[];
 } {
   const nowMs = Date.parse(nowIso) || Date.now();
+  const todayUtc = nowIso.slice(0, 10);
   let balanceUsd = state.balanceUsd;
   let peakBalanceUsd = Math.max(state.peakBalanceUsd, state.balanceUsd);
   const stillOpen: Mt5Ticket[] = [];
   const settledTickets: Mt5Ticket[] = [];
+  const fridayPreClose = isFridayPreCloseWindow(nowIso);
 
   for (const rawTicket of state.openTickets) {
     const spec = MT5_INSTRUMENTS[rawTicket.symbol];
@@ -850,18 +1165,32 @@ export function evaluateMt5Tickets(
     const checkHigh = useDayExtremes ? high : price;
     const checkLow = useDayExtremes ? low : price;
 
-    // Active Trade Management (Breakeven + Trailing SL for BE_AND_TRAIL tickets)
     let ticket: Mt5Ticket = {
       ...rawTicket,
       initialStopLoss: rawTicket.initialStopLoss ?? rawTicket.stopLoss,
       entrySession: rawTicket.entrySession ?? classifyMt5MarketSession(rawTicket.openedAt),
+      accruedSwapUsd: rawTicket.accruedSwapUsd ?? 0,
+      rolloverNights: rawTicket.rolloverNights ?? 0,
     };
+
+    // 1) Overnight & Wednesday 3× Triple Swap accrual
+    const swapStep = computeMt5OvernightSwapDelta(ticket, nowIso);
+    if (swapStep.nightsCharged > 0 || swapStep.crossedWeekend) {
+      ticket = {
+        ...ticket,
+        accruedSwapUsd: roundToDecimals((ticket.accruedSwapUsd ?? 0) + swapStep.swapDeltaUsd, 2),
+        rolloverNights: (ticket.rolloverNights ?? 0) + swapStep.nightsCharged,
+        lastSwapRolloverDate: swapStep.newRolloverDate,
+        weekendGapExposed: ticket.weekendGapExposed || swapStep.crossedWeekend,
+      };
+    }
+
     const initialRiskDist = Math.abs(ticket.entryPrice - (ticket.initialStopLoss ?? ticket.stopLoss));
     const liveFavorableMove =
       ticket.side === 'BUY' ? price - ticket.entryPrice : ticket.entryPrice - price;
     const liveR = initialRiskDist > 0 ? liveFavorableMove / initialRiskDist : 0;
 
-    // Track live MFE (Max Favorable Excursion in R) and MAE (Max Adverse Excursion in R)
+    // 2) Live MFE / MAE + Timed E-Ratio Milestones (1h, 4h, 12h, 24h, 48h)
     const favPriceMove =
       ticket.side === 'BUY' ? checkHigh - ticket.entryPrice : ticket.entryPrice - checkLow;
     const advPriceMove =
@@ -870,10 +1199,25 @@ export function evaluateMt5Tickets(
     const peakAdvR = initialRiskDist > 0 ? roundToDecimals(advPriceMove / initialRiskDist, 2) : 0;
     const nextMaxFavorableR = roundToDecimals(Math.max(ticket.maxFavorableR ?? 0, peakFavR, liveR), 2);
     const nextMaxAdverseR = roundToDecimals(Math.min(ticket.maxAdverseR ?? 0, peakAdvR, liveR), 2);
+    const prevPeakPx = ticket.peakPriceSeen ?? ticket.entryPrice;
+    const nextPeakPx =
+      ticket.side === 'BUY' ? Math.max(prevPeakPx, checkHigh, price) : Math.min(prevPeakPx, checkLow, price);
+
     ticket = {
       ...ticket,
       maxFavorableR: nextMaxFavorableR,
       maxAdverseR: nextMaxAdverseR,
+      peakPriceSeen: nextPeakPx,
+      mfeAt1hR: ticket.mfeAt1hR ?? (holdHours >= 1 ? nextMaxFavorableR : undefined),
+      maeAt1hR: ticket.maeAt1hR ?? (holdHours >= 1 ? nextMaxAdverseR : undefined),
+      mfeAt4hR: ticket.mfeAt4hR ?? (holdHours >= 4 ? nextMaxFavorableR : undefined),
+      maeAt4hR: ticket.maeAt4hR ?? (holdHours >= 4 ? nextMaxAdverseR : undefined),
+      mfeAt12hR: ticket.mfeAt12hR ?? (holdHours >= 12 ? nextMaxFavorableR : undefined),
+      maeAt12hR: ticket.maeAt12hR ?? (holdHours >= 12 ? nextMaxAdverseR : undefined),
+      mfeAt24hR: ticket.mfeAt24hR ?? (holdHours >= 24 ? nextMaxFavorableR : undefined),
+      maeAt24hR: ticket.maeAt24hR ?? (holdHours >= 24 ? nextMaxAdverseR : undefined),
+      mfeAt48hR: ticket.mfeAt48hR ?? (holdHours >= 48 ? nextMaxFavorableR : undefined),
+      maeAt48hR: ticket.maeAt48hR ?? (holdHours >= 48 ? nextMaxAdverseR : undefined),
     };
 
     const beTriggerR = Number.isFinite(ticket.beTriggerR) && (ticket.beTriggerR ?? 0) > 0 ? ticket.beTriggerR! : 1.0;
@@ -885,7 +1229,16 @@ export function evaluateMt5Tickets(
       Number.isFinite(ticket.trailLockR) && (ticket.trailLockR ?? 0) > 0 ? ticket.trailLockR! : 0.8;
     const timeStopHours =
       Number.isFinite(ticket.timeStopHours) && (ticket.timeStopHours ?? 0) >= 12 ? ticket.timeStopHours! : 48;
+    const partialTpTriggerR =
+      Number.isFinite(ticket.partialTpTriggerR) && (ticket.partialTpTriggerR ?? 0) >= 0.75
+        ? ticket.partialTpTriggerR!
+        : 1.25;
+    const chandelierAtrMult =
+      Number.isFinite(ticket.chandelierAtrMult) && (ticket.chandelierAtrMult ?? 0) >= 0.8
+        ? ticket.chandelierAtrMult!
+        : 2.0;
 
+    // 3) Active Trade Management: BE_AND_TRAIL OR PARTIAL_TP_CHANDELIER
     if (ticket.managementPolicy === 'BE_AND_TRAIL' && initialRiskDist > 0) {
       const beBuffer = (spec?.defaultSpread ?? 0) * 1.2;
       if (liveR >= trailTriggerR) {
@@ -919,6 +1272,52 @@ export function evaluateMt5Tickets(
           };
         }
       }
+    } else if (ticket.managementPolicy === 'PARTIAL_TP_CHANDELIER' && initialRiskDist > 0) {
+      const beBuffer = (spec?.defaultSpread ?? 0) * 1.2;
+      // 3a) Scale out 50% at partialTpTriggerR (+1.25R default) & lock BE on remaining runner
+      if (!ticket.partialTpDone && liveR >= partialTpTriggerR && ticket.lots >= 0.02) {
+        const closeLots = Math.max(0.01, Math.floor((ticket.lots / 2) * 100) / 100);
+        const remainLots = roundToDecimals(ticket.lots - closeLots, 2);
+        if (remainLots >= 0.01) {
+          const partialPnl = computeMt5PnlUsd(ticket.symbol, ticket.side, ticket.entryPrice, price, closeLots);
+          balanceUsd = roundToDecimals(balanceUsd + partialPnl, 2);
+          peakBalanceUsd = Math.max(peakBalanceUsd, balanceUsd);
+          const beSl =
+            ticket.side === 'BUY'
+              ? roundToDecimals(ticket.entryPrice + beBuffer, spec.decimals)
+              : roundToDecimals(ticket.entryPrice - beBuffer, spec.decimals);
+          const nextSl =
+            ticket.side === 'BUY' ? Math.max(ticket.stopLoss, beSl) : Math.min(ticket.stopLoss, beSl);
+          ticket = {
+            ...ticket,
+            lots: remainLots,
+            partialTpDone: true,
+            partialClosedLots: closeLots,
+            partialRealizedPnlUsd: partialPnl,
+            stopLoss: nextSl,
+            beMovedAt: ticket.beMovedAt || nowIso,
+            trailMoveCount: (ticket.trailMoveCount ?? 0) + 1,
+          };
+        }
+      }
+      // 3b) Dynamic Chandelier ATR Trailing Stop once past +1.0R
+      const atrEst = ticket.atrAtEntry && ticket.atrAtEntry > 0 ? ticket.atrAtEntry : initialRiskDist;
+      if (liveR >= 1.0 && atrEst > 0) {
+        const chandelierSl =
+          ticket.side === 'BUY'
+            ? roundToDecimals(nextPeakPx - atrEst * chandelierAtrMult, spec.decimals)
+            : roundToDecimals(nextPeakPx + atrEst * chandelierAtrMult, spec.decimals);
+        const improves =
+          ticket.side === 'BUY' ? chandelierSl > ticket.stopLoss : chandelierSl < ticket.stopLoss;
+        if (improves) {
+          ticket = {
+            ...ticket,
+            stopLoss: chandelierSl,
+            beMovedAt: ticket.beMovedAt || nowIso,
+            trailMoveCount: (ticket.trailMoveCount ?? 0) + 1,
+          };
+        }
+      }
     }
 
     let hitSl = false;
@@ -931,7 +1330,6 @@ export function evaluateMt5Tickets(
       hitTp = checkLow <= ticket.takeProfit;
     }
 
-    // Time-Stop rule: if held >= timeStopHours and still stagnant (< +0.5R), exit cleanly at live price
     const hitTimeStop =
       !hitSl &&
       !hitTp &&
@@ -939,21 +1337,48 @@ export function evaluateMt5Tickets(
       holdHours >= timeStopHours &&
       liveR < 0.5;
 
-    // Conservative execution rule: if both SL and TP were touched in the same unseen window, assume SL hit first
-    if (hitSl || hitTp || hitTimeStop) {
-      const status: Mt5TicketStatus = hitSl ? 'HIT_SL' : hitTp ? 'HIT_TP' : 'TIME_STOP';
+    const hitWeekendFlatten =
+      !hitSl &&
+      !hitTp &&
+      !hitTimeStop &&
+      Boolean(state.weekendFlattenEnabled) &&
+      fridayPreClose &&
+      spec.category !== 'CRYPTO';
+
+    if (hitSl || hitTp || hitTimeStop || hitWeekendFlatten) {
+      const status: Mt5TicketStatus = hitSl
+        ? 'HIT_SL'
+        : hitTp
+          ? 'HIT_TP'
+          : hitTimeStop
+            ? 'TIME_STOP'
+            : 'WEEKEND_FLATTEN';
       const exitPrice = status === 'HIT_SL' ? ticket.stopLoss : status === 'HIT_TP' ? ticket.takeProfit : price;
-      const realizedPnlUsd = computeMt5PnlUsd(
+      const finalLegGrossUsd = computeMt5PnlUsd(
         ticket.symbol,
         ticket.side,
         ticket.entryPrice,
         exitPrice,
         ticket.lots,
       );
+      const friction = computeDynamicExecutionFriction({
+        symbol: ticket.symbol,
+        lots: ticket.lots,
+        entryPrice: ticket.entryPrice,
+        nowIso,
+        blackoutActive: options?.blackoutActive,
+        isStopOrder: status !== 'HIT_TP',
+        atrAtEntry: ticket.atrAtEntry ?? initialRiskDist,
+      });
+      const swapUsd = ticket.accruedSwapUsd ?? 0;
+      const finalLegNetUsd = roundToDecimals(finalLegGrossUsd + swapUsd - friction.slippageUsd, 2);
+      const totalGrossUsd = roundToDecimals(finalLegGrossUsd + (ticket.partialRealizedPnlUsd ?? 0), 2);
+      const totalNetUsd = roundToDecimals(finalLegNetUsd + (ticket.partialRealizedPnlUsd ?? 0), 2);
       const rMultiple =
-        ticket.riskUsd > 0 ? roundToDecimals(realizedPnlUsd / ticket.riskUsd, 2) : 0;
+        ticket.riskUsd > 0 ? roundToDecimals(totalNetUsd / ticket.riskUsd, 2) : 0;
 
-      balanceUsd = roundToDecimals(balanceUsd + realizedPnlUsd, 2);
+      // Partial PnL was already credited to balanceUsd when scaled out; add remaining leg net PnL now
+      balanceUsd = roundToDecimals(balanceUsd + finalLegNetUsd, 2);
       peakBalanceUsd = Math.max(peakBalanceUsd, balanceUsd);
 
       const postCloseTrackedUntil = new Date(nowMs + 24 * 3_600_000).toISOString();
@@ -965,7 +1390,9 @@ export function evaluateMt5Tickets(
         exitPrice,
         currentPrice: exitPrice,
         unrealizedPnlUsd: 0,
-        realizedPnlUsd,
+        grossRealizedPnlUsd: totalGrossUsd,
+        estimatedSlippageUsd: friction.slippageUsd,
+        realizedPnlUsd: totalNetUsd,
         rMultiple,
         holdHours: roundToDecimals(holdHours, 2),
         postCloseMaxR: roundToDecimals(Math.max(nextMaxFavorableR, rMultiple), 2),
@@ -976,13 +1403,14 @@ export function evaluateMt5Tickets(
       closed.lessonTh = generateTicketLessonTh(closed, status, holdHours);
       settledTickets.push(closed);
     } else {
-      const unrealizedPnlUsd = computeMt5PnlUsd(
+      const grossUnreal = computeMt5PnlUsd(
         ticket.symbol,
         ticket.side,
         ticket.entryPrice,
         price,
         ticket.lots,
       );
+      const unrealizedPnlUsd = roundToDecimals(grossUnreal + (ticket.accruedSwapUsd ?? 0), 2);
       stillOpen.push({
         ...ticket,
         currentPrice: price,
@@ -992,7 +1420,7 @@ export function evaluateMt5Tickets(
     }
   }
 
-  // Update 24h Post-Close Shadow Runner telemetry on recently closed tickets to detect early exits & tight-SL sweeps!
+  // Update 24h Post-Close Shadow Runner telemetry on recently closed tickets
   const updatedPriorClosed = state.closedTickets.map((ct) => {
     const closedMs = Date.parse(ct.closedAt || '') || 0;
     const trackUntilMs = Date.parse(ct.postCloseTrackedUntil || '') || (closedMs > 0 ? closedMs + 24 * 3_600_000 : 0);
@@ -1030,17 +1458,57 @@ export function evaluateMt5Tickets(
   });
 
   const nextClosed = [...settledTickets, ...updatedPriorClosed].slice(0, 240);
+  const totalUnreal = stillOpen.reduce((acc, t) => acc + t.unrealizedPnlUsd, 0);
+  const currentEquityUsd = roundToDecimals(balanceUsd + totalUnreal, 2);
+  peakBalanceUsd = Math.max(peakBalanceUsd, currentEquityUsd);
+
+  // Daily baseline reset on new UTC day
+  const isNewDay = state.dailyStartDateUtc !== todayUtc;
+  const dailyStartDateUtc = todayUtc;
+  const dailyStartEquityUsd =
+    isNewDay || !Number.isFinite(state.dailyStartEquityUsd)
+      ? currentEquityUsd
+      : state.dailyStartEquityUsd!;
+
+  // Append equity time-series snapshot every >=15 min or on ticket settlement or >$15 move
+  const prevHistory = Array.isArray(state.equityHistory) ? state.equityHistory : [];
+  const lastSnap = prevHistory[prevHistory.length - 1];
+  const lastSnapMs = lastSnap ? Date.parse(lastSnap.ts) || 0 : 0;
+  const ddPct = peakBalanceUsd > 0 ? roundToDecimals(Math.max(0, ((peakBalanceUsd - currentEquityUsd) / peakBalanceUsd) * 100), 2) : 0;
+  const shouldRecordSnap =
+    !lastSnap ||
+    settledTickets.length > 0 ||
+    nowMs - lastSnapMs >= 15 * 60_000 ||
+    Math.abs(currentEquityUsd - lastSnap.equityUsd) >= 15;
+  const nextEquityHistory = shouldRecordSnap
+    ? [...prevHistory, { ts: nowIso, equityUsd: currentEquityUsd, balanceUsd, drawdownPct: ddPct }].slice(-360)
+    : prevHistory;
+
+  const tentativeState: Mt5PracticeLedgerState = {
+    ...state,
+    balanceUsd,
+    peakBalanceUsd,
+    lastEvalUtc: nowIso,
+    evalCyclesCount: state.evalCyclesCount + 1,
+    openTickets: stillOpen,
+    closedTickets: nextClosed,
+    dailyStartDateUtc,
+    dailyStartEquityUsd,
+    // Auto-clear daily lock on a brand-new UTC day (unless total MaxDD limit is still breached)
+    killSwitchLocked: isNewDay ? false : state.killSwitchLocked,
+    killSwitchReasonTh: isNewDay ? null : state.killSwitchReasonTh,
+    equityHistory: nextEquityHistory,
+  };
+
+  const ks = evaluateMt5KillSwitch(tentativeState, nowIso);
+  const nextState: Mt5PracticeLedgerState = {
+    ...tentativeState,
+    killSwitchLocked: ks.status === 'HARD_LOCKED' ? true : tentativeState.killSwitchLocked,
+    killSwitchReasonTh: ks.status === 'HARD_LOCKED' ? ks.reasonTh : tentativeState.killSwitchReasonTh,
+  };
 
   return {
-    nextState: {
-      ...state,
-      balanceUsd,
-      peakBalanceUsd,
-      lastEvalUtc: nowIso,
-      evalCyclesCount: state.evalCyclesCount + 1,
-      openTickets: stillOpen,
-      closedTickets: nextClosed,
-    },
+    nextState,
     settledTickets,
   };
 }
@@ -1060,15 +1528,19 @@ export function closeMt5TicketManually(
   const nowMs = Date.parse(nowIso) || Date.now();
   const openedMs = Date.parse(ticket.openedAt) || nowMs;
   const holdHours = roundToDecimals(Math.max(0.05, (nowMs - openedMs) / 3_600_000), 2);
-  const realizedPnlUsd = computeMt5PnlUsd(
+  const grossLegUsd = computeMt5PnlUsd(
     ticket.symbol,
     ticket.side,
     ticket.entryPrice,
     validExit,
     ticket.lots,
   );
+  const swapUsd = ticket.accruedSwapUsd ?? 0;
+  const netLegUsd = roundToDecimals(grossLegUsd + swapUsd, 2);
+  const totalGrossUsd = roundToDecimals(grossLegUsd + (ticket.partialRealizedPnlUsd ?? 0), 2);
+  const realizedPnlUsd = roundToDecimals(netLegUsd + (ticket.partialRealizedPnlUsd ?? 0), 2);
   const rMultiple = ticket.riskUsd > 0 ? roundToDecimals(realizedPnlUsd / ticket.riskUsd, 2) : 0;
-  const balanceUsd = roundToDecimals(state.balanceUsd + realizedPnlUsd, 2);
+  const balanceUsd = roundToDecimals(state.balanceUsd + netLegUsd, 2);
   const peakBalanceUsd = Math.max(state.peakBalanceUsd, balanceUsd);
 
   const closedTicket: Mt5Ticket = {
@@ -1078,6 +1550,7 @@ export function closeMt5TicketManually(
     exitPrice: validExit,
     currentPrice: validExit,
     unrealizedPnlUsd: 0,
+    grossRealizedPnlUsd: totalGrossUsd,
     realizedPnlUsd,
     rMultiple,
     holdHours,
@@ -1452,14 +1925,34 @@ export function summarizeMt5Performance(state: Mt5PracticeLedgerState): Mt5Perfo
     ...topLessonsTh.slice(0, 4).map((l) => `  - ${l}`),
   ];
 
+  const totalAccruedSwapUsd = roundToDecimals(
+    [...state.openTickets, ...closed].reduce((acc, t) => acc + (t.accruedSwapUsd ?? 0), 0),
+    2,
+  );
+  const totalEstimatedSlippageUsd = roundToDecimals(
+    closed.reduce((acc, t) => acc + (t.estimatedSlippageUsd ?? 0), 0),
+    2,
+  );
+  const grossRealizedPnlUsd = roundToDecimals(
+    closed.reduce((acc, t) => acc + (t.grossRealizedPnlUsd ?? t.realizedPnlUsd ?? 0), 0),
+    2,
+  );
+  const ks = evaluateMt5KillSwitch(state, state.lastEvalUtc);
+
   return {
     initialBalanceUsd: state.initialBalanceUsd,
     balanceUsd: state.balanceUsd,
     equityUsd,
     unrealizedPnlUsd,
     realizedPnlUsd,
+    grossRealizedPnlUsd,
+    totalAccruedSwapUsd,
+    totalEstimatedSlippageUsd,
     netReturnPct,
     maxDrawdownPct,
+    dailyDrawdownPct: ks.dailyDrawdownPct,
+    killSwitchStatus: ks.status,
+    killSwitchNoteTh: ks.reasonTh,
     openCount: state.openTickets.length,
     totalClosed,
     wins,

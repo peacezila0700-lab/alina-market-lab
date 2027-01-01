@@ -1,9 +1,9 @@
 {
-  "updatedUtc": "2027-01-01T16:15:32.195Z",
+  "updatedUtc": "2027-01-01T16:36:15.796Z",
   "autoEnabled": true,
   "autoPauseBotOnCritical": true,
-  "lastScanUtc": "2027-01-01T16:15:32.195Z",
-  "totalScans": 30,
+  "lastScanUtc": "2027-01-01T16:36:15.796Z",
+  "totalScans": 39,
   "rules": [
     {
       "id": "auto_btc_drop",

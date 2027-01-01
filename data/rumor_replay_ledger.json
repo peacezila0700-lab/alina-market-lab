@@ -1,5 +1,5 @@
 {
-  "updatedUtc": "2027-01-01T16:15:32.195Z",
+  "updatedUtc": "2027-01-01T16:36:15.796Z",
   "entries": [
     {
       "id": "rr_a5a41a4",
@@ -32,8 +32,8 @@
       "primaryAsset": "BTC",
       "detectedUtc": "2027-01-01T05:58:15.814Z",
       "priceAtDetectUsd": 49163.18,
-      "latestPriceUsd": 49121.68,
-      "moveNowPct": -0.08,
+      "latestPriceUsd": 49100.02,
+      "moveNowPct": -0.13,
       "move1hPct": 0.45,
       "move24hPct": null,
       "move7dPct": null,
@@ -53,8 +53,8 @@
       "primaryAsset": "BTC",
       "detectedUtc": "2027-01-01T05:58:15.814Z",
       "priceAtDetectUsd": 49163.18,
-      "latestPriceUsd": 49121.68,
-      "moveNowPct": -0.08,
+      "latestPriceUsd": 49100.02,
+      "moveNowPct": -0.13,
       "move1hPct": 0.45,
       "move24hPct": null,
       "move7dPct": null,
@@ -116,8 +116,8 @@
       "primaryAsset": "BTC",
       "detectedUtc": "2026-12-26T09:34:28.679Z",
       "priceAtDetectUsd": 49126.7,
-      "latestPriceUsd": 49121.68,
-      "moveNowPct": -0.01,
+      "latestPriceUsd": 49100.02,
+      "moveNowPct": -0.05,
       "move1hPct": -0.92,
       "move24hPct": -0.92,
       "move7dPct": null,
@@ -137,13 +137,13 @@
       "primaryAsset": "ETH",
       "detectedUtc": "2026-12-26T09:34:15.372Z",
       "priceAtDetectUsd": 1569.71,
-      "latestPriceUsd": 1618.78,
-      "moveNowPct": 3.13,
+      "latestPriceUsd": 1614,
+      "moveNowPct": 2.82,
       "move1hPct": -0.6,
       "move24hPct": -0.6,
       "move7dPct": null,
       "minMoveObservedPct": -0.61,
-      "maxMoveObservedPct": 3.22,
+      "maxMoveObservedPct": 3.24,
       "outcomeCode": "BULLISH_SURGE",
       "outcomeLabelTh": "ตลาดสวนขึ้น/รับข่าวบวก",
       "link": "https://cointelegraph.com/news/lido-operator-launchnodes-exit-ethereum-validators-security-breach?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
@@ -179,8 +179,8 @@
       "primaryAsset": "BTC",
       "detectedUtc": "2026-12-26T09:34:15.372Z",
       "priceAtDetectUsd": 49126.7,
-      "latestPriceUsd": 49121.68,
-      "moveNowPct": -0.01,
+      "latestPriceUsd": 49100.02,
+      "moveNowPct": -0.05,
       "move1hPct": -0.92,
       "move24hPct": -0.92,
       "move7dPct": null,
@@ -194,8 +194,8 @@
   "stats": {
     "totalTracked": 9,
     "debunkedOrRumorCount": 9,
-    "avgMoveNowPct": -0.77,
+    "avgMoveNowPct": -0.82,
     "fakeOutOrMutedPct": 67,
-    "summaryTh": "ระบบบันทึกอัตโนมัติแล้ว 9 เหตุการณ์ (ข่าวลือ/ถูกปฏิเสธ 9 เรื่อง) · ราคาขยับเฉลี่ย -0.77%"
+    "summaryTh": "ระบบบันทึกอัตโนมัติแล้ว 9 เหตุการณ์ (ข่าวลือ/ถูกปฏิเสธ 9 เรื่อง) · ราคาขยับเฉลี่ย -0.82%"
   }
 }

@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {
   computeFrankfurterFxRates,
   computePaxgGoldIntradayTelemetry,
+  evaluateCryptoDerivativesPulse,
   evaluateEconomicBlackout,
   evaluateFredMacroGate,
   extractSecRecentFilings,
   parseBinanceAggTrades,
   parseBinanceKlines,
+  parseCftcCotJson,
   parseFredCsv,
   parseKrakenXautLastClose,
   parseYahooRssXml,
@@ -123,3 +125,62 @@ test('parseYahooRssXml and extractSecRecentFilings parse live payloads safely', 
   assert.equal(sec.length, 2);
   assert.equal(sec[0].form, '8-K');
 });
+
+test('Phase 2 Zero-Key Feeds: FRED 2s10s/HY OAS, Crypto Derivatives crowding, and CFTC COT parser', () => {
+  const gate = evaluateFredMacroGate({
+    dfii10: { id: 'DFII10', latestDate: '2026-12-29', latestValue: 1.9, prevValue: 2.0, delta1: -0.1, delta5: -0.15, yoyPct: null },
+    dgs10: { id: 'DGS10', latestDate: '2026-12-29', latestValue: 4.1, prevValue: 4.2, delta1: -0.1, delta5: -0.12, yoyPct: null },
+    dgs2: { id: 'DGS2', latestDate: '2026-12-29', latestValue: 4.45, prevValue: 4.45, delta1: 0, delta5: 0, yoyPct: null },
+    hySpread: { id: 'BAMLH0A0HYM2', latestDate: '2026-12-29', latestValue: 5.4, prevValue: 5.0, delta1: 0.4, delta5: 0.6, yoyPct: null },
+    dtwexbgs: null,
+    cpiaucns: null,
+  });
+  assert.equal(gate.yieldCurve2s10s, -0.35);
+  assert.ok(gate.creditStressLabelTh?.includes('ตึงตัวสูง'));
+
+  const deriv = evaluateCryptoDerivativesPulse([
+    {
+      symbol: 'BTCUSDT',
+      fundingRateRaw: 0.00045, // +0.045% per 8h -> CROWDED_LONG
+      openInterestContracts: 120000,
+      longShortRatio: 2.1,
+      source: 'Binance Futures',
+    },
+    {
+      symbol: 'ETHUSDT',
+      fundingRateRaw: 0.00032,
+      openInterestContracts: 950000,
+      longShortRatio: 1.85,
+      source: 'Binance Futures',
+    },
+  ]);
+  assert.ok(deriv);
+  assert.equal(deriv.items[0].squeezeBias, 'CROWDED_LONG');
+  assert.ok(deriv.summaryTh.includes('Long'));
+
+  const cot = parseCftcCotJson([
+    {
+      market_and_exchange_names: 'GOLD - COMMODITY EXCHANGE INC.',
+      report_date_as_yyyy_mm_dd: '2026-12-29',
+      noncomm_positions_long_all: '280000',
+      noncomm_positions_short_all: '80000',
+      open_interest_all: '500000',
+    },
+    {
+      market_and_exchange_names: 'EURO FX - CHICAGO MERCANTILE EXCHANGE',
+      report_date_as_yyyy_mm_dd: '2026-12-29',
+      noncomm_positions_long_all: '140000',
+      noncomm_positions_short_all: '210000',
+      open_interest_all: '700000',
+    },
+  ]);
+  assert.ok(cot);
+  assert.equal(cot.reportDate, '2026-12-29');
+  const goldCot = cot.markets.find((e) => e.marketKey === 'GOLD')!;
+  const eurCot = cot.markets.find((e) => e.marketKey === 'EUR')!;
+  assert.equal(goldCot.bias, 'NET_LONG');
+  assert.equal(goldCot.netPctOfOi, 40);
+  assert.equal(eurCot.bias, 'NET_SHORT');
+  assert.equal(eurCot.netPctOfOi, -10);
+});
+

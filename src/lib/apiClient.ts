@@ -24,6 +24,7 @@ import type { AiBrainSummary, CommanderDirective, FinMemEpisode, OmegaMlState } 
 import type { AlphaVaultPayload } from './alphaVaultLoader';
 import type {
   Mt5InstrumentSpec,
+  Mt5KillSwitchAudit,
   Mt5PerformanceSummary,
   Mt5PracticeLedgerState,
   Mt5Side,
@@ -38,6 +39,7 @@ import type {
   Mt5SliceBreakdownRow,
   Mt5TuningStore,
 } from './mt5Experiments';
+import type { Mt5CusumDriftAlert, Mt5QuantMetricsSummary } from './mt5QuantAnalytics';
 import type {
   Mt5AiQuotaState,
   Mt5AiResearchReport,
@@ -2380,6 +2382,9 @@ export interface Mt5ResearchHubResponse {
   sessionBreakdown?: Mt5SliceBreakdownRow[];
   regimeBreakdown?: Mt5SliceBreakdownRow[];
   tuningStore?: Mt5TuningStore;
+  quantMetrics?: Mt5QuantMetricsSummary;
+  cusumDriftAlerts?: Mt5CusumDriftAlert[];
+  killSwitch?: Mt5KillSwitchAudit;
 }
 
 export interface Mt5DeskStateResponse {
@@ -2404,6 +2409,9 @@ export interface Mt5DeskStateResponse {
   sessionBreakdown?: Mt5SliceBreakdownRow[];
   regimeBreakdown?: Mt5SliceBreakdownRow[];
   tuningStore?: Mt5TuningStore;
+  quantMetrics?: Mt5QuantMetricsSummary;
+  cusumDriftAlerts?: Mt5CusumDriftAlert[];
+  killSwitch?: Mt5KillSwitchAudit;
   researchSummary?: Mt5ResearchStatusSummary;
   instruments: Record<Mt5Symbol, Mt5InstrumentSpec>;
 }
@@ -2683,9 +2691,20 @@ export async function updateMt5DeskSettings(payload: {
   allAssetsMode?: boolean;
   defaultRiskPct?: number;
   maxConcurrentOpen?: number;
+  dailyLossSoftLimitPct?: number;
+  dailyLossHardLimitPct?: number;
+  maxDrawdownHardLimitPct?: number;
+  weekendFlattenEnabled?: boolean;
+  unlockKillSwitch?: boolean;
   resetAccount?: boolean;
   initialBalanceUsd?: number;
-}): Promise<{ ok: boolean; state?: Mt5PracticeLedgerState; summary?: Mt5PerformanceSummary; error?: string }> {
+}): Promise<{
+  ok: boolean;
+  state?: Mt5PracticeLedgerState;
+  summary?: Mt5PerformanceSummary;
+  killSwitch?: Mt5KillSwitchAudit;
+  error?: string;
+}> {
   try {
     const res = await fetch('/api/mt5/settings', {
       method: 'POST',
@@ -2696,10 +2715,16 @@ export async function updateMt5DeskSettings(payload: {
       ok: boolean;
       state?: Mt5PracticeLedgerState;
       summary?: Mt5PerformanceSummary;
+      killSwitch?: Mt5KillSwitchAudit;
       error?: string;
     };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'อัปเดตตั้งค่าไม่สำเร็จ' };
   }
 }
+
+export function getMt5ExportUrl(format: 'csv' | 'json'): string {
+  return `/api/mt5/export?format=${format}`;
+}
+
 

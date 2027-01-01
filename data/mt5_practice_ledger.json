@@ -7,8 +7,8 @@
   "autoScoutEnabled": true,
   "allAssetsMode": true,
   "maxConcurrentOpen": 10,
-  "lastEvalUtc": "2027-01-01T16:16:05.114Z",
-  "evalCyclesCount": 51,
+  "lastEvalUtc": "2027-01-01T16:39:16.959Z",
+  "evalCyclesCount": 67,
   "openTickets": [
     {
       "id": "mt5_1798819358037_e5y_ETHUSD",
@@ -27,8 +27,8 @@
       "riskUsd": 98.5,
       "plannedRr": 2.38,
       "openedAt": "2027-01-01T16:02:38.032Z",
-      "currentPrice": 1619.04,
-      "unrealizedPnlUsd": 4.92,
+      "currentPrice": 1613.7,
+      "unrealizedPnlUsd": -27.54,
       "macroContextTh": "VIX ปกติ (17.7)",
       "experimentId": "EXP_ORDERFLOW_BREAKOUT",
       "experimentNameTh": "โมเมนตัมเบรก & Orderflow",
@@ -41,15 +41,18 @@
         "structureLabelTh": "แกว่งในกรอบ (Range)",
         "isProbe": true
       },
-      "holdHours": 0.22,
+      "holdHours": 0.61,
       "initialStopLoss": 1602.03,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "NY_OVERLAP",
       "entryRegime": "SIDEWAYS_CHOP",
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาขึ้น (ดัชนีหุ้นสหรัฐ + คริปโต BUY)",
       "paramVersion": 1,
-      "maxFavorableR": 0.18,
-      "maxAdverseR": 0
+      "maxFavorableR": 0.29,
+      "maxAdverseR": -0.22,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 1616.43
     },
     {
       "id": "mt5_1798819358037_91r_BTCUSD",
@@ -68,8 +71,8 @@
       "riskUsd": 47.25,
       "plannedRr": 2.33,
       "openedAt": "2027-01-01T16:02:38.032Z",
-      "currentPrice": 49119,
-      "unrealizedPnlUsd": 5.36,
+      "currentPrice": 49073.32,
+      "unrealizedPnlUsd": -4.23,
       "macroContextTh": "VIX ปกติ (17.7)",
       "experimentId": "EXP_VOL_SCALED_RISK",
       "experimentNameTh": "ลดไซซ์ตามความผันผวน (Vol-Sizing)",
@@ -82,15 +85,18 @@
         "structureLabelTh": "แกว่งในกรอบ (Range)",
         "isProbe": true
       },
-      "holdHours": 0.22,
+      "holdHours": 0.61,
       "initialStopLoss": 48868.46,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "NY_OVERLAP",
       "entryRegime": "SIDEWAYS_CHOP",
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาขึ้น (ดัชนีหุ้นสหรัฐ + คริปโต BUY)",
       "paramVersion": 1,
-      "maxFavorableR": 0.25,
-      "maxAdverseR": 0
+      "maxFavorableR": 0.73,
+      "maxAdverseR": 0,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 49094.57
     },
     {
       "id": "mt5_1798795893429_9ev_XAGUSD",
@@ -123,7 +129,7 @@
         "structureLabelTh": "แกว่งในกรอบ (Range)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 43.261,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -131,7 +137,14 @@
       "correlationClusterTh": "เดิมพัน USD แข็ง (ทอง/เงิน/EUR/GBP ลง · USDJPY ขึ้น)",
       "paramVersion": 1,
       "maxFavorableR": 0.86,
-      "maxAdverseR": -0.1
+      "maxAdverseR": -0.1,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 41.92,
+      "mfeAt1hR": 0.86,
+      "maeAt1hR": -0.1,
+      "mfeAt4hR": 0.86,
+      "maeAt4hR": -0.1
     },
     {
       "id": "mt5_1798795893429_7wo_US500",
@@ -164,7 +177,7 @@
         "structureLabelTh": "แกว่งในกรอบ (Range)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 7348,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -172,7 +185,14 @@
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาลง (ดัชนีหุ้นสหรัฐ + คริปโต SELL)",
       "paramVersion": 1,
       "maxFavorableR": 0.58,
-      "maxAdverseR": -0.69
+      "maxAdverseR": -0.69,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 7217.92,
+      "mfeAt1hR": 0.58,
+      "maeAt1hR": -0.69,
+      "mfeAt4hR": 0.58,
+      "maeAt4hR": -0.69
     },
     {
       "id": "mt5_1798795893429_wpi_NAS100",
@@ -205,7 +225,7 @@
         "structureLabelTh": "แกว่งในกรอบ (Range)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 27756.8,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -213,7 +233,14 @@
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาลง (ดัชนีหุ้นสหรัฐ + คริปโต SELL)",
       "paramVersion": 1,
       "maxFavorableR": 0.48,
-      "maxAdverseR": -0.55
+      "maxAdverseR": -0.55,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 27027.94,
+      "mfeAt1hR": 0.48,
+      "maeAt1hR": -0.55,
+      "mfeAt4hR": 0.48,
+      "maeAt4hR": -0.55
     },
     {
       "id": "mt5_1798795893429_m1g_USDJPY",
@@ -246,7 +273,7 @@
         "structureLabelTh": "ขาขึ้นทำฐานสูงขึ้น (HH / HL Uptrend)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 163.194,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -254,7 +281,14 @@
       "correlationClusterTh": "เดิมพัน USD อ่อน (ทอง/เงิน/EUR/GBP ขึ้น · USDJPY ลง)",
       "paramVersion": 1,
       "maxFavorableR": 0,
-      "maxAdverseR": -0.48
+      "maxAdverseR": -0.48,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 162.55,
+      "mfeAt1hR": 0,
+      "maeAt1hR": -0.48,
+      "mfeAt4hR": 0,
+      "maeAt4hR": -0.48
     },
     {
       "id": "mt5_1798795893429_erc_GBPUSD",
@@ -287,7 +321,7 @@
         "structureLabelTh": "ขาลงทำจุดต่ำลง (LH / LL Downtrend)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 1.26168,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -295,7 +329,14 @@
       "correlationClusterTh": "เดิมพัน USD อ่อน (ทอง/เงิน/EUR/GBP ขึ้น · USDJPY ลง)",
       "paramVersion": 1,
       "maxFavorableR": 0,
-      "maxAdverseR": 0
+      "maxAdverseR": 0,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 1.2667,
+      "mfeAt1hR": 0,
+      "maeAt1hR": 0,
+      "mfeAt4hR": 0,
+      "maeAt4hR": 0
     },
     {
       "id": "mt5_1798795893429_kkw_EURUSD",
@@ -328,7 +369,7 @@
         "structureLabelTh": "ขาลงทำจุดต่ำลง (LH / LL Downtrend)",
         "isProbe": true
       },
-      "holdHours": 6.74,
+      "holdHours": 7.13,
       "initialStopLoss": 1.04986,
       "managementPolicy": "SET_AND_FORGET",
       "entrySession": "LONDON",
@@ -336,7 +377,14 @@
       "correlationClusterTh": "เดิมพัน USD อ่อน (ทอง/เงิน/EUR/GBP ขึ้น · USDJPY ลง)",
       "paramVersion": 1,
       "maxFavorableR": 0,
-      "maxAdverseR": 0
+      "maxAdverseR": 0,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 1.0552,
+      "mfeAt1hR": 0,
+      "maeAt1hR": 0,
+      "mfeAt4hR": 0,
+      "maeAt4hR": 0
     },
     {
       "id": "mt5_1798789145878_XAUUSD",
@@ -358,7 +406,7 @@
       "currentPrice": 3588.9,
       "unrealizedPnlUsd": -0.3,
       "macroContextTh": "VIX ปกติ (17.7) · DXY แข็งค่า (กดดันฝั่ง BUY)",
-      "holdHours": 8.62,
+      "holdHours": 9,
       "experimentId": "EXP_LIQUIDITY_SWEEP",
       "experimentNameTh": "กวาดสภาพคล่องขอบกรอบ 20D",
       "initialStopLoss": 3485.32,
@@ -368,7 +416,14 @@
       "correlationClusterTh": "เดิมพัน USD อ่อน (ทอง/เงิน/EUR/GBP ขึ้น · USDJPY ลง)",
       "paramVersion": 1,
       "maxFavorableR": 0.17,
-      "maxAdverseR": -0.67
+      "maxAdverseR": -0.67,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 3606,
+      "mfeAt1hR": 0.17,
+      "maeAt1hR": -0.67,
+      "mfeAt4hR": 0.17,
+      "maeAt4hR": -0.67
     },
     {
       "id": "mt5_1798789143003_US30",
@@ -390,7 +445,7 @@
       "currentPrice": 49520.78,
       "unrealizedPnlUsd": -0.3,
       "macroContextTh": "VIX ปกติ (17.7)",
-      "holdHours": 8.62,
+      "holdHours": 9,
       "experimentId": "EXP_STRUCTURE_PULLBACK",
       "experimentNameTh": "ย่อรับตามโครงสร้าง (HH/HL)",
       "initialStopLoss": 50296.3,
@@ -400,7 +455,14 @@
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาลง (ดัชนีหุ้นสหรัฐ + คริปโต SELL)",
       "paramVersion": 1,
       "maxFavorableR": 0.37,
-      "maxAdverseR": -0.42
+      "maxAdverseR": -0.42,
+      "accruedSwapUsd": 0,
+      "rolloverNights": 0,
+      "peakPriceSeen": 49236.86,
+      "mfeAt1hR": 0.37,
+      "maeAt1hR": -0.42,
+      "mfeAt4hR": 0.37,
+      "maeAt4hR": -0.42
     }
   ],
   "closedTickets": [
@@ -447,9 +509,9 @@
       "entryRegime": "SIDEWAYS_CHOP",
       "correlationClusterTh": "สินทรัพย์เสี่ยงขาขึ้น (ดัชนีหุ้นสหรัฐ + คริปโต BUY)",
       "paramVersion": 1,
-      "postCloseMaxR": 0.7,
+      "postCloseMaxR": 0.81,
       "postCloseTrackedUntil": "2027-01-02T15:46:03.957Z",
-      "leftOnTableR": 1.7,
+      "leftOnTableR": 1.81,
       "slSweptThenRan": false
     },
     {
@@ -527,7 +589,7 @@
       "takeProfit": 3826.93,
       "rrRatio": 2.29,
       "confidenceScore": 66,
-      "macroFilterTh": "VIX ปกติ (17.7) · DXY แข็งค่า (กดดันฝั่ง BUY) · FRED DFII10 2.90% (หนุนทอง) · PAXG 1H RANGE_1H · Taker ซื้อ 58.7%",
+      "macroFilterTh": "VIX ปกติ (17.7) · DXY แข็งค่า (กดดันฝั่ง BUY) · FRED DFII10 2.90% (หนุนทอง) · PAXG 1H RANGE_1H · Taker ซื้อ 37.3%",
       "thesisTh": "ราคาลงมาทดสอบโซนขอบล่าง 20 วัน (3,519.40) ซึ่งเป็นจุดได้เปรียบ R:R สูงเมื่อเทียบกับขอบบนของกรอบ",
       "invalidationTh": "หลุดฐานล่าง 3,485.32 ถือว่าเบรกกรอบลงจริง ยอมคัทตามแผน",
       "structureLabelTh": "แกว่งในกรอบ (Range)",
@@ -538,33 +600,33 @@
       "symbol": "BTCUSD",
       "action": "WAIT",
       "setupTypeTh": "ยังไม่เข้าจุดได้เปรียบ (Wait for Level)",
-      "entryPrice": 49119,
-      "stopLoss": 48947.08,
-      "takeProfit": 49462.83,
+      "entryPrice": 49073.32,
+      "stopLoss": 48901.56,
+      "takeProfit": 49416.83,
       "rrRatio": 0,
       "confidenceScore": 45,
       "macroFilterTh": "VIX ปกติ (17.7)",
       "thesisTh": "ราคา BTCUSD อยู่กลางกรอบ 20 วัน (50%) ยังไม่ถึงแนวรับ/แนวต้านสำคัญ จึงไม่ไล่ราคา",
-      "invalidationTh": "รอราคาย่อลงใกล้แนวรับ 48,689.21 หรือเด้งทดสอบแนวต้าน 49,548.79",
+      "invalidationTh": "รอราคาย่อลงใกล้แนวรับ 48,643.93 หรือเด้งทดสอบแนวต้าน 49,502.71",
       "structureLabelTh": "แกว่งในกรอบ (Range)",
-      "livePrice": 49119,
-      "change24hPct": -0.86
+      "livePrice": 49073.32,
+      "change24hPct": -0.33
     },
     {
       "symbol": "ETHUSD",
       "action": "WAIT",
       "setupTypeTh": "ยังไม่เข้าจุดได้เปรียบ (Wait for Level)",
-      "entryPrice": 1619.04,
-      "stopLoss": 1613.37,
-      "takeProfit": 1630.37,
+      "entryPrice": 1613.7,
+      "stopLoss": 1608.05,
+      "takeProfit": 1625,
       "rrRatio": 0,
       "confidenceScore": 45,
       "macroFilterTh": "VIX ปกติ (17.7)",
       "thesisTh": "ราคา ETHUSD อยู่กลางกรอบ 20 วัน (50%) ยังไม่ถึงแนวรับ/แนวต้านสำคัญ จึงไม่ไล่ราคา",
-      "invalidationTh": "รอราคาย่อลงใกล้แนวรับ 1,604.87 หรือเด้งทดสอบแนวต้าน 1,633.21",
+      "invalidationTh": "รอราคาย่อลงใกล้แนวรับ 1,599.58 หรือเด้งทดสอบแนวต้าน 1,627.82",
       "structureLabelTh": "แกว่งในกรอบ (Range)",
-      "livePrice": 1619.04,
-      "change24hPct": 1.02
+      "livePrice": 1613.7,
+      "change24hPct": 1.75
     },
     {
       "symbol": "EURUSD",
@@ -663,5 +725,27 @@
       "change24hPct": 5.63
     }
   ],
-  "lastScoutNoteTh": "ห้องทดลองเปิดไม้ครบทุกสินทรัพย์เพิ่ม 2 คู่ (ถือทดสอบรวม 10/10 คู่ ครอบคลุม 6 แกนหลักของการเทรด)"
+  "lastScoutNoteTh": "ห้องทดลองเปิดไม้ครบทุกสินทรัพย์เพิ่ม 2 คู่ (ถือทดสอบรวม 10/10 คู่ ครอบคลุม 6 แกนหลักของการเทรด)",
+  "dailyStartDateUtc": "2027-01-01",
+  "dailyStartEquityUsd": 10000,
+  "dailyLossSoftLimitPct": 2.5,
+  "dailyLossHardLimitPct": 4,
+  "maxDrawdownHardLimitPct": 8,
+  "killSwitchLocked": false,
+  "killSwitchReasonTh": null,
+  "weekendFlattenEnabled": false,
+  "equityHistory": [
+    {
+      "ts": "2027-01-01T16:38:01.599Z",
+      "equityUsd": 10000,
+      "balanceUsd": 10000,
+      "drawdownPct": 0
+    },
+    {
+      "ts": "2027-01-01T16:38:13.961Z",
+      "equityUsd": 9811.12,
+      "balanceUsd": 9850.69,
+      "drawdownPct": 1.89
+    }
+  ]
 }

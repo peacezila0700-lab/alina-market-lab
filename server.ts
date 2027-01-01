@@ -114,6 +114,7 @@ import {
   closeMt5TicketManually,
   computeMt5LotSizing,
   createInitialMt5Ledger,
+  evaluateMt5KillSwitch,
   evaluateMt5Tickets,
   generateMt5PlaybookCandidates,
   MT5_INSTRUMENTS,
@@ -135,6 +136,7 @@ import {
   generateAllAssetExperimentSetups,
   ingestGeminiTuningProposals,
   MT5_CORE_EXPERIMENTS,
+  processSettledTicketsForCanaries,
   rollbackParamTuningHistory,
   runDiagnosticScanForTuningStore,
   summarizeExperimentsLeaderboard,
@@ -142,6 +144,11 @@ import {
   summarizeSessionBreakdown,
   type Mt5TuningStore,
 } from './src/lib/mt5Experiments.ts';
+import {
+  buildMt5ClosedTicketsCsv,
+  computeCusumDriftAlerts,
+  computeMt5QuantMetrics,
+} from './src/lib/mt5QuantAnalytics.ts';
 import {
   buildMt5ModelPoolStatus,
   buildOrderedFreeTierCandidates,
@@ -157,14 +164,18 @@ import {
 import {
   computeFrankfurterFxRates,
   computePaxgGoldIntradayTelemetry,
+  evaluateCryptoDerivativesPulse,
   evaluateEconomicBlackout,
   evaluateFredMacroGate,
   extractSecRecentFilings,
   parseBinanceAggTrades,
   parseBinanceKlines,
+  parseCftcCotJson,
   parseFredCsv,
   parseKrakenXautLastClose,
   parseYahooRssXml,
+  type CftcCotPulse,
+  type CryptoDerivativesPulse,
   type EconomicBlackoutResult,
   type FrankfurterFxRates,
   type FredMacroGate,
@@ -5719,13 +5730,15 @@ async function startServer() {
   }
 
   // ==================== VERIFIED ZERO-KEY FREE INTEL ORCHESTRATOR ====================
-  // Respects rate limits & etiquette: FRED 60m, Frankfurter 15m, PAXG/Kraken 90s, Calendar 30m, RSS/GDELT 15m, SEC EDGAR 6h
+  // Respects rate limits & etiquette: FRED 60m, Frankfurter 15m, PAXG/Kraken 90s, Calendar 30m, RSS/GDELT 15m, CryptoDeriv 10m, CFTC COT 6h, SEC EDGAR 6h
   let cachedFred: { ts: number; data: FredMacroGate } | null = null;
   let cachedFxRef: { ts: number; data: FrankfurterFxRates | null } | null = null;
   let cachedPaxg: { ts: number; data: PaxgGoldIntradayTelemetry | null } | null = null;
   let cachedCalendar: { ts: number; raw: unknown[] } | null = null;
   let cachedHeadlines: { ts: number; data: RssHeadlineItem[] } | null = null;
   let cachedSec: { ts: number; data: SecFilingPulse[] } | null = null;
+  let cachedCryptoDeriv: { ts: number; data: CryptoDerivativesPulse | null } | null = null;
+  let cachedCftcCot: { ts: number; data: CftcCotPulse | null } | null = null;
 
   async function fetchTextSafe(url: string, timeoutMs = 4000, headers: Record<string, string> = {}): Promise<string | null> {
     try {
@@ -5760,26 +5773,34 @@ async function startServer() {
     const now = Date.now();
     const sourcesOk: string[] = [];
 
-    // 1) FRED Zero-Key CSV (DFII10, DGS10, DTWEXBGS, CPIAUCNS) — cached 60 min
+    // 1) FRED Zero-Key CSV (DFII10, DGS10, DGS2, BAMLH0A0HYM2, DTWEXBGS, CPIAUCNS) — cached 60 min
     if (forceRefresh || !cachedFred || now - cachedFred.ts > 60 * 60_000) {
-      const [dfiiCsv, dgsCsv, dtwexCsv, cpiCsv] = await Promise.all([
+      const [dfiiCsv, dgsCsv, dgs2Csv, hyCsv, dtwexCsv, cpiCsv] = await Promise.all([
         fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10', 4500),
         fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10', 4500),
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2', 4500),
+        fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2', 4500),
         fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS', 4500),
         fetchTextSafe('https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS', 4500),
       ]);
       const dfii10 = dfiiCsv ? parseFredCsv('DFII10', dfiiCsv) : null;
       const dgs10 = dgsCsv ? parseFredCsv('DGS10', dgsCsv) : null;
+      const dgs2 = dgs2Csv ? parseFredCsv('DGS2', dgs2Csv) : null;
+      const hySpread = hyCsv ? parseFredCsv('BAMLH0A0HYM2', hyCsv) : null;
       const dtwexbgs = dtwexCsv ? parseFredCsv('DTWEXBGS', dtwexCsv) : null;
       const cpiaucns = cpiCsv ? parseFredCsv('CPIAUCNS', cpiCsv) : null;
-      if (dfii10 || dgs10 || dtwexbgs || cpiaucns) {
-        cachedFred = { ts: now, data: evaluateFredMacroGate({ dfii10, dgs10, dtwexbgs, cpiaucns }) };
+      if (dfii10 || dgs10 || dgs2 || hySpread || dtwexbgs || cpiaucns) {
+        cachedFred = {
+          ts: now,
+          data: evaluateFredMacroGate({ dfii10, dgs10, dgs2, hySpread, dtwexbgs, cpiaucns }),
+        };
       }
     }
     const fred: FredMacroGate =
       cachedFred?.data ||
-      evaluateFredMacroGate({ dfii10: null, dgs10: null, dtwexbgs: null, cpiaucns: null });
+      evaluateFredMacroGate({ dfii10: null, dgs10: null, dgs2: null, hySpread: null, dtwexbgs: null, cpiaucns: null });
     if (fred.dfii10 || fred.dgs10) sourcesOk.push('FRED_CSV');
+    if (fred.dgs2 || fred.hySpread) sourcesOk.push('FRED_CURVE_HY');
 
     // 2) Frankfurter / ECB Official FX Reference — cached 15 min
     if (forceRefresh || !cachedFxRef || now - cachedFxRef.ts > 15 * 60_000) {
@@ -5887,6 +5908,124 @@ async function startServer() {
     const secFilings = cachedSec?.data || [];
     if (secFilings.length > 0) sourcesOk.push('SEC_EDGAR');
 
+    // 7) Crypto Futures Derivatives (BTC/ETH Funding Rate, OI, Long/Short Ratio) — cached 10 min
+    if (forceRefresh || !cachedCryptoDeriv || now - cachedCryptoDeriv.ts > 10 * 60_000) {
+      let deriv: CryptoDerivativesPulse | null = null;
+      const [btcFundRaw, ethFundRaw, btcOiRaw, ethOiRaw, btcLsRaw, ethLsRaw, btcMarkRaw, ethMarkRaw] =
+        await Promise.all([
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1', 3500),
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1', 3500),
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT', 3500),
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/openInterest?symbol=ETHUSDT', 3500),
+          fetchJsonSafe('https://fapi.binance.com/futures/data/topLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1', 3500),
+          fetchJsonSafe('https://fapi.binance.com/futures/data/topLongShortAccountRatio?symbol=ETHUSDT&period=1h&limit=1', 3500),
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT', 3500),
+          fetchJsonSafe('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=ETHUSDT', 3500),
+        ]);
+      const parseNum = (v: unknown): number | null => {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const btcFunding = Array.isArray(btcFundRaw) ? parseNum((btcFundRaw[0] as Record<string, unknown>)?.fundingRate) : null;
+      const ethFunding = Array.isArray(ethFundRaw) ? parseNum((ethFundRaw[0] as Record<string, unknown>)?.fundingRate) : null;
+      const btcMark = btcMarkRaw && typeof btcMarkRaw === 'object' ? parseNum((btcMarkRaw as Record<string, unknown>).markPrice) : null;
+      const ethMark = ethMarkRaw && typeof ethMarkRaw === 'object' ? parseNum((ethMarkRaw as Record<string, unknown>).markPrice) : null;
+      const btcOiQty = btcOiRaw && typeof btcOiRaw === 'object' ? parseNum((btcOiRaw as Record<string, unknown>).openInterest) : null;
+      const ethOiQty = ethOiRaw && typeof ethOiRaw === 'object' ? parseNum((ethOiRaw as Record<string, unknown>).openInterest) : null;
+      const btcLs = Array.isArray(btcLsRaw) ? parseNum((btcLsRaw[0] as Record<string, unknown>)?.longShortRatio) : null;
+      const ethLs = Array.isArray(ethLsRaw) ? parseNum((ethLsRaw[0] as Record<string, unknown>)?.longShortRatio) : null;
+
+      const derivItems: Array<{
+        symbol: 'BTCUSDT' | 'ETHUSDT';
+        fundingRateRaw: number;
+        openInterestContracts?: number | null;
+        longShortRatio?: number | null;
+        source: string;
+      }> = [];
+      if (btcFunding != null) {
+        derivItems.push({
+          symbol: 'BTCUSDT',
+          fundingRateRaw: btcFunding,
+          openInterestContracts: btcOiQty,
+          longShortRatio: btcLs,
+          source: 'Binance Futures',
+        });
+      }
+      if (ethFunding != null) {
+        derivItems.push({
+          symbol: 'ETHUSDT',
+          fundingRateRaw: ethFunding,
+          openInterestContracts: ethOiQty,
+          longShortRatio: ethLs,
+          source: 'Binance Futures',
+        });
+      }
+
+      if (derivItems.length > 0) {
+        deriv = evaluateCryptoDerivativesPulse(derivItems, new Date(now).toISOString());
+      } else {
+        // Fallback to Bybit public v5 linear tickers (zero-key)
+        const [byBtcRaw, byEthRaw] = await Promise.all([
+          fetchJsonSafe('https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT', 3500),
+          fetchJsonSafe('https://api.bybit.com/v5/market/tickers?category=linear&symbol=ETHUSDT', 3500),
+        ]);
+        const getBybitRow = (raw: unknown): Record<string, unknown> | null => {
+          if (!raw || typeof raw !== 'object') return null;
+          const res = (raw as { result?: { list?: unknown[] } }).result;
+          return Array.isArray(res?.list) && res.list[0] && typeof res.list[0] === 'object'
+            ? (res.list[0] as Record<string, unknown>)
+            : null;
+        };
+        const bRow = getBybitRow(byBtcRaw);
+        const eRow = getBybitRow(byEthRaw);
+        const byItems: Array<{
+          symbol: 'BTCUSDT' | 'ETHUSDT';
+          fundingRateRaw: number;
+          openInterestContracts?: number | null;
+          longShortRatio?: number | null;
+          source: string;
+        }> = [];
+        const bf = parseNum(bRow?.fundingRate);
+        const ef = parseNum(eRow?.fundingRate);
+        if (bf != null) {
+          byItems.push({
+            symbol: 'BTCUSDT',
+            fundingRateRaw: bf,
+            openInterestContracts: parseNum(bRow?.openInterest),
+            longShortRatio: null,
+            source: 'Bybit Linear',
+          });
+        }
+        if (ef != null) {
+          byItems.push({
+            symbol: 'ETHUSDT',
+            fundingRateRaw: ef,
+            openInterestContracts: parseNum(eRow?.openInterest),
+            longShortRatio: null,
+            source: 'Bybit Linear',
+          });
+        }
+        if (byItems.length > 0) {
+          deriv = evaluateCryptoDerivativesPulse(byItems, new Date(now).toISOString());
+        }
+      }
+      if (deriv) cachedCryptoDeriv = { ts: now, data: deriv };
+    }
+    const cryptoDerivatives = cachedCryptoDeriv?.data || null;
+    if (cryptoDerivatives) sourcesOk.push('CRYPTO_DERIVATIVES');
+
+    // 8) CFTC Commitment of Traders (COT) Weekly Positioning — cached 6 hours (zero-key Socrata JSON)
+    if (forceRefresh || !cachedCftcCot || now - cachedCftcCot.ts > 6 * 60 * 60_000) {
+      const cotRaw = await fetchJsonSafe(
+        'https://publicreporting.cftc.gov/resource/jun7-fc8e.json?$order=report_date_as_yyyy_mm_dd%20DESC&$limit=160',
+        4500,
+      );
+      const parsedCot = parseCftcCotJson(cotRaw);
+      if (parsedCot) cachedCftcCot = { ts: now, data: parsedCot };
+    }
+    const cftcCot = cachedCftcCot?.data || null;
+    if (cftcCot) sourcesOk.push('CFTC_COT');
+
     return {
       updatedUtc: new Date().toISOString(),
       sourcesOk,
@@ -5896,6 +6035,8 @@ async function startServer() {
       calendar,
       headlines: headlines.slice(0, 8),
       secFilings: secFilings.slice(0, 6),
+      cryptoDerivatives,
+      cftcCot,
     };
   }
 
@@ -5921,6 +6062,18 @@ async function startServer() {
       }
     }
     if (mt5EvalRunning) {
+      const nowIsoBusy = new Date().toISOString();
+      const killSwitchBusy = evaluateMt5KillSwitch(mt5LedgerState, nowIsoBusy);
+      const quantMetricsBusy = computeMt5QuantMetrics(
+        mt5LedgerState.closedTickets,
+        mt5LedgerState.equityHistory || [],
+        mt5TuningStore.totalTrialsCount ?? mt5TuningStore.history.length,
+        mt5LedgerState.defaultRiskPct,
+      );
+      const cusumDriftAlertsBusy = computeCusumDriftAlerts(
+        mt5LedgerState.closedTickets,
+        MT5_CORE_EXPERIMENTS.map((e) => e.id),
+      );
       return {
         state: mt5LedgerState,
         summary: summarizeMt5Performance(mt5LedgerState),
@@ -5940,6 +6093,9 @@ async function startServer() {
         sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         tuningStore: mt5TuningStore,
+        quantMetrics: quantMetricsBusy,
+        cusumDriftAlerts: cusumDriftAlertsBusy,
+        killSwitch: killSwitchBusy,
         researchSummary: buildMt5ResearchStatusSummary(),
       };
     }
@@ -5980,12 +6136,19 @@ async function startServer() {
 
       const nowIso = new Date().toISOString();
 
-      // 1) Mark-to-market, BE/Trail SL management, 48h Time-Stop, & 24h Post-Close Runner tracking
-      const evalRes = evaluateMt5Tickets(mt5LedgerState, feed.livePrices, nowIso);
+      // 1) Mark-to-market, Overnight/Wed-3x Swap, Dynamic Slippage, Partial TP + Chandelier ATR, 48h Time-Stop, & 24h Post-Close Runner tracking
+      const evalRes = evaluateMt5Tickets(mt5LedgerState, feed.livePrices, nowIso, {
+        blackoutActive: mergedMacro.blackoutActive,
+      });
       mt5LedgerState = evalRes.nextState;
 
-      // Run Execution Leak Diagnostic whenever tickets settle (auto-proposes or safely applies micro-step)
+      // Run Shadow A/B Canary evaluation (auto-rollbacks degraded versions) + Execution Leak Diagnostic when tickets settle
       if (evalRes.settledTickets.length > 0) {
+        const canaryRes = processSettledTicketsForCanaries(mt5TuningStore, evalRes.settledTickets, nowIso);
+        if (canaryRes.autoRolledBackIds.length > 0 || canaryRes.nextStore !== mt5TuningStore) {
+          mt5TuningStore = canaryRes.nextStore;
+          persistMt5TuningStore();
+        }
         const diagScan = runDiagnosticScanForTuningStore(mt5TuningStore, mt5LedgerState.closedTickets, nowIso);
         if (diagScan.newProposals.length > 0 || diagScan.autoApplied.length > 0) {
           mt5TuningStore = diagScan.nextStore;
@@ -5993,7 +6156,7 @@ async function startServer() {
         }
       }
 
-      // 2) Refresh Indicator-Free MT5 Playbook Candidates with FRED DFII10 + PAXG 1H Orderflow + Red-Folder Blackout
+      // 2) Refresh Indicator-Free MT5 Playbook Candidates with FRED DFII10/2s10s/HY + PAXG 1H Orderflow + Red-Folder Blackout
       const playbookCtx = {
         structures: feed.structures,
         vix: mergedMacro.vix,
@@ -6010,7 +6173,11 @@ async function startServer() {
       const candidates = generateMt5PlaybookCandidates(playbookCtx);
       mt5LedgerState.playbookSignals = candidates;
 
-      // 3) All-10-Assets 10-Core-Experiments Auto-Scout Forward Testing (with Correlation Cap + Active Tuned Params)
+      // 2.5) Prop-Firm Daily DD & Max Equity Drawdown Kill-Switch evaluation
+      const killSwitch = evaluateMt5KillSwitch(mt5LedgerState, nowIso);
+      const effectiveRiskPct = Number((mt5LedgerState.defaultRiskPct * killSwitch.riskScaleMultiplier).toFixed(2));
+
+      // 3) All-10-Assets 11-Core-Experiments Auto-Scout Forward Testing (with Correlation Cap + Kill-Switch + Active Tuned Params)
       const openedTickets: Mt5Ticket[] = [];
       const openSymbols = new Set(mt5LedgerState.openTickets.map((t) => t.symbol));
       const nowMs = Date.now();
@@ -6024,6 +6191,7 @@ async function startServer() {
       const canAutoOpen =
         (forceOpenAll || (allowAutoScout && mt5LedgerState.autoScoutEnabled)) &&
         !mergedMacro.blackoutActive &&
+        killSwitch.canOpenNewTrades &&
         mt5LedgerState.openTickets.length < mt5LedgerState.maxConcurrentOpen;
 
       if (canAutoOpen) {
@@ -6032,7 +6200,7 @@ async function startServer() {
             playbookCtx,
             candidates,
             mt5LedgerState.balanceUsd,
-            mt5LedgerState.defaultRiskPct,
+            effectiveRiskPct,
             mt5LedgerState.openTickets,
             mt5TuningStore,
             nowIso,
@@ -6071,6 +6239,9 @@ async function startServer() {
               trailTriggerR: setup.trailTriggerR,
               trailLockR: setup.trailLockR,
               timeStopHours: setup.timeStopHours,
+              partialTpTriggerR: setup.partialTpTriggerR,
+              chandelierAtrMult: setup.chandelierAtrMult,
+              atrAtEntry: setup.atrAtEntry,
               paramVersion: setup.paramVersion,
               entrySession: setup.entrySession,
               entryRegime: setup.entryRegime,
@@ -6091,9 +6262,9 @@ async function startServer() {
           }
 
           if (openedTickets.length > 0) {
-            mt5LedgerState.lastScoutNoteTh = `ห้องทดลองเปิดไม้ครบทุกสินทรัพย์เพิ่ม ${openedTickets.length} คู่ (ถือทดสอบรวม ${mt5LedgerState.openTickets.length}/${mt5LedgerState.maxConcurrentOpen} คู่ ครอบคลุม 10 แกนหลักของการเทรด)`;
+            mt5LedgerState.lastScoutNoteTh = `ห้องทดลองเปิดไม้ครบทุกสินทรัพย์เพิ่ม ${openedTickets.length} คู่ (ถือทดสอบรวม ${mt5LedgerState.openTickets.length}/${mt5LedgerState.maxConcurrentOpen} คู่ ครอบคลุม 11 แกนหลักของการเทรด${killSwitch.status === 'SOFT_THROTTLE' ? ' · ลดไซซ์ 0.5x ตาม Kill-Switch' : ''})`;
           } else if (evalRes.settledTickets.length > 0) {
-            mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 10 แกนเรียบร้อย`;
+            mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 11 แกนเรียบร้อย`;
           } else {
             mt5LedgerState.lastScoutNoteTh = `เฝ้าราคาสดครบ ${feed.structures.length} คู่ MT5 — เปิดทดสอบอยู่ ${mt5LedgerState.openTickets.length}/${mt5LedgerState.maxConcurrentOpen} คู่ (คุมเพดานสหสัมพันธ์ 3%)`;
           }
@@ -6113,7 +6284,7 @@ async function startServer() {
               stopLoss: bestCandidate.stopLoss,
               takeProfit: bestCandidate.takeProfit,
               balanceUsd: mt5LedgerState.balanceUsd,
-              riskPct: mt5LedgerState.defaultRiskPct,
+              riskPct: effectiveRiskPct,
             });
             if (sizing.valid) {
               const clusterInfo = classifyCorrelationCluster(bestCandidate.symbol, bestCandidate.action);
@@ -6131,7 +6302,7 @@ async function startServer() {
                 initialStopLoss: bestCandidate.stopLoss,
                 takeProfit: bestCandidate.takeProfit,
                 lots: sizing.lots,
-                riskPct: mt5LedgerState.defaultRiskPct,
+                riskPct: effectiveRiskPct,
                 riskUsd: sizing.actualRiskUsd,
                 plannedRr: sizing.rrRatio,
                 openedAt: nowIso,
@@ -6152,8 +6323,10 @@ async function startServer() {
             }
           }
         }
+      } else if (!killSwitch.canOpenNewTrades) {
+        mt5LedgerState.lastScoutNoteTh = `Kill-Switch ล็อกการเปิดไม้ใหม่ชั่วคราว: ${killSwitch.reasonTh}`;
       } else if (evalRes.settledTickets.length > 0) {
-        mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 10 แกนเรียบร้อย`;
+        mt5LedgerState.lastScoutNoteTh = `หลังบ้านปิดบัญชีอัตโนมัติ ${evalRes.settledTickets.length} ไม้ และอัปเดตสถิติตารางทดลอง 11 แกนเรียบร้อย`;
       } else if (mergedMacro.blackoutActive) {
         mt5LedgerState.lastScoutNoteTh = `ติดช่วงข่าวแดง Blackout (${mergedMacro.blackoutReasonTh}) — งดเปิดไม้ใหม่ชั่วคราว แต่ยังเฝ้า SL/TP ไม้เปิดอยู่ ${mt5LedgerState.openTickets.length} คู่`;
       }
@@ -6163,6 +6336,16 @@ async function startServer() {
         mt5LedgerState.openTickets,
         mt5LedgerState.closedTickets,
         mt5TuningStore,
+      );
+      const quantMetrics = computeMt5QuantMetrics(
+        mt5LedgerState.closedTickets,
+        mt5LedgerState.equityHistory || [],
+        mt5TuningStore.totalTrialsCount ?? mt5TuningStore.history.length,
+        mt5LedgerState.defaultRiskPct,
+      );
+      const cusumDriftAlerts = computeCusumDriftAlerts(
+        mt5LedgerState.closedTickets,
+        MT5_CORE_EXPERIMENTS.map((e) => e.id),
       );
       return {
         state: mt5LedgerState,
@@ -6179,6 +6362,9 @@ async function startServer() {
         sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         tuningStore: mt5TuningStore,
+        quantMetrics,
+        cusumDriftAlerts,
+        killSwitch,
         researchSummary: buildMt5ResearchStatusSummary(),
       };
     } finally {
@@ -6209,6 +6395,16 @@ async function startServer() {
         mt5LedgerState.closedTickets,
         mt5TuningStore,
       );
+      const quantMetrics = computeMt5QuantMetrics(
+        mt5LedgerState.closedTickets,
+        mt5LedgerState.equityHistory || [],
+        mt5TuningStore.totalTrialsCount ?? mt5TuningStore.history.length,
+        mt5LedgerState.defaultRiskPct,
+      );
+      const cusumDriftAlerts = computeCusumDriftAlerts(
+        mt5LedgerState.closedTickets,
+        MT5_CORE_EXPERIMENTS.map((e) => e.id),
+      );
       const res = await runMt5GeminiResearchReport({
         store: mt5ResearchStore,
         trigger,
@@ -6218,6 +6414,8 @@ async function startServer() {
         experimentsLeaderboard,
         zeroKeyIntel: lastMt5ZeroKeyIntel,
         macro: lastMt5MacroSnapshot,
+        quantMetrics,
+        cusumDriftAlerts,
       });
       mt5ResearchStore = res.nextStore;
       persistMt5ResearchStore();
@@ -6330,6 +6528,16 @@ async function startServer() {
         mt5LedgerState.closedTickets,
         mt5TuningStore,
       );
+      const quantMetrics = computeMt5QuantMetrics(
+        mt5LedgerState.closedTickets,
+        mt5LedgerState.equityHistory || [],
+        mt5TuningStore.totalTrialsCount ?? mt5TuningStore.history.length,
+        mt5LedgerState.defaultRiskPct,
+      );
+      const cusumDriftAlerts = computeCusumDriftAlerts(
+        mt5LedgerState.closedTickets,
+        MT5_CORE_EXPERIMENTS.map((e) => e.id),
+      );
       res.json({
         ok: true,
         status: buildMt5ResearchStatusSummary(),
@@ -6341,9 +6549,59 @@ async function startServer() {
         sessionBreakdown: summarizeSessionBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         regimeBreakdown: summarizeRegimeBreakdown(mt5LedgerState.openTickets, mt5LedgerState.closedTickets),
         tuningStore: mt5TuningStore,
+        quantMetrics,
+        cusumDriftAlerts,
+        killSwitch: evaluateMt5KillSwitch(mt5LedgerState, new Date().toISOString()),
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'MT5 research hub failed' });
+    }
+  });
+
+  app.get('/api/mt5/export', (req, res) => {
+    try {
+      const format = String(req.query.format || 'csv').toLowerCase();
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (format === 'json') {
+        const summary = summarizeMt5Performance(mt5LedgerState);
+        const quantMetrics = computeMt5QuantMetrics(
+          mt5LedgerState.closedTickets,
+          mt5LedgerState.equityHistory || [],
+          mt5TuningStore.totalTrialsCount ?? mt5TuningStore.history.length,
+          mt5LedgerState.defaultRiskPct,
+        );
+        const cusumDriftAlerts = computeCusumDriftAlerts(
+          mt5LedgerState.closedTickets,
+          MT5_CORE_EXPERIMENTS.map((e) => e.id),
+        );
+        const payload = {
+          exportedUtc: new Date().toISOString(),
+          schemaVersion: 'mt5-lab-v3',
+          ledger: mt5LedgerState,
+          summary,
+          quantMetrics,
+          cusumDriftAlerts,
+          tuningStore: mt5TuningStore,
+          experimentsLeaderboard: summarizeExperimentsLeaderboard(
+            mt5LedgerState.openTickets,
+            mt5LedgerState.closedTickets,
+            mt5TuningStore,
+          ),
+          researchReports: mt5ResearchStore.reports,
+          researchRollups: mt5ResearchStore.rollups,
+        };
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="mt5-research-lab-${stamp}.json"`);
+        res.send(JSON.stringify(payload, null, 2));
+        return;
+      }
+
+      const csv = buildMt5ClosedTicketsCsv(mt5LedgerState.closedTickets);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="mt5-closed-tickets-${stamp}.csv"`);
+      res.send(csv);
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'MT5 export failed' });
     }
   });
 
@@ -6643,6 +6901,36 @@ async function startServer() {
       if (typeof req.body?.maxConcurrentOpen === 'number' && req.body.maxConcurrentOpen >= 1 && req.body.maxConcurrentOpen <= 10) {
         mt5LedgerState.maxConcurrentOpen = Math.floor(req.body.maxConcurrentOpen);
       }
+      if (
+        typeof req.body?.dailyLossSoftLimitPct === 'number' &&
+        req.body.dailyLossSoftLimitPct >= 1 &&
+        req.body.dailyLossSoftLimitPct <= 15
+      ) {
+        mt5LedgerState.dailyLossSoftLimitPct = Number(req.body.dailyLossSoftLimitPct.toFixed(2));
+      }
+      if (
+        typeof req.body?.dailyLossHardLimitPct === 'number' &&
+        req.body.dailyLossHardLimitPct >= 2 &&
+        req.body.dailyLossHardLimitPct <= 25
+      ) {
+        mt5LedgerState.dailyLossHardLimitPct = Number(req.body.dailyLossHardLimitPct.toFixed(2));
+      }
+      if (
+        typeof req.body?.maxDrawdownHardLimitPct === 'number' &&
+        req.body.maxDrawdownHardLimitPct >= 4 &&
+        req.body.maxDrawdownHardLimitPct <= 40
+      ) {
+        mt5LedgerState.maxDrawdownHardLimitPct = Number(req.body.maxDrawdownHardLimitPct.toFixed(2));
+      }
+      if (typeof req.body?.weekendFlattenEnabled === 'boolean') {
+        mt5LedgerState.weekendFlattenEnabled = req.body.weekendFlattenEnabled;
+      }
+      if (req.body?.unlockKillSwitch === true) {
+        mt5LedgerState.killSwitchLocked = false;
+        mt5LedgerState.killSwitchReasonTh = null;
+        mt5LedgerState.dailyStartEquityUsd = mt5LedgerState.balanceUsd;
+        mt5LedgerState.dailyStartDateUtc = new Date().toISOString().slice(0, 10);
+      }
       if (req.body?.resetAccount === true) {
         const nextBal =
           typeof req.body?.initialBalanceUsd === 'number' && req.body.initialBalanceUsd >= 100
@@ -6653,11 +6941,13 @@ async function startServer() {
           initialBalanceUsd: nextBal,
           balanceUsd: nextBal,
           peakBalanceUsd: nextBal,
+          dailyStartEquityUsd: nextBal,
           accountName: `MT5 Practice Desk (Demo $${nextBal.toLocaleString('en-US')})`,
           defaultRiskPct: mt5LedgerState.defaultRiskPct,
           autoScoutEnabled: mt5LedgerState.autoScoutEnabled,
           allAssetsMode: mt5LedgerState.allAssetsMode,
           maxConcurrentOpen: mt5LedgerState.maxConcurrentOpen,
+          weekendFlattenEnabled: mt5LedgerState.weekendFlattenEnabled,
         };
       }
       persistMt5Ledger();
@@ -6666,6 +6956,7 @@ async function startServer() {
         ok: true,
         state: mt5LedgerState,
         summary: summarizeMt5Performance(mt5LedgerState),
+        killSwitch: evaluateMt5KillSwitch(mt5LedgerState, new Date().toISOString()),
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Update MT5 settings failed' });

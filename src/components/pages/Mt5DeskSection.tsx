@@ -7,9 +7,12 @@ import {
   Check,
   CheckCircle2,
   ClipboardPaste,
+  CloudUpload,
   Copy,
+  Download,
   FlaskConical,
   Layers,
+  Lock,
   Play,
   RefreshCw,
   RotateCcw,
@@ -17,6 +20,7 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
+  Unlock,
   XCircle,
 } from 'lucide-react';
 import {
@@ -27,6 +31,7 @@ import {
   fetchMt5DeskState,
   fetchMt5ResearchHub,
   formatThaiDateTime,
+  getMt5ExportUrl,
   openAllMt5AssetsNow,
   probeMt5GeminiKeyNow,
   rejectMt5TuningProposalNow,
@@ -82,6 +87,25 @@ function fmtSignedPct(v: number): string {
   return `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
 }
 
+function buildEquitySparklinePoints(
+  history: Array<{ equityUsd: number }>,
+  width = 260,
+  height = 52,
+): string {
+  if (!history || history.length < 2) return '';
+  const vals = history.map((h) => h.equityUsd);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = Math.max(1, max - min);
+  return vals
+    .map((v, i) => {
+      const x = (i / Math.max(1, vals.length - 1)) * (width - 8) + 4;
+      const y = height - 6 - ((v - min) / span) * (height - 12);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+}
+
 export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) => {
   const [desk, setDesk] = useState<Mt5DeskStateResponse | null>(null);
   const [researchReports, setResearchReports] = useState<Mt5AiResearchReport[]>([]);
@@ -96,6 +120,7 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
   const [probingKey, setProbingKey] = useState<boolean>(false);
   const [scanningTuning, setScanningTuning] = useState<boolean>(false);
   const [tuningActionId, setTuningActionId] = useState<string | null>(null);
+  const [backingUpCloud, setBackingUpCloud] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -354,8 +379,8 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
         kind: 'ok',
         text:
           openedCount > 0
-            ? `เปิดไม้ทดลองเพิ่ม ${openedCount} คู่ (รวมถือทดสอบ ${res.state.openTickets.length}/10 สินทรัพย์ ครอบคลุม 10 แกนหลักของการเทรด + คุมเพดานสหสัมพันธ์ 3%)`
-            : res.state.lastScoutNoteTh || `เปิดครบ ${res.state.openTickets.length}/10 สินทรัพย์อยู่แล้ว — หลังบ้านกำลังเฝ้า SL/TP/BE/Time-Stop ให้อัตโนมัติ`,
+            ? `เปิดไม้ทดลองเพิ่ม ${openedCount} คู่ (รวมถือทดสอบ ${res.state.openTickets.length}/10 สินทรัพย์ ครอบคลุม 11 แกนหลักของการเทรด + คุมเพดานสหสัมพันธ์ 3%)`
+            : res.state.lastScoutNoteTh || `เปิดครบ ${res.state.openTickets.length}/10 สินทรัพย์อยู่แล้ว — หลังบ้านกำลังเฝ้า SL/TP/BE/Partial-TP/Time-Stop ให้อัตโนมัติ`,
       });
     } else {
       setBannerMsg({ kind: 'err', text: 'สั่งเปิดไม้ครบ 10 คู่ไม่สำเร็จ ลองใหม่อีกครั้ง' });
@@ -487,7 +512,7 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
             ? `ตรวจพบจุดปรับพารามิเตอร์และปรับแบบค่อยเป็นค่อยไปอัตโนมัติ ${nAuto} แกน (ข้อเสนอใหม่ ${nNew} รายการ)`
             : nNew > 0
               ? `ตรวจพบโอกาสปรับพารามิเตอร์ ${nNew} แกน (เช่น ปิดกำไรเร็วเกิน / SL แคบ) — ดูรายละเอียดและกดอนุมัติด้านล่างได้เลย`
-              : 'ตรวจครบทั้ง 10 แกนแล้ว พารามิเตอร์ปัจจุบันสมดุลหรือยังรอตัวอย่างปิดไม้เพิ่ม (หลังบ้านจะจับตาต่ออัตโนมัติ)',
+              : 'ตรวจครบทั้ง 11 แกนแล้ว พารามิเตอร์ปัจจุบันสมดุลหรือยังรอตัวอย่างปิดไม้เพิ่ม (หลังบ้านจะจับตาต่ออัตโนมัติ)',
       });
     } else {
       setBannerMsg({ kind: 'err', text: res.error || 'สแกนหาจุดปรับพารามิเตอร์ไม่สำเร็จ' });
@@ -524,7 +549,7 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
       );
       setBannerMsg({
         kind: 'ok',
-        text: 'อนุมัติปรับพารามิเตอร์เรียบร้อย — ไม้ใหม่ของแกนนี้จะใช้ค่าที่ปรับแล้วทันที (และสามารถกดย้อนกลับได้ทุกเมื่อ)',
+        text: 'อนุมัติปรับพารามิเตอร์เรียบร้อย — เริ่ม Shadow A/B Canary ทดสอบ 6 ไม้เทียบเวอร์ชันเดิมอัตโนมัติ (หากแพ้จะย้อนกลับให้เอง)',
       });
     } else {
       setBannerMsg({ kind: 'err', text: res.error || 'อนุมัติไม่สำเร็จ' });
@@ -557,6 +582,162 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
       setBannerMsg({ kind: 'ok', text: 'ย้อนกลับพารามิเตอร์เป็นเวอร์ชันก่อนหน้าเรียบร้อยแล้ว' });
     } else {
       setBannerMsg({ kind: 'err', text: res.error || 'ย้อนกลับไม่สำเร็จ' });
+    }
+  };
+
+  const handleToggleWeekendFlatten = async () => {
+    const nextVal = !(desk?.state.weekendFlattenEnabled ?? false);
+    const res = await updateMt5DeskSettings({ weekendFlattenEnabled: nextVal });
+    if (res.ok) {
+      setBannerMsg({
+        kind: 'ok',
+        text: nextVal
+          ? 'เปิดระบบปิดไม้อัตโนมัติก่อนตลาดปิดวันศุกร์ (Weekend Flatten) เพื่อป้องกัน Gap ข้ามสัปดาห์แล้ว'
+          : 'ปิด Weekend Flatten (อนุญาตให้ถือไม้ข้ามสัปดาห์พร้อมบันทึก Weekend Gap)',
+      });
+      await loadDesk(false, false);
+    }
+  };
+
+  const handleUnlockKillSwitch = async () => {
+    const res = await updateMt5DeskSettings({ unlockKillSwitch: true });
+    if (res.ok) {
+      setBannerMsg({
+        kind: 'ok',
+        text: 'ปลดล็อก Kill-Switch และรีเซ็ตฐานขาดทุนประจำวันเรียบร้อย — ระบบกลับมาเปิดไม้ทดสอบต่อได้ตามปกติ',
+      });
+      await loadDesk(false, false);
+    }
+  };
+
+  const handleDownloadExport = (format: 'csv' | 'json') => {
+    const url = getMt5ExportUrl(format);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = format === 'csv' ? 'mt5-closed-tickets.csv' : 'mt5-research-lab.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setBannerMsg({
+      kind: 'ok',
+      text:
+        format === 'csv'
+          ? 'กำลังดาวน์โหลดไฟล์ CSV ประวัติไม้ปิดจบ (รองรับภาษาไทยใน Excel + ป้องกัน Formula Injection)'
+          : 'กำลังดาวน์โหลดไฟล์ JSON สำรองข้อมูลห้องทดลอง MT5 ทั้งหมด (บัญชี, สถิติ Quant, Tuning, รายงาน AI)',
+    });
+  };
+
+  const handleBackupToFirestore = async () => {
+    if (backingUpCloud || !desk) return;
+    const cloudSync = (
+      window as unknown as {
+        ALINA_CLOUD_SYNC?: {
+          getUser: () => { uid: string; email?: string | null } | null;
+          signIn: () => Promise<{ uid: string; email?: string | null } | null>;
+          pushRecords: (
+            records: Array<{
+              id: string;
+              category: 'journal' | 'paper_order';
+              title: string;
+              symbol?: string;
+              status?: string;
+              notes?: string;
+            }>,
+          ) => Promise<number>;
+          appendAudit: (action: string, summary: string) => Promise<boolean>;
+        };
+      }
+    ).ALINA_CLOUD_SYNC;
+
+    if (!cloudSync) {
+      setBannerMsg({
+        kind: 'err',
+        text: 'ยังไม่พบตัวเชื่อมต่อ Firestore Cloud Sync — สามารถใช้ปุ่มส่งออก JSON/CSV สำรองไฟล์ลงเครื่องได้ทันที',
+      });
+      return;
+    }
+
+    setBackingUpCloud(true);
+    setBannerMsg(null);
+    try {
+      let user = cloudSync.getUser();
+      if (!user) {
+        user = await cloudSync.signIn();
+      }
+      if (!user) {
+        setBannerMsg({
+          kind: 'err',
+          text: 'กรุณาเข้าสู่ระบบ Google เพื่อสำรองสถิติห้องทดลอง MT5 ขึ้น Firestore ส่วนตัวของคุณ',
+        });
+        return;
+      }
+
+      const dayStamp = new Date().toISOString().slice(0, 10);
+      const qm = desk.quantMetrics;
+      const summaryNotes = [
+        `Equity: $${desk.summary.equityUsd.toFixed(2)} (${fmtSignedPct(desk.summary.netReturnPct)})`,
+        `Closed: ${desk.summary.totalClosed} | WR: ${desk.summary.winRatePct.toFixed(1)}% | AvgR: ${desk.summary.avgRMultiple.toFixed(2)}R`,
+        `Swap: $${(desk.summary.totalAccruedSwapUsd ?? 0).toFixed(2)} | Slip: -$${(desk.summary.totalEstimatedSlippageUsd ?? 0).toFixed(2)}`,
+        qm
+          ? `SQN: ${qm.sqn ?? 'N/A'} | DSR: ${qm.deflatedSharpeProbPct != null ? `${qm.deflatedSharpeProbPct}%` : 'N/A'} | Ulcer: ${qm.ulcerIndex}% | RoR20: ${qm.monteCarlo ? `${qm.monteCarlo.riskOf20PctDdPct}%` : 'N/A'}`
+          : '',
+        `Top Experiments: ${(desk.experimentsLeaderboard || [])
+          .slice(0, 5)
+          .map((e) => `${e.shortNameTh}(${e.closedCount}ไม้, ${e.avgRMultiple.toFixed(2)}R)`)
+          .join('; ')}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 3800);
+
+      const records: Array<{
+        id: string;
+        category: 'journal' | 'paper_order';
+        title: string;
+        symbol?: string;
+        status?: string;
+        notes?: string;
+      }> = [
+        {
+          id: `mt5_lab_snapshot_${dayStamp}`,
+          category: 'journal',
+          title: `MT5 Research Lab Snapshot (${dayStamp}) · Equity $${desk.summary.equityUsd.toFixed(0)}`.slice(0, 220),
+          symbol: 'MT5LAB',
+          status: desk.killSwitch?.status || 'NORMAL',
+          notes: summaryNotes,
+        },
+        ...desk.state.closedTickets.slice(0, 12).map((t) => ({
+          id: `mt5_t_${t.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 54)}`,
+          category: 'paper_order' as const,
+          title: `${t.side} ${t.symbol} ${t.status} (${fmtSignedUsd(t.realizedPnlUsd ?? 0)})`.slice(0, 220),
+          symbol: t.symbol,
+          status: t.status,
+          notes: `${t.experimentNameTh || t.setupTypeTh} | Entry ${t.entryPrice} -> Exit ${t.exitPrice ?? t.currentPrice} | ${(t.rMultiple ?? 0).toFixed(2)}R | Swap $${(t.accruedSwapUsd ?? 0).toFixed(2)} | ${t.lessonTh || ''}`.slice(
+            0,
+            3800,
+          ),
+        })),
+      ];
+
+      const pushed = await cloudSync.pushRecords(records);
+      await cloudSync.appendAudit(
+        'mt5_cloud_backup',
+        `สำรองข้อมูล MT5 Lab ${pushed} รายการ (Equity $${desk.summary.equityUsd.toFixed(2)}, Closed ${desk.summary.totalClosed})`.slice(
+          0,
+          580,
+        ),
+      );
+      setBannerMsg({
+        kind: 'ok',
+        text: `สำรองข้อมูลห้องทดลอง MT5 ขึ้น Firestore Cloud สำเร็จ (${pushed} รายการภายใต้บัญชี ${user.email || 'Google ของคุณ'})`,
+      });
+    } catch (err) {
+      setBannerMsg({
+        kind: 'err',
+        text: `สำรองขึ้น Firestore ไม่สำเร็จ: ${err instanceof Error ? err.message : 'ลองใหม่อีกครั้ง'}`,
+      });
+    } finally {
+      setBackingUpCloud(false);
     }
   };
 
@@ -701,6 +882,12 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
             </div>
             <div className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
               เสี่ยงมาตรฐาน {desk?.state.defaultRiskPct ?? 1}% · Max DD {(summary?.maxDrawdownPct ?? 0).toFixed(2)}%
+              {((summary?.totalAccruedSwapUsd ?? 0) !== 0 || (summary?.totalEstimatedSlippageUsd ?? 0) > 0) && (
+                <>
+                  {' '}
+                  · Swap {fmtSignedUsd(summary?.totalAccruedSwapUsd ?? 0)}
+                </>
+              )}
             </div>
           </div>
 
@@ -715,41 +902,128 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
           </div>
         </div>
 
+        {/* Prop-Firm Daily DD & Max DD Kill-Switch + Export / Cloud Backup Toolbar */}
+        <div
+          data-testid="mt5-risk-export-bar"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-800"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-testid="mt5-kill-switch-badge"
+              className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${
+                desk?.killSwitch?.status === 'HARD_LOCKED'
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : desk?.killSwitch?.status === 'SOFT_THROTTLE'
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {desk?.killSwitch?.canOpenNewTrades === false ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              )}
+              Kill-Switch:{' '}
+              {desk?.killSwitch?.status === 'HARD_LOCKED'
+                ? 'ล็อกขาดทุน (Hard Lock)'
+                : desk?.killSwitch?.status === 'SOFT_THROTTLE'
+                  ? 'ลดไซซ์ 0.5x'
+                  : 'ปกติ'}
+            </span>
+            <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+              · DD วันนี้ {(desk?.killSwitch?.dailyDrawdownPct ?? summary?.dailyDrawdownPct ?? 0).toFixed(2)}% (ล็อกที่{' '}
+              {desk?.state.dailyLossHardLimitPct ?? 4}%) · Slippage -$
+              {(summary?.totalEstimatedSlippageUsd ?? 0).toFixed(2)}
+            </span>
+            {desk?.killSwitch && !desk.killSwitch.canOpenNewTrades && (
+              <button
+                type="button"
+                onClick={() => void handleUnlockKillSwitch()}
+                className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+              >
+                <Unlock className="h-3 w-3" />
+                ปลดล็อก
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleDownloadExport('csv')}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <Download className="h-3 w-3" />
+              CSV (Excel)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownloadExport('json')}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <Download className="h-3 w-3" />
+              JSON เต็ม
+            </button>
+            <button
+              type="button"
+              disabled={backingUpCloud}
+              onClick={() => void handleBackupToFirestore()}
+              className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
+            >
+              <CloudUpload className="h-3 w-3" />
+              {backingUpCloud ? 'กำลังสำรอง...' : 'สำรองขึ้น Firestore'}
+            </button>
+          </div>
+        </div>
+
         {/* Optional Demo Account Settings Drawer */}
         {showSettings && (
-          <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700 dark:bg-slate-950/60">
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                ทุนเริ่มต้นบัญชีซ้อม (USD)
-              </label>
-              <input
-                type="number"
-                min={100}
-                step={500}
-                value={resetBalStr}
-                onChange={(e) => setResetBalStr(e.target.value)}
-                className="mt-1 w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              {[1000, 5000, 10000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setResetBalStr(String(preset))}
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  ${preset.toLocaleString('en-US')}
-                </button>
-              ))}
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700 dark:bg-slate-950/60">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  ทุนเริ่มต้นบัญชีซ้อม (USD)
+                </label>
+                <input
+                  type="number"
+                  min={100}
+                  step={500}
+                  value={resetBalStr}
+                  onChange={(e) => setResetBalStr(e.target.value)}
+                  className="mt-1 w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[1000, 5000, 10000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setResetBalStr(String(preset))}
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    ${preset.toLocaleString('en-US')}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleResetDemo()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                รีเซ็ตบัญชีซ้อม
+              </button>
             </div>
             <button
               type="button"
-              onClick={() => void handleResetDemo()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              onClick={() => void handleToggleWeekendFlatten()}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                desk?.state.weekendFlattenEnabled
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              รีเซ็ตบัญชีซ้อม
+              ปิดไม้อัตโนมัติก่อนตลาดปิดศุกร์ (Weekend Flatten): {desk?.state.weekendFlattenEnabled ? 'เปิด' : 'ปิด'}
             </button>
           </div>
         )}
@@ -1169,7 +1443,7 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                 }`}
               >
                 <FlaskConical className="h-3 w-3" />
-                การทดลอง 10 แกน
+                การทดลอง 11 แกน
               </button>
               <button
                 type="button"
@@ -1206,7 +1480,7 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                       ยังไม่มีไม้เปิดค้างในบัญชีซ้อม
                     </p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      กดปุ่ม &ldquo;เปิดไม้ทดลองครบ 10 คู่&rdquo; ด้านบนเพื่อให้หลังบ้านเปิดไม้ทดสอบ 10 แกนหลักครบทุกสินทรัพย์ MT5 อัตโนมัติ
+                      กดปุ่ม &ldquo;เปิดไม้ทดลองครบ 10 คู่&rdquo; ด้านบนเพื่อให้หลังบ้านเปิดไม้ทดสอบ 11 แกนหลักครบทุกสินทรัพย์ MT5 อัตโนมัติ
                     </p>
                   </div>
                 ) : (
@@ -1303,7 +1577,23 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                           {t.entryRegime ? <span>· {MT5_REGIME_LABEL_TH[t.entryRegime]}</span> : null}
                           {t.managementPolicy && t.managementPolicy !== 'SET_AND_FORGET' && (
                             <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                              · {t.beMovedAt ? 'กันทุนแล้ว' : MT5_MGMT_LABEL_TH[t.managementPolicy]}
+                              ·{' '}
+                              {t.partialTpDone
+                                ? `แบ่งปิด 50% (+$${(t.partialRealizedPnlUsd ?? 0).toFixed(2)})`
+                                : t.beMovedAt
+                                  ? 'กันทุนแล้ว'
+                                  : MT5_MGMT_LABEL_TH[t.managementPolicy]}
+                            </span>
+                          )}
+                          {(t.accruedSwapUsd ?? 0) !== 0 && (
+                            <span
+                              className={
+                                (t.accruedSwapUsd ?? 0) >= 0
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-amber-600 dark:text-amber-400'
+                              }
+                            >
+                              · Swap {fmtSignedUsd(t.accruedSwapUsd ?? 0)}
                             </span>
                           )}
                           {(t.maxFavorableR ?? 0) > 0 && (
@@ -1324,6 +1614,241 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
 
             {rightTab === 'EXPERIMENTS' && (
               <div data-testid="mt5-experiments-tab" className="space-y-3">
+                {/* 0. Institutional Quant Validation Scorecard + Equity Curve + E-Ratio & MAE */}
+                {desk?.quantMetrics && (
+                  <div
+                    data-testid="mt5-quant-metrics"
+                    className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          ตัวชี้วัดเชิงปริมาณระดับกองทุน (SQN · Deflated Sharpe · Monte Carlo · E-Ratio)
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {desk.quantMetrics.overfitNoteTh}
+                        </div>
+                      </div>
+                      <span
+                        className={`font-mono text-[10px] font-semibold ${
+                          desk.quantMetrics.sampleAdequate
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        }`}
+                      >
+                        ตัวอย่าง {desk.quantMetrics.sampleCount} / {desk.quantMetrics.minSampleTarget} ไม้
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums sm:grid-cols-4">
+                      <div className="rounded border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-[10px] text-slate-500">Van Tharp SQN</div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-slate-100">
+                          {desk.quantMetrics.sqn != null ? desk.quantMetrics.sqn.toFixed(2) : '—'}
+                        </div>
+                        <div className="truncate text-[10px] text-indigo-600 dark:text-indigo-400">
+                          {desk.quantMetrics.sqnGradeTh}
+                        </div>
+                      </div>
+                      <div className="rounded border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-[10px] text-slate-500">Deflated Sharpe (DSR)</div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-slate-100">
+                          {desk.quantMetrics.deflatedSharpeProbPct != null
+                            ? `${desk.quantMetrics.deflatedSharpeProbPct.toFixed(1)}%`
+                            : '—'}
+                        </div>
+                        <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          {desk.quantMetrics.trialsCount} trials
+                        </div>
+                      </div>
+                      <div className="rounded border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-[10px] text-slate-500">Sortino / Ulcer</div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-slate-100">
+                          {desk.quantMetrics.sortinoRatio != null ? desk.quantMetrics.sortinoRatio.toFixed(2) : '—'} /{' '}
+                          {desk.quantMetrics.ulcerIndex.toFixed(2)}%
+                        </div>
+                        <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          Calmar {desk.quantMetrics.calmarRatio != null ? desk.quantMetrics.calmarRatio.toFixed(2) : '—'}
+                        </div>
+                      </div>
+                      <div className="rounded border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-[10px] text-slate-500">MC Risk of -20% DD</div>
+                        <div
+                          className={`mt-0.5 font-bold ${
+                            (desk.quantMetrics.monteCarlo?.riskOf20PctDdPct ?? 0) > 10
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {desk.quantMetrics.monteCarlo
+                            ? `${desk.quantMetrics.monteCarlo.riskOf20PctDdPct.toFixed(1)}%`
+                            : '—'}
+                        </div>
+                        <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          DD P95:{' '}
+                          {desk.quantMetrics.monteCarlo
+                            ? `-${desk.quantMetrics.monteCarlo.p95WorstDrawdownPct.toFixed(1)}%`
+                            : 'รอตัวอย่าง'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Equity Curve Sparkline + E-Ratio Horizon Bar + MAE Winners vs Losers */}
+                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-slate-200/80 pt-2.5 sm:grid-cols-2 dark:border-slate-800">
+                      <div>
+                        <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                          <span>เส้น Equity Curve พอร์ตซ้อม</span>
+                          <span className="font-mono text-slate-400">
+                            {(desk.state.equityHistory || []).length} จุดบันทึก
+                          </span>
+                        </div>
+                        {(desk.state.equityHistory || []).length >= 2 ? (
+                          <svg
+                            viewBox="0 0 260 52"
+                            className="mt-1 h-12 w-full rounded bg-white/80 dark:bg-slate-900/70"
+                            role="img"
+                            aria-label="กราฟเส้น Equity Curve"
+                          >
+                            <polyline
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              className={
+                                (summary?.netReturnPct ?? 0) >= 0 ? 'text-emerald-500' : 'text-rose-500'
+                              }
+                              points={buildEquitySparklinePoints(desk.state.equityHistory || [])}
+                            />
+                          </svg>
+                        ) : (
+                          <div className="mt-1 rounded border border-dashed border-slate-200 px-2 py-2.5 text-center text-[10px] text-slate-400 dark:border-slate-800">
+                            กำลังสะสมจุด Equity Curve รายรอบ
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                          Edge Ratio (MFE/MAE) ตามระยะเวลาถือ &amp; MAE ไม้ชนะ/แพ้
+                        </div>
+                        <div className="grid grid-cols-5 gap-1 font-mono text-[10px] tabular-nums">
+                          {desk.quantMetrics.eRatioCurve.map((pt) => (
+                            <div
+                              key={pt.horizonLabel}
+                              className="rounded border border-slate-200/80 bg-white px-1.5 py-1 text-center dark:border-slate-800 dark:bg-slate-900"
+                            >
+                              <div className="text-slate-400">{pt.horizonLabel}</div>
+                              <div
+                                className={`font-semibold ${
+                                  pt.eRatio != null && pt.eRatio >= 1.2
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-slate-700 dark:text-slate-200'
+                                }`}
+                              >
+                                {pt.eRatio != null ? pt.eRatio.toFixed(2) : '—'}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-[10px] leading-snug text-slate-600 dark:text-slate-400">
+                          {desk.quantMetrics.maeDistribution.insightTh}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 0.5. Shadow A/B Canary Test & CUSUM Regime Drift Monitor */}
+                <div
+                  data-testid="mt5-shadow-canary-panel"
+                  className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950/40"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                    <span>กัน Overfit: Shadow A/B Canary (6 ไม้เทียบเงา) &amp; CUSUM Regime Drift</span>
+                    <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                      Canary กำลังวิ่ง {(desk?.tuningStore?.activeCanaries || []).length} · จบแล้ว{' '}
+                      {(desk?.tuningStore?.completedCanaries || []).length}
+                    </span>
+                  </div>
+
+                  {(desk?.tuningStore?.activeCanaries || []).length > 0 ? (
+                    <div className="mt-2 space-y-1.5">
+                      {desk!.tuningStore!.activeCanaries!.map((c) => {
+                        const candSum = c.pairs.reduce((acc, p) => acc + p.candidateR, 0);
+                        const baseSum = c.pairs.reduce((acc, p) => acc + p.shadowBaselineR, 0);
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-indigo-200/80 bg-indigo-50/40 px-2.5 py-1.5 font-mono text-[10px] dark:border-indigo-900/60 dark:bg-indigo-950/25"
+                          >
+                            <span className="font-semibold text-slate-800 dark:text-slate-100">
+                              {c.experimentNameTh}: v{c.baselineVersion} (เงา) vs v{c.candidateVersion} (จริง)
+                            </span>
+                            <span className="text-indigo-700 dark:text-indigo-300">
+                              {c.pairs.length}/{c.targetPairedTrades} ไม้ · Live {candSum >= 0 ? '+' : ''}
+                              {candSum.toFixed(2)}R vs Shadow {baseSum >= 0 ? '+' : ''}
+                              {baseSum.toFixed(2)}R
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      ทุกครั้งที่มีการปรับจูนพารามิเตอร์ ระบบจะเปิด Shadow A/B Canary เปรียบเทียบ 6 ไม้จริงกับเงาเวอร์ชันเดิม และย้อนกลับอัตโนมัติทันทีหากเวอร์ชันใหม่แพ้
+                    </p>
+                  )}
+
+                  {(desk?.tuningStore?.completedCanaries || []).length > 0 && (
+                    <div className="mt-1.5 space-y-1">
+                      {desk!.tuningStore!.completedCanaries!.slice(0, 3).map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-300"
+                        >
+                          <span className="truncate">{c.verdictTh}</span>
+                          <span
+                            className={`shrink-0 font-mono font-semibold ${
+                              c.status === 'PROMOTED'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {c.status === 'PROMOTED' ? 'ผ่านเกณฑ์' : 'ย้อนกลับอัตโนมัติ'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(() => {
+                    const driftAlerts = (desk?.cusumDriftAlerts || []).filter((a) => a.status !== 'STABLE');
+                    return (
+                      <div className="mt-2 border-t border-slate-100 pt-2 text-[10px] dark:border-slate-800">
+                        {driftAlerts.length > 0 ? (
+                          <div className="space-y-1">
+                            {driftAlerts.map((a) => (
+                              <div
+                                key={a.experimentId}
+                                className={`font-medium ${
+                                  a.status === 'DRIFT_CRITICAL'
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                ⚠ {a.experimentId}: {a.noteTh}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-emerald-700 dark:text-emerald-400">
+                            ✓ CUSUM Regime Drift ปกติทุกแกน (ยังไม่พบอาการกลยุทธ์เสื่อมเฉียบพลัน)
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+
                 {/* 1. Adaptive AI Parameter Tuning & Early-Exit Leak Detector Panel */}
                 <div
                   data-testid="mt5-adaptive-tuning-panel"
@@ -1588,6 +2113,11 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                       {exp.managementPolicy === 'BE_AND_TRAIL' && (
                         <span>
                           · กันทุน +{exp.activeParams?.beTriggerR ?? 1}R / Trail +{exp.activeParams?.trailTriggerR ?? 1.8}R
+                        </span>
+                      )}
+                      {exp.managementPolicy === 'PARTIAL_TP_CHANDELIER' && (
+                        <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                          · แบ่งปิด 50% ที่ +1.25R + Chandelier 2×ATR Trail
                         </span>
                       )}
                       {exp.managementPolicy === 'TIME_STOP_48H' && (
@@ -2021,10 +2551,22 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                           {(t.rMultiple ?? 0).toFixed(2)}R)
                         </div>
                       </div>
-                      {((t.leftOnTableR ?? 0) >= 0.35 || t.slSweptThenRan || t.entrySession) && (
+                      {((t.leftOnTableR ?? 0) >= 0.35 ||
+                        t.slSweptThenRan ||
+                        t.entrySession ||
+                        (t.accruedSwapUsd ?? 0) !== 0 ||
+                        t.partialTpDone) && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
                           {t.entrySession && <span>{t.entrySession}</span>}
                           {t.entryRegime && <span>· {t.entryRegime}</span>}
+                          {t.partialTpDone && (
+                            <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                              · แบ่งปิด 50% (+${(t.partialRealizedPnlUsd ?? 0).toFixed(2)})
+                            </span>
+                          )}
+                          {(t.accruedSwapUsd ?? 0) !== 0 && (
+                            <span>· Swap {fmtSignedUsd(t.accruedSwapUsd ?? 0)}</span>
+                          )}
                           {(t.leftOnTableR ?? 0) >= 0.35 && (
                             <span className="font-semibold text-amber-600 dark:text-amber-400">
                               · หลังปิดวิ่งต่อถึง +{(t.postCloseMaxR ?? 0).toFixed(2)}R (ทิ้งบนโต๊ะ +{(t.leftOnTableR ?? 0).toFixed(2)}R)
@@ -2106,20 +2648,31 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-500">DTWEXBGS (USD)</div>
+                  <div className="text-[10px] text-slate-500">2s10s Curve</div>
                   <div className="font-semibold text-slate-900 dark:text-slate-100">
-                    {desk.zeroKeyIntel.fred.dtwexbgs ? desk.zeroKeyIntel.fred.dtwexbgs.latestValue.toFixed(2) : '—'}
+                    {desk.zeroKeyIntel.fred.yieldCurve2s10s != null
+                      ? `${desk.zeroKeyIntel.fred.yieldCurve2s10s >= 0 ? '+' : ''}${desk.zeroKeyIntel.fred.yieldCurve2s10s.toFixed(2)}%`
+                      : desk.zeroKeyIntel.fred.dtwexbgs
+                        ? desk.zeroKeyIntel.fred.dtwexbgs.latestValue.toFixed(2)
+                        : '—'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-500">US CPI YoY</div>
+                  <div className="text-[10px] text-slate-500">HY Credit OAS</div>
                   <div className="font-semibold text-slate-900 dark:text-slate-100">
-                    {desk.zeroKeyIntel.fred.cpiaucns?.yoyPct != null
-                      ? `${desk.zeroKeyIntel.fred.cpiaucns.yoyPct.toFixed(2)}%`
-                      : '—'}
+                    {desk.zeroKeyIntel.fred.hySpread
+                      ? `${desk.zeroKeyIntel.fred.hySpread.latestValue.toFixed(2)}%`
+                      : desk.zeroKeyIntel.fred.cpiaucns?.yoyPct != null
+                        ? `${desk.zeroKeyIntel.fred.cpiaucns.yoyPct.toFixed(2)}%`
+                        : '—'}
                   </div>
                 </div>
               </div>
+              {desk.zeroKeyIntel.fred.creditStressLabelTh && (
+                <div className="pt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                  {desk.zeroKeyIntel.fred.creditStressLabelTh}
+                </div>
+              )}
             </div>
 
             {/* Col 2: PAXG 1H Gold Structure, Orderflow & Basis vs GC=F */}
@@ -2234,6 +2787,69 @@ export const Mt5DeskSection: React.FC<Mt5DeskSectionProps> = ({ onNavigate }) =>
               )}
             </div>
           </div>
+
+          {/* Institutional Positioning Row: Crypto Futures Derivatives & CFTC COT Weekly */}
+          {(desk.zeroKeyIntel.cryptoDerivatives || desk.zeroKeyIntel.cftcCot) && (
+            <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-200 pt-3.5 md:grid-cols-2 dark:border-slate-800">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span>อนุพันธ์คริปโตไร้คีย์ (Funding · OI · Long/Short)</span>
+                  <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                    {desk.zeroKeyIntel.cryptoDerivatives?.items[0]?.source || 'Futures'}
+                  </span>
+                </div>
+                {desk.zeroKeyIntel.cryptoDerivatives && desk.zeroKeyIntel.cryptoDerivatives.items.length > 0 ? (
+                  <div className="space-y-0.5 font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-300">
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      {desk.zeroKeyIntel.cryptoDerivatives.items.map((item) => (
+                        <span key={item.symbol}>
+                          {item.symbol.replace('USDT', '')} Fund{' '}
+                          {item.fundingRatePct >= 0 ? '+' : ''}
+                          {item.fundingRatePct.toFixed(4)}%
+                          {item.longShortRatio != null ? ` (L/S ${item.longShortRatio.toFixed(2)})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="font-sans text-[11px] text-slate-500 dark:text-slate-400">
+                      {desk.zeroKeyIntel.cryptoDerivatives.summaryTh}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">รอฟีด Funding Rate / Open Interest...</p>
+                )}
+              </div>
+
+              <div className="space-y-1 border-t border-slate-200 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0 dark:border-slate-800">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span>CFTC COT รายสัปดาห์ (สถานะกองทุนรายใหญ่)</span>
+                  <span className="font-mono text-[10px] text-slate-500">
+                    {desk.zeroKeyIntel.cftcCot?.reportDate || 'Weekly'}
+                  </span>
+                </div>
+                {desk.zeroKeyIntel.cftcCot && desk.zeroKeyIntel.cftcCot.markets.length > 0 ? (
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
+                    {desk.zeroKeyIntel.cftcCot.markets.map((m) => (
+                      <span
+                        key={m.marketKey}
+                        className={
+                          m.bias === 'NET_LONG'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : m.bias === 'NET_SHORT'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-slate-600 dark:text-slate-300'
+                        }
+                      >
+                        {m.marketKey}: {m.netPctOfOi >= 0 ? '+' : ''}
+                        {m.netPctOfOi.toFixed(1)}% OI
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">กำลังซิงก์รายงาน CFTC COT ฟรีประจำสัปดาห์...</p>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>

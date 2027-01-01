@@ -20,6 +20,7 @@ import {
   getActiveExperimentParams,
   ingestGeminiTuningProposals,
   MT5_CORE_EXPERIMENTS,
+  processSettledTicketsForCanaries,
   rollbackParamTuningHistory,
   runDiagnosticScanForTuningStore,
   summarizeExperimentsLeaderboard,
@@ -70,8 +71,8 @@ function buildTenAssetContext(): Mt5PlaybookContext {
   };
 }
 
-test('generateAllAssetExperimentSetups produces valid setups across all 10 MT5 assets, distributes across 10 core experiments, and enforces 3% correlation cluster cap', () => {
-  assert.equal(MT5_CORE_EXPERIMENTS.length, 10);
+test('generateAllAssetExperimentSetups produces valid setups across all 10 MT5 assets, distributes across 11 core experiments, and enforces 3% correlation cluster cap', () => {
+  assert.equal(MT5_CORE_EXPERIMENTS.length, 11);
   const ctx = buildTenAssetContext();
   const pb = generateMt5PlaybookCandidates(ctx);
   const tuning = createInitialMt5TuningStore();
@@ -82,7 +83,7 @@ test('generateAllAssetExperimentSetups produces valid setups across all 10 MT5 a
   assert.equal(uniqueSymbols.size, 10);
 
   const usedExperiments = new Set(setups.map((s) => s.experimentId));
-  assert.ok(usedExperiments.size >= 8, `Should distribute across at least 8 of 10 core experiments, got ${usedExperiments.size}`);
+  assert.ok(usedExperiments.size >= 8, `Should distribute across at least 8 of 11 core experiments, got ${usedExperiments.size}`);
 
   for (const s of setups) {
     assert.ok(s.rrRatio >= 1.9, `${s.symbol} must maintain net R:R >= 1.9 (got ${s.rrRatio})`);
@@ -489,7 +490,7 @@ test('Guarded Adaptive Tuning protects Control Baseline, clamps micro-steps, det
   );
 });
 
-test('buildGeminiResearchPrompt produces compact Thai context covering all 10 experiments under free-tier token budget', () => {
+test('buildGeminiResearchPrompt produces compact Thai context covering all 11 experiments under free-tier token budget', () => {
   const state = createInitialMt5Ledger('2026-05-01T00:00:00.000Z');
   const summary = summarizeMt5Performance(state);
   const leaderboard = summarizeExperimentsLeaderboard([], []);
@@ -500,8 +501,63 @@ test('buildGeminiResearchPrompt produces compact Thai context covering all 10 ex
     zeroKeyIntel: null,
     macro: { vix: 19.2, dxyChangePct: -0.35, blackoutActive: false, blackoutReasonTh: '' },
   });
-  assert.ok(prompt.includes('ผลตารางการทดลอง 10 แกนหลักของการเทรด'));
+  assert.ok(prompt.includes('ผลตารางการทดลอง 11 แกนหลักของการเทรด'));
   assert.ok(prompt.includes('VIX=19.2'));
   assert.ok(prompt.includes('tuningProposals'));
-  assert.ok(prompt.length < 9500, 'Prompt should stay compact for free-tier Gemini TPM budget');
+  assert.ok(prompt.length < 11000, 'Prompt should stay compact for free-tier Gemini TPM budget');
 });
+
+test('applyParamTuningProposal spawns a Shadow A/B Canary that auto-rolls back via processSettledTicketsForCanaries if degraded', () => {
+  const initialStore = createInitialMt5TuningStore();
+  const aiIngest = ingestGeminiTuningProposals(
+    initialStore,
+    [
+      {
+        experimentId: 'EXP_STRUCTURE_PULLBACK',
+        diagnosisCode: 'EXIT_TOO_EARLY',
+        rationaleTh: 'ทดลองยืดเป้า TP ขึ้น +0.35R',
+        targetRrDelta: 0.35,
+      },
+    ],
+    [],
+    '2026-06-01T00:00:00.000Z',
+  );
+  const prop = aiIngest.addedProposals[0];
+  const applied = applyParamTuningProposal(aiIngest.nextStore, prop.id, '2026-06-01T01:00:00.000Z');
+  assert.equal(applied.ok, true);
+  assert.equal(applied.nextStore.activeCanaries?.length, 1);
+
+  const prevTargetRr = prop.currentParams.targetRr;
+  const badTickets: Mt5Ticket[] = Array.from({ length: 6 }, (_, i) => ({
+    id: `rb-${i}`,
+    symbol: 'XAUUSD',
+    side: 'BUY',
+    status: 'HIT_SL',
+    source: 'EXPERIMENT_LAB',
+    setupTypeTh: 'Pullback',
+    thesisTh: 'test',
+    invalidationTh: 'test',
+    entryPrice: 3000,
+    stopLoss: 2980,
+    takeProfit: 3051,
+    lots: 0.05,
+    riskPct: 1,
+    riskUsd: 100,
+    plannedRr: 2.55,
+    openedAt: `2026-06-0${i + 2}T00:00:00.000Z`,
+    closedAt: `2026-06-0${i + 2}T05:00:00.000Z`,
+    exitPrice: 2980,
+    currentPrice: 2980,
+    unrealizedPnlUsd: 0,
+    realizedPnlUsd: -100,
+    rMultiple: -1.0,
+    maxFavorableR: 2.3, // Old TP (2.2R) would have won!
+    experimentId: 'EXP_STRUCTURE_PULLBACK',
+    paramVersion: prop.proposedParams.version,
+  }));
+
+  const res = processSettledTicketsForCanaries(applied.nextStore, badTickets, '2026-06-09T00:00:00.000Z');
+  assert.equal(res.autoRolledBackIds.length, 1);
+  assert.equal(getActiveExperimentParams('EXP_STRUCTURE_PULLBACK', res.nextStore).targetRr, prevTargetRr);
+});
+

@@ -26,9 +26,13 @@ export interface FredSeriesSummary {
 export interface FredMacroGate {
   dfii10: FredSeriesSummary | null;
   dgs10: FredSeriesSummary | null;
+  dgs2?: FredSeriesSummary | null;
+  yieldCurve2s10s?: number | null;
+  hySpread?: FredSeriesSummary | null;
   dtwexbgs: FredSeriesSummary | null;
   cpiaucns: FredSeriesSummary | null;
   goldMacroBias: 'TAILWIND' | 'HEADWIND' | 'NEUTRAL';
+  creditStressLabelTh?: string;
   summaryTh: string;
 }
 
@@ -109,6 +113,41 @@ export interface SecFilingPulse {
   description: string;
 }
 
+export interface CryptoDerivativesItem {
+  symbol: 'BTCUSDT' | 'ETHUSDT';
+  fundingRatePct: number;
+  annualizedFundingPct: number;
+  openInterestContracts: number | null;
+  longShortRatio: number | null;
+  squeezeBias: 'CROWDED_LONG' | 'CROWDED_SHORT' | 'BALANCED';
+  source: string;
+}
+
+export interface CryptoDerivativesPulse {
+  updatedUtc: string;
+  items: CryptoDerivativesItem[];
+  summaryTh: string;
+}
+
+export interface CftcCotMarketItem {
+  marketKey: 'GOLD' | 'SILVER' | 'EUR' | 'JPY' | 'SP500' | 'BTC';
+  labelTh: string;
+  reportDate: string;
+  nonCommLong: number;
+  nonCommShort: number;
+  netPosition: number;
+  openInterest: number;
+  netPctOfOi: number;
+  bias: 'NET_LONG' | 'NET_SHORT' | 'NEUTRAL';
+}
+
+export interface CftcCotPulse {
+  updatedUtc: string;
+  reportDate: string;
+  markets: CftcCotMarketItem[];
+  summaryTh: string;
+}
+
 export interface ZeroKeyIntelPack {
   updatedUtc: string;
   sourcesOk: string[];
@@ -118,6 +157,8 @@ export interface ZeroKeyIntelPack {
   calendar: EconomicBlackoutResult;
   headlines: RssHeadlineItem[];
   secFilings: SecFilingPulse[];
+  cryptoDerivatives?: CryptoDerivativesPulse | null;
+  cftcCot?: CftcCotPulse | null;
 }
 
 function roundNum(val: number, digits = 2): number {
@@ -168,10 +209,12 @@ export function parseFredCsv(id: string, csvText: string): FredSeriesSummary | n
 export function evaluateFredMacroGate(input: {
   dfii10: FredSeriesSummary | null;
   dgs10: FredSeriesSummary | null;
+  dgs2?: FredSeriesSummary | null;
+  hySpread?: FredSeriesSummary | null;
   dtwexbgs: FredSeriesSummary | null;
   cpiaucns: FredSeriesSummary | null;
 }): FredMacroGate {
-  const { dfii10, dgs10, dtwexbgs, cpiaucns } = input;
+  const { dfii10, dgs10, dgs2 = null, hySpread = null, dtwexbgs, cpiaucns } = input;
   let score = 0;
   const notes: string[] = [];
 
@@ -188,6 +231,22 @@ export function evaluateFredMacroGate(input: {
   }
   if (dgs10) {
     notes.push(`US10Y (DGS10) = ${dgs10.latestValue.toFixed(2)}%`);
+  }
+  const yieldCurve2s10s =
+    dgs10 && dgs2 ? roundNum(dgs10.latestValue - dgs2.latestValue, 2) : null;
+  if (yieldCurve2s10s != null) {
+    notes.push(`Yield Curve 2s10s = ${yieldCurve2s10s >= 0 ? '+' : ''}${yieldCurve2s10s.toFixed(2)}%`);
+  }
+  let creditStressLabelTh = 'สินเชื่อปกติ';
+  if (hySpread) {
+    notes.push(`HY Credit OAS = ${hySpread.latestValue.toFixed(2)}%`);
+    if (hySpread.latestValue >= 5.0) {
+      creditStressLabelTh = `ตึงตัวสูง (HY ${hySpread.latestValue.toFixed(2)}%) — ระวัง Risk-Off`;
+    } else if (hySpread.latestValue >= 4.0) {
+      creditStressLabelTh = `เริ่มตึงตัว (HY ${hySpread.latestValue.toFixed(2)}%)`;
+    } else {
+      creditStressLabelTh = `ผ่อนคลาย (HY ${hySpread.latestValue.toFixed(2)}%)`;
+    }
   }
   if (dtwexbgs) {
     notes.push(
@@ -217,9 +276,13 @@ export function evaluateFredMacroGate(input: {
   return {
     dfii10,
     dgs10,
+    dgs2,
+    yieldCurve2s10s,
+    hySpread,
     dtwexbgs,
     cpiaucns,
     goldMacroBias,
+    creditStressLabelTh,
     summaryTh: notes.length > 0 ? `${biasTh} · ${notes.join(' | ')}` : 'รอข้อมูล FRED CSV',
   };
 }
@@ -530,4 +593,142 @@ export function extractSecRecentFilings(
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/**
+ * Evaluates free public Crypto Futures derivatives (Funding Rate, Open Interest, Long/Short Ratio)
+ * to warn against overcrowded leverage squeezes on BTCUSD / ETHUSD.
+ */
+export function evaluateCryptoDerivativesPulse(
+  items: Array<{
+    symbol: 'BTCUSDT' | 'ETHUSDT';
+    fundingRateRaw: number; // e.g. 0.0001 = 0.01% per 8h
+    openInterestContracts?: number | null;
+    longShortRatio?: number | null;
+    source: string;
+  }>,
+  nowIso = new Date().toISOString(),
+): CryptoDerivativesPulse | null {
+  if (!Array.isArray(items) || items.length === 0) return null;
+  const parsed: CryptoDerivativesItem[] = [];
+  for (const it of items) {
+    if (!Number.isFinite(it.fundingRateRaw)) continue;
+    const fundingRatePct = roundNum(it.fundingRateRaw * 100, 4);
+    const annualizedFundingPct = roundNum(fundingRatePct * 3 * 365, 1);
+    const lsr =
+      it.longShortRatio != null && Number.isFinite(it.longShortRatio) && it.longShortRatio > 0
+        ? roundNum(it.longShortRatio, 2)
+        : null;
+    let squeezeBias: CryptoDerivativesItem['squeezeBias'] = 'BALANCED';
+    if (fundingRatePct >= 0.03 || (lsr != null && lsr >= 1.9)) {
+      squeezeBias = 'CROWDED_LONG';
+    } else if (fundingRatePct <= -0.015 || (lsr != null && lsr <= 0.65)) {
+      squeezeBias = 'CROWDED_SHORT';
+    }
+    parsed.push({
+      symbol: it.symbol,
+      fundingRatePct,
+      annualizedFundingPct,
+      openInterestContracts:
+        it.openInterestContracts != null && Number.isFinite(it.openInterestContracts)
+          ? roundNum(it.openInterestContracts, 1)
+          : null,
+      longShortRatio: lsr,
+      squeezeBias,
+      source: it.source,
+    });
+  }
+  if (parsed.length === 0) return null;
+
+  const summaryParts = parsed.map((p) => {
+    const tag =
+      p.squeezeBias === 'CROWDED_LONG'
+        ? 'Long แน่นเสี่ยงโดนบีบ'
+        : p.squeezeBias === 'CROWDED_SHORT'
+          ? 'Short แน่นเสี่ยง Short Squeeze'
+          : 'สมดุล';
+    return `${p.symbol.replace('USDT', '')} Fund ${p.fundingRatePct >= 0 ? '+' : ''}${p.fundingRatePct.toFixed(4)}%${p.longShortRatio ? ` L/S ${p.longShortRatio}` : ''} (${tag})`;
+  });
+
+  return {
+    updatedUtc: nowIso,
+    items: parsed,
+    summaryTh: summaryParts.join(' · '),
+  };
+}
+
+/**
+ * Parses official CFTC Socrata Legacy Futures COT JSON (`jun7-fc8e.json`) into clean Non-Commercial
+ * (Large Speculators / Funds) Net Positioning across Gold, Silver, EUR, JPY, S&P 500, and Bitcoin.
+ */
+export function parseCftcCotJson(rawRows: unknown, nowIso = new Date().toISOString()): CftcCotPulse | null {
+  if (!Array.isArray(rawRows) || rawRows.length === 0) return null;
+
+  const matchers: Array<{
+    key: CftcCotMarketItem['marketKey'];
+    labelTh: string;
+    regex: RegExp;
+  }> = [
+    { key: 'GOLD', labelTh: 'ทองคำ (COMEX Gold)', regex: /^GOLD\s*-\s*COMMODITY EXCHANGE/i },
+    { key: 'SILVER', labelTh: 'แร่เงิน (COMEX Silver)', regex: /^SILVER\s*-\s*COMMODITY EXCHANGE/i },
+    { key: 'EUR', labelTh: 'ยูโร (CME Euro FX)', regex: /^EURO FX\s*-\s*CHICAGO MERCANTILE/i },
+    { key: 'JPY', labelTh: 'เยน (CME Japanese Yen)', regex: /^JAPANESE YEN\s*-\s*CHICAGO MERCANTILE/i },
+    { key: 'SP500', labelTh: 'S&P 500 (E-Mini)', regex: /^E-MINI S&P 500/i },
+    { key: 'BTC', labelTh: 'Bitcoin (CME)', regex: /^BITCOIN\s*-\s*CHICAGO MERCANTILE/i },
+  ];
+
+  const found = new Map<CftcCotMarketItem['marketKey'], CftcCotMarketItem>();
+
+  for (const row of rawRows) {
+    if (!row || typeof row !== 'object') continue;
+    const rec = row as Record<string, unknown>;
+    const name = String(rec.market_and_exchange_names || '').trim();
+    if (!name) continue;
+    const reportDate = String(rec.report_date_as_yyyy_mm_dd || '').slice(0, 10);
+    const nonCommLong = Number(rec.noncomm_positions_long_all);
+    const nonCommShort = Number(rec.noncomm_positions_short_all);
+    const openInterest = Number(rec.open_interest_all);
+    if (!Number.isFinite(nonCommLong) || !Number.isFinite(nonCommShort) || !Number.isFinite(openInterest) || openInterest <= 0) {
+      continue;
+    }
+
+    for (const m of matchers) {
+      if (!m.regex.test(name)) continue;
+      const existing = found.get(m.key);
+      if (existing && existing.reportDate >= reportDate) continue;
+      const netPosition = Math.round(nonCommLong - nonCommShort);
+      const netPctOfOi = roundNum((netPosition / openInterest) * 100, 1);
+      const bias: CftcCotMarketItem['bias'] =
+        netPctOfOi >= 5 ? 'NET_LONG' : netPctOfOi <= -5 ? 'NET_SHORT' : 'NEUTRAL';
+      found.set(m.key, {
+        marketKey: m.key,
+        labelTh: m.labelTh,
+        reportDate,
+        nonCommLong: Math.round(nonCommLong),
+        nonCommShort: Math.round(nonCommShort),
+        netPosition,
+        openInterest: Math.round(openInterest),
+        netPctOfOi,
+        bias,
+      });
+    }
+  }
+
+  const markets = Array.from(found.values());
+  if (markets.length === 0) return null;
+  const latestDate = markets.map((m) => m.reportDate).sort().reverse()[0] || nowIso.slice(0, 10);
+  const summaryTh = markets
+    .slice(0, 4)
+    .map(
+      (m) =>
+        `${m.marketKey} ${m.netPosition >= 0 ? 'Net Long' : 'Net Short'} ${Math.abs(m.netPosition).toLocaleString()} (${m.netPctOfOi >= 0 ? '+' : ''}${m.netPctOfOi}% OI)`,
+    )
+    .join(' · ');
+
+  return {
+    updatedUtc: nowIso,
+    reportDate: latestDate,
+    markets,
+    summaryTh,
+  };
 }
