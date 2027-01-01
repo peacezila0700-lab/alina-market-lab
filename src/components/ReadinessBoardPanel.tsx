@@ -239,6 +239,71 @@ export const ReadinessBoardPanel: React.FC<ReadinessBoardPanelProps> = ({
           </div>
         </div>
 
+        {/* Log-Scale SVG Equity Curve: Core Engine A vs Equal-Weight Buy & Hold */}
+        {bt1?.equity_curve && bt1.equity_curve.length >= 2 && (() => {
+          const curve = bt1.equity_curve;
+          const W = 640;
+          const H = 170;
+          const padL = 44;
+          const padR = 12;
+          const padT = 14;
+          const padB = 26;
+          const plotW = W - padL - padR;
+          const plotH = H - padT - padB;
+          const logsA = curve.map((p) => Math.log(Math.max(1, Number(p.equity) || 1)));
+          const logsB = curve.map((p) => Math.log(Math.max(1, Number(p.bh_equity) || 1)));
+          const minL = Math.min(...logsA, ...logsB);
+          const maxL = Math.max(...logsA, ...logsB);
+          const spanL = Math.max(1e-6, maxL - minL);
+          const xAt = (i: number) => padL + (i / Math.max(1, curve.length - 1)) * plotW;
+          const yAt = (lv: number) => padT + plotH - ((lv - minL) / spanL) * plotH;
+          const ptsA = logsA.map((lv, i) => `${xAt(i).toFixed(1)},${yAt(lv).toFixed(1)}`).join(' ');
+          const ptsB = logsB.map((lv, i) => `${xAt(i).toFixed(1)},${yAt(lv).toFixed(1)}`).join(' ');
+          const areaA = `${padL},${(padT + plotH).toFixed(1)} ${ptsA} ${xAt(curve.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+          const midIdx = Math.floor(curve.length / 2);
+          const fmtK = (v: number) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : `${Math.round(v / 1000)}k`);
+          const minVal = Math.exp(minL);
+          const maxVal = Math.exp(maxL);
+          return (
+            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  Log-Scale Equity Curve (เริ่มต้น 100k · {curve.length} จุด)
+                </span>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <span className="inline-block h-0.5 w-3 bg-emerald-500" />
+                    Engine A (1× +{bt1.total_ret_pct}% · DD -{bt1.max_dd_pct}%)
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                    <span className="inline-block h-0.5 w-3 border-t border-dashed border-slate-400" />
+                    B&amp;H (DD -{bt1.bh_max_dd_pct}%)
+                  </span>
+                </div>
+              </div>
+              <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full overflow-visible" role="img" aria-label="Engine A vs Buy and Hold Equity Curve">
+                <defs>
+                  <linearGradient id="engineAGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <line x1={padL} y1={padT} x2={W - padR} y2={padT} stroke="currentColor" strokeOpacity="0.1" strokeDasharray="3 3" />
+                <line x1={padL} y1={padT + plotH / 2} x2={W - padR} y2={padT + plotH / 2} stroke="currentColor" strokeOpacity="0.1" strokeDasharray="3 3" />
+                <line x1={padL} y1={padT + plotH} x2={W - padR} y2={padT + plotH} stroke="currentColor" strokeOpacity="0.18" />
+                <text x={padL - 4} y={padT + 4} textAnchor="end" className="fill-slate-400 font-mono text-[9px]">{fmtK(maxVal)}</text>
+                <text x={padL - 4} y={padT + plotH} textAnchor="end" className="fill-slate-400 font-mono text-[9px]">{fmtK(minVal)}</text>
+                <polyline points={ptsB} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" />
+                <polygon points={areaA} fill="url(#engineAGrad)" />
+                <polyline points={ptsA} fill="none" stroke="#10b981" strokeWidth="2" />
+                <text x={padL} y={H - 8} textAnchor="start" className="fill-slate-400 font-mono text-[9px]">{curve[0].date}</text>
+                <text x={xAt(midIdx)} y={H - 8} textAnchor="middle" className="fill-slate-400 font-mono text-[9px]">{curve[midIdx].date}</text>
+                <text x={W - padR} y={H - 8} textAnchor="end" className="fill-slate-400 font-mono text-[9px]">{curve[curve.length - 1].date}</text>
+              </svg>
+            </div>
+          );
+        })()}
+
         {wf?.folds && wf.folds.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {wf.folds.map((f) => (

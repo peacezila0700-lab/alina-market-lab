@@ -573,6 +573,7 @@ export default function App() {
                 institutional={institutional}
                 attribution={attribution}
                 catalysts={catalysts}
+                coreEngines={coreEngines}
                 paper={paper}
                 integrity={systemIntegrity}
                 currency={currency}
@@ -580,6 +581,10 @@ export default function App() {
                 liveQuotesUpdatedUtc={liveQuotes?.updatedUtc}
                 refreshingQuotes={refreshingQuotes}
                 onRefreshLiveQuotes={() => void refreshLiveQuotesNow(true)}
+                onOpenReadiness={() => {
+                  setPaperSubTab('readiness');
+                  setActiveTab('paper');
+                }}
               />
             )}
 

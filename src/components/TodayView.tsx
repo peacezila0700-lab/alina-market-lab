@@ -18,6 +18,7 @@ import {
 import { computeGold965ThbPerBaht } from '../lib/quantCore';
 import type {
   CatalystsData,
+  CoreEnginesData,
   DisplayCurrency,
   HomeBootstrapData,
   InstitutionalQuantData,
@@ -31,6 +32,7 @@ import {
   formatThaiDateTime,
 } from '../lib/apiClient';
 import type { OmegaMlState } from '../lib/omegaEngine';
+import { evaluateFourStageReadiness } from '../lib/readinessEngine';
 
 interface TodayViewProps {
   bootstrap: HomeBootstrapData | null;
@@ -38,6 +40,7 @@ interface TodayViewProps {
   institutional: InstitutionalQuantData | null;
   attribution?: MarketAttributionData | null;
   catalysts?: CatalystsData | null;
+  coreEngines?: CoreEnginesData | null;
   omega: OmegaMlState | null;
   paper: PaperStatusResponse | null;
   integrity?: SystemIntegrityReport | null;
@@ -46,6 +49,7 @@ interface TodayViewProps {
   liveQuotesUpdatedUtc?: string;
   refreshingQuotes?: boolean;
   onRefreshLiveQuotes?: () => void;
+  onOpenReadiness?: () => void;
 }
 
 type IntelTab = 'news_overhang' | 'conflicts' | 'domino_calendar' | 'dip_smart_money';
@@ -80,6 +84,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   institutional,
   attribution,
   catalysts,
+  coreEngines = null,
   omega,
   paper,
   integrity,
@@ -88,7 +93,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
   liveQuotesUpdatedUtc,
   refreshingQuotes = false,
   onRefreshLiveQuotes,
+  onOpenReadiness,
 }) => {
+  const readiness = useMemo(
+    () => evaluateFourStageReadiness(coreEngines, paper, omega),
+    [coreEngines, paper, omega]
+  );
   const [prosConsOpen, setProsConsOpen] = useState(false);
   const [intelTab, setIntelTab] = useState<IntelTab>('news_overhang');
   const [newsSubStage, setNewsSubStage] = useState<NewsSubStage>('lingering');
@@ -404,6 +414,45 @@ export const TodayView: React.FC<TodayViewProps> = ({
             </div>
           )}
         </div>
+      </section>
+
+      {/* 1B. COMPACT 4-STAGE READINESS & CORE ENGINES STRIP */}
+      <section
+        aria-label="สรุป Core Engine A/B และความพร้อม 4 ขั้นตอน"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200/80 bg-sky-50/70 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-950/30"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Stage {readiness.currentStage}/4
+          </span>
+          <span className="text-slate-800 dark:text-slate-100">
+            <strong>Engine A:</strong>{' '}
+            {coreEngines?.engine_a?.stage1_gates?.stage1_passed ? 'Stage 1 ผ่าน 5/5' : 'Stage 1 รอตรวจ'}{' '}
+            · <span className="font-mono">{coreEngines?.engine_a?.live_signals?.regime || 'UNKNOWN'}</span>
+            {coreEngines?.engine_a?.backtest_2x?.sharpe !== undefined && (
+              <> · 2× Sh <span className="font-mono">{coreEngines.engine_a.backtest_2x.sharpe}</span></>
+            )}
+          </span>
+          {coreEngines?.engine_b?.best_opportunity && (
+            <span className="text-slate-600 dark:text-slate-300">
+              <strong>Carry:</strong>{' '}
+              <span className="font-mono">
+                {coreEngines.engine_b.best_opportunity.symbol} {coreEngines.engine_b.best_opportunity.gross_ann_yield_pct.toFixed(1)}%/ปี
+              </span>{' '}
+              ({coreEngines.engine_b.scanner_status})
+            </span>
+          )}
+        </div>
+        {onOpenReadiness && (
+          <button
+            type="button"
+            onClick={onOpenReadiness}
+            className="inline-flex min-h-[34px] items-center rounded-lg border border-sky-300 bg-white px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-sky-950"
+          >
+            ดูบอร์ด 4-Stage &amp; Engine A/B
+          </button>
+        )}
       </section>
 
       {/* 2. DATA INTEGRITY WATCHDOG (Live Self-Audit Strip) */}

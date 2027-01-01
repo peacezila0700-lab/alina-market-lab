@@ -76,6 +76,9 @@ export const PaperDeskView: React.FC<PaperDeskViewProps> = ({
   onNotify,
 }) => {
   const [innerTab, setInnerTab] = useState<'desk' | 'readiness' | 'journal'>(initialInnerTab);
+  useEffect(() => {
+    setInnerTab(initialInnerTab);
+  }, [initialInnerTab]);
   const [orderSym, setOrderSym] = useState('BTC');
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
   const [orderQty, setOrderQty] = useState('0.05');

@@ -120,6 +120,39 @@ export const STAGE2_TARGET_TRADES = 30;
 export const STAGE2_TARGET_DAYS = 30;
 export const SLIPPAGE_DRIFT_LIMIT_BPS = 6.0;
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+  ndash: '–',
+  mdash: '—',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+};
+
+export function decodeHtmlEntities(input: string): string {
+  if (!input || !input.includes('&')) return input || '';
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : _m;
+    })
+    .replace(/&#([0-9]+);/g, (_m, dec: string) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : _m;
+    })
+    .replace(/&([a-zA-Z]+);/g, (m, name: string) => {
+      const hit = NAMED_HTML_ENTITIES[name.toLowerCase()];
+      return hit !== undefined ? hit : m;
+    });
+}
+
 function round(val: number, digits = 2): number {
   if (!Number.isFinite(val)) return 0;
   const f = 10 ** digits;
@@ -320,8 +353,8 @@ export function buildAiTriageReport(
     ...(omega?.newsReport?.lingeringItems || []),
   ];
   const topHeadlines = rawHeadlines
-    .map((h) => h.title)
-    .filter((t): t is string => Boolean(t && t.trim()))
+    .map((h) => decodeHtmlEntities(h.title || '').trim())
+    .filter((t): t is string => Boolean(t))
     .slice(0, 3);
 
   let riskLevel: AiTriageRiskLevel = 'CLEAR';

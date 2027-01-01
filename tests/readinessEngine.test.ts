@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { CoreEnginesData, PaperStatusResponse } from '../src/lib/apiClient.ts';
+import { isStaticPagesHost, type CoreEnginesData, type PaperStatusResponse } from '../src/lib/apiClient.ts';
 import type { OmegaMlState } from '../src/lib/omegaEngine.ts';
 import {
   analyzeTradeJournalAttribution,
   buildAiTriageReport,
+  decodeHtmlEntities,
   evaluateFourStageReadiness,
   type TradeJournalItem,
 } from '../src/lib/readinessEngine.ts';
@@ -203,4 +204,22 @@ test('evaluateFourStageReadiness enforces hard lock on Stage 4 until Stages 1-3 
   assert.equal(r4.currentStage, 4);
   assert.equal(r4.stage3.status, 'PASSED');
   assert.equal(r4.stage4.status, 'IN_PROGRESS');
+});
+
+test('decodeHtmlEntities cleans RSS entities and isStaticPagesHost detects github.io', () => {
+  assert.equal(decodeHtmlEntities('Fed &#x2018;ready&#x2019; &amp; waiting &#39;now&#39; &mdash; &quot;ok&quot;'), 'Fed ‘ready’ & waiting \'now\' — "ok"');
+  const omegaHtml = {
+    newsReport: {
+      overhangPressureScore: 30,
+      breakingAndActiveItems: [{ title: 'Market &#x2018;cautious&#x2019; on CPI &amp; rates' }],
+      lingeringItems: [],
+    },
+  } as unknown as OmegaMlState;
+  const triage = buildAiTriageReport(makeCoreEngines(true), omegaHtml, makePaper([]));
+  assert.equal(triage.topHeadlines[0], 'Market ‘cautious’ on CPI & rates');
+  assert.equal(triage.topHeadlines[0].includes('&#x'), false);
+
+  assert.equal(isStaticPagesHost('peacezila0700-lab.github.io'), true);
+  assert.equal(isStaticPagesHost('localhost'), false);
+  assert.equal(isStaticPagesHost('127.0.0.1'), false);
 });
